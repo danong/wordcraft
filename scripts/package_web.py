@@ -14,7 +14,7 @@ BOOTSTRAP = """<script>
       return request(input, options);
     }
     const compressed = await request(wasmUrl + ".payload", options);
-    if (!compressed.ok) throw new Error("Could not load Lexicon TD WebAssembly");
+    if (!compressed.ok) throw new Error("Could not load wordcraft WebAssembly");
     const stream = compressed.body.pipeThrough(new DecompressionStream("gzip"));
     return new Response(stream, {headers: {
       "Content-Type": "application/wasm",

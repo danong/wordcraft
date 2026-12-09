@@ -61,6 +61,8 @@ async function main() {
   ], { stdio: 'ignore' });
   let socket;
   let send;
+  let screenshotCaptured = false;
+  let saveScreenshot;
   try {
     const portFile = join(profile, 'DevToolsActivePort');
     let port;
@@ -106,7 +108,7 @@ async function main() {
       if (message.method === 'Runtime.consoleAPICalled') {
         const line = message.params.args.map((arg) => String(arg.value ?? arg.description ?? '')).join(' ');
         gameLogs.push(line);
-        godotReady ||= line.includes('LEXICON_TD_READY');
+        godotReady ||= line.includes('WORDCRAFT_READY');
       }
     });
     const evaluate = async (expression) => send('Runtime.evaluate', {
@@ -143,6 +145,12 @@ async function main() {
       }
       throw new Error(`timed out waiting for game log: ${marker}; observed logs: ${gameLogs.join(' | ') || '(none)'}`);
     };
+    saveScreenshot = async () => {
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+      await writeFile(screenshotPath, Buffer.from(shot.data, 'base64'));
+      screenshotCaptured = true;
+      console.log(`screenshot saved: ${screenshotPath}`);
+    };
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', {
@@ -157,7 +165,9 @@ async function main() {
       if (pageState?.canvas && godotReady) { canvas = true; console.log(`canvas layout: ${JSON.stringify(pageState)}`); break; }
       await delay(200);
     }
-    if (!canvas) throw new Error(`Godot did not create a canvas and print LEXICON_TD_READY within 45 seconds (ready=${godotReady})`);
+    if (!canvas) throw new Error(`Godot did not create a canvas and print WORDCRAFT_READY within 45 seconds (ready=${godotReady})`);
+    if (pageState.title !== 'wordcraft') throw new Error(`expected document title "wordcraft", got ${JSON.stringify(pageState.title)}`);
+    console.log('document title is wordcraft');
     if (pageState.crossOriginIsolated !== false) throw new Error(`expected single-thread Web export without cross-origin isolation; crossOriginIsolated=${pageState.crossOriginIsolated}`);
     console.log('WebAssembly booted with crossOriginIsolated=false');
     if (play) {
@@ -165,7 +175,7 @@ async function main() {
       await typeText('ffire');
       let logIndex = gameLogs.length;
       await click(561, 683);
-      await waitForLog('LEXICON_TD_PLACED FIRE', logIndex);
+      await waitForLog('WORDCRAFT_PLACED FIRE', logIndex);
 
       await typeText('sto');
       await pressKey('Escape', 27);
@@ -173,28 +183,30 @@ async function main() {
       await pressKey('Backspace', 8);
       logIndex = gameLogs.length;
       await click(611, 683);
-      await waitForLog('LEXICON_TD_PLACED STONE', logIndex);
+      await waitForLog('WORDCRAFT_PLACED STONE', logIndex);
 
       await click(870, 48);
       logIndex = gameLogs.length;
       await click(995, 48);
-      await waitForLog('LEXICON_TD_WAVE 1', logIndex);
-      await waitForLog('LEXICON_TD_CLEARED 1 RACK 10', logIndex, 30000);
+      await waitForLog('WORDCRAFT_WAVE 1', logIndex);
+      if (screenshotPath) {
+        await delay(1000);
+        await saveScreenshot();
+      }
+      await waitForLog('WORDCRAFT_CLEARED 1 RACK 10', logIndex, 30000);
 
       logIndex = gameLogs.length;
       await click(995, 774);
-      await waitForLog('LEXICON_TD_RESTARTED', logIndex);
+      await waitForLog('WORDCRAFT_RESTARTED', logIndex);
       console.log('gameplay smoke passed: placed FIRE and STONE, cleared wave 1, replenished the rack, and restarted');
     }
     await delay(1000);
     if (errors.length) throw new Error(errors.join('\n'));
     console.log(`browser smoke passed: ${url} created a canvas without browser errors`);
   } finally {
-    if (screenshotPath && socket?.readyState === WebSocket.OPEN) {
+    if (screenshotPath && !screenshotCaptured && socket?.readyState === WebSocket.OPEN) {
       try {
-        const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-        await writeFile(screenshotPath, Buffer.from(shot.data, 'base64'));
-        console.log(`screenshot saved: ${screenshotPath}`);
+        await saveScreenshot();
       } catch (error) { console.error(`could not save screenshot: ${error.message}`); }
     }
     socket?.close();

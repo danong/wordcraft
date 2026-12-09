@@ -1,4 +1,4 @@
-# Lexicon TD
+# wordcraft
 
 Godot 4 browser-first word-building tower defense. Use typed GDScript and the Compatibility renderer with single-thread Web export. Python and uv are for offline catalog generation only.
 

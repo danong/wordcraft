@@ -1,4 +1,4 @@
-# Lexicon TD
+# wordcraft
 
 Spell words from a ten-letter rack to build towers. English Scrabble points determine power, and an offline semantic classifier assigns attack mechanics. Line up adjacent tower initials to enchant the whole word.
 

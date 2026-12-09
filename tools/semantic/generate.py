@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and inspect the Lexicon TD catalog using local CPU embeddings."""
+"""Generate and inspect the wordcraft catalog using local CPU embeddings."""
 
 from __future__ import annotations
 
