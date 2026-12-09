@@ -1,6 +1,7 @@
 class_name GameSession
 extends RefCounted
 
+const BoardWords := preload("res://src/board_words.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const WIDTH := 14
 const HEIGHT := 12
@@ -12,6 +13,7 @@ var catalog: Dictionary = {}
 var rack := ""
 var towers: Array[Dictionary] = []
 var occupancy: Dictionary = {}
+var board_words: Array[Dictionary] = []
 var routes: Array[PackedVector2Array] = []
 var road: Dictionary = {}
 var exchanges := 1
@@ -139,4 +141,20 @@ func place(raw: String, cell: Vector2i) -> String:
 	rack = remainder(rack, word)
 	occupancy[cell] = tower
 	towers.append(tower)
+	board_words = board_words.filter(func(existing: Dictionary) -> bool:
+		var anchor: Vector2i = existing["members"][0]
+		var axis: Vector2i = existing["axis"]
+		return Vector2(anchor - cell).cross(Vector2(axis)) != 0
+	)
+	board_words.append_array(BoardWords.scan(occupancy, catalog, cell))
+	BoardWords.reconcile(occupancy, board_words)
 	return ""
+
+func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:
+	if not can_build() or not buildable(cell) or not word_error(word).is_empty():
+		return []
+	var hypothetical := occupancy.duplicate()
+	hypothetical[cell] = {"definition": catalog[normalize(word)]}
+	return BoardWords.scan(hypothetical, catalog, cell).filter(func(item: Dictionary) -> bool:
+		return item["members"].has(cell)
+	)

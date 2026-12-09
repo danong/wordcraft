@@ -1,5 +1,6 @@
 extends Control
 
+const BoardWords := preload("res://src/board_words.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const Session := preload("res://src/session.gd")
 const ORIGIN := Vector2(36, 108)
@@ -22,6 +23,9 @@ var entry := LineEdit.new()
 var rack_label: Label
 var note: Label
 var detail: Label
+var word_list: Label
+var preview: Label
+var preview_range := 0.0
 var selected: Dictionary = {}
 var hovered := Vector2i(-1, -1)
 
@@ -39,6 +43,18 @@ func _ready() -> void:
 	detail = _label("", Vector2(770, 108), 16, INK)
 	detail.size.x = 310
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label("BOARD WORDS", Vector2(770, 493), 17, ACCENT)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(770, 525)
+	scroll.size = Vector2(310, 112)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	word_list = Label.new()
+	word_list.add_theme_font_size_override("font_size", 15)
+	scroll.add_child(word_list)
+	preview = _label("", Vector2(770, 654), 15, ACCENT)
+	preview.size.x = 310
+	preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rack_label = _label("", Vector2(36, 725), 20, ACCENT)
 	_label("WORD", Vector2(36, 764), 16, MUTED)
 	entry.position = Vector2(103, 754)
@@ -133,15 +149,56 @@ func _refresh() -> void:
 	if not definition.is_empty():
 		detail.text = "TOWER\n\n%s   /   %s POINTS\n\n%s  ·  %s" % [
 			definition["word"], definition["score"], definition["delivery"].capitalize(), ", ".join(definition["effects"])]
+		var modifier: String = definition["modifier"]
+		if not modifier.is_empty():
+			detail.text += "  ·  " + modifier.capitalize()
+		var bonuses: Dictionary = selected.get("bonuses", {})
+		var stats := CombatRuntime.stats(definition, bonuses)
+		detail.text += "\n\nRange %.1f   Interval %.2fs" % [stats["range"], stats["interval"]]
+		var effects: Array = definition["effects"]
+		if effects.has("physical"):
+			detail.text += "\nImpact %.1f" % stats["damage"]
+		if effects.has("poison") or effects.has("burn"):
+			detail.text += "\nTick rate %.1f damage/s" % (float(stats["intensity"]) * (1.7 if effects.has("burn") else 1.0))
+		for item: Dictionary in selected.get("enchantments", []):
+			detail.text += "\n" + BoardWords.describe(item)
 		var definitions: Array = definition["definitions"]
 		if not definitions.is_empty():
-			detail.text += "\n\n" + str(definitions[0])
+			var explanation := str(definitions[0])
+			if explanation.length() > 150:
+				explanation = explanation.left(147) + "…"
+			detail.text += "\n\n" + explanation
+	var summaries: PackedStringArray = []
+	for item: Dictionary in session.board_words:
+		summaries.append(BoardWords.describe(item))
+	word_list.text = "Align three tower initials." if summaries.is_empty() else "\n".join(summaries)
+	_update_hover()
+	queue_redraw()
+
+func _update_hover() -> void:
+	preview.text = ""
+	preview_range = 0.0
+	if not selected.is_empty() and selected["cell"] == hovered:
+		var stats := CombatRuntime.stats(selected["definition"], selected["bonuses"])
+		preview_range = stats["range"]
+	elif session.can_build() and session.buildable(hovered) and session.word_error(entry.text).is_empty():
+		var definition: Dictionary = session.catalog[Session.normalize(entry.text)]
+		preview_range = CombatRuntime.stats(definition, {})["range"]
+		var words := session.preview_words(entry.text, hovered)
+		var suggestions: PackedStringArray = []
+		for item: Dictionary in words:
+			suggestions.append(BoardWords.describe(item))
+		if not suggestions.is_empty():
+			preview.text = "FORMS\n" + "\n".join(suggestions)
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		hovered = Vector2i(((event.position - ORIGIN) / CELL).floor())
-		queue_redraw()
+		var next_cell := Vector2i(((event.position - ORIGIN) / CELL).floor())
+		if next_cell != hovered:
+			hovered = next_cell
+			_update_hover()
+			queue_redraw()
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var cell := Vector2i(((event.position - ORIGIN) / CELL).floor())
 		if not Rect2i(0, 0, Session.WIDTH, Session.HEIGHT).has_point(cell):
@@ -178,12 +235,19 @@ func _draw() -> void:
 		for point: Vector2 in route:
 			draw_circle(center(point), 2, MUTED)
 	draw_circle(center(Vector2(13, 6)), 13, ACCENT, false, 2)
+	if preview_range > 0.0:
+		draw_arc(center(Vector2(hovered)), CELL * preview_range, 0.0, TAU, 72, Color(0.66, 0.90, 0.70, 0.67), 1.0, true)
 	for tower: Dictionary in session.towers:
 		var cell: Vector2i = tower["cell"]
 		var spot := center(Vector2(cell))
 		var word: String = tower["definition"]["word"]
-		draw_rect(Rect2(spot - Vector2(21, 21), Vector2(42, 42)), ACCENT, false)
-		draw_string(font, spot + Vector2(-9, 9), word.left(1), HORIZONTAL_ALIGNMENT_LEFT, -1, 29, ACCENT)
+		var tint := effect_color(tower["definition"]["effects"][0])
+		var tile := Rect2(spot - Vector2(21, 21), Vector2(42, 42))
+		draw_rect(tile, Color("#233239"))
+		draw_rect(tile, tint, false, 2.0 if tower == selected else 1.0)
+		draw_string(font, spot + Vector2(-9, 9), word.left(1), HORIZONTAL_ALIGNMENT_LEFT, -1, 29, tint)
+		if not tower.get("enchantments", []).is_empty():
+			draw_circle(spot + Vector2(14, -14), 2.5, tint)
 
 	for attack in combat.attacks:
 		var tint := effect_color(attack.effect)

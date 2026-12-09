@@ -9,6 +9,7 @@ run:
 test:
 	$(GODOT) --headless --path . --script tests/session_test.gd
 	$(GODOT) --headless --path . --script tests/combat_test.gd
+	$(GODOT) --headless --path . --script tests/board_words_test.gd
 	$(GODOT) --headless --path . --script tests/session_smoke.gd
 	$(GODOT) --headless --path . --quit-after 3
 

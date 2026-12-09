@@ -27,4 +27,14 @@ func _initialize() -> void:
 		for word: String in session.catalog:
 			playable = playable or session.word_error(word).is_empty()
 		check(playable and session.rack.length() == 10, "Refill guarantees playable ten-letter rack")
+	var spelling := Session.new(42, true)
+	spelling.rack = "RAFTAIMTEA"
+	check(spelling.place("RAFT", Vector2i(0, 0)) == "", "First board-word member")
+	check(spelling.place("AIM", Vector2i(1, 0)) == "", "Second board-word member")
+	var previews := spelling.preview_words("TEA", Vector2i(2, 0))
+	check(previews.size() == 1 and previews[0]["text"] == "RAT", "Hover previews RAT")
+	check(spelling.board_words.is_empty() and spelling.rack == "TEA", "Preview leaves state untouched")
+	check(spelling.place("TEA", Vector2i(2, 0)) == "", "Third board-word member")
+	check(spelling.board_words.size() == 1, "Placement recognizes the previewed word")
+	check(is_equal_approx(spelling.towers[0]["bonuses"]["damage"], 0.12), "Enchantments reach combat data")
 	quit(failures)

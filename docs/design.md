@@ -15,3 +15,7 @@ Projectiles hit one target. Aura hits around the tower, pulse hits around the se
 Poison stacks up to five independent applications. Burn refreshes duration and keeps the strongest damage rate. Slow and stun refresh duration. Knockback rewinds path progress. Physical hits without a slow component gain 30% damage against already slowed targets, and poison increases ongoing burn by 35%. Control-only towers deal reduced impact damage so they can defend alone.
 
 Scrabble points feed a shared budget. Area delivery, secondary effects and multi-target projectile modifiers lower per-target damage. Delivery also sets cadence and base range.
+
+## Board enchantments
+
+Each axis grants at most one word bonus per tower. A normal word adds 12% damage. Beam words add 12% range, status words add 12% duration, and critical words add eight percentage points to physical critical chance. Bonuses of the same type add across axes. Extending a sequence into an unrecognized word removes its earlier bonus.
