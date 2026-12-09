@@ -1,7 +1,7 @@
 {
-  "count": 596,
+  "count": 598,
   "sources": {
-    "curated": 96,
+    "curated": 98,
     "frequent": 500
   },
   "model": {
@@ -11,7 +11,7 @@
   },
   "ordinary_towers": {
     "count": 305,
-    "rate": 0.5117,
+    "rate": 0.51,
     "examples": [
       "ABLE",
       "ABOVE",
@@ -51,7 +51,7 @@
         ]
       },
       "poison": {
-        "count": 28,
+        "count": 29,
         "examples": [
           "ACID",
           "BLIGHT",
@@ -64,7 +64,7 @@
         ]
       },
       "burn": {
-        "count": 22,
+        "count": 23,
         "examples": [
           "ASH",
           "BLAST",
@@ -118,7 +118,7 @@
     },
     "delivery": {
       "projectile": {
-        "count": 461,
+        "count": 463,
         "examples": [
           "ACID",
           "ASH",
@@ -172,7 +172,7 @@
     },
     "modifier": {
       "none": {
-        "count": 572,
+        "count": 573,
         "examples": [
           "ACID",
           "ASH",
@@ -209,12 +209,13 @@
         ]
       },
       "spread": {
-        "count": 4,
+        "count": 5,
         "examples": [
           "BLIGHT",
           "PLAGUE",
           "RUST",
-          "VENOM"
+          "VENOM",
+          "ROT"
         ]
       }
     }

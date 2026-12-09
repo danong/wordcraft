@@ -128,6 +128,11 @@ async function main() {
         await send('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
       }
     };
+    const pressKey = async (key, windowsVirtualKeyCode) => {
+      const event = { key, code: key, windowsVirtualKeyCode };
+      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+    };
     const waitForLog = async (marker, startIndex, timeoutMs = 15000) => {
       const deadline = Date.now() + timeoutMs;
       while (Date.now() < deadline) {
@@ -156,11 +161,19 @@ async function main() {
     if (pageState.crossOriginIsolated !== false) throw new Error(`expected single-thread Web export without cross-origin isolation; crossOriginIsolated=${pageState.crossOriginIsolated}`);
     console.log('WebAssembly booted with crossOriginIsolated=false');
     if (play) {
-      await click(190, 774);
-      await typeText('fire');
+      await typeText('q');
+      await typeText('ffire');
       let logIndex = gameLogs.length;
       await click(561, 683);
       await waitForLog('LEXICON_TD_PLACED FIRE', logIndex);
+
+      await typeText('sto');
+      await pressKey('Escape', 27);
+      await typeText('stonei');
+      await pressKey('Backspace', 8);
+      logIndex = gameLogs.length;
+      await click(611, 683);
+      await waitForLog('LEXICON_TD_PLACED STONE', logIndex);
 
       await click(870, 48);
       logIndex = gameLogs.length;
@@ -171,7 +184,7 @@ async function main() {
       logIndex = gameLogs.length;
       await click(995, 774);
       await waitForLog('LEXICON_TD_RESTARTED', logIndex);
-      console.log('gameplay smoke passed: placed FIRE, cleared wave 1, replenished the rack, and restarted');
+      console.log('gameplay smoke passed: placed FIRE and STONE, cleared wave 1, replenished the rack, and restarted');
     }
     await delay(1000);
     if (errors.length) throw new Error(errors.join('\n'));

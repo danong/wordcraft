@@ -1,6 +1,6 @@
 # Offline semantic catalog
 
-The catalog uses NLTK WordNet 3.0 senses, wordfreq 3.1.1 English frequencies and CPU embeddings from `sentence-transformers/all-MiniLM-L6-v2`. The exact model revision is in `config.json`. The generator takes the 500 highest-ranked eligible entries outside the 96 plain curated seeds. It requires ordinary lowercase WordNet lemmas and also checks WordNet morphology for inflections.
+The catalog uses NLTK WordNet 3.0 senses, wordfreq 3.1.1 English frequencies and CPU embeddings from `sentence-transformers/all-MiniLM-L6-v2`. The exact model revision is in `config.json`. The generator takes the 500 highest-ranked eligible entries outside the 98 plain curated seeds. It requires ordinary lowercase WordNet lemmas and also checks WordNet morphology for inflections.
 
 ## Reproduce
 

@@ -9,7 +9,7 @@ func _initialize() -> void:
 		push_error("Expected 500 frequent entries and 50–100 curated entries.")
 		quit(1)
 		return
-	for representative: String in ["POISON", "FART", "FIRE", "BLIZZARD", "SNIPER", "HARPOON", "TRAMPOLINE", "RAT", "AIM", "RAFT", "REALLY", "STORM", "ARROW", "FAST", "SWARM", "VOLCANO", "BOMB", "LASER", "ECHO"]:
+	for representative: String in ["POISON", "FART", "FIRE", "BLIZZARD", "SNIPER", "HARPOON", "TRAMPOLINE", "RAT", "AIM", "RAFT", "REALLY", "STORM", "ARROW", "FAST", "SWARM", "VOLCANO", "BOMB", "LASER", "ECHO", "HOT", "ROT"]:
 		if not words.has(representative):
 			push_error("Missing representative word " + representative)
 			quit(1)

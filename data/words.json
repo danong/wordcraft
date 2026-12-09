@@ -7613,6 +7613,40 @@
       "selected_sense": 0
     },
     {
+      "word": "HOT",
+      "definitions": [
+        "used of physical heat; having a high or higher than desirable temperature or giving off heat or feeling or causing a sensation of heat or burning",
+        "characterized by violent and forceful activity or movement; very intense",
+        "extended meanings; especially of psychological heat; marked by intensity or vehemence especially of passion or enthusiasm"
+      ],
+      "senses": [
+        {
+          "synset": "hot.a.01",
+          "pos": "a",
+          "definition": "used of physical heat; having a high or higher than desirable temperature or giving off heat or feeling or causing a sensation of heat or burning"
+        },
+        {
+          "synset": "hot.s.02",
+          "pos": "s",
+          "definition": "characterized by violent and forceful activity or movement; very intense"
+        },
+        {
+          "synset": "hot.a.03",
+          "pos": "a",
+          "definition": "extended meanings; especially of psychological heat; marked by intensity or vehemence especially of passion or enthusiasm"
+        }
+      ],
+      "source": "curated",
+      "zipf": 5.16,
+      "score": 6,
+      "effects": [
+        "burn"
+      ],
+      "delivery": "projectile",
+      "modifier": "",
+      "selected_sense": 1
+    },
+    {
       "word": "HOURS",
       "definitions": [
         "a period of time assigned for work",
@@ -13938,6 +13972,40 @@
       ],
       "delivery": "pulse",
       "modifier": "",
+      "selected_sense": 1
+    },
+    {
+      "word": "ROT",
+      "definitions": [
+        "a state of decay usually accompanied by an offensive odor",
+        "(biology) the process of decay caused by bacterial or fungal action",
+        "unacceptable behavior (especially ludicrously false statements)"
+      ],
+      "senses": [
+        {
+          "synset": "putrefaction.n.01",
+          "pos": "n",
+          "definition": "a state of decay usually accompanied by an offensive odor"
+        },
+        {
+          "synset": "decomposition.n.04",
+          "pos": "n",
+          "definition": "(biology) the process of decay caused by bacterial or fungal action"
+        },
+        {
+          "synset": "bunk.n.04",
+          "pos": "n",
+          "definition": "unacceptable behavior (especially ludicrously false statements)"
+        }
+      ],
+      "source": "curated",
+      "zipf": 3.7,
+      "score": 3,
+      "effects": [
+        "poison"
+      ],
+      "delivery": "projectile",
+      "modifier": "spread",
       "selected_sense": 1
     },
     {

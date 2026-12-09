@@ -6,7 +6,7 @@ Spell words from a ten-letter rack to build towers. English Scrabble points dete
 
 Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `project.godot` in the editor.
 
-- Type an English word of at least three letters. The inspector shows its mechanics and range. **Find a word** offers suggestions from your current rack.
+- Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. The inspector shows its mechanics and range. **Find a word** offers suggestions from your current rack.
 - Hover over an open cell to preview the range and any new board words. Click to build. Click an occupied cell to inspect the tower.
 - Use **Exchange** once per build phase to redraw the rack. **Start wave** sends enemies down both lanes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core for ten waves to win, or use **Restart** to replay the same seed.

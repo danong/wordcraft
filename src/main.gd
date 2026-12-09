@@ -23,7 +23,13 @@ var speed_button: Button
 var exchange_button: Button
 var hint_button: Button
 var core_flash := 0.0
-var entry := LineEdit.new()
+var pulled_tiles: Array[int] = []
+var candidate: String:
+	get:
+		var word := ""
+		for index: int in pulled_tiles:
+			word += session.rack[index]
+		return word
 var note: Label
 var detail: Label
 var word_list: Label
@@ -60,19 +66,12 @@ func _ready() -> void:
 	_label("RACK", Vector2(36, 725), 16, MUTED)
 	hint_button = _button("Find a word", Vector2(625, 714), _hint)
 	_label("WORD", Vector2(36, 764), 16, MUTED)
-	entry.position = Vector2(103, 754)
-	entry.size = Vector2(255, 40)
-	entry.placeholder_text = "Type a word"
-	entry.max_length = 10
-	add_child(entry)
-	entry.text_changed.connect(_update_word)
-	exchange_button = _button("Exchange", Vector2(370, 754), _exchange)
-	note = _label("", Vector2(480, 756), 14, MUTED)
-	note.size.x = 435
+	exchange_button = _button("Exchange", Vector2(625, 754), _exchange)
+	note = _label("", Vector2(770, 714), 14, MUTED)
+	note.size.x = 310
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_button("Restart", Vector2(945, 754), _restart)
 	_refresh()
-	entry.grab_focus()
 	if session.catalog.is_empty():
 		note.text = "The playable catalog failed to load."
 		push_error("Playable catalog is missing or invalid.")
@@ -102,6 +101,7 @@ func _button(value: String, pos: Vector2, callback: Callable) -> Button:
 func _start_wave() -> void:
 	if not session.start_wave():
 		return
+	pulled_tiles.clear()
 	print("LEXICON_TD_WAVE ", combat.wave)
 	note.text = ""
 	_refresh()
@@ -115,10 +115,9 @@ func _restart() -> void:
 	print("LEXICON_TD_RESTARTED")
 	selected = {}
 	core_flash = 0.0
-	entry.clear()
+	pulled_tiles.clear()
 	note.text = "New session."
 	_refresh()
-	entry.grab_focus()
 
 func _physics_process(delta: float) -> void:
 	if core_flash > 0.0:
@@ -150,18 +149,45 @@ func _hint() -> void:
 		if Session.remainder(session.rack, word) != "!":
 			options.append(word)
 	note.text = "Try " + ", ".join(options.slice(0, 4)) + "." if not options.is_empty() else "Exchange letters or start the next wave."
-	entry.grab_focus()
 
 func _exchange() -> void:
 	if combat.active or not combat.outcome.is_empty():
 		return
-	note.text = "Rack exchanged." if session.exchange() else "Exchange already used."
+	if session.exchange():
+		pulled_tiles.clear()
+		note.text = "Rack exchanged."
+	else:
+		note.text = "Exchange already used."
 	_refresh()
-	entry.grab_focus()
 
-func _update_word(_value: String) -> void:
+func _compose(event: InputEventKey) -> void:
+	if not session.can_build() or not event.pressed or event.echo:
+		return
+	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
+		return
+	match event.keycode:
+		KEY_BACKSPACE:
+			if not pulled_tiles.is_empty():
+				pulled_tiles.pop_back()
+		KEY_ESCAPE:
+			pulled_tiles.clear()
+		_:
+			var code := event.unicode
+			if not ((code >= 65 and code <= 90) or (code >= 97 and code <= 122)):
+				return
+			var letter := String.chr(code).to_upper()
+			var pulled := false
+			for index: int in range(session.rack.length()):
+				if session.rack[index] == letter and not pulled_tiles.has(index):
+					pulled_tiles.append(index)
+					pulled = true
+					break
+			if not pulled:
+				note.text = "No %s tile available." % letter
+				return
+	get_viewport().set_input_as_handled()
 	selected = {}
-	note.text = "" if entry.text.is_empty() else session.word_error(entry.text)
+	note.text = "" if candidate.length() < 3 else session.word_error(candidate)
 	_refresh()
 
 func _update_phase() -> void:
@@ -176,12 +202,11 @@ func _refresh() -> void:
 	wave_button.disabled = not session.can_build()
 	hint_button.disabled = not session.can_build()
 	exchange_button.disabled = not session.can_build() or session.exchanges == 0
-	entry.editable = session.can_build()
-	var word := Session.normalize(entry.text)
+	var word := Session.normalize(candidate)
 	var definition: Dictionary = session.catalog.get(word, {})
 	if not selected.is_empty():
 		definition = selected["definition"]
-	detail.text = "TOWER\n\nType a word to preview.\nClick an open cell to place.\nClick a tower to inspect."
+	detail.text = "TOWER\n\nType to pull rack tiles.\nClick an open cell to place.\nClick a tower to inspect."
 	if not definition.is_empty():
 		detail.text = "TOWER\n\n%s   /   %s POINTS\n\n%s  ·  %s" % [
 			definition["word"], definition["score"], definition["delivery"].capitalize(), ", ".join(definition["effects"])]
@@ -232,11 +257,11 @@ func _update_hover() -> void:
 	if not selected.is_empty() and selected["cell"] == hovered:
 		var stats := CombatRuntime.stats(selected["definition"], selected["bonuses"])
 		preview_range = stats["range"]
-	elif session.can_build() and session.buildable(hovered) and session.word_error(entry.text).is_empty():
-		var definition: Dictionary = session.catalog[Session.normalize(entry.text)]
+	elif session.can_build() and session.buildable(hovered) and session.word_error(candidate).is_empty():
+		var definition: Dictionary = session.catalog[Session.normalize(candidate)]
 		preview_letter = str(definition["word"]).left(1)
 		preview_range = CombatRuntime.stats(definition, {})["range"]
-		var words := session.preview_words(entry.text, hovered)
+		var words := session.preview_words(candidate, hovered)
 		var suggestions: PackedStringArray = []
 		for item: Dictionary in words:
 			suggestions.append(BoardWords.describe(item))
@@ -245,6 +270,9 @@ func _update_hover() -> void:
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		_compose(event)
+		return
 	if event is InputEventMouseMotion:
 		var next_cell := Vector2i(((event.position - ORIGIN) / CELL).floor())
 		if next_cell != hovered:
@@ -258,15 +286,15 @@ func _input(event: InputEvent) -> void:
 		if session.occupancy.has(cell):
 			selected = session.occupancy[cell]
 			note.text = "Inspecting tower."
-		elif not entry.text.is_empty() and not combat.active and combat.outcome.is_empty():
-			note.text = session.place(entry.text, cell)
+		elif not candidate.is_empty() and not combat.active and combat.outcome.is_empty():
+			var word := candidate
+			note.text = session.place(word, cell)
 			if note.text.is_empty():
 				selected = session.occupancy[cell]
-				print("LEXICON_TD_PLACED ", Session.normalize(entry.text))
-				entry.clear()
+				print("LEXICON_TD_PLACED ", word)
+				pulled_tiles.clear()
 				note.text = "Tower placed."
 		_refresh()
-		entry.grab_focus()
 
 func center(cell: Vector2) -> Vector2:
 	return ORIGIN + (cell + Vector2(0.5, 0.5)) * CELL
@@ -274,13 +302,15 @@ func center(cell: Vector2) -> Vector2:
 func _draw() -> void:
 	draw_line(Vector2(36, 94), Vector2(1080, 94), LINE)
 	draw_line(Vector2(753, 108), Vector2(753, 708), LINE)
-	var available := session.rack
+	var draft := candidate
 	for index: int in range(10):
-		var tile := Rect2(103 + index * 42, 716, 36, 32)
-		draw_rect(tile, Color("#151f24"))
-		draw_rect(tile, LINE, false)
-		if index < available.length():
-			draw_string(FONT, tile.position + Vector2(12, 23), available[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
+		var rack_tile := Rect2(103 + index * 42, 716, 36, 32)
+		var word_tile := Rect2(103 + index * 42, 756, 36, 32)
+		var available := index < session.rack.length() and not pulled_tiles.has(index)
+		_draw_tile(rack_tile, session.rack[index] if available else "", INK)
+		_draw_tile(word_tile, draft[index] if index < draft.length() else "", ACCENT)
+	if draft.is_empty() and session.can_build():
+		draw_string(FONT, Vector2(112, 778), "Type to pull tiles · Backspace to undo", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MUTED)
 	for y: int in Session.HEIGHT:
 		for x: int in Session.WIDTH:
 			var cell := Vector2i(x, y)
@@ -341,6 +371,12 @@ func _draw() -> void:
 		draw_circle(spot, radius, tint)
 		draw_rect(Rect2(spot + Vector2(-10, -15), Vector2(20, 3)), PATH)
 		draw_rect(Rect2(spot + Vector2(-10, -15), Vector2(20 * enemy.hp / enemy.max_hp, 3)), tint)
+
+func _draw_tile(rect: Rect2, letter: String, tint: Color) -> void:
+	draw_rect(rect, Color("#151f24") if not letter.is_empty() else Color("#10171b"))
+	draw_rect(rect, LINE, false)
+	if not letter.is_empty():
+		draw_string(FONT, rect.position + Vector2(12, 23), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, tint)
 
 func _draw_board_ring(spot: Vector2, radius: float, tint: Color, width: float) -> void:
 	var bounds := Rect2(ORIGIN, Vector2(Session.WIDTH, Session.HEIGHT) * CELL)
