@@ -1,6 +1,7 @@
 class_name GameSession
 extends RefCounted
 
+const CombatRuntime := preload("res://src/combat.gd")
 const WIDTH := 14
 const HEIGHT := 12
 const POINTS := "1332142418513113A11114484A"
@@ -14,6 +15,7 @@ var occupancy: Dictionary = {}
 var routes: Array[PackedVector2Array] = []
 var road: Dictionary = {}
 var exchanges := 1
+var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
 func _init(seed_value: int = 42, fixture: bool = false) -> void:
@@ -22,6 +24,7 @@ func _init(seed_value: int = 42, fixture: bool = false) -> void:
 	var lower := [Vector2i(0, 9), Vector2i(3, 9), Vector2i(3, 7), Vector2i(7, 7), Vector2i(7, 10), Vector2i(11, 10), Vector2i(11, 6), Vector2i(13, 6)]
 	_add_route(upper)
 	_add_route(lower)
+	combat.setup(routes, seed_value)
 	if not fixture and FileAccess.file_exists("res://data/words.json"):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
 		if parsed is Dictionary and parsed.get("version") == 1:
@@ -90,8 +93,22 @@ func refill() -> void:
 		else:
 			rack += BAG[rng.randi_range(0, BAG.length() - 1)]
 
+func can_build() -> bool:
+	return not combat.active and combat.outcome.is_empty()
+
+func step() -> bool:
+	if not combat.active:
+		return false
+	combat.step(1.0 / 60.0, towers)
+	if combat.active:
+		return false
+	if combat.outcome.is_empty():
+		refill()
+		exchanges = 1
+	return true
+
 func exchange() -> bool:
-	if exchanges == 0:
+	if not can_build() or exchanges == 0:
 		return false
 	exchanges -= 1
 	rack = ""
@@ -110,6 +127,8 @@ func buildable(cell: Vector2i) -> bool:
 	return Rect2i(0, 0, WIDTH, HEIGHT).has_point(cell) and not road.has(cell) and not occupancy.has(cell)
 
 func place(raw: String, cell: Vector2i) -> String:
+	if not can_build():
+		return "Build between waves."
 	var error := word_error(raw)
 	if not error.is_empty():
 		return error

@@ -5,3 +5,13 @@ A **word** is an ASCII English entry of at least three letters in the catalog. T
 An **effect** acts on an enemy. **Delivery** selects the geometry of the attack. A **modifier** changes how it applies. A **status effect** persists on the enemy. The **power budget** comes from standard English Scrabble points.
 
 A **board word** is a maximal uninterrupted horizontal or vertical sequence of tower initials recognized by the catalog. Its **enchantment** boosts each member independently of the tower's underlying word. A **wave** is a scheduled group of enemies. A **game session** alternates placement and waves until ten waves clear or the core falls. Successful placement spends letters atomically.
+
+## Combat
+
+The two paths meet beside a 20-HP core. Each leak costs one HP. Standard enemies mix with faster runners and armored tanks as waves progress. Towers target the nearest enemy in reach, breaking ties by spawn order.
+
+Projectiles hit one target. Aura hits around the tower, pulse hits around the selected enemy, and beam hits enemies along a line. Pierce can hit two more enemies in the projectile line. Critical requires a physical projectile, and Spread requires a poison projectile and a target already poisoned.
+
+Poison stacks up to five independent applications. Burn refreshes duration and keeps the strongest damage rate. Slow and stun refresh duration. Knockback rewinds path progress. Physical hits without a slow component gain 30% damage against already slowed targets, and poison increases ongoing burn by 35%. Control-only towers deal reduced impact damage so they can defend alone.
+
+Scrabble points feed a shared budget. Area delivery, secondary effects and multi-target projectile modifiers lower per-target damage. Delivery also sets cadence and base range.

@@ -1,5 +1,5 @@
 # Project status
 
 - Foundation verified in headless Godot and Chromium over local HTTP at /web/.
-- Word placement uses a fixture lexicon, seeded ten-letter rack and fixed two-lane board. Headless checks cover scoring, letter multiplicity, playable refills and atomic placement.
-- Next is the playable wave loop and combat integration.
+- Fixture word placement, two fixed paths, ten waves, three archetypes and composable combat are implemented and exercised headlessly.
+- Next are board-word enchantments, semantic catalog integration and final browser verification.

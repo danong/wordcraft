@@ -9,3 +9,5 @@ offline sources → semantic classification → versioned JSON → lexicon
 ```
 
 Definitions are read-only in use. Runtime towers own their cooldown, while combat owns enemies and timed status state. Presentation reads the resulting state each frame.
+
+`GameSession` owns the rack, rectangular grid and its occupancy. A tower's dictionary contains its cell, catalog definition, current bonuses and cooldown. `Combat` takes an ordered tower list and two unit-spaced paths. Its score-to-stats calculation is shared by attack execution and inspection. Only the session replenishes the rack on entering another build phase. The presentation drives one or two 1/60-second steps per physics tick.
