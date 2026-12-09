@@ -5,7 +5,19 @@ const BoardWords := preload("res://src/board_words.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const WIDTH := 14
 const HEIGHT := 12
-const POINTS := "1332142418513113A11114484A"
+const POINTS := {
+	"A": 1, "B": 3, "C": 3, "D": 2, "E": 1, "F": 4, "G": 2, "H": 4, "I": 1,
+	"J": 8, "K": 5, "L": 1, "M": 3, "N": 1, "O": 1, "P": 3, "Q": 10, "R": 1,
+	"S": 1, "T": 1, "U": 1, "V": 4, "W": 4, "X": 8, "Y": 4, "Z": 10,
+}
+const UPPER_PATH: Array[Vector2i] = [
+	Vector2i(0, 2), Vector2i(5, 2), Vector2i(5, 5),
+	Vector2i(9, 5), Vector2i(9, 6), Vector2i(13, 6),
+]
+const LOWER_PATH: Array[Vector2i] = [
+	Vector2i(0, 9), Vector2i(3, 9), Vector2i(3, 7), Vector2i(7, 7),
+	Vector2i(7, 10), Vector2i(11, 10), Vector2i(11, 6), Vector2i(13, 6),
+]
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 const FIXTURE := ["FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART", "TRAMPOLINE", "POISON", "FART", "ICE", "STORM", "ARROW"]
 
@@ -22,23 +34,42 @@ var rng := RandomNumberGenerator.new()
 
 func _init(seed_value: int = 42, fixture: bool = false) -> void:
 	rng.seed = seed_value
-	var upper := [Vector2i(0, 2), Vector2i(5, 2), Vector2i(5, 5), Vector2i(9, 5), Vector2i(9, 6), Vector2i(13, 6)]
-	var lower := [Vector2i(0, 9), Vector2i(3, 9), Vector2i(3, 7), Vector2i(7, 7), Vector2i(7, 10), Vector2i(11, 10), Vector2i(11, 6), Vector2i(13, 6)]
-	_add_route(upper)
-	_add_route(lower)
+	_add_route(UPPER_PATH)
+	_add_route(LOWER_PATH)
 	combat.setup(routes, seed_value)
-	if not fixture and FileAccess.file_exists("res://data/words.json"):
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
-		if parsed is Dictionary and parsed.get("version") == 1:
-			for item: Dictionary in parsed["words"]:
-				catalog[item["word"]] = item
-	if catalog.is_empty():
+	if fixture:
 		for word: String in FIXTURE:
 			catalog[word] = {"word": word, "score": score(word), "definitions": [], "effects": ["physical"], "delivery": "projectile", "modifier": ""}
-	rack = "FIRESTONE"
-	refill()
+	else:
+		catalog = _load_catalog()
+	if not catalog.is_empty():
+		rack = "FIRESTONE"
+		refill()
 
-func _add_route(corners: Array) -> void:
+static func _load_catalog() -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	if not parsed is Dictionary or parsed.get("version") != 1 or not parsed.get("words") is Array:
+		return {}
+	var entries: Dictionary = {}
+	for value: Variant in parsed["words"]:
+		if not value is Dictionary:
+			return {}
+		var word: Variant = value.get("word")
+		if not word is String or word.is_empty() or word != normalize(word) or entries.has(word):
+			return {}
+		if value.get("score") != score(word) or not value.get("definitions") is Array or value["definitions"].is_empty():
+			return {}
+		if not value.get("effects") is Array or not value.get("delivery") is String or not value.get("modifier") is String:
+			return {}
+		var selected_sense := int(value.get("selected_sense", 0))
+		if selected_sense < 0 or selected_sense >= value["definitions"].size():
+			return {}
+		if not CombatRuntime.compatible(value["effects"], value["delivery"], value["modifier"]):
+			return {}
+		entries[word] = value
+	return entries
+
+func _add_route(corners: Array[Vector2i]) -> void:
 	var points := PackedVector2Array()
 	var cell: Vector2i = corners[0]
 	points.append(Vector2(cell))
@@ -64,7 +95,7 @@ static func normalize(raw: String) -> String:
 static func score(raw: String) -> int:
 	var total := 0
 	for letter: String in normalize(raw):
-		total += POINTS.substr(letter.unicode_at(0) - 65, 1).hex_to_int()
+		total += int(POINTS[letter])
 	return total
 
 static func remainder(letters: String, word: String) -> String:
@@ -75,7 +106,9 @@ static func remainder(letters: String, word: String) -> String:
 		letters = letters.erase(index, 1)
 	return letters
 
-func refill() -> void:
+func refill(offer_specialist := false) -> void:
+	if offer_specialist:
+		_offer_specialist()
 	var playable := false
 	for word: String in catalog:
 		if remainder(rack, word) != "!":
@@ -87,6 +120,8 @@ func refill() -> void:
 			if word.length() == 3:
 				candidates.append(word)
 		candidates.sort()
+		if candidates.is_empty():
+			return
 		var guaranteed := candidates[rng.randi_range(0, candidates.size() - 1)]
 		rack = rack.left(10 - guaranteed.length()) + guaranteed
 	while rack.length() < 10:
@@ -95,8 +130,35 @@ func refill() -> void:
 		else:
 			rack += BAG[rng.randi_range(0, BAG.length() - 1)]
 
+func _offer_specialist() -> void:
+	var options: PackedStringArray = []
+	for word: String in catalog:
+		if word.length() > 7:
+			continue
+		var definition: Dictionary = catalog[word]
+		if definition["effects"] == ["physical"] and definition["delivery"] == "projectile" and definition["modifier"] == "":
+			continue
+		var available := rack
+		var missing := ""
+		for letter: String in word:
+			var index := available.find(letter)
+			if index < 0:
+				missing += letter
+			else:
+				available = available.erase(index, 1)
+		if missing.length() <= 10 - rack.length():
+			options.append(missing)
+	if not options.is_empty():
+		rack += options[rng.randi_range(0, options.size() - 1)]
+
 func can_build() -> bool:
-	return not combat.active and combat.outcome.is_empty()
+	return not catalog.is_empty() and not combat.active and combat.outcome.is_empty()
+
+func start_wave() -> bool:
+	if not can_build():
+		return false
+	combat.start_wave()
+	return combat.active
 
 func step() -> bool:
 	if not combat.active:
@@ -104,8 +166,9 @@ func step() -> bool:
 	combat.step(1.0 / 60.0, towers)
 	if combat.active:
 		return false
+	combat.attacks.clear()
 	if combat.outcome.is_empty():
-		refill()
+		refill(combat.wave % 2 == 0)
 		exchanges = 1
 	return true
 
@@ -114,7 +177,7 @@ func exchange() -> bool:
 		return false
 	exchanges -= 1
 	rack = ""
-	refill()
+	refill(true)
 	return true
 
 func word_error(raw: String) -> String:

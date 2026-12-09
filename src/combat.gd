@@ -156,7 +156,7 @@ func _spawn_enemy() -> void:
 	enemy.kind = kind
 	enemy.route = route
 	enemy.position = route[0]
-	enemy.max_hp = float(base.hp) * (1.0 + float(wave - 1) * 0.23)
+	enemy.max_hp = float(base.hp) * (1.0 + float(wave - 1) * 0.23 + 0.32 * maxf(0.0, float(wave - 6)))
 	enemy.hp = enemy.max_hp
 	enemy.speed = float(base.speed) * (1.0 + float(wave - 1) * 0.025)
 	enemy.armor = float(base.armor) + (1.0 if kind == "tank" and wave >= 8 else 0.0)

@@ -37,4 +37,8 @@ func _initialize() -> void:
 	check(spelling.place("TEA", Vector2i(2, 0)) == "", "Third board-word member")
 	check(spelling.board_words.size() == 1, "Placement recognizes the previewed word")
 	check(is_equal_approx(spelling.towers[0]["bonuses"]["damage"], 0.12), "Enchantments reach combat data")
+	check(spelling.start_wave() and not spelling.start_wave(), "Cannot start a wave twice")
+	spelling.rack = "FIRE"
+	check(spelling.place("FIRE", Vector2i(3, 0)) != "" and spelling.rack == "FIRE", "Combat blocks construction")
+	check(not spelling.exchange(), "Combat blocks exchange")
 	quit(failures)

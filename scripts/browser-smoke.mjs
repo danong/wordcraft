@@ -1,13 +1,35 @@
 #!/usr/bin/env node
 
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { constants as fsConstants } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const args = process.argv.slice(2);
 const play = args.includes('--play');
+const screenshotPath = args.find((arg) => arg.startsWith('--screenshot='))?.slice('--screenshot='.length);
 const url = args.find((arg) => !arg.startsWith('--')) ?? 'http://127.0.0.1:8060/web/';
-const chrome = process.env.CHROMIUM_PATH ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome`;
+async function findChromium() {
+  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
+  for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable', 'chrome']) {
+    for (const directory of (process.env.PATH ?? '').split(delimiter)) {
+      const candidate = join(directory, name);
+      try { await access(candidate, fsConstants.X_OK); return candidate; } catch {}
+    }
+  }
+  const cache = `${process.env.HOME}/.cache/ms-playwright`;
+  try {
+    const versions = (await readdir(cache)).filter((name) => /^chromium-\d+$/.test(name)).sort((a, b) =>
+      Number(b.slice('chromium-'.length)) - Number(a.slice('chromium-'.length)));
+    for (const version of versions) {
+      const candidate = `${cache}/${version}/chrome-linux64/chrome`;
+      try { await access(candidate, fsConstants.X_OK); return candidate; } catch {}
+    }
+  } catch {}
+  throw new Error('Chromium not found; install it, put it on PATH, or set CHROMIUM_PATH');
+}
 
 function fail(message) {
   console.error(`browser smoke failed: ${message}`);
@@ -28,15 +50,19 @@ async function waitForJson(endpoint, child, timeoutMs = 15000) {
 }
 
 async function main() {
+  const chrome = await findChromium();
+  const profile = await mkdtemp(join(tmpdir(), 'lexicon-chromium-'));
   const child = spawn(chrome, [
     '--headless=new', '--no-sandbox', '--disable-dev-shm-usage',
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    '--window-size=1120,810',
     '--no-first-run', '--no-default-browser-check', '--remote-allow-origins=*',
-    '--remote-debugging-port=0', `--user-data-dir=/tmp/wordcraft-chromium-profile-${process.pid}`, 'about:blank',
+    '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
   ], { stdio: 'ignore' });
   let socket;
+  let send;
   try {
-    const portFile = `/tmp/wordcraft-chromium-profile-${process.pid}/DevToolsActivePort`;
+    const portFile = join(profile, 'DevToolsActivePort');
     let port;
     const portDeadline = Date.now() + 15000;
     while (Date.now() < portDeadline && !port) {
@@ -57,8 +83,9 @@ async function main() {
     let id = 0;
     const pending = new Map();
     const errors = [];
+    const gameLogs = [];
     let godotReady = false;
-    const send = (method, params = {}) => new Promise((resolve, reject) => {
+    send = (method, params = {}) => new Promise((resolve, reject) => {
       const requestId = ++id;
       pending.set(requestId, { resolve, reject });
       socket.send(JSON.stringify({ id: requestId, method, params }));
@@ -77,30 +104,93 @@ async function main() {
         errors.push(message.params.args.map((arg) => arg.value ?? arg.description).join(' '));
       }
       if (message.method === 'Runtime.consoleAPICalled') {
-        godotReady ||= message.params.args.some((arg) => String(arg.value ?? arg.description ?? '').includes('LEXICON_TD_READY'));
+        const line = message.params.args.map((arg) => String(arg.value ?? arg.description ?? '')).join(' ');
+        gameLogs.push(line);
+        godotReady ||= line.includes('LEXICON_TD_READY');
       }
     });
+    const evaluate = async (expression) => send('Runtime.evaluate', {
+      expression, returnByValue: true, awaitPromise: true,
+    });
+    const click = async (x, y) => {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    };
+    const typeText = async (text) => {
+      for (const char of text) {
+        const upper = char.toUpperCase();
+        const keyCode = upper.codePointAt(0);
+        const code = `Key${upper}`;
+        const common = { key: char, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', ...common });
+        await send('Input.dispatchKeyEvent', { type: 'char', ...common, text: char, unmodifiedText: char });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
+      }
+    };
+    const waitForLog = async (marker, startIndex, timeoutMs = 15000) => {
+      const deadline = Date.now() + timeoutMs;
+      while (Date.now() < deadline) {
+        const match = gameLogs.slice(startIndex).find((line) => line.includes(marker));
+        if (match) return match;
+        if (errors.length) throw new Error(errors.join('\n'));
+        await delay(50);
+      }
+      throw new Error(`timed out waiting for game log: ${marker}; observed logs: ${gameLogs.join(' | ') || '(none)'}`);
+    };
     await send('Page.enable');
     await send('Runtime.enable');
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 1120, height: 810, deviceScaleFactor: 1, mobile: false,
+    });
     await send('Page.navigate', { url });
     let canvas = false;
+    let pageState;
     for (let attempt = 0; attempt < 225; attempt++) {
-      const result = await send('Runtime.evaluate', {
-        expression: `({canvas: !!document.querySelector('canvas'), ready: document.readyState, title: document.title})`,
-        returnByValue: true,
-      });
-      const state = result.result?.value;
-      if (state?.canvas && godotReady) { canvas = true; break; }
+      const result = await evaluate(`({canvas: !!document.querySelector('canvas'), ready: document.readyState, title: document.title, crossOriginIsolated, viewport: [innerWidth, innerHeight], rect: (() => { const r = document.querySelector('canvas')?.getBoundingClientRect(); return r && [r.x, r.y, r.width, r.height]; })()})`);
+      pageState = result.result?.value;
+      if (pageState?.canvas && godotReady) { canvas = true; console.log(`canvas layout: ${JSON.stringify(pageState)}`); break; }
       await delay(200);
     }
     if (!canvas) throw new Error(`Godot did not create a canvas and print LEXICON_TD_READY within 45 seconds (ready=${godotReady})`);
-    if (play) console.log('--play is reserved for a later milestone');
+    if (pageState.crossOriginIsolated !== false) throw new Error(`expected single-thread Web export without cross-origin isolation; crossOriginIsolated=${pageState.crossOriginIsolated}`);
+    console.log('WebAssembly booted with crossOriginIsolated=false');
+    if (play) {
+      await click(190, 774);
+      await typeText('fire');
+      let logIndex = gameLogs.length;
+      await click(561, 683);
+      await waitForLog('LEXICON_TD_PLACED FIRE', logIndex);
+
+      await click(870, 48);
+      logIndex = gameLogs.length;
+      await click(995, 48);
+      await waitForLog('LEXICON_TD_WAVE 1', logIndex);
+      await waitForLog('LEXICON_TD_CLEARED 1 RACK 10', logIndex, 30000);
+
+      logIndex = gameLogs.length;
+      await click(995, 774);
+      await waitForLog('LEXICON_TD_RESTARTED', logIndex);
+      console.log('gameplay smoke passed: placed FIRE, cleared wave 1, replenished the rack, and restarted');
+    }
     await delay(1000);
     if (errors.length) throw new Error(errors.join('\n'));
     console.log(`browser smoke passed: ${url} created a canvas without browser errors`);
   } finally {
+    if (screenshotPath && socket?.readyState === WebSocket.OPEN) {
+      try {
+        const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+        await writeFile(screenshotPath, Buffer.from(shot.data, 'base64'));
+        console.log(`screenshot saved: ${screenshotPath}`);
+      } catch (error) { console.error(`could not save screenshot: ${error.message}`); }
+    }
     socket?.close();
-    child.kill('SIGTERM');
+    const exited = new Promise((resolve) => child.once('exit', resolve));
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill('SIGTERM');
+      await Promise.race([exited, delay(2500)]);
+    }
+    await rm(profile, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 

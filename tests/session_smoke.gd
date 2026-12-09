@@ -1,28 +1,57 @@
 extends SceneTree
 
 const Session := preload("res://src/session.gd")
+const DEFENSE_CELLS: Array[Vector2i] = [
+	Vector2i(10, 5), Vector2i(10, 6), Vector2i(10, 7), Vector2i(11, 5),
+	Vector2i(11, 7), Vector2i(12, 5), Vector2i(12, 7), Vector2i(9, 7),
+	Vector2i(8, 6), Vector2i(8, 7), Vector2i(8, 8), Vector2i(12, 8),
+	Vector2i(13, 5), Vector2i(13, 7), Vector2i(9, 8), Vector2i(10, 8),
+	Vector2i(11, 8), Vector2i(7, 6), Vector2i(6, 6), Vector2i(6, 8),
+]
 
 func _initialize() -> void:
-	var session := Session.new(42, true)
-	var combat := session.combat
+	var fixture := "--fixture" in OS.get_cmdline_user_args()
+	var session := Session.new(42, fixture)
+	if session.catalog.is_empty():
+		push_error("Session smoke could not load the catalog.")
+		quit(1)
+		return
 	for wave: int in range(1, 11):
-		for cell: Vector2i in [Vector2i(10, 5), Vector2i(10, 6), Vector2i(10, 7), Vector2i(11, 5), Vector2i(11, 7), Vector2i(12, 5), Vector2i(12, 7), Vector2i(9, 7), Vector2i(8, 6), Vector2i(8, 7), Vector2i(8, 8), Vector2i(12, 8), Vector2i(13, 5), Vector2i(13, 7), Vector2i(9, 8), Vector2i(10, 8), Vector2i(11, 8), Vector2i(7, 6), Vector2i(6, 6), Vector2i(6, 8)]:
-			if not session.buildable(cell):
-				continue
-			var best := ""
-			for word: String in session.catalog:
-				if (best.is_empty() or float(Session.score(word)) / word.length() > float(Session.score(best)) / best.length()) and session.word_error(word).is_empty():
-					best = word
-			if best.is_empty():
-				break
-			session.place(best, cell)
-		combat.start_wave()
-		for tick: int in range(7200):
-			session.step()
-			if not combat.active:
-				break
-		print("Wave %02d, core %02d, towers %02d" % [wave, combat.core, session.towers.size()])
-		if combat.active or combat.outcome == "lost":
+		_build_defenses(session)
+		_run_wave(session)
+		print("Wave %02d, core %02d, towers %02d" % [wave, session.combat.core, session.towers.size()])
+		if session.combat.active or session.combat.outcome == "lost":
 			quit(1)
 			return
-	quit(0 if combat.outcome == "won" else 1)
+	if session.combat.outcome != "won":
+		quit(1)
+		return
+	var empty_board := Session.new(42, fixture)
+	for wave: int in range(4):
+		_run_wave(empty_board)
+		if empty_board.combat.outcome == "lost":
+			break
+	print("Undefended core after wave %d: %s" % [empty_board.combat.wave, empty_board.combat.outcome])
+	quit(0 if empty_board.combat.outcome == "lost" else 1)
+
+func _run_wave(session: Session) -> void:
+	session.start_wave()
+	for tick: int in range(7200):
+		if not session.combat.active:
+			break
+		session.step()
+
+func _build_defenses(session: Session) -> void:
+	for cell: Vector2i in DEFENSE_CELLS:
+		if not session.buildable(cell):
+			continue
+		var best := ""
+		var best_ratio := 0.0
+		for word: String in session.catalog:
+			var ratio := float(session.catalog[word]["score"]) / word.length()
+			if ratio > best_ratio and session.word_error(word).is_empty():
+				best = word
+				best_ratio = ratio
+		if best.is_empty():
+			break
+		session.place(best, cell)

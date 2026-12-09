@@ -19,3 +19,7 @@ Scrabble points feed a shared budget. Area delivery, secondary effects and multi
 ## Board enchantments
 
 Each axis grants at most one word bonus per tower. A normal word adds 12% damage. Beam words add 12% range, status words add 12% duration, and critical words add eight percentage points to physical critical chance. Bonuses of the same type add across axes. Extending a sequence into an unrecognized word removes its earlier bonus.
+
+## Rack draws
+
+The opening rack can spell FIRE and STONE in the same build phase. Later draws retain unused letters. When the rack would have no playable word, the session makes room for a seeded three-letter word. Exchange and every second cleared wave also try to complete a specialist word within the empty spaces.
