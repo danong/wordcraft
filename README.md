@@ -11,7 +11,7 @@ Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `pr
 - Use **Exchange** once per build phase to redraw the rack. **Start wave** sends enemies down both lanes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core for ten waves to win, or use **Restart** to replay the same seed.
 
-The catalog is deliberately limited. An English word can be absent, and figurative or ambiguous senses can yield surprising towers. The UI targets desktop browsers with a keyboard and mouse.
+The playable dictionary covers everyday English. Unclassified words use standard towers, and figurative or ambiguous senses can yield surprising specialized towers. The UI targets desktop browsers with a keyboard and mouse.
 
 ## Verify and export
 
@@ -25,11 +25,11 @@ make serve
 
 Open [the local export](http://127.0.0.1:8060/web/). The Godot Compatibility renderer uses WebGL 2 and the Web preset runs on a single thread. The export needs no cross-origin isolation headers, services, or external data requests. It packages the engine as a compressed static asset using the browser's native gzip stream support.
 
-With Node.js 22+ and Chromium available, run `make browser` in another terminal. Set `CHROMIUM_PATH` if automatic discovery cannot find your browser.
+With Node.js 22+ and Chromium available, run `make browser` in another terminal. For the default expanded corpus, also run `node scripts/browser-smoke.mjs --corpus` to check both tower kinds. Set `CHROMIUM_PATH` if automatic discovery cannot find your browser.
 
 ## Catalog development
 
-The generated JSON ships with the game. See [offline generation](tools/semantic/README.md) for uv setup, model and data versions, regeneration and inspection. See the [rules](docs/design.md), [architecture](docs/architecture.md), and [current status](docs/status.md) for development context.
+The generated word list and semantic JSON ship with the game. Run `make corpus` after the one-time corpus setup. See [offline generation](tools/semantic/README.md) for uv setup, model and data versions, regeneration and inspection. See the [rules](docs/design.md), [architecture](docs/architecture.md), and [current status](docs/status.md) for development context.
 
 ## Cloudflare
 

@@ -4,7 +4,7 @@ const AXES := [Vector2i.RIGHT, Vector2i.DOWN]
 const FRACTION := 0.12
 const CRITICAL := 0.08
 
-static func scan(occupancy: Dictionary, catalog: Dictionary, affected := Vector2i(-1, -1)) -> Array[Dictionary]:
+static func scan(occupancy: Dictionary, lookup: Callable, affected := Vector2i(-1, -1)) -> Array[Dictionary]:
 	var words: Array[Dictionary] = []
 	for start: Vector2i in occupancy:
 		for axis: Vector2i in AXES:
@@ -19,8 +19,11 @@ static func scan(occupancy: Dictionary, catalog: Dictionary, affected := Vector2
 				text += str(occupancy[cell]["definition"]["word"]).left(1)
 				members.append(cell)
 				cell += axis
-			if members.size() >= 3 and catalog.has(text):
-				var key := bonus_key(catalog[text])
+			if members.size() >= 3:
+				var definition: Dictionary = lookup.call(text)
+				if definition.is_empty():
+					continue
+				var key := bonus_key(definition)
 				words.append({"text": text, "members": members, "axis": axis, "key": key, "amount": CRITICAL if key == "critical" else FRACTION})
 	return words
 

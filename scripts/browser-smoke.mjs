@@ -4,13 +4,55 @@ import { spawn } from 'node:child_process';
 import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const args = process.argv.slice(2);
 const play = args.includes('--play');
+const corpus = args.includes('--corpus');
 const screenshotPath = args.find((arg) => arg.startsWith('--screenshot='))?.slice('--screenshot='.length);
 const url = args.find((arg) => !arg.startsWith('--')) ?? 'http://127.0.0.1:8060/web/';
+const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+function fitsRack(word, rack) {
+  const available = new Map();
+  for (const letter of rack) available.set(letter, (available.get(letter) ?? 0) + 1);
+  for (const letter of word) {
+    const count = available.get(letter) ?? 0;
+    if (!count) return false;
+    available.set(letter, count - 1);
+  }
+  return true;
+}
+
+async function corpusCases() {
+  const dataDir = process.env.WORDCRAFT_CORPUS_DIR ?? join(projectRoot, 'data');
+  const baselinePath = process.env.WORDCRAFT_BASELINE_PATH ?? join(projectRoot, 'tools/semantic/baseline.json');
+  const [catalog, dictionaryText, frozen] = await Promise.all([
+    readFile(join(dataDir, 'words.json'), 'utf8').then(JSON.parse),
+    readFile(join(dataDir, 'dictionary.txt'), 'utf8'),
+    readFile(baselinePath, 'utf8').then(JSON.parse),
+  ]);
+  const rack = 'FIRESTONEI';
+  const baselineWords = new Set(Object.keys(frozen.words ?? {}));
+  const catalogWords = new Set(catalog.words.map((record) => record.word));
+  const isNonstandard = (record) => record.effects.some((effect) => effect !== 'physical')
+    || record.delivery !== 'projectile' || record.modifier !== '';
+  const classified = catalog.words
+    .filter((record) => record.source === 'esdb' && !baselineWords.has(record.word)
+      && isNonstandard(record) && fitsRack(record.word, rack))
+    .sort((a, b) => Number(b.effects.includes('slow')) - Number(a.effects.includes('slow'))
+      || b.zipf - a.zipf || a.word.localeCompare(b.word))[0];
+  const dictionaryOnly = dictionaryText.split(/\s+/)
+    .filter((word) => /^[A-Z]{3,}$/.test(word) && !catalogWords.has(word)
+      && !baselineWords.has(word) && fitsRack(word, rack))
+    .sort((a, b) => Number(b.length === 4) - Number(a.length === 4)
+      || a.length - b.length || a.localeCompare(b))[0];
+  if (!classified) throw new Error('No newly classified, nonstandard catalog word fits opening rack FIRESTONEI');
+  if (!dictionaryOnly) throw new Error('No dictionary-only word fits opening rack FIRESTONEI');
+  return { classified: classified.word, dictionaryOnly };
+}
 async function findChromium() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
   for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable', 'chrome']) {
@@ -50,6 +92,9 @@ async function waitForJson(endpoint, child, timeoutMs = 15000) {
 }
 
 async function main() {
+  if (play && corpus) throw new Error('choose either --play or --corpus');
+  const cases = corpus ? await corpusCases() : null;
+  if (cases) console.log(`corpus cases: classified=${cases.classified}, dictionary-only=${cases.dictionaryOnly}`);
   const chrome = await findChromium();
   const profile = await mkdtemp(join(tmpdir(), 'lexicon-chromium-'));
   const child = spawn(chrome, [
@@ -170,7 +215,21 @@ async function main() {
     console.log('document title is wordcraft');
     if (pageState.crossOriginIsolated !== false) throw new Error(`expected single-thread Web export without cross-origin isolation; crossOriginIsolated=${pageState.crossOriginIsolated}`);
     console.log('WebAssembly booted with crossOriginIsolated=false');
-    if (play) {
+    if (corpus) {
+      let logIndex = gameLogs.length;
+      await typeText(cases.classified.toLowerCase());
+      await click(561, 683);
+      await waitForLog(`WORDCRAFT_PLACED ${cases.classified} CATALOG`, logIndex);
+
+      logIndex = gameLogs.length;
+      await click(995, 774);
+      await waitForLog('WORDCRAFT_RESTARTED', logIndex);
+      logIndex = gameLogs.length;
+      await typeText(cases.dictionaryOnly.toLowerCase());
+      await click(561, 683);
+      await waitForLog(`WORDCRAFT_PLACED ${cases.dictionaryOnly} STANDARD`, logIndex);
+      console.log(`corpus smoke passed: classified ${cases.classified}; dictionary-only ${cases.dictionaryOnly}`);
+    } else if (play) {
       await typeText('q');
       await typeText('ffire');
       let logIndex = gameLogs.length;

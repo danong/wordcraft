@@ -1,6 +1,9 @@
 GODOT ?= godot
 PYTHON ?= python3
 PORT ?= 8060
+DICTIONARY_SIZE ?= 60
+SEMANTIC_WORDS ?= 3500
+UV ?= uv
 
 .PHONY: import run test web serve browser
 import:
@@ -33,3 +36,7 @@ serve:
 
 browser:
 	node scripts/browser-smoke.mjs http://127.0.0.1:$(PORT)/web/ --play
+
+.PHONY: corpus
+corpus:
+	$(UV) run --project tools/semantic --locked python tools/semantic/generate.py --dictionary-size $(DICTIONARY_SIZE) --semantic-words $(SEMANTIC_WORDS) --report tools/semantic/report.json $(CORPUS_FLAGS)

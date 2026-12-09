@@ -1,0 +1,6004 @@
+{
+  "version": 1,
+  "words": {
+    "ABLE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ABLE"
+    },
+    "ABOUT": {
+      "delivery": "aura",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ABOUT"
+    },
+    "ABOVE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ABOVE"
+    },
+    "ACCORDING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ACCORDING"
+    },
+    "ACCOUNT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ACCOUNT"
+    },
+    "ACID": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "ACID"
+    },
+    "ACROSS": {
+      "delivery": "pulse",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "ACROSS"
+    },
+    "ACT": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "ACT"
+    },
+    "ACTION": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ACTION"
+    },
+    "ACTUALLY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ACTUALLY"
+    },
+    "AFTER": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "AFTER"
+    },
+    "AGAIN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "AGAIN"
+    },
+    "AGE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "AGE"
+    },
+    "AGO": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "AGO"
+    },
+    "AIM": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback",
+        "physical"
+      ],
+      "modifier": "critical",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "AIM"
+    },
+    "AIR": {
+      "delivery": "aura",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "AIR"
+    },
+    "ALL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ALL"
+    },
+    "ALMOST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ALMOST"
+    },
+    "ALONG": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ALONG"
+    },
+    "ALREADY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ALREADY"
+    },
+    "ALSO": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ALSO"
+    },
+    "ALWAYS": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "ALWAYS"
+    },
+    "ANOTHER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ANOTHER"
+    },
+    "ANY": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "ANY"
+    },
+    "ARE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ARE"
+    },
+    "AREA": {
+      "delivery": "aura",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "AREA"
+    },
+    "AROUND": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "AROUND"
+    },
+    "ARROW": {
+      "delivery": "projectile",
+      "effects": [
+        "physical",
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "ARROW"
+    },
+    "ART": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ART"
+    },
+    "ASH": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "ASH"
+    },
+    "ASK": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ASK"
+    },
+    "ASKED": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "ASKED"
+    },
+    "AVAILABLE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "AVAILABLE"
+    },
+    "AWAY": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "AWAY"
+    },
+    "BABY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BABY"
+    },
+    "BACK": {
+      "delivery": "beam",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "BACK"
+    },
+    "BAD": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BAD"
+    },
+    "BASED": {
+      "delivery": "aura",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BASED"
+    },
+    "BEAUTIFUL": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "BEAUTIFUL"
+    },
+    "BECOME": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BECOME"
+    },
+    "BEEN": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BEEN"
+    },
+    "BEFORE": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "BEFORE"
+    },
+    "BEHIND": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BEHIND"
+    },
+    "BEING": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "BEING"
+    },
+    "BELIEVE": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BELIEVE"
+    },
+    "BEST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BEST"
+    },
+    "BETTER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BETTER"
+    },
+    "BETWEEN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BETWEEN"
+    },
+    "BIG": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BIG"
+    },
+    "BIT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "BIT"
+    },
+    "BLACK": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "BLACK"
+    },
+    "BLADE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "BLADE"
+    },
+    "BLAST": {
+      "delivery": "pulse",
+      "effects": [
+        "knockback",
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "BLAST"
+    },
+    "BLIGHT": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "spread",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "BLIGHT"
+    },
+    "BLIZZARD": {
+      "delivery": "aura",
+      "effects": [
+        "slow",
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "BLIZZARD"
+    },
+    "BLOOD": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "BLOOD"
+    },
+    "BLOOM": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "BLOOM"
+    },
+    "BOARD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BOARD"
+    },
+    "BODY": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BODY"
+    },
+    "BOLT": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "BOLT"
+    },
+    "BOMB": {
+      "delivery": "pulse",
+      "effects": [
+        "burn",
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "BOMB"
+    },
+    "BOOK": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "BOOK"
+    },
+    "BOTH": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BOTH"
+    },
+    "BRAMBLE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "BRAMBLE"
+    },
+    "BRINE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "BRINE"
+    },
+    "BRING": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BRING"
+    },
+    "BUBBLE": {
+      "delivery": "pulse",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "BUBBLE"
+    },
+    "BUILDING": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BUILDING"
+    },
+    "BUSINESS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BUSINESS"
+    },
+    "BUT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "BUT"
+    },
+    "BUY": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "BUY"
+    },
+    "CALL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CALL"
+    },
+    "CALLED": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CALLED"
+    },
+    "CAME": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CAME"
+    },
+    "CAN": {
+      "delivery": "pulse",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "CAN"
+    },
+    "CANNON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "CANNON"
+    },
+    "CAR": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "CAR"
+    },
+    "CARE": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "CARE"
+    },
+    "CASE": {
+      "delivery": "aura",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "CASE"
+    },
+    "CAUSE": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "CAUSE"
+    },
+    "CHANCE": {
+      "delivery": "aura",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "CHANCE"
+    },
+    "CHANGE": {
+      "delivery": "pulse",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CHANGE"
+    },
+    "CHECK": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CHECK"
+    },
+    "CHILD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CHILD"
+    },
+    "CHILDREN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CHILDREN"
+    },
+    "CINDER": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "CINDER"
+    },
+    "CITY": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CITY"
+    },
+    "CLASS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CLASS"
+    },
+    "CLAY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "CLAY"
+    },
+    "CLEAR": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "CLEAR"
+    },
+    "CLOSE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "CLOSE"
+    },
+    "CLOUD": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "CLOUD"
+    },
+    "CLUB": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "CLUB"
+    },
+    "COIL": {
+      "delivery": "aura",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "COIL"
+    },
+    "COLLEGE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "COLLEGE"
+    },
+    "COME": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "COME"
+    },
+    "COMES": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "COMES"
+    },
+    "COMET": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "COMET"
+    },
+    "COMING": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "COMING"
+    },
+    "COMMON": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "COMMON"
+    },
+    "COMMUNITY": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "COMMUNITY"
+    },
+    "COMPANY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "COMPANY"
+    },
+    "CONTROL": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "CONTROL"
+    },
+    "COST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "COST"
+    },
+    "COUNTRY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "COUNTRY"
+    },
+    "COURSE": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "COURSE"
+    },
+    "COURT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "COURT"
+    },
+    "CRAG": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "CRAG"
+    },
+    "CURRENT": {
+      "delivery": "beam",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "CURRENT"
+    },
+    "CUT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "CUT"
+    },
+    "DART": {
+      "delivery": "projectile",
+      "effects": [
+        "physical",
+        "knockback"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "DART"
+    },
+    "DATA": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DATA"
+    },
+    "DATE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DATE"
+    },
+    "DAY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DAY"
+    },
+    "DAYS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DAYS"
+    },
+    "DEAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DEAL"
+    },
+    "DEATH": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "DEATH"
+    },
+    "DEPARTMENT": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "DEPARTMENT"
+    },
+    "DEVELOPMENT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DEVELOPMENT"
+    },
+    "DID": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "DID"
+    },
+    "DIFFERENT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DIFFERENT"
+    },
+    "DOES": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "DOES"
+    },
+    "DOING": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "DOING"
+    },
+    "DONE": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "DONE"
+    },
+    "DOWN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DOWN"
+    },
+    "DUE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "DUE"
+    },
+    "DUSK": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "DUSK"
+    },
+    "EACH": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "EACH"
+    },
+    "EARLY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "EARLY"
+    },
+    "EASY": {
+      "delivery": "projectile",
+      "effects": [
+        "slow",
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "EASY"
+    },
+    "ECHO": {
+      "delivery": "pulse",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "ECHO"
+    },
+    "EDUCATION": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "EDUCATION"
+    },
+    "EITHER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "EITHER"
+    },
+    "EMBER": {
+      "delivery": "beam",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "EMBER"
+    },
+    "END": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "END"
+    },
+    "ENERGY": {
+      "delivery": "beam",
+      "effects": [
+        "knockback",
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "ENERGY"
+    },
+    "ENOUGH": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ENOUGH"
+    },
+    "ESPECIALLY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ESPECIALLY"
+    },
+    "EVEN": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "EVEN"
+    },
+    "EVER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "EVER"
+    },
+    "EVERY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "EVERY"
+    },
+    "EXAMPLE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "EXAMPLE"
+    },
+    "EXPERIENCE": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "EXPERIENCE"
+    },
+    "EYES": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "EYES"
+    },
+    "FACE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FACE"
+    },
+    "FACT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FACT"
+    },
+    "FAMILY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FAMILY"
+    },
+    "FANG": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "FANG"
+    },
+    "FAR": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "FAR"
+    },
+    "FART": {
+      "delivery": "aura",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "FART"
+    },
+    "FAST": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "FAST"
+    },
+    "FATHER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FATHER"
+    },
+    "FEEL": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "FEEL"
+    },
+    "FEW": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FEW"
+    },
+    "FIELD": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FIELD"
+    },
+    "FIGHT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FIGHT"
+    },
+    "FINAL": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "FINAL"
+    },
+    "FIND": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FIND"
+    },
+    "FINE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "FINE"
+    },
+    "FIRE": {
+      "delivery": "projectile",
+      "effects": [
+        "burn",
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "FIRE"
+    },
+    "FIRST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FIRST"
+    },
+    "FIVE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FIVE"
+    },
+    "FLARE": {
+      "delivery": "pulse",
+      "effects": [
+        "burn",
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "FLARE"
+    },
+    "FLINT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "FLINT"
+    },
+    "FLOOD": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "FLOOD"
+    },
+    "FOLLOWING": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "FOLLOWING"
+    },
+    "FOOD": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FOOD"
+    },
+    "FORCE": {
+      "delivery": "beam",
+      "effects": [
+        "knockback",
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FORCE"
+    },
+    "FORM": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FORM"
+    },
+    "FORMER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FORMER"
+    },
+    "FOUND": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FOUND"
+    },
+    "FOUR": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "FOUR"
+    },
+    "FREE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FREE"
+    },
+    "FRIEND": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FRIEND"
+    },
+    "FRIENDS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FRIENDS"
+    },
+    "FROG": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "FROG"
+    },
+    "FRONT": {
+      "delivery": "beam",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FRONT"
+    },
+    "FROST": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "FROST"
+    },
+    "FUCK": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FUCK"
+    },
+    "FUCKING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FUCKING"
+    },
+    "FULL": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FULL"
+    },
+    "FUN": {
+      "delivery": "pulse",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "FUN"
+    },
+    "FURTHER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FURTHER"
+    },
+    "FUTURE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "FUTURE"
+    },
+    "GALE": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "GALE"
+    },
+    "GAME": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GAME"
+    },
+    "GAMES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GAMES"
+    },
+    "GAVE": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GAVE"
+    },
+    "GENERAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GENERAL"
+    },
+    "GET": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GET"
+    },
+    "GETS": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GETS"
+    },
+    "GETTING": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GETTING"
+    },
+    "GIRL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GIRL"
+    },
+    "GIVE": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GIVE"
+    },
+    "GIVEN": {
+      "delivery": "aura",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "GIVEN"
+    },
+    "GLOOM": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "GLOOM"
+    },
+    "GLYPH": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "GLYPH"
+    },
+    "GOD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GOD"
+    },
+    "GOES": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "GOES"
+    },
+    "GOING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GOING"
+    },
+    "GOOD": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GOOD"
+    },
+    "GOT": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "GOT"
+    },
+    "GOVERNMENT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GOVERNMENT"
+    },
+    "GRANITE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "GRANITE"
+    },
+    "GRAVITY": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "GRAVITY"
+    },
+    "GREAT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GREAT"
+    },
+    "GROUP": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "GROUP"
+    },
+    "GUY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GUY"
+    },
+    "GUYS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "GUYS"
+    },
+    "HAD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HAD"
+    },
+    "HAIL": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback",
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "HAIL"
+    },
+    "HALF": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HALF"
+    },
+    "HAND": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HAND"
+    },
+    "HAPPY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HAPPY"
+    },
+    "HARBOR": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "HARBOR"
+    },
+    "HARD": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "HARD"
+    },
+    "HARPOON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "HARPOON"
+    },
+    "HAS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HAS"
+    },
+    "HAVE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HAVE"
+    },
+    "HAVING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HAVING"
+    },
+    "HEAD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HEAD"
+    },
+    "HEALTH": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "HEALTH"
+    },
+    "HEAR": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "HEAR"
+    },
+    "HEARD": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "HEARD"
+    },
+    "HEART": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HEART"
+    },
+    "HELD": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HELD"
+    },
+    "HELP": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HELP"
+    },
+    "HERE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HERE"
+    },
+    "HIGH": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "HIGH"
+    },
+    "HISTORY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HISTORY"
+    },
+    "HIT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical",
+        "knockback"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "HIT"
+    },
+    "HOME": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HOME"
+    },
+    "HOPE": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HOPE"
+    },
+    "HOT": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "HOT"
+    },
+    "HOURS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HOURS"
+    },
+    "HOUSE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HOUSE"
+    },
+    "HOWEVER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HOWEVER"
+    },
+    "HUMAN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "HUMAN"
+    },
+    "ICE": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "ICE"
+    },
+    "IDEA": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "IDEA"
+    },
+    "IMPORTANT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "IMPORTANT"
+    },
+    "INCLUDE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "INCLUDE"
+    },
+    "INCLUDING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "INCLUDING"
+    },
+    "INFORMATION": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "INFORMATION"
+    },
+    "INSTEAD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "INSTEAD"
+    },
+    "INTERNATIONAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "INTERNATIONAL"
+    },
+    "IRON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "IRON"
+    },
+    "ISSUE": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "ISSUE"
+    },
+    "JOB": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "JOB"
+    },
+    "JOHN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "JOHN"
+    },
+    "JUST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "JUST"
+    },
+    "KEEP": {
+      "delivery": "aura",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "KEEP"
+    },
+    "KIDS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "KIDS"
+    },
+    "KILLED": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback",
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "KILLED"
+    },
+    "KIND": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "KIND"
+    },
+    "KNOW": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "KNOW"
+    },
+    "KNOWN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "KNOWN"
+    },
+    "LAND": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "LAND"
+    },
+    "LARGE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LARGE"
+    },
+    "LASER": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "LASER"
+    },
+    "LAST": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "LAST"
+    },
+    "LATE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LATE"
+    },
+    "LATER": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LATER"
+    },
+    "LAVA": {
+      "delivery": "pulse",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "LAVA"
+    },
+    "LAW": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "LAW"
+    },
+    "LEAF": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "LEAF"
+    },
+    "LEAST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LEAST"
+    },
+    "LEAVE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LEAVE"
+    },
+    "LEFT": {
+      "delivery": "beam",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LEFT"
+    },
+    "LESS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LESS"
+    },
+    "LET": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "LET"
+    },
+    "LEVEL": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LEVEL"
+    },
+    "LIFE": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "LIFE"
+    },
+    "LIGHT": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "LIGHT"
+    },
+    "LIGHTNING": {
+      "delivery": "aura",
+      "effects": [
+        "stun",
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "LIGHTNING"
+    },
+    "LIKE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LIKE"
+    },
+    "LINE": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "LINE"
+    },
+    "LINK": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "LINK"
+    },
+    "LIST": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "LIST"
+    },
+    "LITTLE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LITTLE"
+    },
+    "LIVE": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LIVE"
+    },
+    "LIVING": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "LIVING"
+    },
+    "LOCAL": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "LOCAL"
+    },
+    "LONG": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LONG"
+    },
+    "LOOK": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "LOOK"
+    },
+    "LOOKING": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LOOKING"
+    },
+    "LOOKS": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "LOOKS"
+    },
+    "LOST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LOST"
+    },
+    "LOT": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "LOT"
+    },
+    "LOVE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LOVE"
+    },
+    "LOW": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "LOW"
+    },
+    "MADE": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "MADE"
+    },
+    "MAGNET": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "MAGNET"
+    },
+    "MAIN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MAIN"
+    },
+    "MAJOR": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MAJOR"
+    },
+    "MAKE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MAKE"
+    },
+    "MAKES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MAKES"
+    },
+    "MAKING": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MAKING"
+    },
+    "MAN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MAN"
+    },
+    "MANY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MANY"
+    },
+    "MARCH": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MARCH"
+    },
+    "MARKET": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MARKET"
+    },
+    "MATTER": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MATTER"
+    },
+    "MAY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MAY"
+    },
+    "MAYBE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MAYBE"
+    },
+    "MEAN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MEAN"
+    },
+    "MEANS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MEANS"
+    },
+    "MEDIA": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "MEDIA"
+    },
+    "MEET": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MEET"
+    },
+    "MEMBERS": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "MEMBERS"
+    },
+    "MEN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MEN"
+    },
+    "METEOR": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "METEOR"
+    },
+    "MIGHT": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MIGHT"
+    },
+    "MILLION": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MILLION"
+    },
+    "MIND": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MIND"
+    },
+    "MINUTES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MINUTES"
+    },
+    "MISS": {
+      "delivery": "aura",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "MISS"
+    },
+    "MIST": {
+      "delivery": "aura",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "MIST"
+    },
+    "MOMENT": {
+      "delivery": "pulse",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "MOMENT"
+    },
+    "MONEY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MONEY"
+    },
+    "MONTH": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MONTH"
+    },
+    "MONTHS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MONTHS"
+    },
+    "MORE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MORE"
+    },
+    "MORNING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MORNING"
+    },
+    "MOSS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "MOSS"
+    },
+    "MOST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "critical",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "MOST"
+    },
+    "MOTHER": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "MOTHER"
+    },
+    "MOVE": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "MOVE"
+    },
+    "MUCH": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MUCH"
+    },
+    "MUD": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "MUD"
+    },
+    "MUSIC": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MUSIC"
+    },
+    "MUST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "MUST"
+    },
+    "NAME": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NAME"
+    },
+    "NATIONAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NATIONAL"
+    },
+    "NEAR": {
+      "delivery": "beam",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NEAR"
+    },
+    "NEED": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "NEED"
+    },
+    "NEEDLE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "NEEDLE"
+    },
+    "NEEDS": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "NEEDS"
+    },
+    "NEVER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NEVER"
+    },
+    "NEW": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NEW"
+    },
+    "NEWS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NEWS"
+    },
+    "NEXT": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "NEXT"
+    },
+    "NICE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NICE"
+    },
+    "NIGHT": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NIGHT"
+    },
+    "NON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NON"
+    },
+    "NORTH": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "NORTH"
+    },
+    "NOT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NOT"
+    },
+    "NOTHING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NOTHING"
+    },
+    "NOVA": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "NOVA"
+    },
+    "NOW": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "NOW"
+    },
+    "NUMBER": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "NUMBER"
+    },
+    "OFF": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "OFF"
+    },
+    "OFFICE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "OFFICE"
+    },
+    "OFTEN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "OFTEN"
+    },
+    "OIL": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "OIL"
+    },
+    "OLD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "OLD"
+    },
+    "ONCE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ONCE"
+    },
+    "ONE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ONE"
+    },
+    "ONLY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ONLY"
+    },
+    "OPEN": {
+      "delivery": "aura",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "OPEN"
+    },
+    "ORDER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ORDER"
+    },
+    "OTHER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "OTHER"
+    },
+    "OUT": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "OUT"
+    },
+    "OUTSIDE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "OUTSIDE"
+    },
+    "OVER": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "OVER"
+    },
+    "OWN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "OWN"
+    },
+    "PARENTS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PARENTS"
+    },
+    "PART": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "PART"
+    },
+    "PARTY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PARTY"
+    },
+    "PAST": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PAST"
+    },
+    "PAY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PAY"
+    },
+    "PEBBLE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "PEBBLE"
+    },
+    "PEOPLE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PEOPLE"
+    },
+    "PERHAPS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "PERHAPS"
+    },
+    "PERIOD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PERIOD"
+    },
+    "PERSON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PERSON"
+    },
+    "PETAL": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "PETAL"
+    },
+    "PHONE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PHONE"
+    },
+    "PLACE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PLACE"
+    },
+    "PLAGUE": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "spread",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "PLAGUE"
+    },
+    "PLAN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PLAN"
+    },
+    "PLAY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PLAY"
+    },
+    "PLAYED": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "PLAYED"
+    },
+    "PLAYERS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PLAYERS"
+    },
+    "PLAYING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PLAYING"
+    },
+    "PLEASE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PLEASE"
+    },
+    "POINT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "critical",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "POINT"
+    },
+    "POINTS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "critical",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "POINTS"
+    },
+    "POISON": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "POISON"
+    },
+    "POLICE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "POLICE"
+    },
+    "POLITICAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "POLITICAL"
+    },
+    "POSITION": {
+      "delivery": "pulse",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "POSITION"
+    },
+    "POSSIBLE": {
+      "delivery": "aura",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "POSSIBLE"
+    },
+    "POST": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "POST"
+    },
+    "POWER": {
+      "delivery": "beam",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "POWER"
+    },
+    "PRESIDENT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PRESIDENT"
+    },
+    "PRETTY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PRETTY"
+    },
+    "PRICE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PRICE"
+    },
+    "PROBABLY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PROBABLY"
+    },
+    "PROBLEM": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PROBLEM"
+    },
+    "PROCESS": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PROCESS"
+    },
+    "PROGRAM": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PROGRAM"
+    },
+    "PROJECT": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "PROJECT"
+    },
+    "PUBLIC": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "PUBLIC"
+    },
+    "PUT": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "PUT"
+    },
+    "QUAKE": {
+      "delivery": "pulse",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "QUAKE"
+    },
+    "QUESTION": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "QUESTION"
+    },
+    "QUITE": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "QUITE"
+    },
+    "RAFT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "RAFT"
+    },
+    "RAT": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "pierce",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "RAT"
+    },
+    "RATHER": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "RATHER"
+    },
+    "READ": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "READ"
+    },
+    "READY": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "READY"
+    },
+    "REAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "REAL"
+    },
+    "REALLY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "REALLY"
+    },
+    "REASON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "REASON"
+    },
+    "RECORD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "RECORD"
+    },
+    "RED": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "RED"
+    },
+    "REMEMBER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "REMEMBER"
+    },
+    "REPORT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "REPORT"
+    },
+    "RESEARCH": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "RESEARCH"
+    },
+    "REST": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "REST"
+    },
+    "RESULTS": {
+      "delivery": "pulse",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "RESULTS"
+    },
+    "RIFT": {
+      "delivery": "aura",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "RIFT"
+    },
+    "RIGHT": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "RIGHT"
+    },
+    "ROAD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "ROAD"
+    },
+    "ROOM": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "ROOM"
+    },
+    "ROOT": {
+      "delivery": "pulse",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "ROOT"
+    },
+    "ROT": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "spread",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "ROT"
+    },
+    "RUN": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "RUN"
+    },
+    "RUNNING": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "RUNNING"
+    },
+    "RUST": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "spread",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "RUST"
+    },
+    "SAID": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SAID"
+    },
+    "SALT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "SALT"
+    },
+    "SAME": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SAME"
+    },
+    "SAW": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "SAW"
+    },
+    "SAY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SAY"
+    },
+    "SAYING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SAYING"
+    },
+    "SAYS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SAYS"
+    },
+    "SCHOOL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SCHOOL"
+    },
+    "SEASON": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SEASON"
+    },
+    "SECOND": {
+      "delivery": "aura",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "SECOND"
+    },
+    "SEE": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "SEE"
+    },
+    "SEEMS": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "SEEMS"
+    },
+    "SEEN": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "SEEN"
+    },
+    "SELF": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SELF"
+    },
+    "SERIES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SERIES"
+    },
+    "SERVICE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SERVICE"
+    },
+    "SERVICES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SERVICES"
+    },
+    "SET": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SET"
+    },
+    "SEVERAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SEVERAL"
+    },
+    "SEX": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "SEX"
+    },
+    "SHADOW": {
+      "delivery": "aura",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "SHADOW"
+    },
+    "SHARD": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "SHARD"
+    },
+    "SHIT": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SHIT"
+    },
+    "SHOCK": {
+      "delivery": "pulse",
+      "effects": [
+        "stun",
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "SHOCK"
+    },
+    "SHORT": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "SHORT"
+    },
+    "SHOT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical",
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SHOT"
+    },
+    "SHOW": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SHOW"
+    },
+    "SHOWS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SHOWS"
+    },
+    "SIDE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SIDE"
+    },
+    "SIMILAR": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SIMILAR"
+    },
+    "SINGLE": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SINGLE"
+    },
+    "SITE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "SITE"
+    },
+    "SIX": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SIX"
+    },
+    "SKELETON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "SKELETON"
+    },
+    "SLIME": {
+      "delivery": "pulse",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "SLIME"
+    },
+    "SMALL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SMALL"
+    },
+    "SMOKE": {
+      "delivery": "aura",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "SMOKE"
+    },
+    "SNIPER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "critical",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "SNIPER"
+    },
+    "SOCIAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SOCIAL"
+    },
+    "SOME": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SOME"
+    },
+    "SOMEONE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SOMEONE"
+    },
+    "SOMETIMES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SOMETIMES"
+    },
+    "SON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SON"
+    },
+    "SONG": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SONG"
+    },
+    "SOON": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SOON"
+    },
+    "SOUTH": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "SOUTH"
+    },
+    "SPACE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "SPACE"
+    },
+    "SPARK": {
+      "delivery": "pulse",
+      "effects": [
+        "stun",
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "SPARK"
+    },
+    "SPECIAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SPECIAL"
+    },
+    "SPORE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "SPORE"
+    },
+    "START": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "START"
+    },
+    "STARTED": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STARTED"
+    },
+    "STATE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STATE"
+    },
+    "STATES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STATES"
+    },
+    "STAY": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "STAY"
+    },
+    "STILL": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STILL"
+    },
+    "STONE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "STONE"
+    },
+    "STOP": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STOP"
+    },
+    "STORM": {
+      "delivery": "pulse",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "STORM"
+    },
+    "STORY": {
+      "delivery": "aura",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STORY"
+    },
+    "STREET": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STREET"
+    },
+    "STRONG": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "critical",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "STRONG"
+    },
+    "STUDENTS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STUDENTS"
+    },
+    "STUDY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "STUDY"
+    },
+    "SUCH": {
+      "delivery": "projectile",
+      "effects": [
+        "burn"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "SUCH"
+    },
+    "SUMMER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SUMMER"
+    },
+    "SUPPORT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SUPPORT"
+    },
+    "SURE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "SURE"
+    },
+    "SWARM": {
+      "delivery": "aura",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "SWARM"
+    },
+    "SYSTEM": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "SYSTEM"
+    },
+    "TAKE": {
+      "delivery": "aura",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "TAKE"
+    },
+    "TAKEN": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "TAKEN"
+    },
+    "TAKING": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TAKING"
+    },
+    "TALK": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TALK"
+    },
+    "TALKING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TALKING"
+    },
+    "TEAM": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "TEAM"
+    },
+    "TELL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TELL"
+    },
+    "TERM": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TERM"
+    },
+    "THANK": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THANK"
+    },
+    "THANKS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THANKS"
+    },
+    "THEN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THEN"
+    },
+    "THERE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THERE"
+    },
+    "THING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "THING"
+    },
+    "THINGS": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THINGS"
+    },
+    "THINK": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "THINK"
+    },
+    "THINKING": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THINKING"
+    },
+    "THIRD": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "THIRD"
+    },
+    "THORN": {
+      "delivery": "aura",
+      "effects": [
+        "physical",
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "THORN"
+    },
+    "THOUGH": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THOUGH"
+    },
+    "THOUGHT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THOUGHT"
+    },
+    "THREE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "THREE"
+    },
+    "THROUGH": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "THROUGH"
+    },
+    "TIDE": {
+      "delivery": "pulse",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "TIDE"
+    },
+    "TIME": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TIME"
+    },
+    "TIMES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TIMES"
+    },
+    "TODAY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TODAY"
+    },
+    "TOGETHER": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TOGETHER"
+    },
+    "TOLD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TOLD"
+    },
+    "TOO": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TOO"
+    },
+    "TOOK": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "TOOK"
+    },
+    "TOP": {
+      "delivery": "pulse",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "TOP"
+    },
+    "TORNADO": {
+      "delivery": "aura",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "TORNADO"
+    },
+    "TOTAL": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TOTAL"
+    },
+    "TOWN": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TOWN"
+    },
+    "TRAMPOLINE": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "TRAMPOLINE"
+    },
+    "TRUE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "TRUE"
+    },
+    "TRY": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "TRY"
+    },
+    "TRYING": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TRYING"
+    },
+    "TURN": {
+      "delivery": "beam",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "TURN"
+    },
+    "TWO": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TWO"
+    },
+    "TYPE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "TYPE"
+    },
+    "UNDER": {
+      "delivery": "aura",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "UNDER"
+    },
+    "UNDERSTAND": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "UNDERSTAND"
+    },
+    "UNITED": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "UNITED"
+    },
+    "UNIVERSITY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "UNIVERSITY"
+    },
+    "USE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "USE"
+    },
+    "USED": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "USED"
+    },
+    "USING": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "USING"
+    },
+    "VENOM": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "spread",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "VENOM"
+    },
+    "VERY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "VERY"
+    },
+    "VIDEO": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "VIDEO"
+    },
+    "VINE": {
+      "delivery": "aura",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "VINE"
+    },
+    "VOID": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "VOID"
+    },
+    "VOLCANO": {
+      "delivery": "pulse",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "VOLCANO"
+    },
+    "VORTEX": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "VORTEX"
+    },
+    "WAIT": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "WAIT"
+    },
+    "WALL": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "curated",
+      "word": "WALL"
+    },
+    "WANT": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WANT"
+    },
+    "WANTED": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WANTED"
+    },
+    "WANTS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WANTS"
+    },
+    "WAR": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WAR"
+    },
+    "WAS": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "WAS"
+    },
+    "WATCH": {
+      "delivery": "beam",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "WATCH"
+    },
+    "WATER": {
+      "delivery": "aura",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WATER"
+    },
+    "WAVE": {
+      "delivery": "pulse",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "WAVE"
+    },
+    "WAY": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "WAY"
+    },
+    "WEEK": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WEEK"
+    },
+    "WELL": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "WELL"
+    },
+    "WENT": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "WENT"
+    },
+    "WERE": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 2,
+      "source": "frequent",
+      "word": "WERE"
+    },
+    "WEST": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "WEST"
+    },
+    "WHILE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WHILE"
+    },
+    "WHITE": {
+      "delivery": "beam",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WHITE"
+    },
+    "WHOLE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WHOLE"
+    },
+    "WHY": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WHY"
+    },
+    "WIFE": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WIFE"
+    },
+    "WILL": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "WILL"
+    },
+    "WIN": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WIN"
+    },
+    "WIND": {
+      "delivery": "projectile",
+      "effects": [
+        "knockback"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "curated",
+      "word": "WIND"
+    },
+    "WITHIN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WITHIN"
+    },
+    "WOMAN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WOMAN"
+    },
+    "WOMEN": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WOMEN"
+    },
+    "WORD": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WORD"
+    },
+    "WORDS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WORDS"
+    },
+    "WORK": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WORK"
+    },
+    "WORKING": {
+      "delivery": "projectile",
+      "effects": [
+        "slow"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "WORKING"
+    },
+    "WORKS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WORKS"
+    },
+    "WORLD": {
+      "delivery": "aura",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "WORLD"
+    },
+    "WRAITH": {
+      "delivery": "projectile",
+      "effects": [
+        "stun"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "curated",
+      "word": "WRAITH"
+    },
+    "WRONG": {
+      "delivery": "projectile",
+      "effects": [
+        "poison"
+      ],
+      "modifier": "",
+      "selected_sense": 1,
+      "source": "frequent",
+      "word": "WRONG"
+    },
+    "YEAH": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "YEAH"
+    },
+    "YEAR": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "YEAR"
+    },
+    "YEARS": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "YEARS"
+    },
+    "YES": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "YES"
+    },
+    "YET": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "YET"
+    },
+    "YOUNG": {
+      "delivery": "projectile",
+      "effects": [
+        "physical"
+      ],
+      "modifier": "",
+      "selected_sense": 0,
+      "source": "frequent",
+      "word": "YOUNG"
+    }
+  }
+}

@@ -3,10 +3,12 @@
 The MVP is ready for feedback. The seed 42 opening supports FIRE and STONE, and a browser player can place towers, inspect mechanics, spell board words, clear waves, and restart.
 
 - Verified with Godot 4.7.1 and Python unit checks. The representative generated-catalog replay won wave 10 with 20 core HP. A run with no defenses lost on wave 3.
-- Exported single-thread WebAssembly and checked Chromium over local HTTP under /web/. The browser placed FIRE and STONE, cleared wave 1, refilled the rack and restarted with cross-origin isolation disabled. No browser errors were reported.
-- The CPU pipeline validated all 598 entries and regenerated the catalog and report byte for byte from caches. The BLIZZARD inspector was exercised.
+- `make test` and `make web` passed with Godot 4.7.1; the default Web export is approximately 15 MiB. This session could not rerun Chromium checks because sandbox networking blocked the local HTTP bind and Chromium debugging port.
+- The corpus includes 79,758 playable words and 3,598 semantic entries. It preserves the previous 598 semantic definitions.
 - Remaining validation is human balance feedback and broader desktop browser coverage. The nearest-target policy and shared seed are intentional MVP choices. HARPOON uses Pierce. A dedicated pull mechanic can be considered after playtesting.
 
-The rack now reserves tiles during keyboard composition without a text box. HOT and ROT were added as curated WordNet entries. Broader vocabulary expansion remains a separate balance decision.
+The rack now reserves tiles during keyboard composition without a text box. HOT and ROT are curated WordNet entries. The broader ESDB dictionary lets words without semantic entries use standard towers.
 
 The game is now named wordcraft. The board uses dotted corners and text glyphs for tracks, towers, enemies, the core, and attacks. The draft row is blank until tiles are pulled and centers the letters as the word grows.
+
+Use `make corpus DICTIONARY_SIZE=70` for the broader dictionary or change `SEMANTIC_WORDS` to tune the semantic budget independently. See the [corpus guide](../tools/semantic/README.md).

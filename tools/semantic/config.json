@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sources": {
-    "frequency": "wordfreq/en, top 500 by Zipf frequency",
+    "frequency": "wordfreq 3.1.1 English Zipf ranking applied to ESDB candidates",
     "definitions": "NLTK WordNet English synsets",
     "wordnet_version": "3.0",
     "wordfreq_version": "3.1.1"
@@ -14,8 +14,6 @@
     "cpu_threads": 4
   },
   "selection": {
-    "candidate_limit": 2000,
-    "frequency_count": 500,
     "max_definitions": 3,
     "thresholds": {
       "effect": 0.24,

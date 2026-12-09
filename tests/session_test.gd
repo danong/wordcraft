@@ -14,6 +14,10 @@ func _initialize() -> void:
 	check(Session.normalize("aB") == "" and Session.normalize("FİRE") == "", "ASCII and minimum length")
 	check(Session.remainder("FIRE", "FIRR") == "!", "Letter multiplicity")
 	check(session.rack.length() == 10 and session.word_error("fire") == "", "Initial playable rack")
+	check("FIRE" in session.rack_words() and "STONE" in session.rack_words(), "Rack index finds constructible words")
+	session.rack = "FIR"
+	check(session.rack_words().is_empty(), "Rack index excludes unconstructible words")
+	session.rack = "FIRESTONEI"
 	var original: String = session.rack
 	check(session.place("FIRE", Vector2i(0, 2)) != "" and session.rack == original and session.towers.is_empty(), "Failed placement is atomic")
 	check(session.place("fire", Vector2i(0, 0)) == "" and session.rack.length() == 6, "Valid placement spends letters")
@@ -28,6 +32,7 @@ func _initialize() -> void:
 			playable = playable or session.word_error(word).is_empty()
 		check(playable and session.rack.length() == 10, "Refill guarantees playable ten-letter rack")
 	var spelling := Session.new(42, true)
+	spelling.catalog.erase("RAT")
 	spelling.rack = "RAFTAIMTEA"
 	check(spelling.place("RAFT", Vector2i(0, 0)) == "", "First board-word member")
 	check(spelling.place("AIM", Vector2i(1, 0)) == "", "Second board-word member")

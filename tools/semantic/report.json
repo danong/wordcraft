@@ -1,7 +1,11 @@
 {
-  "count": 598,
+  "count": 3598,
+  "dictionary_size": 60,
+  "semantic_words": 3500,
+  "dictionary_count": 79758,
   "sources": {
     "curated": 98,
+    "esdb": 3000,
     "frequent": 500
   },
   "model": {
@@ -10,35 +14,53 @@
     "device": "cpu"
   },
   "ordinary_towers": {
-    "count": 305,
-    "rate": 0.51,
+    "count": 1823,
+    "rate": 0.5067,
     "examples": [
+      "ABANDONED",
+      "ABILITY",
       "ABLE",
       "ABOVE",
+      "ABROAD",
+      "ABSENCE",
+      "ABSOLUTE",
+      "ABSOLUTELY",
+      "ACADEMIC",
+      "ACADEMY",
+      "ACCESS",
       "ACCORDING",
       "ACCOUNT",
-      "ACTUALLY",
-      "AGAIN",
-      "AGE",
-      "AGO",
-      "ALL",
-      "ALMOST",
-      "ALREADY",
-      "ALSO",
-      "ANOTHER",
-      "ARE",
-      "ART",
-      "ASK",
-      "BABY",
-      "BECOME",
-      "BEST",
-      "BETTER"
+      "ACCOUNTS",
+      "ACCURATE",
+      "ACHIEVED",
+      "ACQUIRED",
+      "ACTORS",
+      "ACTRESS",
+      "ACTUALLY"
     ]
+  },
+  "specialized_towers": {
+    "count": 1775,
+    "rate": 0.4933
+  },
+  "thresholds": {
+    "effect": 0.24,
+    "effect_margin": 0.01,
+    "secondary_effect": 0.4,
+    "secondary_effect_margin": 0.08,
+    "delivery": 0.24,
+    "delivery_margin": 0.02,
+    "modifier": 0.28,
+    "modifier_margin": 0.025
+  },
+  "asset_bytes": {
+    "words.json": 3197227,
+    "dictionary.txt": 755796
   },
   "effects_deliveries_modifiers": {
     "effects": {
       "physical": {
-        "count": 381,
+        "count": 2309,
         "examples": [
           "BLADE",
           "BLOOM",
@@ -51,7 +73,7 @@
         ]
       },
       "poison": {
-        "count": 29,
+        "count": 145,
         "examples": [
           "ACID",
           "BLIGHT",
@@ -64,7 +86,7 @@
         ]
       },
       "burn": {
-        "count": 23,
+        "count": 118,
         "examples": [
           "ASH",
           "BLAST",
@@ -77,7 +99,7 @@
         ]
       },
       "slow": {
-        "count": 52,
+        "count": 351,
         "examples": [
           "CLOUD",
           "FROST",
@@ -90,7 +112,7 @@
         ]
       },
       "knockback": {
-        "count": 72,
+        "count": 403,
         "examples": [
           "BLAST",
           "BUBBLE",
@@ -103,7 +125,7 @@
         ]
       },
       "stun": {
-        "count": 60,
+        "count": 354,
         "examples": [
           "BOLT",
           "DUSK",
@@ -118,7 +140,7 @@
     },
     "delivery": {
       "projectile": {
-        "count": 463,
+        "count": 2851,
         "examples": [
           "ACID",
           "ASH",
@@ -131,7 +153,7 @@
         ]
       },
       "aura": {
-        "count": 76,
+        "count": 456,
         "examples": [
           "BLADE",
           "BLOOM",
@@ -144,20 +166,20 @@
         ]
       },
       "beam": {
-        "count": 36,
+        "count": 189,
         "examples": [
           "EMBER",
           "FLOOD",
           "LIGHT",
           "PETAL",
           "LASER",
-          "BACK",
-          "BLACK",
-          "COMING"
+          "ADVANCE",
+          "ANGLE",
+          "ANSWERED"
         ]
       },
       "pulse": {
-        "count": 23,
+        "count": 102,
         "examples": [
           "BLAST",
           "BUBBLE",
@@ -172,7 +194,7 @@
     },
     "modifier": {
       "none": {
-        "count": 573,
+        "count": 3450,
         "examples": [
           "ACID",
           "ASH",
@@ -185,7 +207,7 @@
         ]
       },
       "pierce": {
-        "count": 14,
+        "count": 102,
         "examples": [
           "DART",
           "IRON",
@@ -193,29 +215,34 @@
           "HARPOON",
           "RAT",
           "CANNON",
-          "AROUND",
-          "AWAY"
+          "ARM",
+          "AROUND"
         ]
       },
       "critical": {
-        "count": 6,
+        "count": 34,
         "examples": [
           "SNIPER",
           "AIM",
-          "MOST",
-          "POINT",
-          "POINTS",
-          "STRONG"
+          "BET",
+          "BIGGEST",
+          "CLASSIC",
+          "EASILY",
+          "FAULT",
+          "FAVORITE"
         ]
       },
       "spread": {
-        "count": 5,
+        "count": 12,
         "examples": [
           "BLIGHT",
           "PLAGUE",
           "RUST",
           "VENOM",
-          "ROT"
+          "ROT",
+          "CAUSING",
+          "CLEANING",
+          "CRAP"
         ]
       }
     }

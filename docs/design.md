@@ -1,6 +1,6 @@
 # Rules
 
-A **word** is an ASCII English entry of at least three letters in the catalog. The **letter rack** contains ten initial letters and spends matching copies on placement. A **tower definition** is catalog metadata and semantic mechanics. A **tower instance** occupies a board cell and contributes its word's first letter.
+A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** contains ten initial letters and spends matching copies on placement. A **tower definition** holds metadata and mechanics. The semantic catalog supplies custom entries, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a board cell and contributes its word's first letter.
 
 An **effect** acts on an enemy. **Delivery** selects the geometry of the attack. A **modifier** changes how it applies. A **status effect** persists on the enemy. The **power budget** comes from standard English Scrabble points.
 

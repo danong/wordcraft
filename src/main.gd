@@ -74,9 +74,9 @@ func _ready() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_button("Restart", Vector2(945, 754), _restart)
 	_refresh()
-	if session.catalog.is_empty():
-		note.text = "The playable catalog failed to load."
-		push_error("Playable catalog is missing or invalid.")
+	if not session.corpus_ready:
+		note.text = "The playable corpus failed to load."
+		push_error("Playable corpus is missing or invalid.")
 	else:
 		print("WORDCRAFT_READY")
 
@@ -147,11 +147,8 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _hint() -> void:
-	var options: PackedStringArray = []
-	for word: String in session.catalog:
-		if Session.remainder(session.rack, word) != "!":
-			options.append(word)
-	note.text = "Try " + ", ".join(options.slice(0, 4)) + "." if not options.is_empty() else "Exchange letters or start the next wave."
+	var options := session.hints()
+	note.text = "Try " + ", ".join(options) + "." if not options.is_empty() else "Exchange letters or start the next wave."
 
 func _exchange() -> void:
 	if combat.active or not combat.outcome.is_empty():
@@ -206,13 +203,15 @@ func _refresh() -> void:
 	hint_button.disabled = not session.can_build()
 	exchange_button.disabled = not session.can_build() or session.exchanges == 0
 	var word := Session.normalize(candidate)
-	var definition: Dictionary = session.catalog.get(word, {})
+	var definition: Dictionary = session.definition_for(word)
 	if not selected.is_empty():
 		definition = selected["definition"]
 	detail.text = ""
 	if not definition.is_empty():
 		detail.text = "%s   /   %d pts\n\n%s  ·  %s" % [
 			definition["word"], int(definition["score"]), definition["delivery"].capitalize(), ", ".join(definition["effects"])]
+		if definition.get("standard", false):
+			detail.text += "  ·  Standard"
 		var modifier: String = definition["modifier"]
 		if not modifier.is_empty():
 			detail.text += "  ·  " + modifier.capitalize()
@@ -262,7 +261,7 @@ func _update_hover() -> void:
 		var stats := CombatRuntime.stats(selected["definition"], selected["bonuses"])
 		preview_range = stats["range"]
 	elif session.can_build() and session.buildable(hovered) and session.word_error(candidate).is_empty():
-		var definition: Dictionary = session.catalog[Session.normalize(candidate)]
+		var definition: Dictionary = session.definition_for(Session.normalize(candidate))
 		preview_letter = str(definition["word"]).left(1)
 		preview_range = CombatRuntime.stats(definition, {})["range"]
 		var words := session.preview_words(candidate, hovered)
@@ -295,7 +294,8 @@ func _input(event: InputEvent) -> void:
 			note.text = session.place(word, cell)
 			if note.text.is_empty():
 				selected = session.occupancy[cell]
-				print("WORDCRAFT_PLACED ", word)
+				var kind := "STANDARD" if selected["definition"].get("standard", false) else "CATALOG"
+				print("WORDCRAFT_PLACED ", word, " ", kind)
 				pulled_tiles.clear()
 				note.text = "Tower placed."
 		_refresh()

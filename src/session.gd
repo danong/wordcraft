@@ -22,6 +22,9 @@ const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOO
 const FIXTURE := ["FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART", "TRAMPOLINE", "POISON", "FART", "ICE", "STORM", "ARROW"]
 
 var catalog: Dictionary = {}
+var corpus_ready := false
+var dictionary: Dictionary = {}
+var _rack_index: Dictionary = {}
 var rack := ""
 var towers: Array[Dictionary] = []
 var occupancy: Dictionary = {}
@@ -42,7 +45,22 @@ func _init(seed_value: int = 42, fixture: bool = false) -> void:
 			catalog[word] = {"word": word, "score": score(word), "definitions": [], "effects": ["physical"], "delivery": "projectile", "modifier": ""}
 	else:
 		catalog = _load_catalog()
-	if not catalog.is_empty():
+	if not fixture:
+		var source := FileAccess.get_file_as_string("res://data/dictionary.txt")
+		for entry: String in source.split("\n", false):
+			dictionary[entry] = true
+	corpus_ready = not catalog.is_empty() and (fixture or not dictionary.is_empty())
+	for word: String in catalog:
+		dictionary[word] = true
+	for word: String in dictionary:
+		if word.length() <= 10:
+			var letters := word.split("")
+			letters.sort()
+			var signature := "".join(letters)
+			if not _rack_index.has(signature):
+				_rack_index[signature] = PackedStringArray()
+			_rack_index[signature].append(word)
+	if corpus_ready:
 		rack = "FIRESTONE"
 		refill()
 
@@ -109,12 +127,7 @@ static func remainder(letters: String, word: String) -> String:
 func refill(offer_specialist := false) -> void:
 	if offer_specialist:
 		_offer_specialist()
-	var playable := false
-	for word: String in catalog:
-		if remainder(rack, word) != "!":
-			playable = true
-			break
-	if not playable:
+	if rack_words().is_empty():
 		var candidates: PackedStringArray = []
 		for word: String in catalog:
 			if word.length() == 3:
@@ -152,7 +165,7 @@ func _offer_specialist() -> void:
 		rack += options[rng.randi_range(0, options.size() - 1)]
 
 func can_build() -> bool:
-	return not catalog.is_empty() and not combat.active and combat.outcome.is_empty()
+	return corpus_ready and not combat.active and combat.outcome.is_empty()
 
 func start_wave() -> bool:
 	if not can_build():
@@ -180,10 +193,43 @@ func exchange() -> bool:
 	refill(true)
 	return true
 
+func definition_for(word: String) -> Dictionary:
+	if catalog.has(word):
+		return catalog[word]
+	if dictionary.has(word):
+		return {"word": word, "score": score(word), "definitions": [], "effects": ["physical"],
+			"delivery": "projectile", "modifier": "", "standard": true}
+	return {}
+
+func rack_words() -> PackedStringArray:
+	var letters := rack.split("")
+	letters.sort()
+	var signatures: Dictionary = {"": true}
+	for letter: String in letters:
+		for prefix: String in signatures.keys():
+			signatures[prefix + letter] = true
+	var matches := PackedStringArray()
+	for signature: String in signatures:
+		if _rack_index.has(signature):
+			matches.append_array(_rack_index[signature])
+	return matches
+
+func hints() -> Array[String]:
+	var options: Array[String] = []
+	options.assign(rack_words())
+	options.sort_custom(func(a: String, b: String) -> bool:
+		var rank_a := float(catalog.get(a, {}).get("zipf", 0))
+		var rank_b := float(catalog.get(b, {}).get("zipf", 0))
+		return a < b if rank_a == rank_b else rank_a > rank_b
+	)
+	return options.slice(0, 4)
+
 func word_error(raw: String) -> String:
 	var word := normalize(raw)
-	if not catalog.has(word):
-		return "Word unavailable. Use an English word with at least 3 letters."
+	if raw.strip_edges().length() < 3:
+		return "Use at least 3 letters."
+	if not dictionary.has(word):
+		return "Not in the wordcraft dictionary."
 	if remainder(rack, word) == "!":
 		return "The rack lacks the required letters."
 	return ""
@@ -200,7 +246,7 @@ func place(raw: String, cell: Vector2i) -> String:
 	if not buildable(cell):
 		return "Choose an empty cell off the paths."
 	var word := normalize(raw)
-	var tower := {"cell": cell, "definition": catalog[word], "bonuses": {}, "cooldown": 0.0}
+	var tower := {"cell": cell, "definition": definition_for(word), "bonuses": {}, "cooldown": 0.0}
 	rack = remainder(rack, word)
 	occupancy[cell] = tower
 	towers.append(tower)
@@ -209,7 +255,7 @@ func place(raw: String, cell: Vector2i) -> String:
 		var axis: Vector2i = existing["axis"]
 		return Vector2(anchor - cell).cross(Vector2(axis)) != 0
 	)
-	board_words.append_array(BoardWords.scan(occupancy, catalog, cell))
+	board_words.append_array(BoardWords.scan(occupancy, definition_for, cell))
 	BoardWords.reconcile(occupancy, board_words)
 	return ""
 
@@ -217,7 +263,7 @@ func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:
 	if not can_build() or not buildable(cell) or not word_error(word).is_empty():
 		return []
 	var hypothetical := occupancy.duplicate()
-	hypothetical[cell] = {"definition": catalog[normalize(word)]}
-	return BoardWords.scan(hypothetical, catalog, cell).filter(func(item: Dictionary) -> bool:
+	hypothetical[cell] = {"definition": definition_for(normalize(word))}
+	return BoardWords.scan(hypothetical, definition_for, cell).filter(func(item: Dictionary) -> bool:
 		return item["members"].has(cell)
 	)

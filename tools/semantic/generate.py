@@ -14,7 +14,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = Path(__file__).with_name("config.json")
 OUTPUT_PATH = ROOT / "data" / "words.json"
+DICTIONARY_PATH = ROOT / "data" / "dictionary.txt"
 OVERRIDES_PATH = Path(__file__).with_name("overrides.json")
+BASELINE_PATH = Path(__file__).with_name("baseline.json")
 ASCII_WORD = re.compile(r"[A-Z]{3,}")
 EFFECTS = ("physical", "poison", "burn", "slow", "knockback", "stun")
 DELIVERIES = ("projectile", "aura", "beam", "pulse")
@@ -63,7 +65,7 @@ def lexical_senses(token, wordnet, limit):
     return senses
 
 
-def make_records(config, wordnet, top_n_list, zipf_frequency):
+def make_records(config, wordnet, zipf_frequency, semantic_pool, semantic_words, baseline):
     records = {}
     selection = config["selection"]
 
@@ -87,14 +89,23 @@ def make_records(config, wordnet, top_n_list, zipf_frequency):
     for word in CURATED_WORDS:
         if not add(word.lower(), "curated"):
             raise ValueError(f"No ordinary WordNet sense for curated word {word}")
-    count = 0
-    for token in top_n_list("en", selection["candidate_limit"]):
-        if token.upper() not in records and add(token, "frequent"):
-            count += 1
-            if count == selection["frequency_count"]:
-                break
-    if count != selection["frequency_count"]:
-        raise ValueError(f"Only {count} eligible words. Increase selection.candidate_limit.")
+
+    legacy_ranked = {word for word, row in baseline.items() if row["source"] != "curated"}
+    rank_key = lambda word: (-float(zipf_frequency(word.lower(), "en")), word)
+    selected = sorted(legacy_ranked, key=rank_key)[:semantic_words]
+    new_candidates = sorted((word for word in semantic_pool - set(CURATED_WORDS) - legacy_ranked
+                             if len(word) <= 10), key=rank_key)
+    for word in new_candidates:
+        if len(selected) >= semantic_words:
+            break
+        if lexical_senses(word.lower(), wordnet, selection["max_definitions"]):
+            selected.append(word)
+    if len(selected) < semantic_words:
+        raise ValueError(f"Only {len(selected)} eligible ESDB words; requested {semantic_words}.")
+    for word in selected:
+        source = baseline.get(word, {}).get("source", "esdb")
+        if not add(word.lower(), source):
+            raise ValueError(f"No ordinary WordNet sense for ESDB word {word}")
     return list(records.values())
 
 
@@ -130,6 +141,23 @@ def validate(catalog):
             raise ValueError(f"Definitions and senses disagree for {word}")
         if not compatible(item["effects"], item["delivery"], item["modifier"]):
             raise ValueError(f"Incompatible mechanics for {word}")
+
+
+def dictionary_text(catalog):
+    words = sorted(catalog)
+    return "".join(f"{word}\n" for word in words)
+
+
+def validate_dictionary(catalog, path, required_words=()):
+    actual = path.read_text(encoding="utf-8")
+    words = actual.splitlines()
+    if actual != dictionary_text(words):
+        raise ValueError("Dictionary must be unique and sorted uppercase words")
+    if any(not ASCII_WORD.fullmatch(word) or len(word) > 14 for word in words):
+        raise ValueError("Dictionary contains an invalid word")
+    missing = ({row["word"] for row in catalog["words"]} | set(required_words)) - set(words)
+    if missing:
+        raise ValueError(f"Dictionary is missing semantic words: {sorted(missing)[:8]}")
 
 
 def classify(records, config, overrides, *, offline=False):
@@ -216,9 +244,10 @@ def select_mechanics(scores, thresholds):
     return effects, delivery, modifier, decisions
 
 
-def summary(records, traces, config):
+def summary(records, traces, config, dictionary_size, semantic_words, dictionary_count, asset_bytes):
     ordinary = [record["word"] for record in records
                 if (record["effects"], record["delivery"], record["modifier"]) == DEFAULT]
+    specialized = len(records) - len(ordinary)
     labels = {"effects": EFFECTS, "delivery": DELIVERIES, "modifier": ("", *MODIFIERS)}
     representative = {}
     for field, options in labels.items():
@@ -234,10 +263,16 @@ def summary(records, traces, config):
     source_counts = Counter(record["source"] for record in records)
     return {
         "count": len(records),
+        "dictionary_size": dictionary_size,
+        "semantic_words": semantic_words,
+        "dictionary_count": dictionary_count,
         "sources": dict(sorted(source_counts.items())),
         "model": {key: config["model"][key] for key in ("id", "revision", "device")},
         "ordinary_towers": {"count": len(ordinary), "rate": round(len(ordinary) / len(records), 4),
                             "examples": ordinary[:20]},
+        "specialized_towers": {"count": specialized, "rate": round(specialized / len(records), 4)},
+        "thresholds": config["selection"]["thresholds"],
+        "asset_bytes": asset_bytes,
         "effects_deliveries_modifiers": representative,
         "overrides": [word for word, trace in traces.items() if trace["override"]],
     }
@@ -251,6 +286,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=CONFIG_PATH)
     parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
+    parser.add_argument("--dictionary-output", type=Path, default=DICTIONARY_PATH)
+    parser.add_argument("--dictionary-size", type=int, choices=(60, 70), default=60,
+                        help="ESDB size tier for the runtime dictionary (60 or 70)")
+    parser.add_argument("--semantic-words", type=int, default=3500,
+                        help="number of Zipf-ranked ESDB semantic entries, plus curated words")
     parser.add_argument("--report", type=Path, help="write summary to a JSON file")
     parser.add_argument("--offline", action="store_true", help="load the pinned model only from cache")
     action = parser.add_mutually_exclusive_group()
@@ -264,6 +304,8 @@ def main():
         catalog = json.loads(args.output.read_text(encoding="utf-8"))
         validate(catalog)
         if args.check:
+            baseline_words = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))["words"]
+            validate_dictionary(catalog, args.dictionary_output, baseline_words)
             print(f"Validated {len(catalog['words'])} catalog entries.")
             return
         word = args.inspect.strip().upper()
@@ -277,20 +319,40 @@ def main():
         return
 
     from nltk.corpus import wordnet
-    from wordfreq import top_n_list, zipf_frequency
+    from wordfreq import zipf_frequency
+    from esdb import load_words
 
     if wordnet.get_version() != config["sources"]["wordnet_version"]:
         raise ValueError("The installed WordNet version does not match the configured version")
-    records = make_records(config, wordnet, top_n_list, zipf_frequency)
+    if args.semantic_words < 0:
+        raise ValueError("--semantic-words cannot be negative")
+    baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))["words"]
+    semantic_pool = load_words(60, offline=args.offline) | set(baseline)
+    dictionary_words = load_words(args.dictionary_size, offline=args.offline) | set(baseline)
+    records = make_records(config, wordnet, zipf_frequency, semantic_pool,
+                           args.semantic_words, baseline)
     if not overrides.keys() <= {record["word"] for record in records}:
         raise ValueError("At least one override names a word outside the vocabulary")
     traces = classify(records, config, overrides, offline=args.offline)
+    for record in records:
+        frozen = baseline.get(record["word"])
+        if frozen is not None:
+            for field in ("effects", "delivery", "modifier", "selected_sense"):
+                if field in frozen and field not in overrides.get(record["word"], {}):
+                    record[field] = frozen[field]
+        record.update(overrides.get(record["word"], {}))
     records.sort(key=lambda item: item["word"])
     catalog = {"version": 1, "words": records}
     validate(catalog)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(dump(catalog), encoding="utf-8")
-    report = summary(records, traces, config)
+    args.dictionary_output.parent.mkdir(parents=True, exist_ok=True)
+    args.dictionary_output.write_text(dictionary_text(dictionary_words), encoding="utf-8")
+    validate_dictionary(catalog, args.dictionary_output, baseline)
+    report = summary(records, traces, config, args.dictionary_size,
+                     args.semantic_words, len(dictionary_words),
+                     {"words.json": args.output.stat().st_size,
+                      "dictionary.txt": args.dictionary_output.stat().st_size})
     if args.report:
         args.report.write_text(dump(report), encoding="utf-8")
     print(dump(report), end="")
