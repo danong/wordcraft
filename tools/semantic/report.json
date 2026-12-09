@@ -1,0 +1,227 @@
+{
+  "count": 596,
+  "sources": {
+    "curated": 96,
+    "frequent": 500
+  },
+  "model": {
+    "id": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "device": "cpu"
+  },
+  "ordinary_towers": {
+    "count": 305,
+    "rate": 0.5117,
+    "examples": [
+      "ABLE",
+      "ABOVE",
+      "ACCORDING",
+      "ACCOUNT",
+      "ACTUALLY",
+      "AGAIN",
+      "AGE",
+      "AGO",
+      "ALL",
+      "ALMOST",
+      "ALREADY",
+      "ALSO",
+      "ANOTHER",
+      "ARE",
+      "ART",
+      "ASK",
+      "BABY",
+      "BECOME",
+      "BEST",
+      "BETTER"
+    ]
+  },
+  "effects_deliveries_modifiers": {
+    "effects": {
+      "physical": {
+        "count": 381,
+        "examples": [
+          "BLADE",
+          "BLOOM",
+          "BRAMBLE",
+          "BRINE",
+          "CLAY",
+          "COMET",
+          "CRAG",
+          "DART"
+        ]
+      },
+      "poison": {
+        "count": 28,
+        "examples": [
+          "ACID",
+          "BLIGHT",
+          "FANG",
+          "PLAGUE",
+          "RIFT",
+          "RUST",
+          "SHARD",
+          "THORN"
+        ]
+      },
+      "burn": {
+        "count": 22,
+        "examples": [
+          "ASH",
+          "BLAST",
+          "CINDER",
+          "COIL",
+          "EMBER",
+          "FIRE",
+          "FLARE",
+          "LAVA"
+        ]
+      },
+      "slow": {
+        "count": 52,
+        "examples": [
+          "CLOUD",
+          "FROST",
+          "GLYPH",
+          "GRAVITY",
+          "ICE",
+          "MAGNET",
+          "QUAKE",
+          "SLIME"
+        ]
+      },
+      "knockback": {
+        "count": 72,
+        "examples": [
+          "BLAST",
+          "BUBBLE",
+          "DART",
+          "GALE",
+          "HAIL",
+          "MIST",
+          "SHOCK",
+          "VINE"
+        ]
+      },
+      "stun": {
+        "count": 60,
+        "examples": [
+          "BOLT",
+          "DUSK",
+          "FLARE",
+          "FLOOD",
+          "GLOOM",
+          "LIGHT",
+          "SHOCK",
+          "SPARK"
+        ]
+      }
+    },
+    "delivery": {
+      "projectile": {
+        "count": 461,
+        "examples": [
+          "ACID",
+          "ASH",
+          "BLIGHT",
+          "BOLT",
+          "BRAMBLE",
+          "BRINE",
+          "CINDER",
+          "CLAY"
+        ]
+      },
+      "aura": {
+        "count": 76,
+        "examples": [
+          "BLADE",
+          "BLOOM",
+          "CLOUD",
+          "COIL",
+          "FROST",
+          "MAGNET",
+          "MIST",
+          "MUD"
+        ]
+      },
+      "beam": {
+        "count": 36,
+        "examples": [
+          "EMBER",
+          "FLOOD",
+          "LIGHT",
+          "PETAL",
+          "LASER",
+          "BACK",
+          "BLACK",
+          "COMING"
+        ]
+      },
+      "pulse": {
+        "count": 23,
+        "examples": [
+          "BLAST",
+          "BUBBLE",
+          "FLARE",
+          "LAVA",
+          "QUAKE",
+          "ROOT",
+          "SHOCK",
+          "SLIME"
+        ]
+      }
+    },
+    "modifier": {
+      "none": {
+        "count": 572,
+        "examples": [
+          "ACID",
+          "ASH",
+          "BLADE",
+          "BLAST",
+          "BLOOM",
+          "BOLT",
+          "BRAMBLE",
+          "BRINE"
+        ]
+      },
+      "pierce": {
+        "count": 14,
+        "examples": [
+          "DART",
+          "IRON",
+          "NEEDLE",
+          "HARPOON",
+          "RAT",
+          "CANNON",
+          "AROUND",
+          "AWAY"
+        ]
+      },
+      "critical": {
+        "count": 6,
+        "examples": [
+          "SNIPER",
+          "AIM",
+          "MOST",
+          "POINT",
+          "POINTS",
+          "STRONG"
+        ]
+      },
+      "spread": {
+        "count": 4,
+        "examples": [
+          "BLIGHT",
+          "PLAGUE",
+          "RUST",
+          "VENOM"
+        ]
+      }
+    }
+  },
+  "overrides": [
+    "POISON",
+    "FART",
+    "BLIZZARD"
+  ]
+}

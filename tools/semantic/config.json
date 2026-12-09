@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "sources": {
+    "frequency": "wordfreq/en, top 500 by Zipf frequency",
+    "definitions": "NLTK WordNet English synsets",
+    "wordnet_version": "3.0",
+    "wordfreq_version": "3.1.1"
+  },
+  "model": {
+    "id": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "device": "cpu",
+    "normalize_embeddings": true,
+    "cpu_threads": 4
+  },
+  "selection": {
+    "candidate_limit": 2000,
+    "frequency_count": 500,
+    "max_definitions": 3,
+    "thresholds": {
+      "effect": 0.24,
+      "effect_margin": 0.01,
+      "secondary_effect": 0.4,
+      "secondary_effect_margin": 0.08,
+      "delivery": 0.24,
+      "delivery_margin": 0.02,
+      "modifier": 0.28,
+      "modifier_margin": 0.025
+    }
+  },
+  "prototypes": {
+    "physical": [
+      "direct physical impact that cuts, pierces, crushes, or bludgeons a target",
+      "a heavy object or weapon striking a target",
+      "a sharp edge or point that wounds a target"
+    ],
+    "poison": [
+      "a venom or toxin that harms a living creature",
+      "a disease, infection, or poisonous substance",
+      "corrosive or caustic damage to a creature"
+    ],
+    "burn": [
+      "fire, flame, or combustion that burns a target",
+      "extreme heat that scorches or melts a target",
+      "an explosive ignition or hot ember"
+    ],
+    "slow": [
+      "cold or ice that slows or freezes movement",
+      "a binding or sticky substance that restrains movement",
+      "heaviness or fatigue that makes a target move slowly"
+    ],
+    "knockback": [
+      "a forceful impact that pushes a target away",
+      "wind or an explosion that throws a target backward",
+      "a pull or shove that displaces a target",
+      "elastic recoil launching a person away from a trampoline with force"
+    ],
+    "stun": [
+      "electric shock that briefly incapacitates a target",
+      "a flash or blow that dazes and interrupts a target",
+      "fear or surprise that leaves a target stunned"
+    ],
+    "projectile": [
+      "a small object thrown or launched at a target",
+      "a fast missile traveling through the air",
+      "a dart, bolt, stone, or other discrete shot"
+    ],
+    "aura": [
+      "an ongoing field or cloud surrounding an area",
+      "a lingering local zone affecting nearby targets",
+      "a protective or harmful effect radiating around a point"
+    ],
+    "beam": [
+      "a focused ray or line traveling in one direction",
+      "a continuous stream aimed at a distant target",
+      "a narrow ray of energy or light"
+    ],
+    "pulse": [
+      "a sudden radial burst affecting nearby targets",
+      "a wave or shockwave spreading outward",
+      "a brief area blast centered on a point"
+    ],
+    "pierce": [
+      "a narrow sharp hit that penetrates and passes through targets",
+      "a pointed missile that pierces armor",
+      "a penetrating strike that can hit targets in a line"
+    ],
+    "critical": [
+      "a precise strike at a vulnerable point for extra damage",
+      "a lucky decisive hit with unusually high damage",
+      "a targeted shot aimed at a weak spot",
+      "a marksman's precise projectile hitting a vulnerable point for extra damage"
+    ],
+    "spread": [
+      "a scattered spray, cloud, or multiple pellets covering an area",
+      "a projectile that splits or disperses into several hits",
+      "a wide dispersal of toxic droplets or spores"
+    ],
+    "baseline": [
+      "an ordinary general English word without a clear elemental or combat meaning"
+    ]
+  }
+}

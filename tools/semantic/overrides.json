@@ -1,0 +1,17 @@
+{
+  "BLIZZARD": {
+    "effects": ["slow", "physical"],
+    "delivery": "aura",
+    "modifier": ""
+  },
+  "FART": {
+    "effects": ["poison"],
+    "delivery": "aura",
+    "modifier": ""
+  },
+  "POISON": {
+    "effects": ["poison"],
+    "delivery": "projectile",
+    "modifier": ""
+  }
+}

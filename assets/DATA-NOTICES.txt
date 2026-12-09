@@ -1,0 +1,98 @@
+LEXICON DATA NOTICES
+====================
+
+The shipped catalog includes WordNet 3.0 definitions and a selected English
+word list with frequency values derived from wordfreq 3.1.1. The catalog also
+contains project-generated classifications and Scrabble letter scores; those
+fields are not from WordNet or wordfreq.
+
+WordNet 3.0
+-----------
+
+The definitions in the catalog are derived from WordNet 3.0, a lexical database
+for English. WordNet's license requires this notice and disclaimer to appear
+on all copies of the database and documentation, including modifications.
+
+WordNet Release 3.0
+This software and database is being provided to you, the LICENSEE, by Princeton
+University under the following license. By obtaining, using and/or copying
+this software and database, you agree that you have read, understood, and will
+comply with these terms and conditions.
+
+Copyright 2006 by Princeton University. All rights reserved.
+
+Permission to use, copy, modify and distribute this software and database and
+its documentation for any purpose and without fee or royalty is hereby
+granted, provided that you agree to comply with the following copyright
+notice and statements, including the disclaimer, and that the same appear on
+ALL copies of the software, database and documentation, including
+modifications that you make for internal use or for distribution.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON UNIVERSITY MAKES
+NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED. BY WAY OF EXAMPLE, BUT
+NOT LIMITATION, PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES
+OF MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF
+THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE ANY THIRD
+PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS. THE NAME OF PRINCETON
+UNIVERSITY OR PRINCETON MAY NOT BE USED IN ADVERTISING OR PUBLICITY PERTAINING
+TO DISTRIBUTION OF THE SOFTWARE AND/OR DATABASE. TITLE TO COPYRIGHT IN THIS
+SOFTWARE, DATABASE AND ANY ASSOCIATED DOCUMENTATION SHALL AT ALL TIMES REMAIN
+WITH PRINCETON UNIVERSITY AND LICENSEE AGREES TO PRESERVE SAME.
+
+License source: https://wordnet.princeton.edu/license-and-commercial-use
+
+wordfreq 3.1.1 derived frequency data
+-------------------------------------
+
+This catalog's English candidates and Zipf frequency values were generated
+using wordfreq 3.1.1 by Robyn Speer (Copyright 2022 Robyn Speer). The catalog
+contains a selected, modified subset: candidates were drawn from the English
+top_n_list, restricted by the project generator's length and WordNet-definition
+filters, and Zipf values were obtained with zipf_frequency and rounded to three
+decimal places. The project also computes Zipf values for its curated words.
+This is frequency data, not copied corpus text or the wordfreq Python package.
+
+wordfreq's data files may be redistributed under the Creative Commons
+Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/ . This wordfreq-derived subset
+and its Zipf values are provided under CC BY-SA 4.0. Changes made: a filtered
+subset was selected, curated entries were added, and Zipf values were rounded
+to three decimal places. The wordfreq package code is Apache-2.0, but that
+package code is used only by the offline generator and is not shipped here.
+
+Attribution: Robyn Speer, wordfreq, Copyright 2022 Robyn Speer. The author
+must be credited as Robyn Speer.
+Project: https://github.com/rspeer/wordfreq
+Citation: Robyn Speer. (2022). rspeer/wordfreq: v3.0 (v3.0.2). Zenodo.
+https://doi.org/10.5281/zenodo.7199437
+
+The wordfreq English frequency data derives from multiple credited sources,
+including:
+
+* Google Books Ngrams and Google Books Syntactic Ngrams. Source: Google Books
+  Ngram Viewer, https://books.google.com/ngrams/ .
+* The Leeds Internet Corpus, University of Leeds Centre for Translation Studies,
+  http://corpus.leeds.ac.uk/list.html .
+* Wikipedia, https://www.wikipedia.org/ .
+* ParaCrawl, https://paracrawl.eu/ .
+* OPUS OpenSubtitles 2018, originating from the OpenSubtitles project;
+  attribution to OpenSubtitles: https://www.opensubtitles.org/ .
+* SUBTLEX-US, SUBTLEX-UK, SUBTLEX-CH, SUBTLEX-DE, and SUBTLEX-NL word lists,
+  created by Marc Brysbaert et al. SUBTLEX is freely available data:
+  http://crr.ugent.be/programs-data/subtitle-frequencies .
+
+wordfreq's upstream notice also explains that its Google Books Ngram data may
+be used freely with acknowledgement of Google Books Ngram Viewer and a link to
+its site; that its SUBTLEX-derived material must credit the SUBTLEX authors and
+make clear that SUBTLEX is freely available; and that its Twitter-derived
+statistics aggregate word usage and do not republish Twitter content. See the
+complete upstream attribution notes at:
+https://github.com/rspeer/wordfreq/blob/v3.1.1/NOTICE.md
+
+Model used for catalog generation (not shipped)
+------------------------------------------------
+
+The offline classification pipeline used sentence-transformers/all-MiniLM-L6-v2
+at revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41. The model is licensed
+under Apache License 2.0. Model weights and model files are not included in
+the shipped game. Model card: https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
