@@ -7,6 +7,7 @@ run:
 	$(GODOT) --path .
 
 test:
+	$(GODOT) --headless --path . --script tests/session_test.gd
 	$(GODOT) --headless --path . --quit-after 3
 
 web:

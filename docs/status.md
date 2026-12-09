@@ -1,3 +1,5 @@
 # Project status
 
-Foundation verified with Godot 4.7.1 headless launch and a single-thread Web export served under /web/ over local HTTP. Chromium observed the game ready marker and reported no browser errors. Next is interactive word placement.
+- Foundation verified in headless Godot and Chromium over local HTTP at /web/.
+- Word placement uses a fixture lexicon, seeded ten-letter rack and fixed two-lane board. Headless checks cover scoring, letter multiplicity, playable refills and atomic placement.
+- Next is the playable wave loop and combat integration.
