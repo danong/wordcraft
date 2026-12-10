@@ -187,7 +187,7 @@ static func _attach_secondary(parent: ResolvedBehavior, behavior: GameplayBehavi
 static func _attack_parameters(score: int, behavior: GameplayBehavior, bonuses: Dictionary) -> BehaviorParameters:
 	var budget := float(score)
 	var tuning: Array = TUNING[behavior.delivery]
-	var allocation := float(tuning[0]) * (0.74 if behavior.effects.size() == 2 else 1.0)
+	var allocation := float(tuning[0]) * (0.74 if behavior.effects.size() >= 2 else 1.0)
 	if behavior.modifier in ["pierce", "spread"]:
 		allocation *= 0.86
 	var damage := (2.3 + 0.84 * budget) * allocation

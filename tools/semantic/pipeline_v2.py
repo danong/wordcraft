@@ -1,12 +1,12 @@
 """Offline resource access, cached embeddings, and V2 CLI."""
 import hashlib
 import json
-from pathlib import Path
 import sqlite3
 
-from classifier_v2 import classify, metrics
+from classifier_v2 import classify, metrics, plausibility_floor
 from generate import (ASCII_WORD, DICTIONARY_PATH, OUTPUT_PATH, ROOT, dump,
                       lexical_senses, scrabble_score, validate)
+from playable_v2 import playable_choices, playable_metrics
 
 
 def embeddings(texts, model_config, offline, cache_path, encoder_factory=None):
@@ -45,7 +45,7 @@ def make_encoder(config, offline):
                                       convert_to_numpy=True, show_progress_bar=False)
 
 
-def lexical_records(words, lexical_config, offline):
+def lexical_records(words, lexical_config, offline, *, excluded=None):
     from importlib.metadata import version
 
     from nltk.corpus import wordnet
@@ -59,12 +59,20 @@ def lexical_records(words, lexical_config, offline):
         raise ValueError("WordNet or wordfreq does not match the configured version")
     eligible = load_words(60, offline=offline)
     invalid = sorted(word for word in words if not ASCII_WORD.fullmatch(word) or word not in eligible)
-    if invalid:
+    if invalid and excluded is None:
         raise ValueError(f"Invalid or absent from ESDB tier 60 ({len(invalid)}): {', '.join(invalid[:12])}")
+    if excluded is not None:
+        excluded.update(dict.fromkeys(invalid, "outside_esdb_tier_60"))
+    invalid = set(invalid)
     records = []
     for word in words:
+        if word in invalid:
+            continue
         senses = lexical_senses(word.lower(), wordnet, None)
         if not senses:
+            if excluded is not None:
+                excluded[word] = "no_ordinary_wordnet_sense"
+                continue
             raise ValueError(f"No ordinary WordNet sense for {word}")
         for sense in senses:
             synset = wordnet.synset(sense["synset"])
@@ -80,12 +88,27 @@ def lexical_records(words, lexical_config, offline):
     return records
 
 
+def evidence_strength(similarity, contrast, baseline, lexical, policy):
+    if not policy:
+        return max(lexical, similarity)
+    # Reward local distinction, without making the gap to the runner-up a gate.
+    distinction = max(0.0, similarity - baseline) * policy["relative_weight"]
+    penalty = max(0.0, contrast - similarity) * policy["contrast_weight"]
+    embedding = max(0.0, min(1.0, similarity + distinction - penalty))
+    # Treat lexical evidence as another signal, with diminishing returns.
+    return round(embedding + lexical * (1.0 - embedding), 6)
+
+
 def gather_evidence(records, config, encode):
+    from statistics import median
+
     senses = [sense for record in records for sense in record["senses"]]
     texts = [f"{', '.join(sense['lemmas'])}: {sense['definition']}" for sense in senses]
     prototypes = [(name, prompt) for name, item in config["capabilities"].items()
                   for prompt in item["prototypes"]]
-    vectors = encode(texts + [prompt for _, prompt in prototypes])
+    contrasts = [(name, prompt) for name, item in config["capabilities"].items()
+                 for prompt in item.get("contrasts", [])]
+    vectors = encode(texts + [prompt for _, prompt in prototypes + contrasts])
     scores = vectors[:len(texts)] @ vectors[len(texts):].T
     for sense, row in zip(senses, scores, strict=True):
         evidence = {}
@@ -93,12 +116,23 @@ def gather_evidence(records, config, encode):
             similarity = round(float(row[index]), 6)
             if name not in evidence or similarity > evidence[name]["similarity"]:
                 evidence[name] = dict(similarity=similarity, prototype=prompt)
+        negatives = {}
+        for index, (name, prompt) in enumerate(contrasts, start=len(prototypes)):
+            similarity = round(float(row[index]), 6)
+            if name not in negatives or similarity > negatives[name][0]:
+                negatives[name] = (similarity, prompt)
+        baseline = median(item["similarity"] for item in evidence.values())
+        policy = config.get("evidence")
         for name, item in evidence.items():
             anchors = set(config["capabilities"][name].get("anchors", []))
             direct = [sense["synset"]] if sense["synset"] in anchors else []
             related = sorted(anchors.intersection(sense["related"]))
             lexical = config["direct_anchor"] if direct else config["related_anchor"] if related else 0
-            item.update(direct=direct, related=related, strength=max(lexical, item["similarity"]))
+            contrast, contrast_prototype = negatives.get(name, (-1, None))
+            item.update(direct=direct, related=related, lexical=lexical, relative_baseline=baseline,
+                        strength=evidence_strength(item["similarity"], contrast, baseline, lexical, policy))
+            if contrast_prototype is not None:
+                item.update(contrast_similarity=contrast, contrast_prototype=contrast_prototype)
         sense["evidence"] = evidence
 
 
@@ -124,9 +158,9 @@ def evaluations(records, expectations, config):
                              and chosen <= set(option.get("allowed", option["required"]))
                              for option in options),
                 sense=selected["synset"], capabilities=trace["capabilities"],
-                coherent=all(selected["evidence"][name]["strength"] >=
-                             config["floor"] + config["capabilities"][name].get("floor_offset", 0)
-                             for name in chosen))
+                coherent=all(selected["evidence"][name]["strength"] >= plausibility_floor(
+                    config["capabilities"][name], config, config["floor"], secondary=index > 0)
+                    for index, name in enumerate(trace["capabilities"])))
         result[split] = dict(metrics(catalog, traces),
                              accepted=sum(case["accepted"] for case in outcomes.values()),
                              coherent=sum(case["coherent"] for case in outcomes.values()),
@@ -147,7 +181,12 @@ def run(args, parser):
     config = json.loads(args.v2_config.read_text(encoding="utf-8"))
     lexical_config = json.loads(args.config.read_text(encoding="utf-8"))
     expectations = None
-    if args.evaluate_v2:
+    choices, excluded = None, None
+    if args.sweep_playable_v2:
+        choices = playable_choices(DICTIONARY_PATH)
+        words = [word for rack in choices.values() for word in rack]
+        excluded = {}
+    elif args.evaluate_v2:
         expectations = json.loads(args.evaluate_v2.read_text(encoding="utf-8"))
         if set(expectations["development"]) & set(expectations["held_out"]):
             raise ValueError("Evaluation splits overlap")
@@ -159,15 +198,20 @@ def run(args, parser):
     words = sorted({word.strip().upper() for word in words})
     if not words:
         raise ValueError("V2 needs at least one word")
-    records = lexical_records(words, lexical_config, args.offline)
+    records = lexical_records(words, lexical_config, args.offline, excluded=excluded)
+    if not records:
+        raise ValueError("No words eligible for V2 classification")
     gather_evidence(records, config, lambda texts: embeddings(
         texts, lexical_config["model"], args.offline, ROOT / ".cache/semantic-v2/embeddings.sqlite3"))
-    if args.sweep_v2:
+    if args.sweep_v2 or args.sweep_playable_v2:
         report = {}
         for floor in config["sweep_floors"]:
             catalog, traces = classify(records, config, floor)
             validate(catalog)
             report[str(floor)] = metrics(catalog, traces)
+            if choices is not None:
+                report[str(floor)]["playable"] = playable_metrics(
+                    choices, catalog, excluded, OUTPUT_PATH)
     elif expectations is not None:
         report, details = evaluations(records, expectations, config)
         if args.report:
@@ -193,6 +237,12 @@ def run(args, parser):
         report["interpretation"]["candidates"] = [
             compact_candidate(index, candidates[index]) for index in indices
         ]
+    if choices is not None:
+        report = {floor: dict(
+            tower=row["playable"]["unique"]["roles"]["tower"]["effective_rate"],
+            upgrade=row["playable"]["unique"]["roles"]["upgrade"]["effective_rate"],
+            mean_similarity=row["mean_similarity"], capabilities=row["capability_diversity"],
+        ) for floor, row in report.items()}
     print(dump(report), end="")
 
 

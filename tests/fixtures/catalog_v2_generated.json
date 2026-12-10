@@ -22,7 +22,12 @@
           "effects": [
             "physical"
           ],
-          "parameters": {}
+          "parameters": {
+            "reach": [
+              3.7,
+              0.12
+            ]
+          }
         }
       ],
       "upgrade": {
@@ -31,7 +36,11 @@
             0.05,
             0.008
           ]
-        }
+        },
+        "power": [
+          0.025,
+          0.003
+        ]
       }
     },
     {
@@ -117,7 +126,8 @@
           "targeting": "nearest_enemy",
           "delivery": "projectile",
           "effects": [
-            "burn"
+            "burn",
+            "oil"
           ],
           "parameters": {}
         }
@@ -136,7 +146,20 @@
                 0.012
               ]
             }
+          },
+          {
+            "effect": "oil",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
           }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -185,6 +208,10 @@
               ]
             }
           }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -245,8 +272,48 @@
         "an abstract or general idea inferred or derived from specific instances"
       ],
       "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "contagion",
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "contagion",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
     },
     {
       "word": "CONTAGIOUS",
@@ -293,6 +360,10 @@
               ]
             }
           }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -307,8 +378,34 @@
         "occurring in or belonging to the present time"
       ],
       "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "lightning"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "lightning",
+            "parameters": {
+              "damage": [
+                0.16,
+                0.009
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
     },
     {
       "word": "DETONATION",
@@ -318,46 +415,65 @@
         "a violent release of energy caused by a chemical or nuclear reaction",
         "the act of detonating an explosive"
       ],
-      "selected_sense": 1,
+      "selected_sense": 0,
       "tower": [
         {
           "trigger": "periodic",
           "targeting": "nearest_enemy",
           "delivery": "pulse",
           "effects": [
-            "physical"
+            "stun",
+            "volatile"
           ],
-          "parameters": {
-            "damage": [
-              3.4,
-              1.05
-            ]
-          }
+          "parameters": {}
         }
       ],
       "upgrade": {
-        "behaviors": [
+        "effects": [
           {
-            "trigger": "on_hit",
-            "targeting": "impact_area",
-            "effects": [
-              "physical"
-            ],
+            "effect": "stun",
             "parameters": {
-              "radius": 1.15,
-              "damage": [
-                0.16,
-                0.009
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "volatile",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
               ]
             }
           }
         ],
-        "modifiers": {
-          "damage": [
-            0.05,
-            0.008
-          ]
-        }
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "pulse",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
       }
     },
     {
@@ -372,9 +488,49 @@
         "record in detail",
         "support or supply with references"
       ],
-      "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "contagion",
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "contagion",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
     },
     {
       "word": "EXPLOSIVE",
@@ -393,39 +549,58 @@
           "targeting": "nearest_enemy",
           "delivery": "pulse",
           "effects": [
-            "physical"
+            "volatile",
+            "stun"
           ],
-          "parameters": {
-            "damage": [
-              3.4,
-              1.05
-            ]
-          }
+          "parameters": {}
         }
       ],
       "upgrade": {
-        "behaviors": [
+        "effects": [
           {
-            "trigger": "on_hit",
-            "targeting": "impact_area",
-            "effects": [
-              "physical"
-            ],
+            "effect": "volatile",
             "parameters": {
-              "radius": 1.15,
-              "damage": [
-                0.16,
-                0.009
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "stun",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
               ]
             }
           }
         ],
-        "modifiers": {
-          "damage": [
-            0.05,
-            0.008
-          ]
-        }
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "pulse",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
       }
     },
     {
@@ -457,9 +632,10 @@
         {
           "trigger": "periodic",
           "targeting": "nearest_enemy",
-          "delivery": "projectile",
+          "delivery": "pulse",
           "effects": [
-            "burn"
+            "burn",
+            "oil"
           ],
           "parameters": {}
         }
@@ -478,7 +654,37 @@
                 0.012
               ]
             }
+          },
+          {
+            "effect": "oil",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
           }
+        ],
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "pulse",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -518,6 +724,10 @@
               ]
             }
           }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -529,8 +739,36 @@
         "an enclosed chamber in which heat is produced to heat buildings, destroy refuse, smelt or refine ores, etc."
       ],
       "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "field",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "field",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.23,
+                0.09
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "word": "GLACIER",
@@ -562,6 +800,10 @@
               ]
             }
           }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -574,7 +816,7 @@
         "easily spread; - Bertrand Russell",
         "of or relating to infection"
       ],
-      "selected_sense": 2,
+      "selected_sense": 1,
       "tower": [
         {
           "trigger": "periodic",
@@ -611,6 +853,10 @@
               ]
             }
           }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -634,12 +880,23 @@
         }
       ],
       "upgrade": {
-        "modifiers": {
-          "reach": [
-            0.05,
-            0.008
-          ]
-        }
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "beam",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ]
       }
     },
     {
@@ -650,26 +907,9 @@
         "a long noosed rope used to catch animals",
         "catch with a lasso"
       ],
-      "selected_sense": 1,
-      "tower": [
-        {
-          "trigger": "periodic",
-          "targeting": "nearest_enemy",
-          "delivery": "projectile",
-          "effects": [
-            "pull"
-          ],
-          "parameters": {}
-        }
-      ],
-      "upgrade": {
-        "effects": [
-          {
-            "effect": "pull",
-            "parameters": {}
-          }
-        ]
-      }
+      "selected_sense": 0,
+      "tower": "generic",
+      "upgrade": "generic"
     },
     {
       "word": "LOOKOUT",
@@ -725,7 +965,7 @@
         "(physics) a device that attracts iron and produces a magnetic field",
         "a characteristic that provides pleasure and attracts"
       ],
-      "selected_sense": 0,
+      "selected_sense": 1,
       "tower": [
         {
           "trigger": "periodic",
@@ -738,10 +978,21 @@
         }
       ],
       "upgrade": {
-        "effects": [
+        "behaviors": [
           {
-            "effect": "pull",
-            "parameters": {}
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "projectile",
+            "effects": [
+              "pull"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
           }
         ]
       }
@@ -776,7 +1027,11 @@
             0.05,
             0.008
           ]
-        }
+        },
+        "power": [
+          0.025,
+          0.003
+        ]
       }
     },
     {
@@ -880,9 +1135,35 @@
         "a treacherous situation that tends to entrap and destroy",
         "a pit filled with loose wet sand into which objects are sucked down"
       ],
-      "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "slow"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "slow",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
     },
     {
       "word": "RAPID",
@@ -900,7 +1181,7 @@
           "targeting": "nearest_enemy",
           "delivery": "projectile",
           "effects": [
-            "physical"
+            "slow"
           ],
           "parameters": {
             "interval": [
@@ -916,7 +1197,22 @@
             0.05,
             0.008
           ]
-        }
+        },
+        "effects": [
+          {
+            "effect": "slow",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
       }
     },
     {
@@ -934,9 +1230,37 @@
         "present reasons and arguments",
         "think logically"
       ],
-      "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "pulse",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "pulse",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "word": "SNIPER",
@@ -958,6 +1282,10 @@
             "critical": [
               0.15,
               0.009
+            ],
+            "reach": [
+              3.7,
+              0.12
             ]
           }
         }
@@ -967,8 +1295,16 @@
           "critical": [
             0.05,
             0.008
+          ],
+          "reach": [
+            0.05,
+            0.008
           ]
-        }
+        },
+        "power": [
+          0.025,
+          0.003
+        ]
       }
     },
     {
@@ -980,9 +1316,46 @@
         "common western lizard; seen on logs or rocks",
         "moving very fast"
       ],
-      "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "selected_sense": 2,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "slow"
+          ],
+          "parameters": {
+            "interval": [
+              0.48,
+              0.002
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "modifiers": {
+          "interval": [
+            0.05,
+            0.008
+          ]
+        },
+        "effects": [
+          {
+            "effect": "slow",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
     },
     {
       "word": "THING",
@@ -1002,9 +1375,49 @@
         "a persistent illogical feeling of desire or aversion",
         "a separate and self-contained entity"
       ],
-      "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "selected_sense": 10,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "contagion",
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "contagion",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
     },
     {
       "word": "TOXIN",
@@ -1040,6 +1453,10 @@
               ]
             }
           }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -1078,6 +1495,10 @@
               ]
             }
           }
+        ],
+        "power": [
+          0.025,
+          0.003
         ]
       }
     },
@@ -1096,7 +1517,7 @@
           "targeting": "nearest_enemy",
           "delivery": "field",
           "effects": [
-            "burn"
+            "physical"
           ],
           "parameters": {}
         }
@@ -1104,35 +1525,17 @@
       "upgrade": {
         "behaviors": [
           {
-            "trigger": "on_hit",
-            "targeting": "impact_area",
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "field",
             "effects": [
-              "burn"
+              "physical"
             ],
             "parameters": {
-              "radius": 1.15,
-              "duration": [
-                0.3,
-                0.012
-              ],
-              "intensity": [
-                0.3,
-                0.012
-              ]
-            }
-          }
-        ],
-        "effects": [
-          {
-            "effect": "burn",
-            "parameters": {
-              "duration": [
-                0.3,
-                0.012
-              ],
-              "intensity": [
-                0.3,
-                0.012
+              "interval": 2.65,
+              "damage": [
+                0.23,
+                0.09
               ]
             }
           }
@@ -1148,8 +1551,51 @@
         "carry on (wars, battles, or campaigns)"
       ],
       "selected_sense": 0,
-      "tower": "generic",
-      "upgrade": "generic"
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {}
+        },
+        {
+          "trigger": "on_kill",
+          "targeting": "none",
+          "effects": [
+            "coins"
+          ],
+          "parameters": {
+            "coin_amount": [
+              0.65,
+              0.09
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "on_kill",
+            "targeting": "none",
+            "effects": [
+              "coins"
+            ],
+            "parameters": {
+              "coin_amount": [
+                0.25,
+                0.04
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
     }
   ]
 }

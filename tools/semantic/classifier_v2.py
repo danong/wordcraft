@@ -1,7 +1,13 @@
 """Sense-local classification and V2 adaptation, with no model dependencies."""
 from collections import Counter
 
-from catalog_v2 import DURATION_EFFECTS, INTENSITY_EFFECTS
+from catalog_v2 import AREA_DELIVERIES, DURATION_EFFECTS, INTENSITY_EFFECTS
+from playable_v2 import role_signatures
+
+
+def plausibility_floor(mapping, config, floor, *, secondary=False):
+    minimum = max(floor, config.get("secondary_floor", floor)) if secondary else floor
+    return minimum + mapping.get("floor_offset", 0)
 
 
 def interpret(senses, config, floor):
@@ -14,7 +20,8 @@ def interpret(senses, config, floor):
         for name in ranked:
             mapping = config["capabilities"][name]
             group = mapping["group"]
-            if evidence[name]["strength"] < floor + mapping.get("floor_offset", 0):
+            if evidence[name]["strength"] < plausibility_floor(mapping, config, floor,
+                                                               secondary=bool(chosen)):
                 rejected[name] = "below plausibility floor"
             elif group in groups or any(
                 name in pair and any(other in pair for other in chosen)
@@ -44,7 +51,9 @@ def adapt(names, config):
     tower, upgrade, tower_names, upgrade_names = [], {}, [], []
     delivery, effects, parameters = "projectile", [], {}
     has_attack = False
-    pierce = False
+    pierce = area = False
+    secondary_delivery = None
+    secondary_control = None
     for name in names:
         mapping = mappings[name]
         kind, value = mapping["kind"], mapping["value"]
@@ -58,6 +67,9 @@ def adapt(names, config):
             if value == "physical":
                 parameters["damage"] = strength["impact_damage"]
                 upgrade.setdefault("modifiers", {})["damage"] = strength["modifier"]
+                continue
+            if "secondary_attack" in strength and value in ("pull", "knockback", "rewind"):
+                secondary_control = value
                 continue
             factors = {}
             if value in DURATION_EFFECTS:
@@ -74,7 +86,12 @@ def adapt(names, config):
         elif kind == "delivery":
             has_attack = True
             delivery = value
-            if value in ("field", "pulse"):
+            if mapping.get("tower_modifier"):
+                parameter = mapping["tower_modifier"]
+                parameters[parameter] = strength["tower_modifiers"][parameter]
+            if "secondary_attack" in strength and value != "projectile":
+                secondary_delivery = value
+            elif value in ("field", "pulse"):
                 upgrade.setdefault("behaviors", []).append(dict(
                     trigger="on_hit", targeting="impact_area", effects=["physical"],
                     parameters=dict(radius=strength["splash_radius"], damage=strength["impact_factor"])))
@@ -86,6 +103,8 @@ def adapt(names, config):
             has_attack = True
             parameters[value] = strength["tower_modifiers"][value]
             upgrade.setdefault("modifiers", {})[value] = strength["modifier"]
+        elif kind == "area":
+            has_attack = area = True
         elif kind == "pierce":
             has_attack = pierce = True
             upgrade["pierce"] = True
@@ -112,10 +131,33 @@ def adapt(names, config):
             upgrade.setdefault("modifiers", {})[value] = strength["modifier"]
         else:
             raise ValueError(f"Unknown V2 capability mapping: {kind}")
+    if area:
+        if delivery == "projectile":
+            delivery = "pulse"
+        parameter = "reach" if delivery == "aura" else "radius"
+        if delivery == "aura" or delivery in AREA_DELIVERIES:
+            parameters[parameter] = strength["tower_modifiers"][parameter]
+            upgrade.setdefault("modifiers", {})[parameter] = strength["modifier"]
+    if secondary_delivery:
+        forms = strength["secondary_attack"]
+        secondary_parameters = dict(interval=forms["interval"])
+        secondary_effect = "physical"
+        if secondary_delivery == "field" and "burn" in effects:
+            secondary_effect = "burn"
+            secondary_parameters.update(duration=forms["duration"], intensity=forms["intensity"])
+        else:
+            damage_key = "field_damage" if secondary_delivery == "field" else "damage"
+            secondary_parameters["damage"] = forms[damage_key]
+        upgrade.setdefault("behaviors", []).append(
+            attack(secondary_delivery, [secondary_effect], **secondary_parameters))
+    if secondary_control:
+        forms = strength["secondary_attack"]
+        upgrade.setdefault("behaviors", []).append(
+            attack("projectile", [secondary_control], interval=forms["interval"], damage=forms["damage"]))
     if has_attack:
         if "critical" in parameters or not effects:
             effects.insert(0, "physical")
-        if delivery == "field" and "burn" in effects:
+        if secondary_delivery is None and delivery == "field" and "burn" in effects:
             secondary = next(behavior for behavior in upgrade["behaviors"]
                              if behavior["trigger"] == "on_hit")
             secondary["effects"] = ["burn"]
@@ -126,6 +168,12 @@ def adapt(names, config):
         if pierce and delivery == "projectile":
             primary["pierce"] = True
         tower.insert(0, primary)
+    # Contextual contributions can have no suitable behavior on a recipient.
+    # Grant a smaller score-scaled boost than the generic upgrade supplies.
+    if "contextual_power" in strength and (upgrade.keys() & {"modifiers", "effects", "pierce"}
+            or any(b["trigger"] in ("on_attack", "on_kill") and b["targeting"] == "none"
+                   for b in upgrade.get("behaviors", []))):
+        upgrade["power"] = strength["contextual_power"]
     return tower or "generic", upgrade or "generic", {
         "tower": tower_names,
         "upgrade": upgrade_names,
@@ -152,16 +200,20 @@ def classify(records, config, floor):
 def metrics(catalog, traces):
     rows = catalog["words"]
     counts = Counter(name for trace in traces.values() for name in trace["capabilities"])
-    strengths = [trace["candidates"][trace["selected_sense"]]["evidence"][name]["strength"]
-                 for trace in traces.values() for name in trace["capabilities"]]
+    selected = [trace["candidates"][trace["selected_sense"]]["evidence"][name]
+                for trace in traces.values() for name in trace["capabilities"]]
+    signatures = [role_signatures(row) for row in rows]
     dual = [trace for trace in traces.values() if trace["tower"] and trace["upgrade"]]
     return dict(words=len(rows), roles={
         role: dict(fallback_rate=sum(row[role] == "generic" for row in rows) / len(rows),
-                   specialization_rate=sum(row[role] != "generic" for row in rows) / len(rows))
+                   specialization_rate=sum(row[role] != "generic" for row in rows) / len(rows),
+                   effective_rate=sum(bool(item[role]) for item in signatures) / len(rows),
+                   signatures=len({item[role] for item in signatures if item[role]}))
         for role in ("tower", "upgrade")
     }, capabilities=dict(sorted(counts.items())), capability_diversity=len(counts),
-        mean_evidence=round(sum(strengths) / len(strengths), 4) if strengths else None,
-        dual_specialized=len(dual), aligned=sum(bool(set(t["tower"]) & set(t["upgrade"])) for t in dual),
-        tower_signatures=len({tuple((b["trigger"], b.get("delivery"), tuple(b["effects"]), b.get("pierce", False),
-                                     tuple(sorted(b["parameters"])))
-                                    for b in row["tower"]) for row in rows if row["tower"] != "generic"}))
+        mean_evidence=round(sum(item["strength"] for item in selected) / len(selected), 4)
+        if selected else None,
+        mean_similarity=round(sum(item["similarity"] for item in selected) / len(selected), 4)
+        if selected else None,
+        lexical_hits=sum(item["lexical"] > 0 for item in selected),
+        dual_specialized=len(dual), aligned=sum(bool(set(t["tower"]) & set(t["upgrade"])) for t in dual))

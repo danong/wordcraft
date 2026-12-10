@@ -7,6 +7,7 @@ import unittest
 
 from classifier_v2 import adapt, classify
 from generate import validate
+from pipeline_v2 import evidence_strength
 
 CONFIG = json.loads(Path(__file__).with_name("config_v2.json").read_text())
 
@@ -31,15 +32,18 @@ class SenseClassifierTest(unittest.TestCase):
         self.assertEqual(trace["capabilities"], ["burn", "field"])
         self.assertEqual(row["tower"][0]["delivery"], "field")
         self.assertEqual(row["upgrade"]["behaviors"][0]["effects"], ["burn"])
+        self.assertEqual(row["upgrade"]["behaviors"][0]["delivery"], "field")
 
     def test_floor_and_independent_fallback(self):
         row, _ = self.classify(dict(burn=.45), dict(poison=.45))
         self.assertEqual((row["tower"], row["upgrade"]), ("generic", "generic"))
         self.assertEqual(row["selected_sense"], 0)
         row, _ = self.classify(dict(swarm=.8))
-        self.assertEqual(row["upgrade"], "generic")
-        row, _ = self.classify(dict(area=.8))
-        self.assertEqual(row["tower"], "generic")
+        self.assertEqual(row["upgrade"]["behaviors"][0]["delivery"], "swarm")
+        role_specific = dict(CONFIG, capabilities={"legacy": dict(
+            kind="upgrade_modifier", value="radius", group="scale")})
+        catalog, _ = classify([record(dict(legacy=.8))], role_specific, .46)
+        self.assertEqual(catalog["words"][0]["tower"], "generic")
 
     def test_ties_and_incompatibility_are_deterministic(self):
         scores = dict(field=.65, pierce=.65)
@@ -67,6 +71,50 @@ class SenseClassifierTest(unittest.TestCase):
         row, _ = self.classify(dict(contagion=.71, poison=.70))
         self.assertEqual(set(row["tower"][0]["effects"]), {"contagion", "poison"})
         self.assertEqual({item["effect"] for item in row["upgrade"]["effects"]}, {"contagion", "poison"})
+
+    def test_area_and_projectile_leave_effectively_specialized_towers(self):
+        from playable_v2 import role_signatures
+
+        for name in ("projectile", "area"):
+            with self.subTest(name=name):
+                row, _ = self.classify({name: .95})
+                self.assertIsNotNone(role_signatures(row)["tower"])
+
+    def test_area_adapts_to_tower_centered_attacks(self):
+        row, trace = self.classify(dict(area=.85, aura=.8))
+        self.assertEqual(trace["capabilities"], ["area", "aura"])
+        self.assertIn("reach", row["tower"][0]["parameters"])
+        self.assertIn("reach", row["upgrade"]["modifiers"])
+
+    def test_contextual_upgrade_still_contributes_utility_power(self):
+        row, _ = self.classify(dict(precision=.8))
+        self.assertLess(row["upgrade"]["power"][0], CONFIG["strength"]["fallback_power"][0])
+        self.assertIn("critical", row["upgrade"]["modifiers"])
+
+    def test_forced_movement_is_a_slower_independent_attack(self):
+        for name in ("pull", "rewind", "knockback"):
+            with self.subTest(name=name):
+                row, _ = self.classify({name: .95})
+                self.assertNotIn("effects", row["upgrade"])
+                secondary, = row["upgrade"]["behaviors"]
+                self.assertEqual(secondary["effects"], row["tower"][0]["effects"])
+                self.assertGreater(secondary["parameters"]["interval"], 0.95)
+
+    def test_secondary_floor_requires_separate_support_but_no_winning_margin(self):
+        config = dict(CONFIG, secondary_floor=.52)
+        catalog, traces = classify([record(dict(burn=.505, pull=.502))], config, .46)
+        validate(catalog)
+        self.assertEqual(traces["FIRE"]["capabilities"], ["burn"])
+
+
+class EvidenceTest(unittest.TestCase):
+    def test_complementary_signals_and_contrasts(self):
+        policy = dict(relative_weight=.15, contrast_weight=.4)
+        bare = evidence_strength(.3, .2, .2, 0, policy)
+        self.assertGreater(bare, .3)
+        self.assertGreater(evidence_strength(.3, .2, .2, .25, policy), bare)
+        self.assertLess(evidence_strength(.3, .4, .2, 0, policy), bare)
+        self.assertEqual(evidence_strength(.3, .4, .2, .25, None), .3)
 
 
 @unittest.skipUnless(importlib.util.find_spec("numpy"), "embedding cache requires NumPy")

@@ -132,9 +132,10 @@ func _test_generated_catalog() -> void:
 	var burn_word := ""
 	var income_word := ""
 	var support_word := ""
-	var splash_word := ""
+	var area_word := ""
 	for definition: TowerDefinition in result.entries.values():
-		if carrier_word.is_empty() and definition.entry.standard:
+		var first := definition.behaviors[0]
+		if carrier_word.is_empty() and first.delivery == "projectile" and first.effects == ["physical"]:
 			carrier_word = definition.entry.word
 		if burn_word.is_empty() and definition.upgrade.effect_factors.has("burn") \
 				and definition.behaviors.any(func(behavior: GameplayBehavior) -> bool: return "burn" in behavior.effects):
@@ -144,14 +145,14 @@ func _test_generated_catalog() -> void:
 			income_word = definition.entry.word
 		if support_word.is_empty() and definition.behaviors.any(_is_ally_support):
 			support_word = definition.entry.word
-		if splash_word.is_empty() and definition.upgrade.added_behaviors.any(_is_physical_splash):
-			splash_word = definition.entry.word
-	_check(not carrier_word.is_empty(), "generated sample includes a generic tower")
+		if area_word.is_empty() and definition.upgrade.added_behaviors.any(_is_periodic_area_attack):
+			area_word = definition.entry.word
+	_check(not carrier_word.is_empty(), "generated sample includes a physical projectile tower")
 	_check(not burn_word.is_empty(), "generated sample includes a tower and upgrade that both burn")
 	_check(not income_word.is_empty(), "generated sample includes a tower and upgrade with periodic income")
 	_check(not support_word.is_empty(), "generated sample includes allied support")
-	_check(not splash_word.is_empty(), "generated sample includes an impact splash upgrade")
-	if [carrier_word, burn_word, income_word, support_word, splash_word].has(""):
+	_check(not area_word.is_empty(), "generated sample includes an independent area attack upgrade")
+	if [carrier_word, burn_word, income_word, support_word, area_word].has(""):
 		return
 
 	var carrier_cell := Vector2i(1, 1)
@@ -174,9 +175,6 @@ func _test_generated_catalog() -> void:
 		and is_equal_approx(preview.behaviors[0].parameters_for("burn").intensity, installed.parameters_for("burn").intensity),
 		"generated upgraded attack matches its preview and retains burning damage")
 
-	var splash_error := Fixture.upgrade(session, splash_word, carrier_cell, 1)
-	_check(splash_error.is_empty(), "generated splash upgrade installs: " + splash_error)
-
 	var income := session.tower_at(income_cell)
 	var income_error := Fixture.upgrade(session, income_word, income_cell, 0)
 	if not income_error.is_empty():
@@ -196,14 +194,30 @@ func _test_generated_catalog() -> void:
 			base_income += payout_rate
 		income_indexes.append(index)
 	_check(added_income > 0.0 and added_income < base_income, "generated upgrade adds weaker periodic income")
+	var area_slot := 0 if area_word == income_word else 1
+	if area_slot == 1:
+		var area_error := Fixture.upgrade(session, area_word, income_cell, area_slot)
+		if not area_error.is_empty():
+			_check(false, "generated area attack installs on the income tower: " + area_error)
+			return
+	var area_upgrade := income.upgrades[area_slot]
+	_check(income.configuration.behaviors.any(func(resolved: ResolvedBehavior) -> bool:
+		return resolved.specification in area_upgrade.added_behaviors and _is_periodic_area_attack(resolved.behavior)),
+		"generated area attack resolves independently on the income tower")
+
 	_check(session.start_wave(), "start combat with the generated sample")
 	var route := PackedVector2Array([Vector2(1, 2), Vector2(4, 2)])
 	var enemy := Fixture.spawn_enemy(session.combat, route, 0.0)
+	var area_route := PackedVector2Array([Vector2(8, 2), Vector2(11, 2)])
+	var primary := Fixture.spawn_enemy(session.combat, area_route, 0.0)
+	var neighbor := Fixture.spawn_enemy(session.combat, area_route, 0.15)
 	Fixture.advance(session)
 	_check(enemy.status.burn > 0.0 and enemy.status.burn_source == carrier and enemy.hp < enemy.max_hp,
 		"generated upgraded projectile applies burn during combat")
-	_check(session.combat.attacks.any(func(impact: Combat.Attack) -> bool: return impact.delivery == "splash"),
-		"generated area upgrade executes at projectile impact")
+	for target: Combat.Enemy in [primary, neighbor]:
+		_check(session.combat.events.any(func(event: GameplayEvent) -> bool:
+			return event.kind == GameplayEvent.Kind.HIT and event.source == income and event.target == target),
+			"generated area attack hits enemies around the income tower's target")
 	_check(income_indexes.all(func(index: int) -> bool: return income.cooldowns[index] > 0.0),
 		"generated periodic income executes for the base and upgrade")
 
@@ -213,5 +227,5 @@ func _is_periodic_income(behavior: GameplayBehavior) -> bool:
 func _is_ally_support(behavior: GameplayBehavior) -> bool:
 	return behavior.trigger == GameplayBehavior.Trigger.PASSIVE and behavior.targeting == GameplayBehavior.Targeting.NEARBY_ALLIES
 
-func _is_physical_splash(behavior: GameplayBehavior) -> bool:
-	return behavior.trigger == GameplayBehavior.Trigger.ON_HIT and behavior.effects.has("physical")
+func _is_periodic_area_attack(behavior: GameplayBehavior) -> bool:
+	return behavior.trigger == GameplayBehavior.Trigger.PERIODIC and behavior.delivery in ["pulse", "field"]

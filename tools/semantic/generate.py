@@ -313,10 +313,13 @@ def main():
     action.add_argument("--inspect-v2", metavar="WORD")
     action.add_argument("--evaluate-v2", type=Path, metavar="EVALUATION_FILE")
     action.add_argument("--sweep-v2", type=Path, metavar="WORD_LIST")
+    action.add_argument("--sweep-playable-v2", action="store_true",
+                        help="sweep specialization on fixed racks from the shipped game")
     parser.add_argument("--v2-config", type=Path, default=CONFIG_PATH.with_name("config_v2.json"))
     args = parser.parse_args()
 
-    if args.generate_v2 or args.inspect_v2 is not None or args.evaluate_v2 or args.sweep_v2:
+    if (args.generate_v2 or args.inspect_v2 is not None or args.evaluate_v2
+            or args.sweep_v2 or args.sweep_playable_v2):
         from pipeline_v2 import run
 
         run(args, parser)

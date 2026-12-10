@@ -318,10 +318,10 @@ func _effect_description(effect: String, stats: BehaviorParameters) -> String:
 		"oil": return "Oil · Takes %.0f%% more burn damage for %.1f s." % [EnemyStatus.OIL_BURN_BONUS * 100.0, duration]
 		"vulnerability": return "Vulnerability · Takes %.0f%% more damage for %.1f s." % [EnemyStatus.VULNERABILITY_BONUS * 100.0, duration]
 		"sunder": return "Sunder · Removes up to %.0f armor for %.1f s." % [EnemyStatus.SUNDER_ARMOR, duration]
-		"root": return "Root · Stops movement for %.2f s." % minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
+		"root": return "Root · Stops movement and anchors against pull and knockback for %.2f s." % minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
 		"knockback": return "Knockback · Pushes enemies back %.1f cells." % EffectResolution.knockback_distance(stats.damage)
 		"pull": return "Pull · Moves enemies up to %.1f cells along their route toward the attack center." % EffectResolution.PULL_DISTANCE
-		"rewind": return "Warp · Teleports enemies up to %.2f cells backward." % EffectResolution.REWIND_DISTANCE
+		"rewind": return "Rewind · Moves enemies back %.2f s at their normal speed, even when rooted." % EffectResolution.REWIND_SECONDS
 		"contagion": return "Contagion · For %.1f s, poison can jump at %.0f%% strength to an unpoisoned neighbor within %.2f cells every %.1f s." % [
 			duration, EnemyStatus.CONTAGION_INTENSITY_FACTOR * 100.0, EnemyStatus.CONTAGION_RADIUS, EnemyStatus.CONTAGION_INTERVAL]
 		"volatile": return "Volatile · If killed within %.1f s, blasts enemies within %.1f cells for %.1f damage." % [duration, Combat.DEATH_RADIUS, intensity * EffectResolution.VOLATILE_DAMAGE_FACTOR]

@@ -9,6 +9,7 @@ var failures: Array[String] = []
 
 func _initialize() -> void:
 	_test_stats()
+	_test_multi_effect_budget()
 	_test_wave_lifecycle()
 	_test_status_and_loss()
 	_test_composable_tower_effects()
@@ -19,6 +20,7 @@ func _initialize() -> void:
 	_test_added_statuses()
 	_test_combat_vocabulary()
 	_test_status_interactions()
+	_test_anchors_and_rewind()
 	_test_economy_triggers()
 	_test_friendly_support()
 	_test_support_configuration_changes()
@@ -34,6 +36,15 @@ func _initialize() -> void:
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+func _test_multi_effect_budget() -> void:
+	var base := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical"]}), {})
+	var pair := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical", "slow"]}), {})
+	var trio := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical", "slow", "burn"]}), {})
+	var pair_damage := pair.behaviors[0].parameters.damage
+	_check(pair_damage < base.behaviors[0].parameters.damage
+		and is_equal_approx(trio.behaviors[0].parameters.damage, pair_damage),
+		"adding a third effect does not bypass the shared attack budget")
 
 func _test_stats() -> void:
 	var result := TowerConfiguration.resolve(SemanticCatalog.from_catalog(
@@ -462,6 +473,7 @@ func _test_warp_blast(tower: TowerInstance) -> void:
 	var path := _fixture_path(tower)
 	var combat := _combat_fixture(path)
 	var primary := _stationary_enemy(path, 5.0)
+	primary.speed = 1.3
 	var nearby := _stationary_enemy(path, 6.15)
 	combat.enemies.assign([primary, nearby])
 	combat.step(FIXED_STEP, [tower])
@@ -539,3 +551,29 @@ func _test_status_interactions() -> void:
 		combat.enemies.append(enemy)
 	combat.step(FIXED_STEP, [])
 	_check(oiled.hp < burning.hp and burning.hp < 100.0, "oil amplifies an otherwise equal burn tick")
+
+func _test_anchors_and_rewind() -> void:
+	var path := _straight_path(8)
+	var combat := _combat_fixture(path)
+	var rooted := _stationary_enemy(path, 3.0)
+	var stunned := _stationary_enemy(path, 3.0)
+	rooted.status.root = 1.0
+	stunned.status.stun = 1.0
+	combat.enemies.assign([rooted, stunned])
+	for effect in ["pull", "knockback"]:
+		var tower := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+			{"delivery": "aura", "effects": [effect], "range": 4.0}))
+		var before := stunned.progress
+		combat.step(FIXED_STEP, [tower])
+		_check(is_equal_approx(rooted.progress, 3.0) and stunned.progress < before,
+			"root anchors against %s while a stunned enemy can be displaced" % effect)
+	rooted.speed = 0.62
+	stunned.speed = 2.0
+	var before := stunned.progress
+	var rewind := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+		{"delivery": "aura", "effects": ["rewind"], "range": 4.0}))
+	combat.step(FIXED_STEP, [rewind])
+	_check(is_equal_approx(rooted.progress, 3.0 - rooted.speed * EffectResolution.REWIND_SECONDS),
+		"rewind ignores the root anchor and uses the enemy's normal speed")
+	_check(is_zero_approx(stunned.progress) and before < stunned.speed * EffectResolution.REWIND_SECONDS,
+		"rewind moves a faster enemy farther and clamps at the entrance")

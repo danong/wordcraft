@@ -26,6 +26,8 @@ test: test-catalog test-game
 test-catalog:
 	@$(PYTHON) tools/semantic/test_generate.py
 	@$(PYTHON) tools/semantic/test_classifier_v2.py
+	@$(PYTHON) tools/semantic/test_vocabulary_v2.py
+	@$(PYTHON) tools/semantic/test_playable_v2.py
 	@$(PYTHON) tools/semantic/generate.py --check
 
 test-game: import

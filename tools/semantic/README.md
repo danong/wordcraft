@@ -114,6 +114,7 @@ word_list=tests/fixtures/dictionary_v2_generated.txt
 python3 "$generator" --check --output "$sample" --dictionary-output "$word_list"
 "$semantic" "$generator" --inspect-v2 VOLCANO --offline --report /tmp/wordcraft-v2-trace.json
 "$semantic" "$generator" --sweep-v2 tools/semantic/sweep_words_v2.txt --offline --report /tmp/wordcraft-v2-sweep.json
+"$semantic" "$generator" --sweep-playable-v2 --offline --report /tmp/wordcraft-v2-playable.json
 "$semantic" "$generator" --evaluate-v2 tools/semantic/evaluation_v2.json --offline --report /tmp/wordcraft-v2-evaluation.json
 make test-catalog
 make test-game TEST=catalog_v2_test
@@ -122,54 +123,109 @@ make test-game TEST=catalog_v2_test
 Generation accepts one word per line, checks pinned ESDB tier 60 membership,
 and requires an alternate output path. Generation, inspection, and evaluation
 use all ordinary WordNet senses. The classifier embeds each sense's synonyms
-and gloss and compares them with reusable gameplay prototypes. Direct synset
-anchors and one-hop WordNet relationships can contribute separate lexical
-evidence. Each capability uses the strongest of its lexical and embedding
-signals. The classifier keeps compatible capabilities above the plausibility
-floor within one sense, then ranks the resulting interpretations by strongest
-evidence. WordNet order breaks ties. Both roles adapt the same bundle, with
-independent fallback when a role cannot express a contribution.
+and gloss. For each capability it takes the best positive prototype match,
+adds a bounded distinction bonus above that sense's median capability match,
+and penalizes stronger matches to that capability's contrast concepts.
+Direct synset anchors and one-hop lexical relationships then add evidence with
+diminishing returns. The classifier ranks interpretations by their strongest
+supported capability. WordNet order breaks ties. Additional capabilities need
+their own evidence above the secondary floor and must be mechanically
+compatible within the selected sense. Both roles adapt that same bundle.
 
-Use `--v2-config PATH` to change the plausibility floor, capability-specific
-floor offsets, sweep floors, mapping, and strength coefficients in
+All 39 capabilities have positive prototypes, contrasts, and pinned WordNet
+anchors. Prototypes describe processes and associations as well as literal
+attacks. For instance, precision includes calculation and careful workmanship,
+pull includes convergence and attachment, and allied support includes coaching
+and cooperation. Geometry rules exclude pierce with nonprojectile deliveries.
+Setup, exposure and movement can combine across groups. Area changes the area
+of an applicable delivery or supplies a pulse by itself. Selecting a projectile
+capability changes reach, so it plays differently from the default projectile.
+
+Use `--v2-config PATH` to configure evidence weights, leading and secondary
+floors, capability offsets, sweep floors, adaptation, and score scaling in
 [config_v2.json](config_v2.json). The SQLite cache under `.cache/semantic-v2`
 keys normalized vectors by pinned model identity, encoding format and exact
 input text. Changing thresholds or coefficients reuses every vector.
-Changing a prototype encodes only the new text. Inspection prints the top
-evidence per displayed candidate and writes the full trace with `--report`.
+Changing a prototype encodes only the new text. Inspection displays the
+positive match, relative baseline, contrast match, anchors, selected sense,
+and reasons for rejecting competing capabilities.
+
+### Upgrade adaptation
+
+Delivery capabilities add a slower, lower-damage attack with the corresponding
+geometry, so they can contribute on a tower that previously only produced coins
+or support. Displacement adds a slower projectile. This limits how often the
+effect moves enemies while preserving the force or rewind behavior itself.
+Elemental and status capabilities add scaled effects to delivered attacks.
+Parameters such as precision or cadence modify relevant host behaviors.
+Support and income add smaller copies of their corresponding behaviors.
+Contextual upgrades also include a small score-scaled power bonus, below
+the generic upgrade's bonus, which can contribute to a utility recipient
+when its existing behavior cannot use the main upgrade. Authored catalogs
+can still attach a splash to a projectile impact using `on_hit`.
 
 ### Measured trade-offs
 
-The sweep uses a fixed 160-word sample drawn with seed 42 from shipped playable,
-tier-60 words of at most ten letters with ordinary WordNet senses and Zipf ≥ 3.
-It excludes both evaluation splits. These rates describe that sample.
-Specialization means the role emitted a custom profile. Tower signatures count
-distinct trigger, delivery, effects, piercing and parameter shapes.
-Mean evidence averages the selected capability scores. Alignment counts
-dual-specialized rows whose two roles express a shared capability.
+The playable sweep enumerates every constructible dictionary word on five
+frozen Godot 4.7.1 rack snapshots. It covers the seed-42 opening and retained
+rack after placing FIRE and refilling, exchanges at seeds 19 and 73, and two
+slot purchases after the seed-73 exchange. Freezing the snapshots keeps the
+specialist offer from changing the denominator across models. The sweep
+counts 661 unique words across 1,011 rack choices. Of the 661 words, 533
+are dictionary-only in the shipped game and 74 lack an ordinary WordNet
+sense. The report separates these exclusions from classifier abstention and
+from emitted profiles that are mechanically generic.
 
-| Floor | Tower specialized / fallback | Upgrade specialized / fallback | Capabilities | Tower signatures | Mean evidence | Aligned / dual |
-| --- | --- | --- | ---: | ---: | ---: | ---: |
-| 0.38 | 26.9% / 73.1% | 26.2% / 73.8% | 27 | 27 | 0.455 | 42 / 42 |
-| 0.42 | 16.9% / 83.1% | 16.2% / 83.8% | 20 | 19 | 0.479 | 26 / 26 |
-| 0.46 | 8.8% / 91.2% | 8.1% / 91.9% | 12 | 11 | 0.526 | 13 / 13 |
-| 0.50 | 5.0% / 95.0% | 5.0% / 95.0% | 7 | 7 | 0.562 | 8 / 8 |
-| 0.54 | 3.1% / 96.9% | 3.1% / 96.9% | 5 | 5 | 0.590 | 5 / 5 |
+Effective specialization requires a runtime distinction beyond the default
+physical projectile or a power-only upgrade. Mechanical signatures count
+ordered effects, targeting, delivery, triggers, parameter types, and
+attachments. They do not count coefficients as separate mechanics. Mean
+cosine uses the strongest positive prototype for each selected capability.
+Mean evidence also incorporates lexical and relative signals and is therefore
+calibrated differently between configurations.
 
-The default of 0.42 uses the sweep trade-off. It retains 20 capabilities
-at a higher mean evidence strength than 0.38. Increasing it to 0.46
-roughly halves specialization in this sample.
+| Policy and floor | Effective towers | Effective upgrades | Mean cosine | Mean evidence | Capabilities |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Previous 0.38 | 20.4% | 19.4% | .464 | .467 | 28 |
+| Previous default 0.42 | 12.9% | 12.1% | .500 | .504 | 26 |
+| Refined 0.29 | 73.7% | 73.7% | .412 | .470 | 39 |
+| Refined 0.32 | 65.5% | 65.5% | .425 | .487 | 39 |
+| Refined default 0.34 | 62.5% | 62.5% | .430 | .493 | 39 |
+| Refined 0.36 | 56.6% | 56.6% | .440 | .504 | 39 |
+| Refined 0.39 | 49.9% | 49.9% | .450 | .517 | 39 |
+| Refined 0.42 | 43.7% | 43.7% | .459 | .529 | 39 |
 
-The fixed rubric accepted 8/9 development words and 18/24 held-out words.
-Development fallback was 0/9 per role and held-out fallback was 9/24 per
-role. The selected sense supplied above-floor evidence for all emitted
-capabilities, and all 24 dual-specialized rows in the combined evaluation
-shared a capability across roles. This structural check is separate from
-rubric acceptance. The pipeline gave both VENOM and TOXIN poison, and both
-FROST and GLACIER chill. All four ordinary controls stayed generic.
-FURNACE, QUICKSAND, WAGES, SWIFT and CURRENT fell back where the rubric
-expected specialization. EXPLOSIVE and DETONATION picked up an additional
-impact capability outside their allowed bundles.
+At the refined default, specialization is 70.4% of the 587 eligible words,
+with 174 classifier abstentions per role and 74 vocabulary exclusions.
+The two roles share at least one capability in all 413 dual-specialized
+words. Distinct mechanical profiles increased from 29 to 75 for towers
+and from 24 to 75 for upgrades. Effective specialization is 51.3% for three-letter choices, 65.8%
+for four-letter choices, 64.3% for longer choices, and 56.8% for
+dictionary-only choices, including exclusions in each denominator.
+The earlier fixed 160-word sample independently moves from 16.9% / 16.2%
+effective tower / upgrade specialization to 73.8% / 73.8%.
+
+To reproduce the previous policy on the same racks, use the configuration
+from the preceding classifier commit. The CLI retains its original evidence
+and adaptation behavior when using those settings.
+
+```sh
+jj file show -r 806803f6 tools/semantic/config_v2.json > /tmp/wordcraft-v2-previous-config.json
+"$semantic" "$generator" --sweep-playable-v2 --offline --v2-config /tmp/wordcraft-v2-previous-config.json --report /tmp/wordcraft-v2-previous.json
+```
+
+The unchanged fixed rubric accepted 5/9 development cases and 14/24 held-out
+cases, down from 8/9 and 18/24. VENOM and TOXIN still share poison, FROST
+and GLACIER still share chill, and QUICKSAND meets the rubric with the
+broader policy. VOLCANO keeps a field and misses the burn expectation.
+All four ordinary held-out controls now specialize, and some other rubric
+misses include additional capabilities. The held-out set was not used to
+select the floor or rewrite prototypes. Within-sense checks and alignment
+measure structural properties of generated profiles. Cosine, signature counts,
+and a small fixed rubric cannot measure player-perceived associations,
+frequency of use, or gameplay balance. The five racks are a bounded sample,
+with three-letter words and dictionary-only entries still below the aggregate
+rate.
 
 ## V1 classification
 

@@ -7,9 +7,9 @@ The runtime and offline tooling support the [V2 catalog contract](../tools/seman
 ## Verification
 
 - Headless fixtures configure letters, coins, towers, upgrades and enemies directly. The scene suite exercises composition, placement, upgrade previews and replacement, purchase availability, payout feedback, and restart.
-- The generated sample verifies runtime loading, support, burn and splash upgrades, and reduced periodic upgrade income. The cached MiniLM evaluation matched 18 of 24 held-out expectations, with 9 of 24 generic results per role. The [threshold sweep](../tools/semantic/README.md#measured-trade-offs) records specialization, diversity and evidence strength.
+- The generated sample verifies runtime loading, support, burn upgrades, a weaker area attack installed on an income tower, and reduced periodic upgrade income. The [cached MiniLM sweep](../tools/semantic/README.md#measured-trade-offs) found 62.5% effective specialization in both roles across 661 playable choices at the refined default. The fixed held-out rubric matched 14 of 24 cases.
 - The authored V2 fixture covers catalog validation, placement, upgrade preview and installation, multi-behavior resolution, combat, income, and support. The offline tool validates and emits the same fixture without model inference.
-- Combat tests verify support refreshes after placement and upgrades, supported previews match installed stats, and fixed ticks reuse effective configurations. Seed 42 replays cover draw and campaign determinism.
+- Combat tests verify root anchors against force, stun permits displacement, rewind scales with enemy speed, and multi-effect attacks retain their reduced damage budget. They also verify support refreshes after placement and upgrades, supported previews match installed stats, and fixed ticks reuse effective configurations. Seed 42 replays cover draw and campaign determinism.
 - `make verify` passed with Godot 4.7.1 and Chromium at 1120×810. The existing export also passed the upgrade scenario at 800×600. The Web package excludes test fixtures. See the [development commands](../README.md#verify-and-export) for targeted tests, browser scenarios, and screenshots.
 
 ## Remaining work

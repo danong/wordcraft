@@ -1,15 +1,16 @@
 {
-  "floor": 0.42,
+  "floor": 0.34,
   "sweep_floors": [
-    0.38,
-    0.42,
-    0.46,
-    0.5,
-    0.54
+    0.29,
+    0.32,
+    0.34,
+    0.36,
+    0.39,
+    0.42
   ],
   "max_capabilities": 3,
-  "direct_anchor": 0.8,
-  "related_anchor": 0.58,
+  "direct_anchor": 0.55,
+  "related_anchor": 0.21,
   "incompatible": [
     [
       "pierce",
@@ -36,12 +37,28 @@
       "beam"
     ],
     [
-      "field",
-      "impact"
+      "area",
+      "pierce"
     ],
     [
-      "blast",
-      "volatile"
+      "area",
+      "projectile"
+    ],
+    [
+      "area",
+      "swarm"
+    ],
+    [
+      "area",
+      "beam"
+    ],
+    [
+      "range",
+      "projectile"
+    ],
+    [
+      "cadence",
+      "tempo_support"
     ]
   ],
   "capabilities": {
@@ -50,12 +67,18 @@
       "kind": "effect",
       "value": "burn",
       "prototypes": [
-        "fire and flames burning fuel and producing heat",
-        "molten lava and scorching heat"
+        "combustion and heat from a flame spreading through fuel",
+        "intense heat that scorches, chars or melts material",
+        "feverish heat, searing pain and a lasting burning sensation"
       ],
       "anchors": [
         "combustion.n.01",
-        "fire.n.01"
+        "fire.n.01",
+        "heat.n.01",
+        "ignition.n.01"
+      ],
+      "contrasts": [
+        "cold or refrigeration removing heat"
       ]
     },
     "poison": {
@@ -63,11 +86,19 @@
       "kind": "effect",
       "value": "poison",
       "prototypes": [
-        "venom toxin poisonous substance that harms living creatures"
+        "venom, toxin or a poisonous substance causing cumulative harm",
+        "contaminating a supply, tainting the environment or introducing a harmful impurity",
+        "slow chemical deterioration through corrosion or pollution"
       ],
       "anchors": [
         "poison.n.01",
-        "venom.n.01"
+        "venom.n.01",
+        "toxin.n.01",
+        "pollution.n.01",
+        "corrosion.n.02"
+      ],
+      "contrasts": [
+        "an antidote that purifies or removes contamination"
       ]
     },
     "bleed": {
@@ -75,237 +106,475 @@
       "kind": "effect",
       "value": "bleed",
       "prototypes": [
-        "a deep cut causing loss of blood and bleeding"
+        "a wound, incision or sharp cut that causes bleeding",
+        "slowly leaking out, draining away or losing a vital resource"
       ],
-      "anchors": []
+      "anchors": [
+        "bleeding.n.01",
+        "bleed.v.02",
+        "incision.n.02"
+      ],
+      "contrasts": [
+        "a bruise from blunt trauma without a cut"
+      ]
     },
     "lightning": {
       "group": "element",
       "kind": "effect",
       "value": "lightning",
       "prototypes": [
-        "lightning bolt electric discharge and high voltage shock"
+        "electric charge discharged as a bolt, arc or spark",
+        "conducting an electric current through a material, wire or circuit",
+        "an energizing jolt or a shocking electrical sensation"
       ],
-      "anchors": []
+      "anchors": [
+        "lightning.n.01",
+        "electricity.n.01",
+        "electricity.n.02",
+        "current.n.01",
+        "electric_shock.n.03"
+      ],
+      "contrasts": [
+        "glowing steadily, producing light without a discharge"
+      ]
     },
     "volatile": {
       "group": "element",
       "kind": "effect",
       "value": "volatile",
       "prototypes": [
-        "unstable reactive material primed to detonate when struck"
+        "an unstable substance primed to react violently when disturbed",
+        "a hair-trigger reaction and a dangerous stored release waiting for a tipping point",
+        "a precarious or explosive situation that escalates when something fails"
       ],
-      "anchors": []
+      "anchors": [
+        "instability.n.01",
+        "trigger.n.02",
+        "imbalance.n.01"
+      ],
+      "contrasts": [
+        "the immediate outward burst of an explosion already underway"
+      ]
     },
     "impact": {
       "group": "element",
       "kind": "effect",
       "value": "physical",
       "prototypes": [
-        "a heavy blow hitting crushing or bludgeoning something"
+        "a heavy blow, violent collision or hammer striking a surface",
+        "blunt force, crushing weight or a hard compact object striking something",
+        "a forceful consequence or a decisive powerful impact"
       ],
-      "anchors": [],
-      "floor_offset": 0.04
+      "anchors": [
+        "impact.n.01",
+        "impact.n.02",
+        "collision.n.02",
+        "hammer.n.02",
+        "squash.v.01"
+      ],
+      "floor_offset": 0.04,
+      "contrasts": [
+        "gradual pressure or wearing down over an extended period"
+      ]
     },
     "chill": {
       "group": "element",
       "kind": "effect",
       "value": "chill",
       "prototypes": [
-        "ice frost and freezing cold from a snowstorm or glacier"
+        "ice, frost and freezing cold in winter",
+        "cooling a substance until it stiffens or solidifies",
+        "a chilling sensation, coldness or a numbing lack of warmth"
       ],
-      "anchors": []
+      "anchors": [
+        "ice.n.01",
+        "coldness.n.03",
+        "frost.n.01",
+        "cooling.n.01",
+        "freeze.n.02"
+      ],
+      "contrasts": [
+        "icy weather with rain as a source of soaking wetness"
+      ]
     },
     "wet": {
-      "group": "element",
+      "group": "preparation",
       "kind": "effect",
       "value": "wet",
       "prototypes": [
-        "drenching or soaking in water, heavy downpour and flood"
+        "drenching, soaking or saturation with water or other liquid",
+        "rainwater, overflowing water and pooling runoff",
+        "a wet surface, moisture or dampness left by contact with liquid"
       ],
-      "anchors": [],
-      "floor_offset": 0.04
+      "anchors": [
+        "wetness.n.01",
+        "soak.n.01",
+        "drenching.n.01",
+        "precipitation.n.03"
+      ],
+      "floor_offset": 0.04,
+      "contrasts": [
+        "a humid feeling without liquid making contact"
+      ]
     },
     "oil": {
-      "group": "element",
+      "group": "preparation",
       "kind": "effect",
       "value": "oil",
       "prototypes": [
-        "flammable lubricating oil coating a surface with grease"
+        "flammable oil, greasy fuel and petroleum derivatives",
+        "greasing or lubricating a surface with a slick coating",
+        "an oily film left behind that readily catches fire"
       ],
-      "anchors": []
+      "anchors": [
+        "grease.n.01",
+        "grease.v.01",
+        "lubrication.n.02"
+      ],
+      "contrasts": [
+        "a surface wetted with water or cleaned of oil"
+      ]
     },
     "pull": {
       "group": "control",
       "kind": "effect",
       "value": "pull",
       "prototypes": [
-        "magnetic force attracting iron or pulling objects toward a center",
-        "a rope or lasso drawing an object closer"
+        "a force drawing an object closer, magnetic attraction or gravity",
+        "separate objects converging, congregating or gathering at a common center",
+        "adhesion, attachment or sticking things together"
       ],
-      "anchors": []
+      "anchors": [
+        "attraction.n.01",
+        "attraction.n.03",
+        "convergence.n.01",
+        "adhesiveness.n.01",
+        "gather.n.02"
+      ],
+      "contrasts": [
+        "a fixed anchor restraining movement without attracting something closer",
+        "rejection, repelling and forcing something away"
+      ]
     },
     "knockback": {
       "group": "control",
       "kind": "effect",
       "value": "knockback",
       "prototypes": [
-        "violent shove pushing a target backwards or throwing it away"
+        "a push, shove or blow that drives an object backward",
+        "repulsion, recoil and resistance that actively force something away",
+        "repelling an advance, warding off an intruder or pushing back on a boundary"
       ],
-      "anchors": []
+      "anchors": [
+        "repulsion.n.01",
+        "repulsion.n.03",
+        "recoil.n.02"
+      ],
+      "contrasts": [
+        "distance without movement and long-range observation"
+      ]
     },
     "rewind": {
       "group": "control",
       "kind": "effect",
       "value": "rewind",
       "prototypes": [
-        "reverse time rewind to a previous position"
+        "reversing time and restoring an earlier position or state",
+        "undoing an action and going back to the point where it started",
+        "retracing steps or reversing the direction of progress"
       ],
-      "anchors": []
+      "anchors": [
+        "undo.v.01",
+        "restore.v.01",
+        "reversal.n.03"
+      ],
+      "contrasts": [
+        "a blow pushing something back by force"
+      ]
     },
     "root": {
       "group": "control",
       "kind": "effect",
       "value": "root",
       "prototypes": [
-        "a snare or trap binding and immobilizing movement"
+        "a snare, tether or fastening that anchors something in place",
+        "a brake, clamp or restraint that prevents motion",
+        "taking firm hold and resisting displacement"
       ],
-      "anchors": []
+      "anchors": [
+        "constraint.n.01",
+        "leash.n.01",
+        "tether.v.01",
+        "restraint.n.01"
+      ],
+      "contrasts": [
+        "pulling something closer without holding it in place"
+      ]
     },
     "slow": {
       "group": "control",
       "kind": "effect",
       "value": "slow",
       "prototypes": [
-        "sticky material or sluggish movement that slows progress"
+        "sluggish movement, friction and drag that impede forward progress",
+        "delay, hindrance or resistance that makes an ongoing process take longer",
+        "wading through heavy, viscous or sticky material"
       ],
-      "anchors": []
+      "anchors": [
+        "delay.v.01",
+        "friction.n.02",
+        "resistance.n.02",
+        "inactiveness.n.02"
+      ],
+      "contrasts": [
+        "stopping abruptly in a momentary interruption"
+      ]
     },
     "stun": {
       "group": "control",
       "kind": "effect",
       "value": "stun",
       "prototypes": [
-        "knock unconscious or briefly daze with a sudden blow"
+        "a sudden blow that dazes or momentarily knocks someone unconscious",
+        "abrupt interruption, temporary paralysis from shock or loss of orientation",
+        "an unexpected event that stops action in its tracks"
       ],
-      "anchors": []
+      "anchors": [
+        "daze.n.02",
+        "interruption.n.02",
+        "surprise.n.02",
+        "arrest.n.02"
+      ],
+      "contrasts": [
+        "firm attachment to the ground or sustained restraint"
+      ]
     },
     "sunder": {
-      "group": "control",
+      "group": "exposure",
       "kind": "effect",
       "value": "sunder",
       "prototypes": [
-        "breaking through armor or shattering a protective shell"
+        "breaking protective armor, cracking a shield or breaching a fortification",
+        "dismantling structural defenses and stripping away a hard outer layer",
+        "splitting a barrier open or tearing a protective shell apart"
       ],
-      "anchors": []
+      "anchors": [
+        "armor.n.03",
+        "breach.n.02",
+        "rupture.n.03"
+      ],
+      "contrasts": [
+        "passing through an intact barrier without damaging it"
+      ]
     },
     "vulnerability": {
-      "group": "control",
+      "group": "exposure",
       "kind": "effect",
       "value": "vulnerability",
       "prototypes": [
-        "expose weakness and leave a target defenseless"
+        "exposing a weakness, leaving something defenseless and susceptible to harm",
+        "discovering a flaw, opening a gap in security or removing safeguards",
+        "a fragile state easily disturbed by stress or pressure"
       ],
-      "anchors": []
+      "anchors": [
+        "failing.n.01",
+        "helplessness.n.01",
+        "vulnerability.n.01",
+        "vulnerability.n.02"
+      ],
+      "contrasts": [
+        "specific breakage or removal of an armored shell"
+      ]
     },
     "contagion": {
-      "group": "control",
+      "group": "transmission",
       "kind": "effect",
       "value": "contagion",
       "prototypes": [
-        "infectious disease transmitted from person to person",
-        "contagious spreading infection or poison"
+        "infection transmitted by contact, epidemic spread between individuals",
+        "an idea, enthusiasm or behavior catching on from person to person",
+        "a condition propagating through a population, affecting new hosts"
       ],
-      "anchors": []
+      "anchors": [
+        "contagious_disease.n.01",
+        "infection.n.04",
+        "contagion.n.03",
+        "propagation.n.01"
+      ],
+      "contrasts": [
+        "sending a deliberate message along a line of designated recipients"
+      ]
     },
     "field": {
       "group": "delivery",
       "kind": "delivery",
       "value": "field",
       "prototypes": [
-        "an erupting volcanic vent that blankets an area with lingering molten lava",
-        "a persistent damaging zone of corrosive gas or hot liquid"
+        "an area saturated with a persistent cloud, pool or layer of harmful material",
+        "a lingering environmental region or zone whose conditions remain active",
+        "molten lava, fumes or residue that stays behind and occupies a region"
       ],
-      "anchors": []
+      "anchors": [
+        "cloud.n.01",
+        "residue.n.01",
+        "persist.v.03"
+      ],
+      "contrasts": [
+        "an instantaneous burst that does not linger"
+      ]
     },
     "blast": {
       "group": "delivery",
       "kind": "delivery",
       "value": "pulse",
       "prototypes": [
-        "an explosive blast erupting suddenly in a wide area",
-        "chemical explosive that detonates with a shock wave"
+        "an explosion or shock wave abruptly spreading out from one point",
+        "a sudden concentrated release of energy that affects the surrounding area",
+        "a burst, rupture or eruption carrying energy to nearby objects"
       ],
-      "anchors": []
+      "anchors": [
+        "explosion.n.01",
+        "explosion.n.02",
+        "explosion.n.03"
+      ],
+      "contrasts": [
+        "latent instability that waits for a further trigger"
+      ]
     },
     "aura": {
       "group": "delivery",
       "kind": "delivery",
       "value": "aura",
       "prototypes": [
-        "radiating energy surrounding an object in a local area"
+        "a radiating presence or atmosphere felt in the immediate surroundings",
+        "a surrounding halo, zone of influence or sphere centered on its source",
+        "nearby things affected all around a central point"
       ],
-      "anchors": [],
-      "upgrade_modifier": "reach"
+      "anchors": [
+        "radiation.n.02",
+        "proximity.n.02"
+      ],
+      "upgrade_modifier": "reach",
+      "contrasts": [
+        "influence centered on a distant target rather than on the source"
+      ]
     },
     "chain": {
       "group": "delivery",
       "kind": "delivery",
       "value": "chain",
       "prototypes": [
-        "an electrical arc jumping in sequence between multiple targets"
+        "a cascade of interconnected stages, one link handing off to the next",
+        "a relay passing energy or a signal from one recipient to another",
+        "a sequence of consequences in a branching network or a series of steps"
       ],
-      "anchors": [],
-      "upgrade_modifier": "radius"
+      "anchors": [
+        "relay.n.01",
+        "cascade.n.02",
+        "sequence.n.01",
+        "succession.n.03"
+      ],
+      "upgrade_modifier": "radius",
+      "contrasts": [
+        "many independent things acting simultaneously from one source"
+      ]
     },
     "swarm": {
       "group": "delivery",
       "kind": "delivery",
       "value": "swarm",
       "prototypes": [
-        "a swarm or volley of many small attackers moving together"
+        "a moving crowd, flock or swarm with many individual members",
+        "a simultaneous volley distributing attacks among several competitors",
+        "a rush of many small objects or a mass of independent agents"
       ],
-      "anchors": []
+      "anchors": [
+        "swarm.n.02",
+        "flock.n.02",
+        "fusillade.n.01",
+        "drove.n.02"
+      ],
+      "contrasts": [
+        "a relay, passing from one recipient to the next in sequence"
+      ]
     },
     "beam": {
       "group": "delivery",
       "kind": "delivery",
       "value": "beam",
       "prototypes": [
-        "laser beam or focused ray of light aimed along a line"
+        "a focused ray of light or energy running along a straight line",
+        "an aligned column, narrow shaft or directed beam",
+        "optical focusing, illumination and projection toward a point"
       ],
-      "anchors": [],
-      "upgrade_modifier": "reach"
+      "anchors": [
+        "beam.n.04",
+        "ray.n.03",
+        "focus.n.02",
+        "projection.n.02"
+      ],
+      "upgrade_modifier": "reach",
+      "contrasts": [
+        "diffuse light spreading equally in the surroundings"
+      ]
     },
     "projectile": {
       "group": "delivery",
       "kind": "delivery",
       "value": "projectile",
       "prototypes": [
-        "a missile dart arrow or bullet fired or thrown at a target"
+        "a missile, dart, arrow or bullet flying toward a target",
+        "propelling, pitching or throwing a discrete object through the air",
+        "a moving object following a ballistic trajectory"
       ],
-      "anchors": [],
-      "upgrade_modifier": "reach"
+      "anchors": [
+        "trajectory.n.01",
+        "throw.v.01",
+        "shot.n.02",
+        "shooting.n.01"
+      ],
+      "upgrade_modifier": "reach",
+      "contrasts": [
+        "a ray of energy or a liquid jet rather than a discrete object"
+      ],
+      "tower_modifier": "reach"
     },
     "pierce": {
-      "group": "technique",
+      "group": "penetration",
       "kind": "pierce",
       "value": true,
       "prototypes": [
-        "a penetrating shot piercing through multiple obstacles or armor"
+        "a sharp slender object passing through multiple surfaces or objects in a line",
+        "punching through, perforation and penetration from one side to another",
+        "one thrust that passes through successive layers or obstacles"
       ],
-      "anchors": []
+      "anchors": [
+        "penetration.n.03",
+        "incision.n.01"
+      ],
+      "contrasts": [
+        "breaking armor open without continuing through"
+      ]
     },
     "precision": {
       "group": "technique",
       "kind": "modifier",
       "value": "critical",
       "prototypes": [
-        "an accurate marksman aiming a precise shot at a target",
-        "sharpshooter using a long-range rifle"
+        "exact measurement, calculation or reproducible results",
+        "skilled craftsmanship, fine adjustment and close attention to detail",
+        "an accurate marksman reliably hitting an intended target"
       ],
       "anchors": [
-        "marksman.n.01"
+        "marksman.n.01",
+        "preciseness.n.02",
+        "accuracy.n.01",
+        "calculation.n.01",
+        "craft.n.04",
+        "exactness.n.01"
+      ],
+      "contrasts": [
+        "random variation or imprecise work with a wide margin"
       ]
     },
     "range": {
@@ -313,114 +582,227 @@
       "kind": "modifier",
       "value": "reach",
       "prototypes": [
-        "long range shooting or targeting from a great distance"
+        "long reach, acting across a considerable distance",
+        "remote contact or extending the effective limits of an action",
+        "a wide separation or faraway place that is still accessible"
       ],
-      "anchors": []
+      "anchors": [
+        "range.n.02",
+        "scope.n.01",
+        "distance.n.02",
+        "reach.n.03"
+      ],
+      "contrasts": [
+        "a broad effect across a region rather than a long distance to a target"
+      ]
     },
     "cadence": {
       "group": "tempo",
       "kind": "modifier",
       "value": "interval",
       "prototypes": [
-        "done or occurring in a brief period of time",
-        "executing actions very fast in quick succession"
+        "rapid motion, quick succession or getting tasks done more often",
+        "agility, acceleration or a frequent repeated event",
+        "short turnaround, responding promptly and reducing delays"
       ],
-      "anchors": []
+      "anchors": [
+        "speed.n.02",
+        "acceleration.n.02",
+        "agility.n.01",
+        "frequency.n.01"
+      ],
+      "contrasts": [
+        "a regular steady rhythm without any increase in speed"
+      ]
     },
     "area": {
       "group": "scale",
-      "kind": "upgrade_modifier",
+      "kind": "area",
       "value": "radius",
       "prototypes": [
-        "extremely large area with widespread reach or extent"
+        "large extent, broad coverage or expansion affecting many surrounding points",
+        "scale, surface width or capacity extending outward in every direction",
+        "widespread influence throughout a substantial region"
       ],
-      "anchors": [],
-      "floor_offset": 0.05
+      "anchors": [
+        "largeness.n.02",
+        "width.n.01",
+        "expansion.n.01",
+        "coverage.n.02"
+      ],
+      "floor_offset": 0.05,
+      "contrasts": [
+        "a narrow trajectory reaching a single distant point"
+      ]
     },
     "tempo_support": {
-      "group": "tempo",
+      "group": "support",
       "kind": "support",
       "value": "behavior_rate",
       "prototypes": [
-        "a clicking pendulum indicating the exact tempo of music",
-        "a device regulating or imposing a steady rhythm or pace"
+        "a timekeeper regulating a steady rhythm, beat or periodic pace",
+        "synchronizing several activities, coordinating their schedule or setting the tempo",
+        "recurring intervals, regular cycles and well-timed coordinated effort"
       ],
-      "anchors": []
+      "anchors": [
+        "rhythm.n.01",
+        "rhythm.n.02",
+        "timing.n.02",
+        "cadence.n.03"
+      ],
+      "contrasts": [
+        "speeding up an individual process without coordinating anything else"
+      ]
     },
     "attack_support": {
       "group": "support",
       "kind": "support",
       "value": "attack_rate",
       "prototypes": [
-        "rallying allies to act quickly and attack more often"
+        "rallying others to act sooner, a call to action that spurs initiative",
+        "stimulating action, reviving urgency or mobilizing a group",
+        "coordination and cooperation that make a group respond faster"
       ],
-      "anchors": []
+      "anchors": [
+        "stimulation.n.01",
+        "cooperation.n.01",
+        "coordination.n.02"
+      ],
+      "contrasts": [
+        "support that makes the outcome stronger rather than faster"
+      ]
     },
     "damage_support": {
       "group": "support",
       "kind": "support",
       "value": "damage_boost",
       "prototypes": [
-        "training and coaching a team to perform better",
-        "inspiring or strengthening allies"
+        "mentoring, coaching and teaching others to improve performance",
+        "helping, assisting and reinforcing others so their actions are more effective",
+        "encouragement, moral support or providing strength to a team"
       ],
-      "anchors": []
+      "anchors": [
+        "encouragement.n.01",
+        "boost.n.01",
+        "aid.n.02",
+        "education.n.01"
+      ],
+      "contrasts": [
+        "simple speed or routine timing without helping others"
+      ]
     },
     "range_support": {
       "group": "support",
       "kind": "support",
       "value": "range_boost",
       "prototypes": [
-        "a lookout scouting and spotting distant targets for allies"
+        "watching, scouting and providing advance notice of distant things",
+        "observation or surveillance extending awareness for a group",
+        "guidance, signaling and visibility that help others reach farther"
       ],
-      "anchors": []
+      "anchors": [
+        "surveillance.n.01",
+        "observation.n.02",
+        "visibility.n.03"
+      ],
+      "contrasts": [
+        "an individual reaching out with no observing or helping others"
+      ]
     },
     "income": {
       "group": "economy",
       "kind": "coins",
       "value": "periodic",
       "prototypes": [
-        "a place where money is coined or manufactured",
-        "regular income from earnings interest or wages"
+        "regular earnings, rent, wages, interest or dividends paid over time",
+        "a source of renewable returns or revenue produced periodically",
+        "manufacturing coins, a recurring supply or a continuing source of money"
       ],
-      "anchors": []
+      "anchors": [
+        "wage.n.01",
+        "dividend.n.01",
+        "tax_income.n.01",
+        "gross.n.02"
+      ],
+      "contrasts": [
+        "a one-time prize earned for a particular victory"
+      ]
     },
     "commission": {
       "group": "economy",
       "kind": "coins",
       "value": "on_attack",
       "prototypes": [
-        "commission or payment earned for each action or transaction"
+        "a payment, fee or commission tied to each action or transaction",
+        "a sale, service rendered or exchange that pays per item",
+        "collecting a toll or charging each time an action occurs"
       ],
-      "anchors": []
+      "anchors": [
+        "commission.n.02",
+        "fee.n.01",
+        "reward.n.02",
+        "transaction.n.01"
+      ],
+      "contrasts": [
+        "a regular fixed salary or passive investment income"
+      ]
     },
     "bounty": {
       "group": "economy",
       "kind": "coins",
       "value": "on_kill",
       "prototypes": [
-        "a bounty awarded for killing or capturing a target"
+        "a reward for capturing, defeating or eliminating a particular target",
+        "a prize, trophy or payment awarded to whoever achieves a victory",
+        "earnings contingent on successfully finishing a specific task"
       ],
-      "anchors": []
+      "anchors": [
+        "prize.n.01",
+        "trophy.n.02",
+        "wages.n.01"
+      ],
+      "contrasts": [
+        "a wage or fee paid for an attempt regardless of success"
+      ]
     },
     "harvest": {
       "group": "economy",
       "kind": "coins",
       "value": "on_wave_clear",
       "prototypes": [
-        "collecting the rewards of a completed harvest or season"
+        "reaping the rewards at the end of a completed season or cycle",
+        "collecting the final yield or reward of an accumulated effort",
+        "receiving the proceeds at completion when the work is finished"
       ],
-      "anchors": []
+      "anchors": [
+        "completion.n.02",
+        "harvest.n.02",
+        "harvest.n.03",
+        "crop.n.01"
+      ],
+      "contrasts": [
+        "payment for each individual step before completing the whole effort"
+      ]
     },
     "salvage": {
       "group": "economy",
       "kind": "coins",
       "value": "on_kill",
       "prototypes": [
-        "salvaging valuable remains from nearby wrecks or casualties"
+        "recovering valuable remains from nearby wreckage, refuse or casualties",
+        "collecting scraps or leftovers and extracting value by recycling",
+        "opportunistic retrieval or scavenging usable material after destruction"
       ],
-      "anchors": [],
-      "targeting": "nearby_death"
+      "anchors": [
+        "salvage.n.01",
+        "salvage.n.02",
+        "recovery.n.03",
+        "recycling.n.01"
+      ],
+      "targeting": "nearby_death",
+      "contrasts": [
+        "a prize awarded only to the person who caused the loss"
+      ]
     }
   },
   "strength": {
@@ -432,7 +814,10 @@
       0.3,
       0.012
     ],
-    "impact_damage": [3.4, 1.05],
+    "impact_damage": [
+      3.4,
+      1.05
+    ],
     "impact_factor": [
       0.16,
       0.009
@@ -449,6 +834,10 @@
       "interval": [
         0.48,
         0.002
+      ],
+      "radius": [
+        1.65,
+        0.025
       ]
     },
     "splash_radius": 1.15,
@@ -473,6 +862,34 @@
     "fallback_power": [
       0.06,
       0.008
-    ]
+    ],
+    "contextual_power": [
+      0.025,
+      0.003
+    ],
+    "secondary_attack": {
+      "interval": 2.65,
+      "damage": [
+        0.65,
+        0.24
+      ],
+      "duration": [
+        0.65,
+        0.025
+      ],
+      "intensity": [
+        0.2,
+        0.035
+      ],
+      "field_damage": [
+        0.23,
+        0.09
+      ]
+    }
+  },
+  "secondary_floor": 0.43,
+  "evidence": {
+    "relative_weight": 0.18,
+    "contrast_weight": 0.35
   }
 }
