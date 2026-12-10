@@ -4,7 +4,8 @@ const AXES := [Vector2i.RIGHT, Vector2i.DOWN]
 const FRACTION := 0.12
 const CRITICAL := 0.08
 
-static func scan(occupancy: Dictionary, lookup: Callable, affected := Vector2i(-1, -1)) -> Array[Dictionary]:
+static func scan(occupancy: Dictionary[Vector2i, TowerInstance], lookup: Callable,
+		affected := Vector2i(-1, -1)) -> Array[Dictionary]:
 	var words: Array[Dictionary] = []
 	for start: Vector2i in occupancy:
 		for axis: Vector2i in AXES:
@@ -16,39 +17,41 @@ static func scan(occupancy: Dictionary, lookup: Callable, affected := Vector2i(-
 			var text := ""
 			var members: Array[Vector2i] = []
 			while occupancy.has(cell):
-				text += str(occupancy[cell]["definition"]["word"]).left(1)
+				text += occupancy[cell].definition.entry.word.left(1)
 				members.append(cell)
 				cell += axis
 			if members.size() >= 3:
-				var definition: Dictionary = lookup.call(text)
-				if definition.is_empty():
+				var definition: TowerDefinition = lookup.call(text)
+				if definition == null:
 					continue
 				var key := bonus_key(definition)
 				words.append({"text": text, "members": members, "axis": axis, "key": key, "amount": CRITICAL if key == "critical" else FRACTION})
 	return words
 
-static func bonus_key(definition: Dictionary) -> String:
-	if definition["modifier"] == "critical":
-		return "critical"
-	if definition["delivery"] == "beam":
-		return "range"
-	var effects: Array = definition["effects"]
-	for effect: String in ["poison", "burn", "slow", "stun"]:
-		if effects.has(effect):
-			return "duration"
-	return "damage"
+static func bonus_key(definition: TowerDefinition) -> String:
+	var key := "damage"
+	for behavior: GameplayBehavior in definition.behaviors:
+		if behavior.modifier == "critical":
+			return "critical"
+		if behavior.delivery == "beam":
+			key = "range"
+		elif key != "range":
+			for effect: String in ["poison", "burn", "slow", "stun"]:
+				if behavior.effects.has(effect):
+					key = "duration"
+					break
+	return key
 
-static func reconcile(occupancy: Dictionary, words: Array[Dictionary]) -> void:
-	for tower: Dictionary in occupancy.values():
-		tower["bonuses"] = {}
-		tower["enchantments"] = []
+static func reconcile(occupancy: Dictionary[Vector2i, TowerInstance], words: Array[Dictionary]) -> void:
+	for tower: TowerInstance in occupancy.values():
+		tower.bonuses.clear()
 	for word: Dictionary in words:
 		for cell: Vector2i in word["members"]:
-			var tower: Dictionary = occupancy[cell]
-			var bonuses: Dictionary = tower["bonuses"]
+			var tower := occupancy[cell]
 			var key: String = word["key"]
-			bonuses[key] = float(bonuses.get(key, 0.0)) + float(word["amount"])
-			tower["enchantments"].append(word)
+			tower.bonuses[key] = float(tower.bonuses.get(key, 0.0)) + float(word["amount"])
+	for tower: TowerInstance in occupancy.values():
+		tower.resolve()
 
 static func describe(word: Dictionary) -> String:
 	var direction := "→" if word["axis"] == Vector2i.RIGHT else "↓"

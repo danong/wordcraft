@@ -1,0 +1,86 @@
+extends RefCounted
+
+const EFFECTS := ["physical", "poison", "burn", "slow", "knockback", "stun"]
+
+static func load_catalog(normalize: Callable, score: Callable) -> Dictionary[String, TowerDefinition]:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	var entries: Dictionary[String, TowerDefinition] = {}
+	if not parsed is Dictionary or parsed.get("version") != 1 or not parsed.get("words") is Array:
+		return entries
+	for value: Variant in parsed["words"]:
+		if not value is Dictionary:
+			return {}
+		var word: Variant = value.get("word")
+		if not word is String or word.is_empty() or word != normalize.call(word) or entries.has(word):
+			return {}
+		if value.get("score") != score.call(word) or not value.get("definitions") is Array or value["definitions"].is_empty():
+			return {}
+		for sense: Variant in value["definitions"]:
+			if not sense is String:
+				return {}
+		if not value.get("effects") is Array or not value.get("delivery") is String or not value.get("modifier") is String:
+			return {}
+		var selected_sense := int(value.get("selected_sense", 0))
+		if selected_sense < 0 or selected_sense >= value["definitions"].size():
+			return {}
+		if not _compatible(value["effects"], value["delivery"], value["modifier"]):
+			return {}
+		entries[word] = from_catalog(value)
+	return entries
+
+static func standard(word: String, score: int, dictionary_only: bool = true) -> TowerDefinition:
+	return from_catalog({
+		"word": word,
+		"score": score,
+		"definitions": [],
+		"effects": ["physical"],
+		"delivery": "projectile",
+		"modifier": "",
+		"standard": dictionary_only,
+	})
+
+static func from_catalog(row: Dictionary) -> TowerDefinition:
+	var definition := TowerDefinition.new()
+	var entry_data := LexicalEntry.new()
+	entry_data.word = row.get("word", "")
+	entry_data.score = int(row.get("score", 5))
+	entry_data.senses.assign(row.get("definitions", []))
+	entry_data.selected_sense = int(row.get("selected_sense", 0))
+	entry_data.standard = row.get("standard", false)
+	entry_data.zipf = float(row.get("zipf", 0.0))
+	definition.entry = entry_data
+	var behavior := GameplayBehavior.new()
+	behavior.targeting = GameplayBehavior.Targeting.NEAREST_ENEMY
+	behavior.delivery = row.get("delivery", "projectile")
+	behavior.effects.assign(row.get("effects", ["physical"]))
+	behavior.modifier = row.get("modifier", "")
+	var overrides := behavior.overrides
+	overrides.damage = float(row.get("damage", NAN))
+	overrides.interval = float(row.get("interval", NAN))
+	overrides.reach = float(row.get("range", NAN))
+	overrides.radius = float(row.get("radius", NAN))
+	overrides.duration = float(row.get("duration", NAN))
+	overrides.critical = float(row.get("critical", NAN))
+	if behavior.modifier == "spread":
+		behavior.secondary = GameplayBehavior.new()
+		behavior.secondary.trigger = GameplayBehavior.Trigger.ON_HIT
+		behavior.secondary.hit_condition = GameplayBehavior.HitCondition.PRIMARY_ALREADY_POISONED
+		behavior.secondary.targeting = GameplayBehavior.Targeting.NEARBY_ENEMIES
+		behavior.secondary.effects.assign(["poison"])
+		behavior.secondary.overrides.radius = 1.25
+		behavior.secondary.overrides.intensity = 0.55
+	definition.behaviors.append(behavior)
+	return definition
+
+static func _compatible(effects: Array, delivery: String, modifier: String) -> bool:
+	if effects.is_empty() or effects.size() > 2 or not TowerConfiguration.TUNING.has(delivery):
+		return false
+	for effect: Variant in effects:
+		if not effect is String or not EFFECTS.has(effect) or effects.count(effect) > 1:
+			return false
+	match modifier:
+		"": return true
+		"critical": return delivery == "projectile" and effects.has("physical")
+		"pierce": return delivery == "projectile"
+		"spread": return delivery == "projectile" and effects.has("poison")
+		_: return false

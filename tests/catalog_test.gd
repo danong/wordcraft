@@ -10,11 +10,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	for everyday: String in ["BAKED", "WALKING", "COLOR", "COLOUR"]:
-		if session.definition_for(everyday).is_empty():
+		if session.definition_for(everyday) == null:
 			push_error("Missing everyday dictionary word " + everyday)
 			quit(1)
 			return
-	if not session.definition_for("ZZZZZXQZZ").is_empty():
+	if session.definition_for("ZZZZZXQZZ") != null:
 		push_error("Invented word accepted.")
 		quit(1)
 		return
@@ -28,9 +28,9 @@ func _initialize() -> void:
 		if candidate.length() <= 10 and not words.has(candidate):
 			session.rack = candidate
 			var rule := session.definition_for(candidate)
-			found_standard = rule.get("standard", false) and rule["score"] == Session.score(candidate)
+			found_standard = rule.entry.standard and rule.entry.score == Session.score(candidate)
 			found_standard = found_standard and session.place(candidate, Vector2i(0, 0)).is_empty()
-			found_standard = found_standard and session.towers[0]["definition"] == rule
+			found_standard = found_standard and session.towers[0].definition == rule
 			break
 	if not found_standard:
 		push_error("Dictionary-only word did not produce a standard tower.")
@@ -41,8 +41,8 @@ func _initialize() -> void:
 			push_error("Missing representative word " + representative)
 			quit(1)
 			return
-	var fallback := session.definition_for("REALLY")
-	if fallback["effects"] != ["physical"] or fallback["delivery"] != "projectile" or fallback["modifier"] != "":
+	var fallback := session.definition_for("REALLY").behaviors[0]
+	if fallback.effects != ["physical"] or fallback.delivery != "projectile" or not fallback.modifier.is_empty():
 		push_error("REALLY should be an ordinary tower.")
 		quit(1)
 		return

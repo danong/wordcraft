@@ -10,7 +10,7 @@ const WORD_OFFSET := 14.0
 
 var _session: Session
 var _hovered := Vector2i(-1, -1)
-var _selected: Dictionary = {}
+var _selected: TowerInstance
 var _preview_letter := ""
 var _preview_range := 0.0
 var _preview_words: Array[Dictionary] = []
@@ -20,7 +20,7 @@ func _init() -> void:
 	custom_minimum_size = BOARD_SIZE
 	mouse_filter = MOUSE_FILTER_IGNORE
 
-func update_view(session: Session, hovered: Vector2i, selected: Dictionary,
+func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 		preview_letter: String, preview_range: float, preview_words: Array[Dictionary],
 		core_flash: float) -> void:
 	_session = session
@@ -49,7 +49,7 @@ func _draw() -> void:
 	_draw_words(_preview_words, true)
 	if not _preview_letter.is_empty():
 		_glyph(_center(Vector2(_hovered)), _preview_letter, 27, Palette.ACCENT)
-	for tower: Dictionary in _session.towers:
+	for tower: TowerInstance in _session.towers:
 		_draw_tower(tower)
 	_draw_combat(_session.combat)
 
@@ -122,16 +122,19 @@ func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
 			var cap := axis.orthogonal() * 3.0
 			draw_line(endpoint - cap, endpoint + cap, tint, 1.5, true)
 
-func _draw_tower(tower: Dictionary) -> void:
-	var spot := _center(Vector2(tower["cell"]))
-	var definition: Dictionary = tower["definition"]
+func _draw_tower(tower: TowerInstance) -> void:
+	var spot := _center(Vector2(tower.cell))
+	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
 	var bracket := Rect2(spot - Vector2(20, 20), Vector2(40, 40))
 	if tower == _selected:
 		draw_rect(bracket, Palette.ACCENT, false)
-	_glyph(spot, str(definition["word"]).left(1), 27, tint)
-	var enchantments: Array = tower["enchantments"]
-	if enchantments.size() > 1:
+	_glyph(spot, definition.entry.word.left(1), 27, tint)
+	var enchantment_count := 0
+	for word: Dictionary in _session.board_words:
+		if word["members"].has(tower.cell):
+			enchantment_count += 1
+	if enchantment_count > 1:
 		draw_circle(spot + Vector2(WORD_OFFSET, WORD_OFFSET), 3.0, Palette.WORD, true, -1.0, true)
 
 func _draw_combat(combat: CombatRuntime) -> void:
@@ -150,13 +153,13 @@ func _draw_combat(combat: CombatRuntime) -> void:
 	for enemy: CombatRuntime.Enemy in combat.enemies:
 		var spot := _center(enemy.position)
 		var tint := Palette.DANGER
-		if enemy.poison > 0.0:
+		if enemy.status.poison > 0.0:
 			tint = Palette.effect_color("poison")
-		elif enemy.burn > 0.0:
+		elif enemy.status.burn > 0.0:
 			tint = Palette.effect_color("burn")
-		elif enemy.stun > 0.0:
+		elif enemy.status.stun > 0.0:
 			tint = Palette.effect_color("stun")
-		elif enemy.slow > 0.0:
+		elif enemy.status.slow > 0.0:
 			tint = Palette.effect_color("slow")
 		var symbol := "#" if enemy.kind == "tank" else ("x" if enemy.kind == "runner" else "o")
 		draw_rect(Rect2(spot - Vector2(8, 10), Vector2(16, 20)), Palette.BG)

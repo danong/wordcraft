@@ -22,7 +22,7 @@ var hint_button: Button
 var note: Label
 var fast := false
 var core_flash := 0.0
-var selected: Dictionary = {}
+var selected: TowerInstance
 var hovered := Vector2i(-1, -1)
 var preview_range := 0.0
 var preview_letter := ""
@@ -117,7 +117,7 @@ func _toggle_speed() -> void:
 func _restart() -> void:
 	session = Session.new()
 	print("WORDCRAFT_RESTARTED")
-	selected = {}
+	selected = null
 	core_flash = 0.0
 	rack_view.setup(session)
 	note.text = "New session."
@@ -162,7 +162,7 @@ func _exchange() -> void:
 	_refresh()
 
 func _composition_changed() -> void:
-	selected = {}
+	selected = null
 	note.text = ""
 	_refresh()
 
@@ -183,8 +183,8 @@ func _refresh() -> void:
 	exchange_button.disabled = not session.can_build() or session.exchanges == 0
 	rack_view.refresh()
 	var definition := session.definition_for(Session.normalize(rack_view.candidate))
-	if not selected.is_empty():
-		definition = selected["definition"]
+	if selected != null:
+		definition = selected.definition
 	inspector.refresh(definition, selected, session.board_words)
 	_update_hover()
 
@@ -193,15 +193,20 @@ func _update_hover() -> void:
 	preview_letter = ""
 	preview_words.clear()
 	var candidate := rack_view.candidate
-	if not selected.is_empty() and selected["cell"] == hovered:
-		preview_range = CombatRuntime.stats(selected["definition"], selected["bonuses"])["range"]
+	if selected != null and selected.cell == hovered:
+		preview_range = _primary_reach(selected.configuration)
 	elif session.can_build() and session.buildable(hovered) and session.word_error(candidate).is_empty():
 		var definition := session.definition_for(Session.normalize(candidate))
-		preview_letter = str(definition["word"]).left(1)
-		preview_range = CombatRuntime.stats(definition, {})["range"]
+		preview_letter = definition.entry.word.left(1)
+		preview_range = _primary_reach(TowerConfiguration.resolve(definition, {}))
 		preview_words = session.preview_words(candidate, hovered)
 	inspector.set_preview(preview_words)
 	_update_board()
+
+func _primary_reach(configuration: TowerConfiguration) -> float:
+	if configuration.behaviors.is_empty():
+		return 0.0
+	return configuration.behaviors[0].parameters.reach
 
 func _update_board() -> void:
 	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, core_flash)
@@ -222,16 +227,17 @@ func _board_click() -> void:
 	var cell := board.cell_at(board.get_local_mouse_position())
 	if not Rect2i(0, 0, Session.WIDTH, Session.HEIGHT).has_point(cell):
 		return
-	if session.occupancy.has(cell):
-		selected = session.occupancy[cell]
+	var tower := session.tower_at(cell)
+	if tower != null:
+		selected = tower
 		note.text = ""
 	elif not rack_view.candidate.is_empty() and session.can_build():
 		var word := rack_view.candidate
 		note.text = session.place(word, cell)
 		if note.text.is_empty():
 			rack_view.clear_draft()
-			selected = session.occupancy[cell]
-			var kind := "STANDARD" if selected["definition"].get("standard", false) else "CATALOG"
+			selected = session.tower_at(cell)
+			var kind := "STANDARD" if selected.definition.entry.standard else "CATALOG"
 			print("WORDCRAFT_PLACED ", word, " ", kind)
 			note.text = "Tower placed."
 	_refresh()

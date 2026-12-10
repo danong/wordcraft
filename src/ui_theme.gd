@@ -29,14 +29,17 @@ static func effect_color(effect: String) -> Color:
 		"knockback": return KNOCKBACK
 		_: return INK
 
-static func tower_color(definition: Dictionary) -> Color:
-	for effect: String in definition.get("effects", []):
+static func tower_color(definition: TowerDefinition) -> Color:
+	if definition.behaviors.is_empty():
+		return INK
+	var behavior := definition.behaviors[0]
+	for effect: String in behavior.effects:
 		if effect != "physical":
 			return effect_color(effect)
-	match definition.get("delivery", ""):
+	match behavior.delivery:
 		"beam": return BEAM
 		"aura", "pulse": return AREA
-	return MODIFIER if not str(definition.get("modifier", "")).is_empty() else INK
+	return MODIFIER if not behavior.modifier.is_empty() else INK
 
 static func label(value: String, font_size: int = 16, color: Color = INK) -> Label:
 	var result := Label.new()

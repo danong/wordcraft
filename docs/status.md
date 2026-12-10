@@ -16,3 +16,13 @@ Use `make corpus DICTIONARY_SIZE=70` for the broader dictionary or change `SEMAN
 The terminal UI uses connected routes, directional entrance markers and amber word guides. The rack supports mouse composition and display-only shuffle, and the inspector shows aligned combat metrics and descriptions. See [UI conventions](ui.md).
 
 Verified with `make test`, `make web`, and Chromium. The browser run covered mouse and keyboard composition, shuffle with a reserved tile, placement, a cleared wave, rack replenishment, restart, and catalog and dictionary-only towers. Reviewed screenshots at 1120×810 during combat and 800×600 in build. The full gameplay smoke also passed at 800×600. Crossing-word visuals and phone-size layouts were outside the browser check.
+
+## Gameplay behavior refactor
+
+The version 1 catalog now loads into typed lexical entries and tower definitions. Towers resolve their behavior parameters from base definitions and board bonuses, and each periodic behavior has its own cooldown. Spread uses a delivery-free on-hit behavior. Hit, kill, and wave-clear records carry the attribution needed for future triggers.
+
+`make test` and `make web` passed with Godot 4.7.1. Focused tests cover cooldown and hit order, poison spread gating and kill attribution, wave-clear records, and board bonus removal. Seed 42 fixture and full-catalog replays matched the previous per-wave HP and tower counts. Both won with 20 core HP, and the undefended run lost on wave 3.
+
+The final Web export passed Chromium gameplay smoke at 1120×810 and 800×600. The checks covered composition, placement, wave clear, rack replenishment, restart, and both catalog and dictionary-only words.
+
+Friendly support abilities, economic effects, and execution from kill and wave-clear records are future mechanics. The current inspector presents the catalog attack.

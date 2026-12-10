@@ -1,19 +1,32 @@
 # Architecture
 
-The Godot scene translates input into session commands and draws state. The session coordinates rack, lexicon, occupancy and combat. The catalog is generated offline and shipped as static data.
+The Godot scene translates input into session commands and draws state. The session coordinates the rack, lexicon, occupancy and combat. The catalog is generated offline and shipped as static data.
 
 ```text
-input → session validation → rack and board → board words → enchantments
-fixed tick → wave spawn → targeting and delivery → effects → core and outcome
-offline sources → semantic classification → versioned JSON → lexicon
+version 1 catalog → SemanticCatalog → LexicalEntry + TowerDefinition
+placement → TowerInstance → board enchantments → TowerConfiguration
+fixed tick → spawn → BehaviorExecution → AttackDelivery → EffectResolution
+           → status damage and movement → core and wave outcome
 ```
 
-Definitions are read-only in use. Runtime towers own their cooldown, while combat owns enemies and timed status state. Presentation reads the resulting state each frame.
+A `LexicalEntry` holds the spelling, score and senses. A `TowerDefinition` owns the base behavior specifications. Both are shared and read-only once loaded. `SemanticCatalog` is the compatibility boundary for the version 1 JSON and supplies the standard projectile definition for dictionary-only words.
 
-`GameSession` owns the rack, rectangular grid and its occupancy. A tower's dictionary contains its cell, catalog definition, current bonuses and cooldown. `Combat` takes an ordered tower list and two unit-spaced paths. Its score-to-stats calculation is shared by attack execution and inspection. Only the session replenishes the rack on entering another build phase. The presentation drives one or two 1/60-second steps per physics tick.
+Each placed `TowerInstance` owns its cell, board bonuses, per-behavior cooldowns and effective `TowerConfiguration`. Board placement rescans the affected row and column, then rebuilds bonuses and resolves configurations from the base definitions. Resolving again preserves cooldowns and cannot compound earlier bonuses. Preview scans hypothetical occupancy without modifying the session. The inspector and execution read the same effective parameters.
 
-`board_words.gd` derives ordered member cells and bonus descriptors. Session placement rescans only the affected row and column, then rebuilds every tower's bonuses from current descriptors. Hover preview scans a copy of occupancy and leaves the session untouched.
+A `GameplayBehavior` specifies a trigger, targeting, optional delivery, ordered effects and parameter overrides. `TowerConfiguration` calculates typed parameters, including the legacy shared power budget and delivery tuning. Catalog Critical remains a damage roll and Pierce remains projectile geometry. Spread compiles to a delivery-free on-hit behavior with a pre-hit poison condition.
 
-The playable dictionary is a sorted offline asset. The semantic catalog remains a separate overlay. The session resolves both occupied towers and board-word enchantments from the same definition lookup. Rack signatures index only words that fit ten tiles, and hints query unique subsets of the available letters.
+## Execution order
 
-`main.gd` coordinates the layout and session commands. `board_view.gd` draws the board and combat, `rack_view.gd` owns presentation-only tile order and draft reservations, and `tower_inspector.gd` reads definitions and shared combat stats. See the [UI conventions](ui.md) for palette and layout guidance.
+Combat advances on fixed 1/60-second simulation steps driven by the scene. It spawns first, processes towers in placement order and executes their ready periodic behaviors in definition order. Each behavior has its own cooldown and stays ready when there is no target in reach. The nearest-target search breaks ties by spawn order. Area and beam hits use spawn order, and piercing projectiles process the primary target before additional hits. A physical attack makes at most one critical roll for all its targets.
+
+A hit resolves its effects in definition order. Attached on-hit behavior runs once after the primary hit batch. Spread checks whether the primary target was poisoned before the batch, then applies a weaker poison to other nearby live enemies. Secondary applications do not emit hit events or execute attached behaviors. A secondary that kills can still produce a kill record.
+
+`EnemyStatus` owns stacking and expiry. Poison retains the latest five applications and removes the oldest when full. Burn retains the longest remaining duration and the strongest rate, with equal rates leaving attribution with the earlier source. Slow and stun keep the longest remaining duration. Status damage resolves before control expiry and movement, and burn checks poison after that tick's poison expiry. Impact and status damage both report deaths through Combat.
+
+`Combat.events` contains records for the most recent step in execution order. Hits carry the source tower and enemy. Direct kills credit the damaging tower. Combined status damage credits burn when burn contributes, otherwise the oldest contributing poison stack. Wave clear carries the wave number and has no source or target. Events are observations, with no automatic dispatch or event replay. This keeps existing execution bounded and gives future kill and wave-clear triggers explicit inputs.
+
+## Session and presentation
+
+`Session` owns the rack, grid and occupancy, and replenishes the rack on entering another build phase. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index only words that fit ten tiles, and hints query unique subsets of available letters.
+
+`main.gd` coordinates layout and session commands. `board_view.gd` draws the board and combat, `rack_view.gd` handles display order and draft reservations, and `tower_inspector.gd` shows the current catalog attack. See the [UI conventions](ui.md).

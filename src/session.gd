@@ -2,6 +2,7 @@ class_name GameSession
 extends RefCounted
 
 const BoardWords := preload("res://src/board_words.gd")
+const SemanticCatalog := preload("res://src/semantic_catalog.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const WIDTH := 14
 const HEIGHT := 12
@@ -21,13 +22,14 @@ const LOWER_PATH: Array[Vector2i] = [
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 const FIXTURE := ["FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART", "TRAMPOLINE", "POISON", "FART", "ICE", "STORM", "ARROW"]
 
-var catalog: Dictionary = {}
+var catalog: Dictionary[String, TowerDefinition] = {}
+var _standard_definitions: Dictionary[String, TowerDefinition] = {}
 var corpus_ready := false
 var dictionary: Dictionary = {}
 var _rack_index: Dictionary = {}
 var rack := ""
-var towers: Array[Dictionary] = []
-var occupancy: Dictionary = {}
+var towers: Array[TowerInstance] = []
+var occupancy: Dictionary[Vector2i, TowerInstance] = {}
 var board_words: Array[Dictionary] = []
 var routes: Array[PackedVector2Array] = []
 var road: Dictionary = {}
@@ -42,9 +44,9 @@ func _init(seed_value: int = 42, fixture: bool = false) -> void:
 	combat.setup(routes, seed_value)
 	if fixture:
 		for word: String in FIXTURE:
-			catalog[word] = {"word": word, "score": score(word), "definitions": [], "effects": ["physical"], "delivery": "projectile", "modifier": ""}
+			catalog[word] = SemanticCatalog.standard(word, score(word), false)
 	else:
-		catalog = _load_catalog()
+		catalog = SemanticCatalog.load_catalog(normalize, score)
 	if not fixture:
 		var source := FileAccess.get_file_as_string("res://data/dictionary.txt")
 		for entry: String in source.split("\n", false):
@@ -63,29 +65,6 @@ func _init(seed_value: int = 42, fixture: bool = false) -> void:
 	if corpus_ready:
 		rack = "FIRESTONE"
 		refill()
-
-static func _load_catalog() -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
-	if not parsed is Dictionary or parsed.get("version") != 1 or not parsed.get("words") is Array:
-		return {}
-	var entries: Dictionary = {}
-	for value: Variant in parsed["words"]:
-		if not value is Dictionary:
-			return {}
-		var word: Variant = value.get("word")
-		if not word is String or word.is_empty() or word != normalize(word) or entries.has(word):
-			return {}
-		if value.get("score") != score(word) or not value.get("definitions") is Array or value["definitions"].is_empty():
-			return {}
-		if not value.get("effects") is Array or not value.get("delivery") is String or not value.get("modifier") is String:
-			return {}
-		var selected_sense := int(value.get("selected_sense", 0))
-		if selected_sense < 0 or selected_sense >= value["definitions"].size():
-			return {}
-		if not CombatRuntime.compatible(value["effects"], value["delivery"], value["modifier"]):
-			return {}
-		entries[word] = value
-	return entries
 
 func _add_route(corners: Array[Vector2i]) -> void:
 	var points := PackedVector2Array()
@@ -148,8 +127,8 @@ func _offer_specialist() -> void:
 	for word: String in catalog:
 		if word.length() > 7:
 			continue
-		var definition: Dictionary = catalog[word]
-		if definition["effects"] == ["physical"] and definition["delivery"] == "projectile" and definition["modifier"] == "":
+		var behaviors := catalog[word].behaviors
+		if behaviors.size() == 1 and behaviors[0].effects == ["physical"] and behaviors[0].delivery == "projectile" and behaviors[0].modifier.is_empty():
 			continue
 		var available := rack
 		var missing := ""
@@ -193,13 +172,17 @@ func exchange() -> bool:
 	refill(true)
 	return true
 
-func definition_for(word: String) -> Dictionary:
+func definition_for(word: String) -> TowerDefinition:
 	if catalog.has(word):
 		return catalog[word]
-	if dictionary.has(word):
-		return {"word": word, "score": score(word), "definitions": [], "effects": ["physical"],
-			"delivery": "projectile", "modifier": "", "standard": true}
-	return {}
+	if not dictionary.has(word):
+		return null
+	if not _standard_definitions.has(word):
+		_standard_definitions[word] = SemanticCatalog.standard(word, score(word))
+	return _standard_definitions[word]
+
+func tower_at(cell: Vector2i) -> TowerInstance:
+	return occupancy.get(cell)
 
 func rack_words() -> PackedStringArray:
 	var letters := rack.split("")
@@ -218,8 +201,8 @@ func hints() -> Array[String]:
 	var options: Array[String] = []
 	options.assign(rack_words())
 	options.sort_custom(func(a: String, b: String) -> bool:
-		var rank_a := float(catalog.get(a, {}).get("zipf", 0))
-		var rank_b := float(catalog.get(b, {}).get("zipf", 0))
+		var rank_a := catalog[a].entry.zipf if catalog.has(a) else 0.0
+		var rank_b := catalog[b].entry.zipf if catalog.has(b) else 0.0
 		return a < b if rank_a == rank_b else rank_a > rank_b
 	)
 	return options.slice(0, 4)
@@ -246,7 +229,7 @@ func place(raw: String, cell: Vector2i) -> String:
 	if not buildable(cell):
 		return "Choose an empty cell off the paths."
 	var word := normalize(raw)
-	var tower := {"cell": cell, "definition": definition_for(word), "bonuses": {}, "cooldown": 0.0}
+	var tower := TowerInstance.new(cell, definition_for(word))
 	rack = remainder(rack, word)
 	occupancy[cell] = tower
 	towers.append(tower)
@@ -263,7 +246,7 @@ func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:
 	if not can_build() or not buildable(cell) or not word_error(word).is_empty():
 		return []
 	var hypothetical := occupancy.duplicate()
-	hypothetical[cell] = {"definition": definition_for(normalize(word))}
+	hypothetical[cell] = TowerInstance.new(cell, definition_for(normalize(word)))
 	return BoardWords.scan(hypothetical, definition_for, cell).filter(func(item: Dictionary) -> bool:
 		return item["members"].has(cell)
 	)
