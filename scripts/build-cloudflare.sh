@@ -27,8 +27,8 @@ curl -fL --retry 3 \
     -o "$TMP/templates.tpz"
 
 unzip -jo "$TMP/templates.tpz" \
-    'templates/web*' -d "$TEMPLATES"
+    'templates/web_nothreads_release.zip' \
+    -d "$TEMPLATES"
 
 # Verify and build.
-make test GODOT="$TMP/$GODOT"
-make web GODOT="$TMP/$GODOT"
+make -j1 test web GODOT="$TMP/$GODOT"

@@ -1,0 +1,28 @@
+{
+  "name": "wordcraft",
+  "version": "1.0.0",
+  "description": "Spell words from a ten-letter starting rack to build towers. English Scrabble points determine power, and an offline semantic classifier assigns attack mechanics. Line up adjacent tower initials to enchant the whole word.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danong/wordcraft.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/danong/wordcraft/issues"
+  },
+  "homepage": "https://github.com/danong/wordcraft#readme",
+  "devDependencies": {
+    "wrangler": "4.172.1"
+  }
+}
