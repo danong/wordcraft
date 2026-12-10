@@ -2,6 +2,7 @@ extends SceneTree
 
 const Fixture := preload("res://tests/game_fixture.gd")
 const Session := preload("res://src/session.gd")
+const UI := preload("res://src/ui_theme.gd")
 const Main := preload("res://src/main.gd")
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 
@@ -84,6 +85,7 @@ func _run() -> void:
 	_check_board_enchantments()
 	_check_selection_and_auto_upgrade(game)
 	_check_preview_replacement(game)
+	_check_preview_additions()
 	_check_purchases(game)
 	_type_word(game, "BANK")
 	_check(game.rack_view.candidate == "BANK", "Restart fixture has a reserved draft")
@@ -123,7 +125,41 @@ func _check_generated_selection() -> void:
 	_type_word(game, "FIRE")
 	_check(game.rack_view.candidate == "FIRE", "Replayed opening letters can be reserved")
 	var old_board := game.board
+	var current := game.session
+	for y: int in level.size.y:
+		for x: int in level.size.x:
+			var cell := Vector2i(x, y)
+			if game.selected == null and level.is_buildable(cell):
+				game._board_click(cell)
+	Fixture.configure(current, "FIRE")
+	game._refresh()
+	_type_word(game, "FIRE")
+	var selected := game.selected
+	var rng_state := current.rng.state
 	game.new_run_button.pressed.emit()
+	_check(game._confirming_new_run() and game.session == current and selected != null,
+		"New run opens a modal while an unfinished campaign remains attached")
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	game._input(escape)
+	game.new_run_dialog.get_cancel_button().pressed.emit()
+	await process_frame
+	_check(not game._confirming_new_run() and game.selected == selected
+		and game.rack_view.candidate == "FIRE" and current.rng.state == rng_state,
+		"Cancelling preserves selection, draft, and run RNG")
+	game.wave_button.pressed.emit()
+	game.new_run_button.pressed.emit()
+	var clock := current.combat._spawn_clock
+	game._physics_process(1.0 / 60.0)
+	_check(current.combat.active and current.combat._spawn_clock == clock,
+		"Confirmation holds the defending simulation at its current tick")
+	game.new_run_dialog.get_cancel_button().pressed.emit()
+	await process_frame
+	game._physics_process(1.0 / 60.0)
+	_check(current.combat.active and current.combat._spawn_clock != clock,
+		"Cancellation resumes the same defending wave")
+	_confirm_new_run(game)
 	_check(game.session == null and game.seed_selection != null and not old_board.is_inside_tree(),
 		"New run returns to seed selection and detaches the old controls")
 	var selection := game.seed_selection
@@ -143,13 +179,13 @@ func _check_generated_selection() -> void:
 		and game.session.rack == "FIRESTORMS" and game.session.combat.wave == 0
 		and game.session.towers.is_empty() and game.rack_view.candidate.is_empty() and game.selected == null,
 		"Ten-letter campaigns reuse the corpus and start with fresh scene and run state")
-	game.new_run_button.pressed.emit()
+	_confirm_new_run(game)
 	selection = game.seed_selection
 	selection._entry.text = "RAT"
 	selection._validate(selection._entry.text)
 	selection._begin.pressed.emit()
 	_check(game.session != null and game.session.rack.begins_with("RAT"), "Short seed retains its opening")
-	game.new_run_button.pressed.emit()
+	_confirm_new_run(game)
 	selection = game.seed_selection
 	selection._entry.text = "FIRE"
 	selection._validate(selection._entry.text)
@@ -195,6 +231,9 @@ func _check_alternate_level() -> void:
 				break
 	_check(game.phase_label.text == "VICTORY  /  WAVE 02/02  /  CORE 02/09"
 		and game.note.text == "Victory. Core held for all 2 waves.", "Scene displays configured victory and remaining core")
+	game.new_run_button.pressed.emit()
+	_check(game.session == null and game.seed_selection != null, "Victory skips New run confirmation")
+	game._show_run(Fixture.alternate_session())
 	game.restart_button.pressed.emit()
 	_check(game.phase_label.text == "BUILD  /  WAVE 00/02  /  CORE 09/09"
 		and game.session.rack.begins_with("TEARAT"), "Restart restores alternate header and opening rack")
@@ -258,6 +297,47 @@ func _check_selection_and_auto_upgrade(game: Main) -> void:
 	replace.pressed.emit()
 	_check(tower.upgrades[0].word == "BANK", "A full tower supports explicit replacement")
 	game.selected = null
+
+func _confirm_new_run(game: Main) -> void:
+	game.new_run_button.pressed.emit()
+	game.new_run_dialog.get_ok_button().pressed.emit()
+
+func _check_preview_additions() -> void:
+	var game := MAIN_SCENE.instantiate() as Main
+	game.session = Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
+		"res://tests/fixtures/dictionary_v2.txt")
+	root.add_child(game)
+	game.set_physics_process(false)
+	var cell := Vector2i.ZERO
+	_check(Fixture.place(game.session, "SNIPER", cell).is_empty(), "Preview fixture places a physical tower")
+	game._board_click(cell)
+	Fixture.configure(game.session, "VOLCANO")
+	game._refresh()
+	_type_word(game, "VOLCANO")
+	_slot_button(game, 0).mouse_entered.emit()
+	_check(_label_color(game, "+ Burn") == UI.BURN, "An attached burn marks and colors the new row label")
+	_check(_label_color(game, "Damage") == UI.MUTED and _label_color(game, "Interval") == UI.MUTED,
+		"Existing rows keep neutral labels")
+	for caption: String in ["Damage", "Range", "Interval", "+ Burn"]:
+		var stat := _stat_label(game, caption)
+		_check(stat != null and not stat.tooltip_text.is_empty() and not stat.draw.get_connections().is_empty(),
+			"%s has a contextual tooltip and underline" % caption)
+	game.rack_view.clear_draft()
+	Fixture.configure(game.session, "MAGNETXYZ")
+	game._refresh()
+	_type_word(game, "MAGNET")
+	_slot_button(game, 0).mouse_entered.emit()
+	_check(_label_color(game, "+ Pull pulse") == UI.PULL and _label_color(game, "Area radius") == UI.PULL,
+		"A new behavior marks its title and tints its stat labels")
+	var radius := _stat_label(game, "Area radius")
+	_check(radius != null and radius.tooltip_text.contains("impact point"),
+		"Area radius describes the resolved pulse center")
+	var rack := game.session.rack
+	var rng_state := game.session.rng.state
+	game.rack_view._shuffle_button.pressed.emit()
+	_check(game.session.rack == rack and game.session.rng.state == rng_state
+		and game.rack_view.candidate == "MAGNET", "Display shuffle preserves the rack, draft, and gameplay RNG")
+	game.free()
 
 func _check_preview_replacement(game: Main) -> void:
 	var session := game.session
@@ -329,16 +409,17 @@ func _slot_button(game: Main, index: int) -> Button:
 	return button
 
 func _has_label(game: Main, caption: String) -> bool:
-	for child: Node in game.inspector._tower.find_children("*", "Label", true, false):
-		if child is Label and child.text.strip_edges() == caption:
-			return true
-	return false
+	return _stat_label(game, caption) != null
 
 func _label_color(game: Main, caption: String) -> Color:
+	var label := _stat_label(game, caption)
+	return label.get_theme_color("font_color") if label != null else Color.TRANSPARENT
+
+func _stat_label(game: Main, caption: String) -> Label:
 	for child: Node in game.inspector._tower.find_children("*", "Label", true, false):
 		if child is Label and child.text.strip_edges() == caption:
-			return child.get_theme_color("font_color")
-	return Color.TRANSPARENT
+			return child
+	return null
 
 func _check(condition: bool, description: String) -> void:
 	if not condition:

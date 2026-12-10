@@ -3,6 +3,7 @@ extends RefCounted
 
 var behavior: GameplayBehavior
 var specification: GameplayBehavior
+var semantic_id: String
 var parameters: BehaviorParameters
 var secondaries: Array[ResolvedBehavior] = []
 var effect_parameters: Dictionary[String, BehaviorParameters] = {}
@@ -18,6 +19,7 @@ func with_damage_multiplier(multiplier: float) -> ResolvedBehavior:
 	var amplified := ResolvedBehavior.new()
 	amplified.behavior = behavior
 	amplified.specification = specification
+	amplified.semantic_id = semantic_id
 	amplified.parameters = _amplified_parameters(parameters, multiplier)
 	amplified.control_impact = control_impact
 	amplified.piercing = piercing

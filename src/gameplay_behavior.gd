@@ -45,3 +45,7 @@ func with_effects(resolved_effects: Array[String]) -> GameplayBehavior:
 	copy.overrides = overrides
 	copy.secondary = secondary
 	return copy
+
+# Use the original specification so merged effects are compared as rows of the same behavior.
+func semantic_id() -> String:
+	return "%d/%d/%d/%s/%s/%s" % [trigger, targeting, hit_condition, delivery, modifier, ",".join(effects)]

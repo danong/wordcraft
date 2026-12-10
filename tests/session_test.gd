@@ -53,8 +53,44 @@ func _initialize() -> void:
 	check(spelling.place("FIRE", Vector2i(3, 0)) != "" and spelling.rack == "FIRE", "Combat blocks construction")
 	check(not spelling.exchange(), "Combat blocks exchange")
 	check_rack_purchases()
+	_check_refill_order()
 	check_wave_income()
 	quit(failures)
+
+func _check_refill_order() -> void:
+	var session := Fixture.opening_session()
+	var trial := RandomNumberGenerator.new()
+	trial.seed = 0
+	while "AEIOU"[trial.randi_range(0, 4)] != "E":
+		trial.seed += 1
+	session.rng.seed = trial.seed
+	Fixture.configure(session, "FIRZZZZZZ")
+	session.refill()
+	check(session.rack == "FIRZZZZZZE" and session.rng.state == trial.state,
+		"A natural draw that completes FIRE prevents rescue and preserves all rack tiles")
+
+	var spread := false
+	for seed_value: int in 12:
+		session.rng.seed = seed_value
+		Fixture.configure(session, "ZZZZZZZZZ")
+		session.refill()
+		var words := session.rack_words()
+		var contiguous := false
+		for word: String in words:
+			contiguous = contiguous or session.rack.contains(word)
+		spread = spread or (not words.is_empty() and not contiguous)
+		check(session.rack.count("Z") >= 7, "Rescue replaces only the tiles needed for a word")
+	check(spread, "Rescue can spread a playable word across different rack positions")
+
+	var specialist := Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
+		"res://tests/fixtures/dictionary_v2.txt")
+	Fixture.configure(specialist, "ZZZ")
+	specialist.refill(true)
+	var offers := false
+	for word: String in specialist.rack_words():
+		offers = offers or word in specialist.corpus._specialists
+	check(specialist.rack.begins_with("ZZZ") and offers,
+		"Specialist insertion offers a playable specialist while preserving retained letters")
 
 func check_rack_purchases() -> void:
 	var session := Fixture.opening_session()

@@ -21,7 +21,7 @@ Run `make run` for the desktop game. For the Web build, run `make web`, then `ma
 
 ## Word-seeded generation
 
-The standard launch is seed selection for deterministic 3–10 letter campaigns. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles apply permanent cell bonuses. Placement and upgrade previews show the configuration after terrain, board words and incoming support. Restart replays the level and New run returns to the seed input. Both reuse the loaded corpus. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
+The standard launch is seed selection for deterministic 3–10 letter campaigns. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles apply permanent cell bonuses. Placement and upgrade previews show the configuration after terrain, board words and incoming support. Restart replays the level. New run confirms abandonment during an unfinished campaign and returns to the seed input. Both reuse the loaded corpus. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
 
 ## Production corpus
 
@@ -55,6 +55,31 @@ The campaign browser smoke accepts a seed, builds on a generated reach tile, upg
 | Fallbacks | 0 of 512 (0.0%) |
 
 `make generation-report` writes `build/generation-report.txt` and `build/generated-maps.png`. The 12-map contact sheet covers each board size and topology at varied scores. The 1120×810 desktop capture from `make generation-screenshot` shows GIZMO’s single entrance, split marker, two core exits, blocks, and enhanced tile labels in `build/generated-main.png`.
+
+### Procedural campaign playtest follow-up
+
+The 512-word generation sweep reused the same length and score sample as Milestone 9b. Counts use unique undirected route edges, so a shared trunk counts once. Intervening sites are unique buildable cells one tile from each of two parallel road edges. The regenerated contact sheet covers 12 representative boards across the four size tiers and three topologies.
+
+| Metric | Before | After |
+| --- | --- | --- |
+| Adjacent parallel edge pairs per map, mean / max | 1.6 / 13 | 0.5 / 4 |
+| Longest adjacent stretch per map, mean / max | 1.0 / 7 | 0.4 / 2 |
+| Buildable intervening cells per map, mean / max | 3.9 / 18 | 4.1 / 20 |
+| Complete route transitions, min / mean / max | 12 / 18.4 / 32 | 12 / 18.1 / 31 |
+| Independent / converging / branching | 159 / 153 / 200 | 175 / 169 / 168 |
+| Retried maps and additional attempts | 131 maps, 189 attempts | 118 maps, 153 attempts |
+| Fallbacks | 0 | 0 |
+
+The rack probe used the production corpus with FIRE, GIZMO, FIRESTORMS, TRAMPOLINE, ASSESSMENT, RAT, QUIZZICAL, and STONE. For each seed it spent one playable word per refill for 20 refills, selecting zero-based index `(step × 17) % word_count` from the rack-signature search results, with specialist eligibility on alternating refills. It then performed 20 exchanges per seed. The counts record rescues and specialist offers that actually inserted letters.
+
+| Event | Before | After |
+| --- | --- | --- |
+| Refills requiring rescue | 13 / 160 | 1 / 160 |
+| Eligible refills with specialist insertion | 80 / 80 | 80 / 80 |
+| Exchanges requiring rescue | 0 / 160 | 0 / 160 |
+| Exchanges with specialist insertion | 160 / 160 | 160 / 160 |
+
+The focused tests cover spacing within and between routes, protected build sites, natural refill before rescue, specialist placement, preview additions and removals, and confirmation in build, defense, victory, and defeat. The authored replay wins with 18 core HP after the refill change. `make verify SCREENSHOT=build/campaign-review/final.png` passed the headless suites, single-thread Web export, and Chromium campaign flow. The map contact sheet and rendered upgrade preview, range tooltip, and confirmation dialog were reviewed.
 
 ## Known limitations
 

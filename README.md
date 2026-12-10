@@ -26,7 +26,7 @@ Install Python 3 and the matching Godot 4.7.1 Web export template. Browser check
 | `make browser-local SCENARIO=upgrades VIEWPORT=800x600 SCREENSHOT=build/upgrades.png` | Check the existing Web export and optionally save the final frame. |
 | `make serve` then `make browser` | Use a persistent local HTTP server at `http://127.0.0.1:8060/web/`. |
 
-Browser targets accept `SCENARIO=boot` for rendering the seed screen, `SCENARIO=play` (default) for seed selection, enhanced placement, an upgrade, wave start, restart and New run, or `SCENARIO=upgrades` for the shorter placement and upgrade flow. Use `VIEWPORT=WIDTHxHEIGHT` and `SCREENSHOT=path.png` to capture rendered frames. The campaign scenarios save four review captures alongside the requested final frame.
+Browser targets accept `SCENARIO=boot` for rendering the seed screen, `SCENARIO=play` (default) for seed selection, enhanced placement, an upgrade, wave start, restart and New run, or `SCENARIO=upgrades` for the shorter placement and upgrade flow. Use `VIEWPORT=WIDTHxHEIGHT` and `SCREENSHOT=path.png` to capture rendered frames. The campaign scenarios also save review captures of seed selection, the generated board, placement, upgrade additions, a stat tooltip, the installed upgrade, and New run confirmation.
 
 The Make targets put Godot logs and settings under `build/xdg/` and link the matching Web template from the existing Godot data directory. Both the local HTTP server and Chromium debugging require loopback sockets. In a restricted environment, use an approved run with socket access for `make browser-local` or `make verify`.
 

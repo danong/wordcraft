@@ -30,7 +30,8 @@ static func create(size: Vector2i, network: Routes.Network, score: int,
 
 	var remaining := blocked_count(non_road, score)
 	while remaining > 0 and not available.is_empty():
-		var cell: Vector2i = available.pop_at(rng.randi_range(0, available.size() - 1))
+		var cell := _block_site(available, size, network.road, rng)
+		available.erase(cell)
 		var cluster: Array[Vector2i] = [cell]
 		var target := mini(remaining, rng.randi_range(2, 4))
 		while cluster.size() < target:
@@ -42,7 +43,7 @@ static func create(size: Vector2i, network: Routes.Network, score: int,
 						frontier.append(next)
 			if frontier.is_empty():
 				break
-			var next: Vector2i = frontier[rng.randi_range(0, frontier.size() - 1)]
+			var next := _block_site(frontier, size, network.road, rng)
 			available.erase(next)
 			cluster.append(next)
 		for member: Vector2i in cluster:
@@ -59,3 +60,15 @@ static func _near_road(cell: Vector2i, road: Dictionary[Vector2i, bool]) -> bool
 			if road.has(cell + step + other):
 				return true
 	return false
+
+# Prefer the perimeter and cells away from roads for blocked clusters.
+static func _block_site(candidates: Array[Vector2i], size: Vector2i, road: Dictionary[Vector2i, bool],
+		rng: RandomNumberGenerator) -> Vector2i:
+	var preferred: Array[Vector2i] = []
+	for cell: Vector2i in candidates:
+		if cell.x == 0 or cell.y == 0 or cell.x == size.x - 1 or cell.y == size.y - 1:
+			preferred.append(cell)
+		elif not _near_road(cell, road):
+			preferred.append(cell)
+	var pool := candidates if preferred.is_empty() else preferred
+	return pool[rng.randi_range(0, pool.size() - 1)]

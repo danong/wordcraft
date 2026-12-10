@@ -109,29 +109,27 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		var suffix := "" if configuration.terrain_applied else " · no stat change"
 		var terrain := _label(_tower, "Terrain · " + caption + suffix, 13,
 			Palette.WORD if configuration.terrain_applied else Palette.MUTED)
-		terrain.mouse_filter = Control.MOUSE_FILTER_PASS
-		terrain.tooltip_text = {
+		Palette.stat_tooltip(terrain, {
 			LevelDefinition.Terrain.DMG: "Doubles damage dealt by damaging effects.",
 			LevelDefinition.Terrain.BURN: "Doubles burn damage per second.",
 			LevelDefinition.Terrain.PSN: "Doubles poison damage per second.",
 			LevelDefinition.Terrain.RNG: "Doubles attack reach.",
 			LevelDefinition.Terrain.SPD: "Doubles attack frequency, up to the interval cap.",
 			LevelDefinition.Terrain.GOLD: "Doubles coins per payout.",
-		}[_terrain]
+		}[_terrain])
 	if not configuration.support_bonuses.is_empty():
 		var support := _label(_tower, "Incoming support", 13, Palette.ACCENT)
 		var details := PackedStringArray()
 		for effect in configuration.support_bonuses:
 			details.append("+%.0f%% %s" % [100.0 * configuration.support_bonuses[effect], _support_capability(effect)])
-		support.mouse_filter = Control.MOUSE_FILTER_PASS
-		support.tooltip_text = "\n".join(details)
-	var previous := _behaviors_by_specification(baseline)
-	var present := _behaviors_by_specification(configuration)
+		Palette.stat_tooltip(support, "\n".join(details))
+	var previous := _behaviors_by_id(baseline)
+	var present := _behaviors_by_id(configuration)
 	for resolved: ResolvedBehavior in configuration.behaviors:
-		var prior: ResolvedBehavior = previous.get(resolved.specification)
+		var prior: ResolvedBehavior = previous.get(resolved.semantic_id)
 		_show_behavior(resolved, prior, baseline != null, attribution)
 	if baseline != null and not attribution:
-		for spec: GameplayBehavior in previous:
+		for spec: String in previous:
 			if not present.has(spec):
 				_label(_tower, "− " + _behavior_title(previous[spec]), 13, Palette.DANGER)
 	if not _enchantments.is_empty():
@@ -139,11 +137,11 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		for word: Dictionary in _enchantments:
 			_label(_tower, "Word · " + BoardWords.describe(word), 13, Palette.WORD)
 
-func _behaviors_by_specification(configuration: TowerConfiguration) -> Dictionary:
+func _behaviors_by_id(configuration: TowerConfiguration) -> Dictionary:
 	var result := {}
 	if configuration != null:
 		for resolved: ResolvedBehavior in configuration.behaviors:
-			result[resolved.specification] = resolved
+			result[resolved.semantic_id] = resolved
 	return result
 
 func _behavior_title(resolved: ResolvedBehavior) -> String:
@@ -239,14 +237,13 @@ func _rows(resolved: ResolvedBehavior) -> Dictionary:
 
 func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, comparing: bool, attribution: bool) -> void:
 	var effect := Palette.behavior_effect(resolved.behavior)
-	var heading_color := Palette.INK
-	if comparing and prior == null:
-		heading_color = Palette.effect_color(effect)
-	var heading := _label(_tower, _behavior_title(resolved), 16, heading_color)
-	heading.mouse_filter = Control.MOUSE_FILTER_PASS
-	heading.tooltip_text = _delivery_description(resolved.behavior.delivery)
+	var added_behavior := comparing and prior == null
+	var title := ("+ " if added_behavior else "") + _behavior_title(resolved)
+	var heading := _label(_tower, title, 16, _addition_color(effect) if added_behavior else Palette.INK)
+	var delivery_tip := _delivery_description(resolved.behavior.delivery)
 	if resolved.behavior.hit_condition == GameplayBehavior.HitCondition.PRIMARY_ALREADY_POISONED:
-		heading.tooltip_text = "Triggers if the primary target was already poisoned."
+		delivery_tip = "Triggers if the primary target was already poisoned."
+	Palette.stat_tooltip(heading, delivery_tip)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -259,30 +256,28 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 		var item: Array = rows[id]
 		var color := Palette.INK
 		var display: String = item[0]
-		if comparing:
-			if not old.has(id):
-				color = Palette.effect_color(item[2]) if not item[2].is_empty() else Palette.effect_color(effect)
-			else:
-				var current_values: Array = item[1]
-				var old_values: Array = old[id][1]
-				for index in mini(current_values.size(), old_values.size()):
-					if not is_equal_approx(current_values[index], old_values[index]):
-						color = Palette.ACCENT if attribution or current_values[index] > old_values[index] else Palette.DANGER
-						if not attribution and old[id][0] != display:
-							display = "%s → %s" % [old[id][0], display]
-						break
-		var label := _label(grid, "  " + item[3], 14, Palette.MUTED)
+		var added_row := comparing and not old.has(id)
+		if added_row:
+			color = _addition_color(item[2] if not item[2].is_empty() else effect)
+		elif comparing:
+			var current_values: Array = item[1]
+			var old_values: Array = old[id][1]
+			for index in mini(current_values.size(), old_values.size()):
+				if not is_equal_approx(current_values[index], old_values[index]):
+					color = Palette.ACCENT if attribution or current_values[index] > old_values[index] else Palette.DANGER
+					if not attribution and old[id][0] != display:
+						display = "%s → %s" % [old[id][0], display]
+					break
+		var prefix := "  + " if added_row and not added_behavior else "  "
+		var label := _label(grid, prefix + item[3], 14, color if added_row else Palette.MUTED)
 		var value := _label(grid, display, 13 if display.contains(" → ") else 14, color)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if not item[2].is_empty():
-			label.mouse_filter = Control.MOUSE_FILTER_PASS
+		var description := _stat_description(resolved, id, item[2])
+		Palette.stat_tooltip(label, description)
+		if not description.is_empty():
 			value.mouse_filter = Control.MOUSE_FILTER_PASS
-			label.tooltip_text = _effect_description(item[2], resolved.parameters_for(item[2]),
-				resolved.parameters.damage * resolved.displacement_damage_scale)
-			if item[2] == "coins" or not _support_capability(item[2]).is_empty():
-				label.tooltip_text = _utility_description(resolved, item[2])
-			value.tooltip_text = label.tooltip_text
+			value.tooltip_text = description
 	if comparing and prior != null and not attribution:
 		for id: String in old:
 			if not rows.has(id):
@@ -291,16 +286,48 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 	var old_secondaries := {}
 	if prior != null:
 		for secondary: ResolvedBehavior in prior.secondaries:
-			old_secondaries[secondary.specification] = secondary
+			old_secondaries[secondary.semantic_id] = secondary
 	var new_secondaries := {}
 	for secondary: ResolvedBehavior in resolved.secondaries:
-		new_secondaries[secondary.specification] = secondary
-		_show_behavior(secondary, old_secondaries.get(secondary.specification), comparing, attribution)
+		new_secondaries[secondary.semantic_id] = secondary
+		_show_behavior(secondary, old_secondaries.get(secondary.semantic_id), comparing, attribution)
 	if comparing and not attribution:
-		for spec: GameplayBehavior in old_secondaries:
+		for spec: String in old_secondaries:
 			if not new_secondaries.has(spec):
 				_label(_tower, "− " + _behavior_title(old_secondaries[spec]), 13, Palette.DANGER)
 
+
+func _addition_color(effect: String) -> Color:
+	var tint := Palette.effect_color(effect)
+	return Palette.ACCENT if tint == Palette.INK else tint
+
+func _stat_description(resolved: ResolvedBehavior, id: String, effect: String) -> String:
+	var behavior := resolved.behavior
+	var parameters := resolved.parameters
+	match id:
+		"range":
+			return "Hits enemies within %.2f cells of the tower." % parameters.reach if behavior.delivery == "aura" \
+				else "Targets enemies within %.2f cells of the tower." % parameters.reach
+		"radius":
+			match behavior.delivery:
+				"chain": return "Each jump can reach %.2f cells from its previous target." % parameters.radius
+				"pulse", "field": return "Affects enemies within %.2f cells of the impact point." % parameters.radius
+			match behavior.targeting:
+				GameplayBehavior.Targeting.NEARBY_ALLIES: return "Supports other towers within %.2f cells." % parameters.radius
+				GameplayBehavior.Targeting.NEARBY_DEATH: return "Pays for deaths within %.2f cells of the tower." % parameters.radius
+				GameplayBehavior.Targeting.IMPACT_AREA: return "Affects enemies within %.2f cells of the primary hit." % parameters.radius
+			return "Area extends %.2f cells from its center." % parameters.radius
+		"interval":
+			return "%.2f seconds between periodic activations during combat." % parameters.interval
+		"critical":
+			return "%.1f%% chance per attack to multiply physical impact by %.2f." % [
+				parameters.critical * 100.0, BehaviorExecution.CRITICAL_FACTOR]
+		"pierce":
+			return "The projectile can hit up to two additional enemies behind its target."
+	if effect == "coins" or not _support_capability(effect).is_empty():
+		return _utility_description(resolved, effect)
+	return _effect_description(effect, resolved.parameters_for(effect),
+		parameters.damage * resolved.displacement_damage_scale)
 
 func _utility_description(resolved: ResolvedBehavior, effect: String) -> String:
 	var stats := resolved.parameters_for(effect)

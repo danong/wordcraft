@@ -2,6 +2,8 @@ extends RefCounted
 
 const Level := preload("res://src/level_definition.gd")
 
+const Routes := preload("res://src/generated_routes.gd")
+
 class MapStats:
 	var word: String
 	var score: int
@@ -13,6 +15,9 @@ class MapStats:
 	var enhanced := 0
 	var attempts: int
 	var fallback: bool
+	var adjacent := 0
+	var longest := 0
+	var between := 0
 
 	func road_share() -> float:
 		return float(road) / (level.size.x * level.size.y)
@@ -27,6 +32,8 @@ static func measure(level: Level, score: int, attempts: int, fallback: bool) -> 
 	map.score = score
 	map.attempts = attempts
 	map.fallback = fallback
+	var routes: Array[Array] = []
+	var road: Dictionary[Vector2i, bool] = {}
 	var entries := {}
 	var exits := {}
 	for index: int in level.route_count:
@@ -34,6 +41,16 @@ static func measure(level: Level, score: int, attempts: int, fallback: bool) -> 
 		entries[route[0]] = true
 		exits[route[-1]] = true
 		map.lengths.append(route.size() - 1)
+		var cells: Array[Vector2i] = []
+		for point: Vector2 in route:
+			cells.append(Vector2i(point))
+			road[Vector2i(point)] = true
+		routes.append(cells)
+	var spacing := Routes.spacing(routes, road)
+	map.adjacent = spacing.adjacent
+	map.longest = spacing.longest
+	for cell: Vector2i in spacing.between:
+		map.between += int(level.is_buildable(cell))
 	map.topology = "independent"
 	if entries.size() < level.route_count:
 		map.topology = "branching"
@@ -53,6 +70,9 @@ static func report(maps: Array[MapStats]) -> String:
 	var road: Array[float] = []
 	var blocked: Array[float] = []
 	var enhanced: Array[int] = []
+	var adjacent: Array[int] = []
+	var longest: Array[int] = []
+	var between: Array[int] = []
 	var retries := 0
 	var extra_attempts := 0
 	var fallbacks := 0
@@ -62,14 +82,18 @@ static func report(maps: Array[MapStats]) -> String:
 		road.append(map.road_share() * 100.0)
 		blocked.append(map.blocked_share() * 100.0)
 		enhanced.append(map.enhanced)
+		adjacent.append(map.adjacent)
+		longest.append(map.longest)
+		between.append(map.between)
 		retries += int(map.attempts > 1)
 		extra_attempts += map.attempts - 1
 		fallbacks += int(map.fallback)
 	return ("Maps %d | topology %s\n"
 		+ "Min / mean / max: route transitions %s | road %% %s | blocked %% %s | enhanced tiles %s\n"
+		+ "Adjacent edge pairs %s | longest adjacent stretch %s | buildable cells between roads %s\n"
 		+ "Retried %d (%.1f%%), %d extra attempts | fallback %d (%.1f%%)") % [
 		maps.size(), JSON.stringify(counts), _range(lengths), _range(road), _range(blocked),
-		_range(enhanced), retries, 100.0 * retries / maps.size(), extra_attempts,
+		_range(enhanced), _range(adjacent), _range(longest), _range(between), retries, 100.0 * retries / maps.size(), extra_attempts,
 		fallbacks, 100.0 * fallbacks / maps.size(),
 	]
 

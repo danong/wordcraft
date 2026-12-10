@@ -20,7 +20,7 @@ func _fixture_victory() -> bool:
 		_build_defenses(session)
 		_run_wave(session)
 		print("Wave %02d, core %02d, towers %02d" % [wave, session.combat.core, session.towers.size()])
-		var expected_core := 15 if wave == 10 else 20
+		var expected_core := 18 if wave == 10 else 20
 		if session.combat.active or session.combat.outcome == "lost" \
 				or session.combat.core != expected_core or session.towers.size() != FIXTURE_TOWER_COUNTS[wave - 1]:
 			push_error("Seed 42 fixture replay diverged on wave %d." % wave)

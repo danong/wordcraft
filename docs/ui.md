@@ -25,13 +25,13 @@ Preserve the established typography, palette, spacing, and interaction conventio
 
 ## Campaign navigation
 
-The launch screen shows the seed input, validation and a valid word's length, Scrabble score and wave count. Random word fills the input for editing. Enter or Begin starts a valid campaign and reveals the board. The seed sits beside the game title. Restart replays the current seed. New run discards the run and fills the seed input with its previous value. These actions remain available at victory and defeat.
+The launch screen shows the seed input, validation and a valid word's length, Scrabble score and wave count. Random word fills the input for editing. Enter or Begin starts a valid campaign and reveals the board. The seed sits beside the game title. Restart replays the current seed. New run opens a compact confirmation dialog for unfinished campaigns. Cancel keeps the selection, draft and current simulation tick. Confirm returns to seed selection with the previous seed filled in. Victory and defeat skip the dialog.
 
 ## Inspector and previews
 
-Lead with the tower name and score, followed by compact behavior groups with mechanical names and aligned statistics. Keep essential effect values visible; use tooltips for definitions, stacking, and interactions. Keep three equal upgrade slots anchored below the scrolling behavior content, showing installed words or `+` with long words truncated and available in tooltips.
+Lead with the tower name and score, followed by compact behavior groups with mechanical names and aligned statistics. Keep essential effect values visible. A dotted underline marks stat labels with contextual tooltips for mechanics, stacking, or targeting. Keep three equal upgrade slots anchored below the scrolling behavior content, showing installed words or `+` with long words truncated and available in tooltips.
 
-Use the same layout for current and prospective configurations. Show changed values as current → prospective; color numerical increases green and decreases coral, leave unchanged values neutral, and use semantic colors for new effects or behaviors. Indicate removals compactly. Hovering an installed upgrade highlights its contributions; an active draft takes precedence with an installation or replacement preview.
+Use the same layout for current and prospective configurations. Show changed values as current → prospective. Color numerical increases green and decreases coral, and leave unchanged values neutral. Prefix new behavior headings and new rows of existing behaviors with `+`. Tint new stat labels and values by effect. Use a coral minus for removals. Hovering an installed upgrade highlights its contributions; an active draft takes precedence with an installation or replacement preview.
 
 ```text
 BAR                             5 pts

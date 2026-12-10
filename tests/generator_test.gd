@@ -19,6 +19,8 @@ func _run() -> void:
 	var entrance_counts := {}
 	var exit_counts := {}
 	var enhancement_types := {}
+	var adjacent_edges := 0
+	var between_sites := 0
 	var portraits := 0
 	var retried := 0
 	var fallback := 0
@@ -36,6 +38,8 @@ func _run() -> void:
 		var level := result.level
 		var map := Diagnostics.measure(level, result.score, result.attempts, result.used_fallback)
 		maps.append(map)
+		adjacent_edges += map.adjacent
+		between_sites += map.between
 		topologies[map.topology] = int(topologies.get(map.topology, 0)) + 1
 		portraits += int(level.size.y > level.size.x)
 		retried += int(result.attempts > 1)
@@ -60,6 +64,7 @@ func _run() -> void:
 			count = wave.count
 			hp = wave.hp_scale
 		_check(level.wave_at(0).count <= 6, "%s manageable opening count" % word)
+	_check(adjacent_edges < 512 and between_sites >= 2000, "seed sample improves road spacing and retains useful intervening sites")
 	_check(maps.size() == 512, "sample covers 64 words per supported length")
 	for name: String in ["independent", "branching", "converging"]:
 		_check(topologies.get(name, 0) >= 50, "frequent %s maps" % name)
@@ -137,7 +142,10 @@ func _check_routes(map: Diagnostics.MapStats, entrance_counts: Dictionary, exit_
 		_check(cells.size() - 1 >= maxi(map.level.size.x, map.level.size.y) + 2, "%s minimum route length" % map.word)
 	entrance_counts[entries.size()] = true
 	exit_counts[exits.size()] = true
-	_check(Routes.validate(map.level.size, routes) != null, "%s directed network invariants" % map.word)
+	var network := Routes.validate(map.level.size, routes)
+	_check(network != null, "%s directed network invariants" % map.word)
+	_check(map.longest <= 2 and map.between == Routes.spacing(routes, network.road).between.size(),
+		"%s limits adjacent stretches and protects the space between roads" % map.word)
 	_check(road.size() == map.road and map.road_share() <= 0.50, "%s road coverage" % map.word)
 	for cell: Vector2i in road:
 		_check(map.level.terrain_at(cell) == Level.Terrain.ROAD, "%s road/terrain disjointness" % map.word)
@@ -193,6 +201,15 @@ func _check_invalid_maps() -> void:
 	loop.insert(3, loop[1])
 	_check(Routes.validate(size, [loop]) == null, "repeated cells rejected")
 	_check(Routes.validate(size, [[Vector2i(0, 2), Vector2i(1, 2)]]) == null, "short routes rejected")
+	var folded: Array[Vector2i] = []
+	for x: int in range(7):
+		folded.append(Vector2i(x, 2))
+	for x: int in range(6, 1, -1):
+		folded.append(Vector2i(x, 3))
+	folded.append(Vector2i(2, 4))
+	for x: int in range(3, 10):
+		folded.append(Vector2i(x, 4))
+	_check(Routes.validate(size, [folded]) == null, "long adjacent folds within one route are rejected")
 	var wave := Level.Wave.new(4, 1.0, PackedStringArray(["standard"]), PackedFloat64Array([1.0]))
 	var waves: Array[Level.Wave] = [wave]
 	var tiles: Dictionary[Vector2i, Level.Terrain] = {Vector2i(0, 2): Level.Terrain.BLOCKED}

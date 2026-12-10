@@ -3,6 +3,12 @@ extends RefCounted
 const DIRECTIONS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 const MAX_ROAD_SHARE := 0.50
 const NEARBY_BUILD_SITES := 6
+const MAX_ADJACENT_STRETCH := 2
+
+class Spacing:
+	var adjacent := 0
+	var longest := 0
+	var between: Dictionary[Vector2i, bool] = {}
 
 class Network:
 	var routes: Array[Array] = []
@@ -12,11 +18,13 @@ class Network:
 # Construct in landscape coordinates. Lanes keep independent arms separated.
 static func construct(size: Vector2i, rng: RandomNumberGenerator) -> Array[Array]:
 	var topology := rng.randi_range(0, 2)
-	var lanes := rng.randi_range(1 if topology == 0 else 2, 2 if topology == 2 else 3)
+	var max_lanes := 2 if topology == 2 or size.y < 10 else 3
+	var lanes := rng.randi_range(1 if topology == 0 else 2, max_lanes)
+	var lane_rows := size.y - 2 - (lanes - 1)
 	var rows: Array[Vector2i] = []
 	for lane: int in lanes:
-		var first := 1 + floori(float(lane * (size.y - 2)) / lanes)
-		var last := floori(float((lane + 1) * (size.y - 2)) / lanes)
+		var first := 1 + lane + floori(float(lane * lane_rows) / lanes)
+		var last := lane + floori(float((lane + 1) * lane_rows) / lanes)
 		var start := rng.randi_range(first, last)
 		var choices: Array[int] = []
 		for row: int in range(first, last + 1):
@@ -67,7 +75,7 @@ static func _through_lane(end_x: int, rows: Vector2i, rng: RandomNumberGenerator
 	var gap := absi(rows.x - rows.y)
 	# A complete route needs at least three vertical steps. Wider lanes need fewer turns.
 	var min_shifts := ceili(3.0 / gap)
-	var max_shifts := mini(4, floori(9.0 / gap))
+	var max_shifts := mini(end_x >> 1, mini(4, floori(9.0 / gap)))
 	return _lane(end_x, rows, rng.randi_range(maxi(2, min_shifts), max_shifts), rng)
 
 static func _lane(end_x: int, rows: Vector2i, shifts: int, rng: RandomNumberGenerator) -> Array[Vector2i]:
@@ -161,6 +169,10 @@ static func validate(size: Vector2i, routes: Array[Array]) -> Network:
 		for other: int in index:
 			if not _shared_segment(routes[index], routes[other]):
 				return null
+	var separation := spacing(routes, network.road)
+	if separation.longest > MAX_ADJACENT_STRETCH:
+		return null
+	network.reserved.merge(separation.between)
 	# Reserve one corridor per axis and nearby sites for every complete route.
 	for direction: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
 		var corridor := _corridor(bounds, network.road, direction)
@@ -185,6 +197,34 @@ static func validate(size: Vector2i, routes: Array[Array]) -> Network:
 		return null
 	network.routes = routes
 	return network
+
+# Index unique undirected edges by their starting cell on each axis.
+static func spacing(routes: Array[Array], road: Dictionary[Vector2i, bool]) -> Spacing:
+	var result := Spacing.new()
+	for axis: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var cross := Vector2i(axis.y, axis.x)
+		var edges: Dictionary[Vector2i, bool] = {}
+		for route: Array in routes:
+			for index: int in range(1, route.size()):
+				var start: Vector2i = route[index - 1]
+				var end: Vector2i = route[index]
+				if end - start == axis:
+					edges[start] = true
+				elif start - end == axis:
+					edges[end] = true
+		for start: Vector2i in edges:
+			if edges.has(start + cross):
+				result.adjacent += 1
+				if not (edges.has(start - axis) and edges.has(start - axis + cross)):
+					var length := 1
+					while edges.has(start + length * axis) and edges.has(start + length * axis + cross):
+						length += 1
+					result.longest = maxi(result.longest, length)
+			if edges.has(start + 2 * cross):
+				for cell: Vector2i in [start + cross, start + cross + axis]:
+					if not road.has(cell):
+						result.between[cell] = true
+	return result
 
 static func _perimeter(cell: Vector2i, size: Vector2i) -> bool:
 	return cell.x == 0 or cell.y == 0 or cell.x == size.x - 1 or cell.y == size.y - 1

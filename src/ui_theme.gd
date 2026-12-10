@@ -88,6 +88,24 @@ static func label(value: String, font_size: int = 16, color: Color = INK) -> Lab
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
 
+static func stat_tooltip(label: Label, description: String) -> void:
+	if description.is_empty():
+		return
+	label.tooltip_text = description
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.draw.connect(_draw_tooltip_underline.bind(label))
+
+static func _draw_tooltip_underline(label: Label) -> void:
+	var font := label.get_theme_font("font")
+	var font_size := label.get_theme_font_size("font_size")
+	var start := font.get_string_size(label.text.left(label.text.length() - label.text.lstrip(" ").length()),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var end := minf(label.size.x, font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	var y := floorf((label.size.y + font.get_height(font_size)) / 2.0) - 1.0
+	var tint := label.get_theme_color("font_color").lerp(SURFACE, 0.45)
+	for x: int in range(roundi(start), floori(end), 4):
+		label.draw_rect(Rect2(x, y, 1, 1), tint)
+
 static func style(fill: Color, border: Color) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
@@ -113,6 +131,13 @@ static func create() -> Theme:
 	terminal.set_stylebox("pressed", "Button", style(SURFACE, ACCENT))
 	terminal.set_stylebox("disabled", "Button", style(BG, SURFACE))
 	terminal.set_stylebox("focus", "Button", style(Color.TRANSPARENT, ACCENT))
+	terminal.set_stylebox("panel", "AcceptDialog", style(SURFACE, LINE))
+	var window_border := style(SURFACE, LINE)
+	window_border.expand_margin_top = 28.0
+	terminal.set_stylebox("embedded_border", "Window", window_border)
+	terminal.set_color("title_color", "Window", INK)
+	terminal.set_stylebox("panel", "TooltipPanel", style(SURFACE, TRACK))
+	terminal.set_color("font_color", "TooltipLabel", INK)
 	var horizontal := StyleBoxLine.new()
 	horizontal.color = LINE
 	horizontal.thickness = 1

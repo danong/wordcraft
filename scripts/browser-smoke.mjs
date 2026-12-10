@@ -211,7 +211,7 @@ async function main() {
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
 
-      const enhanced = [400, 352]; // FIRESTORMS places a reach tile at (8, 6).
+      const enhanced = [531, 132]; // FIRESTORMS places a reach tile at (11, 1).
       const placeIndex = gameLogs.length;
       await typeText('fire');
       await move(...enhanced);
@@ -221,6 +221,14 @@ async function main() {
 
       const upgradeIndex = gameLogs.length;
       await typeText('storm');
+      await capture('campaign-upgrade-preview.png');
+      if (screenshotPath) {
+        await move(750, 235);
+        await nextFrame();
+        await move(795, 237);
+        await delay(1000);
+        await capture('campaign-stat-tooltip.png');
+      }
       await click(...enhanced);
       await waitForLog('WORDCRAFT_UPGRADED STORM SLOT 1 ADDED', upgradeIndex);
       await capture('campaign-upgraded.png');
@@ -237,6 +245,14 @@ async function main() {
       }
       const newRunIndex = gameLogs.length;
       await click(1054, 782);
+      await capture('campaign-new-run-confirmation.png');
+      await pressKey('Escape', 27);
+      await nextFrame();
+      if (gameLogs.slice(newRunIndex).some((line) => line.includes('WORDCRAFT_SEED_SELECTION'))) {
+        throw new Error('cancelling New run abandoned the campaign');
+      }
+      await click(1054, 782);
+      await click(628, 440);
       await waitForLog('WORDCRAFT_SEED_SELECTION', newRunIndex);
     }
 

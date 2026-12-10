@@ -52,11 +52,13 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 	var radius_bonus: float = 1.0 + modifiers.get("radius", 0.0)
 	var configuration := TowerConfiguration.new()
 	var behaviors := definition.behaviors.duplicate()
+	var sources: Dictionary[GameplayBehavior, String] = {}
 	var behavior_scores: Dictionary[GameplayBehavior, int] = {}
 	var projectile_attachments: Array[GameplayBehavior] = []
 	for upgrade in ordered:
 		if upgrade.added_behavior != null:
 			behaviors.append(upgrade.added_behavior)
+			sources[upgrade.added_behavior] = upgrade.word
 		if upgrade.projectile_impact != null:
 			projectile_attachments.append(upgrade.projectile_impact)
 		for added in upgrade.added_behaviors:
@@ -64,11 +66,17 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 				projectile_attachments.append(added)
 			else:
 				behaviors.append(added)
+				sources[added] = upgrade.word
 				behavior_scores[added] = upgrade.score
+	var occurrences: Dictionary[String, int] = {}
 	for behavior in behaviors:
 		var resolved := ResolvedBehavior.new()
 		resolved.behavior = behavior
 		resolved.specification = behavior
+		var key := "%s:%s" % [sources.get(behavior, ""), behavior.semantic_id()]
+		var occurrence := int(occurrences.get(key, 0))
+		resolved.semantic_id = "%s:%d" % [key, occurrence]
+		occurrences[key] = occurrence + 1
 		resolved.piercing = behavior.delivery == "projectile" and (behavior.modifier == "pierce" or piercing)
 		if TUNING.has(behavior.delivery):
 			resolved.control_impact = _has_only_control_effects(behavior.effects)
@@ -276,6 +284,11 @@ static func _attach_secondary(parent: ResolvedBehavior, behavior: GameplayBehavi
 	var secondary := ResolvedBehavior.new()
 	secondary.behavior = behavior
 	secondary.specification = behavior
+	var key := behavior.semantic_id()
+	var occurrence := 0
+	for attached: ResolvedBehavior in parent.secondaries:
+		occurrence += int(attached.specification.semantic_id() == key)
+	secondary.semantic_id = "%s:%d" % [key, occurrence]
 	secondary.parameters = parameters
 	parent.secondaries.append(secondary)
 

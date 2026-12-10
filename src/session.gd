@@ -70,38 +70,70 @@ static func remainder(letters: String, word: String) -> String:
 	return letters
 
 func refill(offer_specialist := false, preserve_letters := false) -> void:
-	if offer_specialist:
-		_offer_specialist()
-	if not preserve_letters and rack_words().is_empty() and not corpus._rescue_words.is_empty():
-		var guaranteed := corpus._rescue_words[rng.randi_range(0, corpus._rescue_words.size() - 1)]
-		rack = rack.left(rack_capacity - guaranteed.length()) + guaranteed
+	var retained := rack.length()
 	while rack.length() < rack_capacity:
 		_draw_letter()
+	if offer_specialist:
+		_offer_specialist(retained)
+	if preserve_letters or not rack_words().is_empty():
+		return
+	var options := PackedStringArray()
+	var fewest := rack_capacity + 1
+	var existing := rack.left(retained)
+	var rescue := corpus._rescue_words if not corpus._rescue_words.is_empty() else corpus._seed_words
+	for word: String in rescue:
+		var missing := _missing_letters(existing, word).length()
+		if missing < fewest:
+			fewest = missing
+			options.clear()
+		if missing == fewest:
+			options.append(word)
+	if not options.is_empty():
+		_insert_word(options[rng.randi_range(0, options.size() - 1)], retained)
 
 func _draw_letter() -> void:
 	var pool := "AEIOU" if rack.length() % 3 == 0 else BAG
 	rack += pool[rng.randi_range(0, pool.length() - 1)]
 
-func _offer_specialist() -> void:
-	var vacancies := rack_capacity - rack.length()
-	if vacancies <= 0 and corpus.uses_v2():
+func _offer_specialist(retained: int) -> void:
+	var vacancies := rack_capacity - retained
+	if vacancies <= 0:
 		return
-	var options: PackedStringArray = []
+	var existing := rack.left(retained)
+	var options := PackedStringArray()
 	for word: String in corpus._specialists:
-		var available := rack
-		var missing := ""
-		for letter: String in word:
-			var index := available.find(letter)
-			if index < 0:
-				missing += letter
-				if missing.length() > vacancies:
-					break
-			else:
-				available = available.erase(index, 1)
-		if missing.length() <= vacancies:
-			options.append(missing)
+		if _missing_letters(existing, word).length() <= vacancies:
+			options.append(word)
 	if not options.is_empty():
-		rack += options[rng.randi_range(0, options.size() - 1)]
+		_insert_word(options[rng.randi_range(0, options.size() - 1)], retained)
+
+static func _missing_letters(letters: String, word: String) -> String:
+	var missing := ""
+	for letter: String in word:
+		var index := letters.find(letter)
+		if index < 0:
+			missing += letter
+		else:
+			letters = letters.erase(index, 1)
+	return missing
+
+func _insert_word(word: String, retained: int) -> void:
+	# Match copies in rack order so retained tiles satisfy the word first.
+	var slots: Array[int] = []
+	var fresh: Array[int] = []
+	var missing := word
+	for index: int in rack.length():
+		var match_index := missing.find(rack[index])
+		if match_index >= 0:
+			missing = missing.erase(match_index, 1)
+		elif index >= retained:
+			fresh.append(index)
+		else:
+			slots.append(index)
+	for letter: String in missing:
+		var pool := fresh if not fresh.is_empty() else slots
+		var index: int = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+		rack = rack.erase(index, 1).insert(index, letter)
 
 func can_build() -> bool:
 	return corpus_ready and not combat.active and combat.outcome.is_empty()

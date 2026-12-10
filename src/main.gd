@@ -14,6 +14,7 @@ var corpus: PlayableCorpus
 var _page: Control
 var seed_selection: SeedSelection
 var new_run_button: Button
+var new_run_dialog: ConfirmationDialog
 var combat: CombatRuntime:
 	get:
 		return session.combat
@@ -102,7 +103,28 @@ func _show_selection(previous := "", feedback := "") -> void:
 	print("WORDCRAFT_SEED_SELECTION")
 
 func _new_run() -> void:
+	if not combat.outcome.is_empty():
+		_abandon_run()
+		return
+	if not is_instance_valid(new_run_dialog):
+		new_run_dialog = ConfirmationDialog.new()
+		new_run_dialog.title = "Start a new run?"
+		new_run_dialog.dialog_text = "Progress in this campaign will be lost."
+		new_run_dialog.ok_button_text = "New run"
+		new_run_dialog.unresizable = true
+		new_run_dialog.transient = true
+		new_run_dialog.exclusive = true
+		new_run_dialog.theme = theme
+		new_run_dialog.confirmed.connect(_abandon_run)
+		add_child(new_run_dialog)
+	new_run_dialog.popup_centered(Vector2i(360, 108))
+	new_run_dialog.get_cancel_button().grab_focus.call_deferred()
+
+func _abandon_run() -> void:
 	_show_selection(session.level.seed_word)
+
+func _confirming_new_run() -> bool:
+	return is_instance_valid(new_run_dialog) and new_run_dialog.visible
 
 func _show_run(run: Session) -> void:
 	_clear_page()
@@ -225,7 +247,7 @@ func _restart() -> void:
 	print("WORDCRAFT_RESTARTED")
 
 func _physics_process(delta: float) -> void:
-	if session == null:
+	if session == null or _confirming_new_run():
 		return
 	if core_flash > 0.0:
 		core_flash = maxf(0.0, core_flash - delta)
@@ -406,7 +428,7 @@ func _update_board() -> void:
 	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, preview_upgrade, core_flash)
 
 func _input(event: InputEvent) -> void:
-	if session == null:
+	if session == null or _confirming_new_run():
 		return
 	if event is InputEventKey:
 		if event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
