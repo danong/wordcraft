@@ -1,6 +1,11 @@
 class_name BehaviorExecution
 extends RefCounted
 
+const CRITICAL_FACTOR := 1.8
+const CONDUCTION_DAMAGE_FACTOR := 0.45
+const CONDUCTION_RANGE := 1.4
+const CONDUCTION_HOPS := 2
+
 static func refresh_support(towers: Array[TowerInstance]) -> void:
 	for tower in towers:
 		tower.support_bonuses.clear()
@@ -15,17 +20,17 @@ static func refresh_support(towers: Array[TowerInstance]) -> void:
 					var bonus := resolved.parameters_for(effect).intensity
 					recipient.support_bonuses[effect] = recipient.support_bonuses.get(effect, 0.0) + bonus
 
+	for tower in towers:
+		tower.effective_configuration = tower.configuration.with_support(tower.support_bonuses)
+
 static func tick(combat: Combat, tower: TowerInstance, dt: float, rng: RandomNumberGenerator) -> void:
 	for index in range(tower.configuration.behaviors.size()):
-		var resolved := tower.configuration.behaviors[index]
+		var resolved := tower.effective_configuration.behaviors[index]
 		if resolved.behavior.trigger != GameplayBehavior.Trigger.PERIODIC:
 			continue
 		var attacks := resolved.behavior.targeting == GameplayBehavior.Targeting.NEAREST_ENEMY
-		var rate: float = 1.0 + tower.support_bonuses.get("behavior_rate", 0.0)
-		if attacks:
-			rate += tower.support_bonuses.get("attack_rate", 0.0)
-		var interval := maxf(TowerConfiguration.MIN_INTERVAL, resolved.parameters.interval)
-		var elapsed := dt * minf(rate, interval / TowerConfiguration.MIN_INTERVAL)
+		var interval := tower.configuration.behaviors[index].parameters.interval
+		var elapsed := dt * resolved.cooldown_rate
 		tower.cooldowns[index] = maxf(0.0, tower.cooldowns[index] - elapsed)
 		if tower.cooldowns[index] > 0.0:
 			continue
@@ -60,24 +65,19 @@ static func dispatch_event(combat: Combat, event: GameplayEvent, towers: Array[T
 static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: ResolvedBehavior,
 		rng: RandomNumberGenerator) -> bool:
 	var behavior := resolved.behavior
-	if behavior.targeting != GameplayBehavior.Targeting.NEAREST_ENEMY or behavior.delivery.is_empty() or behavior.effects.is_empty():
+	if behavior.delivery.is_empty() or behavior.effects.is_empty():
 		return false
 	var parameters := resolved.parameters
-	var reach: float = parameters.reach * (1.0 + tower.support_bonuses.get("range_boost", 0.0))
-	var hit := AttackDelivery.select(Vector2(tower.cell), reach, parameters.radius,
+	var hit := AttackDelivery.select(Vector2(tower.cell), parameters.reach, parameters.radius,
 		behavior.delivery, resolved.piercing, behavior.effects[0], combat.enemies)
 	if hit == null:
 		return false
 	for listener in tower.configuration.behaviors:
 		if listener.behavior.trigger == GameplayBehavior.Trigger.ON_ATTACK:
 			EffectResolution.apply_untargeted(combat, tower, listener)
-	var damage_multiplier: float = 1.0 + tower.support_bonuses.get("damage_boost", 0.0)
-	if damage_multiplier != 1.0:
-		resolved = resolved.with_damage_multiplier(damage_multiplier)
-		parameters = resolved.parameters
 	var damage := parameters.damage
 	if behavior.effects.has("physical") and parameters.critical > 0.0 and rng.randf() < parameters.critical:
-		damage *= 1.8
+		damage *= CRITICAL_FACTOR
 	var was_poisoned := hit.target.status.poison > 0.0
 	var impact := hit.target.position
 	if behavior.delivery == "field":
@@ -120,9 +120,9 @@ static func _apply_hits(combat: Combat, tower: TowerInstance, resolved: Resolved
 	if conductor == null:
 		return
 	var excluded := targets.duplicate()
-	var arc_damage := resolved.parameters_for("lightning").damage * 0.45
-	for hop in range(2):
-		var neighbor := AttackDelivery.nearest(origin, 1.4, combat.enemies, excluded)
+	var arc_damage := resolved.parameters_for("lightning").damage * CONDUCTION_DAMAGE_FACTOR
+	for hop in range(CONDUCTION_HOPS):
+		var neighbor := AttackDelivery.nearest(origin, CONDUCTION_RANGE, combat.enemies, excluded)
 		if neighbor == null:
 			break
 		combat.add_visual(origin, neighbor.position, "chain", "lightning")

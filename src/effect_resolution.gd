@@ -1,6 +1,21 @@
 class_name EffectResolution
 extends RefCounted
 
+const CONTROL_DAMAGE_FACTOR := 0.58
+const BURN_RATE_FACTOR := 1.7
+const BLEED_RATE_FACTOR := 1.15
+const VOLATILE_DAMAGE_FACTOR := 2.0
+const SLOW_DURATION_FACTOR := 0.85
+const ROOT_DURATION_LIMIT := 0.9
+const PULL_DISTANCE := 0.7
+const REWIND_DISTANCE := 1.65
+
+static func stun_duration(duration: float) -> float:
+	return minf(duration * 0.27, 0.75)
+
+static func knockback_distance(damage: float) -> float:
+	return minf(1.15, 0.20 + 0.13 * damage)
+
 static func apply_untargeted(combat: Combat, source: TowerInstance, resolved: ResolvedBehavior) -> void:
 	for effect in resolved.behavior.effects:
 		if effect == "coins":
@@ -24,13 +39,13 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 			"poison":
 				status.apply_poison(parameters.duration, parameters.intensity, source)
 			"burn":
-				status.apply_burn(parameters.duration, parameters.intensity * 1.7, source)
+				status.apply_burn(parameters.duration, parameters.intensity * BURN_RATE_FACTOR, source)
 			"bleed":
-				status.apply_bleed(parameters.duration, parameters.intensity * 1.15, source)
+				status.apply_bleed(parameters.duration, parameters.intensity * BLEED_RATE_FACTOR, source)
 			"slow":
-				status.slow = maxf(status.slow, parameters.duration * 0.85)
+				status.slow = maxf(status.slow, parameters.duration * SLOW_DURATION_FACTOR)
 			"stun":
-				status.stun = maxf(status.stun, minf(parameters.duration * 0.27, 0.75))
+				status.stun = maxf(status.stun, stun_duration(parameters.duration))
 			"chill":
 				status.apply_chill(parameters.duration)
 			"wet":
@@ -42,26 +57,26 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 			"sunder":
 				status.sunder = maxf(status.sunder, parameters.duration)
 			"root":
-				status.root = maxf(status.root, minf(parameters.duration, 0.9))
+				status.root = maxf(status.root, minf(parameters.duration, ROOT_DURATION_LIMIT))
 			"contagion":
 				status.contagion = maxf(status.contagion, parameters.duration)
 			"volatile":
-				status.apply_volatile(parameters.duration, parameters.intensity * 2.0, source)
+				status.apply_volatile(parameters.duration, parameters.intensity * VOLATILE_DAMAGE_FACTOR, source)
 			"pull":
 				_displace(combat, enemy, _pull_progress(enemy, center), effect)
 			"rewind":
-				_displace(combat, enemy, maxf(0.0, enemy.progress - 1.65), effect)
+				_displace(combat, enemy, maxf(0.0, enemy.progress - REWIND_DISTANCE), effect)
 			"knockback":
-				_displace(combat, enemy, maxf(0.0, enemy.progress - minf(1.15, 0.20 + 0.13 * damage)), effect)
+				_displace(combat, enemy, maxf(0.0, enemy.progress - knockback_distance(damage)), effect)
 	if control_impact and resolved.control_impact:
-		combat.damage_enemy(enemy, damage * 0.58, source, true)
+		combat.damage_enemy(enemy, damage * CONTROL_DAMAGE_FACTOR, source, true)
 
 static func _pull_progress(enemy: Combat.Enemy, center: Vector2) -> float:
 	if enemy.route.size() < 2:
 		return enemy.progress
 	# Project onto the portion of the route the enemy can reach in one pull.
-	var low := maxf(0.0, enemy.progress - 0.7)
-	var high := minf(float(enemy.route.size() - 1) - 0.001, enemy.progress + 0.7)
+	var low := maxf(0.0, enemy.progress - PULL_DISTANCE)
+	var high := minf(float(enemy.route.size() - 1) - 0.001, enemy.progress + PULL_DISTANCE)
 	var best := enemy.position.distance_squared_to(center)
 	var progress := enemy.progress
 	for index in range(floori(low), floori(high) + 1):

@@ -6,23 +6,23 @@ Each semantic row uses up to three ordinary WordNet 3.0 senses, a wordfreq 3.1.1
 
 ## Reproduce
 
-Use Python 3.11.16 and uv 0.12.9. The project and `uv.lock` pin the Python dependency graph and CPU-only PyTorch source.
+Use Python 3.11.16 and uv 0.12.9. The project and `uv.lock` pin the Python dependency graph and CPU-only PyTorch source. With an existing `tools/semantic/.venv`, use its interpreter directly to reuse installed dependencies and cached assets.
 
 ```sh
-uv sync --project tools/semantic --locked --python 3.11.16
-uv run --project tools/semantic python -m nltk.downloader wordnet
-make corpus DICTIONARY_SIZE=60 SEMANTIC_WORDS=3500
-uv run --project tools/semantic python tools/semantic/generate.py --check
-uv run --project tools/semantic python tools/semantic/generate.py --inspect BLIZZARD
+make test-catalog
+tools/semantic/.venv/bin/python tools/semantic/generate.py --inspect BLIZZARD --offline
+make corpus CORPUS_FLAGS=--offline
 ```
+
+For a first-time setup, run `make semantic-sync` and then `tools/semantic/.venv/bin/python -m nltk.downloader wordnet`. With mise-managed uv, use `make semantic-sync UV='mise exec uv@0.12.9 -- uv'`. The sync target defaults to the writable project cache `.cache/uv`. ESDB uses `.cache/esdb`, and WordNet and Hugging Face reuse their usual cache locations. Run the generator online once to fill missing ESDB and embedding caches.
 
 Use `DICTIONARY_SIZE=70` for the broader ESDB dictionary. `SEMANTIC_WORDS` controls ranked semantic rows, excluding the curated set. Both variables have defaults in the Makefile; pass `CORPUS_FLAGS=--offline` to forbid model and ESDB downloads.
 
-The first run caches the pinned model. Add `--offline` to the generator or inspector to require cached assets. The NLTK WordNet 3.0 archive used here has SHA-256 `cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59`.
+The NLTK WordNet 3.0 archive used here has SHA-256 `cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59`.
 
 The inspector prints lexical senses and parts of speech, chosen sense, Zipf and Scrabble scores, cosine similarities by dimension, fallback and rejection decisions, and applied overrides. See [report.json](report.json) for aggregate results. Similarity scores are ranking signals. A word can have strong affinity for mechanics in different senses.
 
-The prototype and threshold sweep used BLIZZARD, FART, POISON, SNIPER, TRAMPOLINE, LASER and common abstract words as checks. BLIZZARD, FART and POISON use explicit overrides to preserve intended delivery or effects where the model gave a poor fit. Frozen legacy rows preserve prior mechanics; overrides win over that baseline. New words use the configured classifier. HARPOON is a piercing projectile, and the current rules have no separate pull mechanic.
+The prototype and threshold sweep used BLIZZARD, FART, POISON, SNIPER, TRAMPOLINE, LASER and common abstract words as checks. BLIZZARD, FART and POISON use explicit overrides to preserve intended delivery or effects where the model gave a poor fit. Frozen legacy rows preserve prior mechanics; overrides win over that baseline. New words use the configured classifier. HARPOON is a piercing projectile.
 
 See [data notices](../../assets/DATA-NOTICES.txt) for attribution and terms.
 

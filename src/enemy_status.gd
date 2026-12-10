@@ -11,6 +11,20 @@ class TickDamage:
 	var source: TowerInstance
 
 const POISON_LIMIT := 5
+const POISON_BURN_BONUS := 0.35
+const OIL_BURN_BONUS := 0.6
+const FREEZE_DAMAGE_BONUS := 0.5
+const VULNERABILITY_BONUS := 0.25
+const SUNDER_ARMOR := 1.0
+const SLOW_SPEED_PENALTY := 0.48
+const CONTAGION_INTERVAL := 0.5
+const CONTAGION_RADIUS := 1.25
+const CONTAGION_DURATION_LIMIT := 1.5
+const CONTAGION_INTENSITY_FACTOR := 0.65
+
+static func freeze_duration(duration: float) -> float:
+	return minf(duration * 0.4, 0.85)
+
 
 var poison: float
 var burn: float
@@ -54,7 +68,7 @@ func apply_chill(duration: float) -> void:
 	if freeze > 0.0:
 		return
 	if chill > 0.0:
-		freeze = minf(duration * 0.4, 0.85)
+		freeze = freeze_duration(duration)
 		chill = 0.0
 	else:
 		chill = duration
@@ -72,6 +86,8 @@ func apply_volatile(duration: float, damage: float, source: TowerInstance) -> vo
 		volatile_source = source
 
 func tick_damage(dt: float) -> TickDamage:
+	if poison_stacks.is_empty() and burn == 0.0 and bleed == 0.0:
+		return null
 	var result := TickDamage.new()
 	poison = 0.0
 	for index in range(poison_stacks.size() - 1, -1, -1):
@@ -96,7 +112,8 @@ func tick_damage(dt: float) -> TickDamage:
 	var burn_tick := burn_damage * minf(dt, burn)
 	if burn_tick > 0.0:
 		result.source = burn_source
-	result.amount += burn_tick * (1.35 if poison > 0.0 else 1.0) * (1.6 if oil > 0.0 else 1.0)
+	result.amount += burn_tick * (1.0 + POISON_BURN_BONUS if poison > 0.0 else 1.0) \
+		* (1.0 + OIL_BURN_BONUS if oil > 0.0 else 1.0)
 	burn = maxf(0.0, burn - dt)
 	if burn == 0.0:
 		burn_damage = 0.0

@@ -62,6 +62,33 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 		configuration.behaviors.append(resolved)
 	return configuration
 
+func with_support(bonuses: Dictionary[String, float]) -> TowerConfiguration:
+	if bonuses.is_empty():
+		return self
+	var configuration := TowerConfiguration.new()
+	for resolved in behaviors:
+		var behavior := resolved.behavior
+		if behavior.trigger != GameplayBehavior.Trigger.PERIODIC:
+			configuration.behaviors.append(resolved)
+			continue
+		var attacks := behavior.targeting == GameplayBehavior.Targeting.NEAREST_ENEMY
+		var rate: float = 1.0 + bonuses.get("behavior_rate", 0.0)
+		var damage := 1.0
+		var reach := 1.0
+		if attacks:
+			rate += bonuses.get("attack_rate", 0.0)
+			damage += bonuses.get("damage_boost", 0.0)
+			reach += bonuses.get("range_boost", 0.0)
+		if rate == 1.0 and damage == 1.0 and reach == 1.0:
+			configuration.behaviors.append(resolved)
+			continue
+		var supported := resolved.with_damage_multiplier(damage)
+		supported.cooldown_rate = minf(rate, resolved.parameters.interval / MIN_INTERVAL)
+		supported.parameters.interval /= supported.cooldown_rate
+		supported.parameters.reach *= reach
+		configuration.behaviors.append(supported)
+	return configuration
+
 static func _utility_parameters(behavior: GameplayBehavior, power: float, rate: float,
 		area: float) -> BehaviorParameters:
 	var overrides := behavior.overrides
@@ -129,6 +156,6 @@ static func _attack_parameters(score: int, behavior: GameplayBehavior, bonuses: 
 	result.reach = BehaviorParameters.base_value(overrides.reach, reach) * (1.0 + float(bonuses.get("range", 0.0)))
 	result.radius = BehaviorParameters.base_value(overrides.radius, tuning[3])
 	result.duration = BehaviorParameters.base_value(overrides.duration, duration) * (1.0 + float(bonuses.get("duration", 0.0)))
-	result.intensity = damage * 0.56 / duration * damage_factor
+	result.intensity = BehaviorParameters.base_value(overrides.intensity, damage * 0.56 / duration) * damage_factor
 	result.critical = clampf(BehaviorParameters.base_value(overrides.critical, 0.30 if behavior.modifier == "critical" else 0.0) + float(bonuses.get("critical", 0.0)), 0.0, 1.0)
 	return result

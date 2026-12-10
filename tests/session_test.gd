@@ -1,15 +1,16 @@
 extends SceneTree
 
 const Session := preload("res://src/session.gd")
+const Fixture := preload("res://tests/game_fixture.gd")
 var failures := 0
 
 func check(condition: bool, description: String) -> void:
 	if not condition:
 		failures += 1
-		push_error(description)
+		printerr("FAIL session: " + description)
 
 func _initialize() -> void:
-	var session := Session.new(42, true)
+	var session := Fixture.opening_session()
 	check(Session.score("  Sniper ") == 8 and Session.score("quiz") == 22, "Scrabble values")
 	check(Session.normalize("aB") == "" and Session.normalize("FİRE") == "", "ASCII and minimum length")
 	check(Session.remainder("FIRE", "FIRR") == "!", "Letter multiplicity")
@@ -31,9 +32,8 @@ func _initialize() -> void:
 		for word: String in session.catalog:
 			playable = playable or session.word_error(word).is_empty()
 		check(playable and session.rack.length() == 10, "Refill guarantees playable ten-letter rack")
-	var spelling := Session.new(42, true)
+	var spelling := Fixture.create_session("RAFTAIMTEA")
 	spelling.catalog.erase("RAT")
-	spelling.rack = "RAFTAIMTEA"
 	check(spelling.place("RAFT", Vector2i(0, 0)) == "", "First board-word member")
 	check(spelling.place("AIM", Vector2i(1, 0)) == "", "Second board-word member")
 	var previews := spelling.preview_words("TEA", Vector2i(2, 0))
@@ -52,7 +52,7 @@ func _initialize() -> void:
 	quit(failures)
 
 func check_rack_purchases() -> void:
-	var session := Session.new(42, true)
+	var session := Fixture.opening_session()
 	var original := session.rack
 	var random_state := session.rng.state
 	check(not session.expand_rack() and session.rack == original
@@ -94,17 +94,14 @@ func check_rack_purchases() -> void:
 		and session.rack == original, "Combat blocks purchases before changing state")
 
 func check_wave_income() -> void:
-	var session := Session.new(42, true)
-	session.rack = "BANK"
+	var session := Fixture.create_session()
 	var cell := Vector2i.ZERO
-	if not session.place("BANK", cell).is_empty():
+	if not Fixture.place(session, "BANK", cell).is_empty():
 		check(false, "BANK places with only letters")
 		return
 	var income := floori(session.tower_at(cell).configuration.behaviors[0].parameters.coin_amount)
 	check(session.exchange() and session.start_wave(), "Bank test enters combat after using the free reroll")
-	for tick: int in range(7200):
-		if session.step():
-			break
+	check(Fixture.advance(session, 7200), "Bank test wave finishes within the tick budget")
 	check(not session.combat.active and session.combat.outcome.is_empty() and income > 0
 		and session.coins == income and session.reroll_cost() == 0,
 		"A cleared wave deposits the bank's income and resets the free allowance")

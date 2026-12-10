@@ -26,12 +26,6 @@ const LOWER_PATH: Array[Vector2i] = [
 	Vector2i(7, 10), Vector2i(11, 10), Vector2i(11, 6), Vector2i(13, 6),
 ]
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
-const FIXTURE := [
-	"FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART",
-	"TRAMPOLINE", "TRAMPOLINES", "POISON", "FART", "ICE", "STORM", "ARROW",
-	"BANK", "MINT", "THIEF", "BOUNTY", "HARVEST", "METRONOME", "COACH", "LOOKOUT",
-	"RHYTHM", "GOLDEN", "RAPID",
-]
 
 var catalog: Dictionary[String, TowerDefinition] = {}
 var _standard_definitions: Dictionary[String, TowerDefinition] = {}
@@ -52,21 +46,20 @@ var exchanges := FREE_REROLLS_PER_BUILD
 var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
-func _init(seed_value: int = 42, fixture: bool = false) -> void:
+func _init(seed_value: int = 42, local_words := PackedStringArray()) -> void:
 	rng.seed = seed_value
 	_add_route(UPPER_PATH)
 	_add_route(LOWER_PATH)
 	combat.setup(routes, seed_value)
-	if fixture:
-		for word: String in FIXTURE:
+	if not local_words.is_empty():
+		for word: String in local_words:
 			catalog[word] = SemanticCatalog.standard(word, score(word), false)
 	else:
 		catalog = SemanticCatalog.load_catalog(normalize, score)
-	if not fixture:
 		var source := FileAccess.get_file_as_string("res://data/dictionary.txt")
 		for entry: String in source.split("\n", false):
 			dictionary[entry] = true
-	corpus_ready = not catalog.is_empty() and (fixture or not dictionary.is_empty())
+	corpus_ready = not catalog.is_empty() and (not local_words.is_empty() or not dictionary.is_empty())
 	for word: String in catalog:
 		dictionary[word] = true
 	for word: String in dictionary:
@@ -332,7 +325,7 @@ func preview_upgrade(raw: String, cell: Vector2i, slot: int = -1) -> TowerConfig
 		return null
 	var tower := tower_at(cell)
 	var upgrades := _proposed_upgrades(tower, normalize(raw), slot)
-	return TowerConfiguration.resolve(tower.definition, tower.bonuses, upgrades)
+	return TowerConfiguration.resolve(tower.definition, tower.bonuses, upgrades).with_support(tower.support_bonuses)
 
 func upgrade(raw: String, cell: Vector2i, slot: int = -1) -> String:
 	var error := upgrade_error(raw, cell, slot)

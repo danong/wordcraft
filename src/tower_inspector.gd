@@ -58,7 +58,7 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 		_show_slots(selected, upgrade_word, slot_actions)
 		_upgrade = _label(_tower, "", 13, Palette.ACCENT)
 		_upgrade.hide()
-	var configuration := selected.configuration if selected != null else TowerConfiguration.resolve(definition, {})
+	var configuration := selected.effective_configuration if selected != null else TowerConfiguration.resolve(definition, {})
 	for resolved in configuration.behaviors:
 		_show_behavior(resolved, definition.entry.standard)
 
@@ -131,7 +131,7 @@ func _mechanics(configuration: TowerConfiguration) -> Dictionary:
 		if effects.has("physical"):
 			summary[prefix + "impact"] = "Impact %.2f" % stats.damage
 		elif resolved.control_impact:
-			summary[prefix + "impact"] = "Impact %.2f" % (stats.damage * 0.58)
+			summary[prefix + "impact"] = "Impact %.2f" % (stats.damage * EffectResolution.CONTROL_DAMAGE_FACTOR)
 		if stats.radius > 0.0:
 			summary[prefix + "radius"] = "%s %.2f cells" % [_radius_label(resolved.behavior.delivery), stats.radius]
 		if resolved.piercing:
@@ -181,7 +181,7 @@ func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
 	if effects.has("physical"):
 		_stat(metrics, "Impact", "%.1f" % stats.damage)
 	elif resolved.control_impact:
-		_stat(metrics, "Impact", "%.1f" % (stats.damage * 0.58))
+		_stat(metrics, "Impact", "%.1f" % (stats.damage * EffectResolution.CONTROL_DAMAGE_FACTOR))
 	if stats.radius > 0.0:
 		_stat(metrics, _radius_label(delivery), "%.1f cells" % stats.radius)
 	if effects.has("physical") and stats.critical > 0.0:
@@ -193,7 +193,7 @@ func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
 	if resolved.piercing:
 		_label(_tower, "Hits up to two more enemies along the projectile's path.", 13, Palette.MUTED)
 	if effects.has("physical") and stats.critical > 0.0:
-		_label(_tower, "Critical hits deal ×1.8 impact.", 13, Palette.MUTED)
+		_label(_tower, "Critical hits deal ×%.1f impact." % BehaviorExecution.CRITICAL_FACTOR, 13, Palette.MUTED)
 	for effect: String in effects:
 		_label(_tower, _effect_description(effect, resolved.parameters_for(effect)), 13, Palette.effect_color(effect))
 	for secondary in resolved.secondaries:
@@ -276,7 +276,7 @@ func _delivery_description(delivery: String) -> String:
 		"aura": return "Hits every enemy within tower range."
 		"beam": return "Hits enemies along a line through the target."
 		"pulse": return "Hits enemies around the target."
-		"field": return "Leaves a field at the target for four pulses, %.2f s apart." % Combat.FIELD_INTERVAL
+		"field": return "Leaves a field at the target for %d pulses, %.2f s apart." % [Combat.FIELD_PULSES, Combat.FIELD_INTERVAL]
 		"chain": return "Jumps to up to two more enemies, hitting each enemy once."
 		"swarm": return "Attacks the three nearest enemies in range."
 	return ""
@@ -285,22 +285,27 @@ func _effect_description(effect: String, stats: BehaviorParameters) -> String:
 	var duration: float = stats.duration
 	var intensity: float = stats.intensity
 	match effect:
-		"physical": return "Armor reduces physical impact. Frozen enemies take ×1.5 physical impact."
-		"lightning": return "Lightning · %.1f damage. Wet enemies conduct up to two jumps of 45%% damage, 1.4 cells each." % stats.damage
+		"physical": return "Armor reduces physical impact. Frozen enemies take ×%.1f physical impact." % (1.0 + EnemyStatus.FREEZE_DAMAGE_BONUS)
+		"lightning": return "Lightning · %.1f damage. Wet enemies conduct up to %d jumps of %.0f%% damage, %.1f cells each." % [
+			stats.damage, BehaviorExecution.CONDUCTION_HOPS, BehaviorExecution.CONDUCTION_DAMAGE_FACTOR * 100.0,
+			BehaviorExecution.CONDUCTION_RANGE]
 		"poison": return "Poison · %.1f/s for %.1f s. Stacks up to %d times." % [intensity, duration, EnemyStatus.POISON_LIMIT]
-		"burn": return "Burn · %.1f/s for %.1f s. Poison adds 35%% burn damage. Oil adds 60%%." % [intensity * 1.7, duration]
-		"bleed": return "Bleed · %.1f/s for %.1f s. Keeps the strongest rate." % [intensity * 1.15, duration]
-		"slow": return "Slow · 48%% less speed for %.1f s." % (duration * 0.85)
-		"chill": return "Chill · 48%% less speed for %.1f s. A second chill freezes for %.2f s." % [duration, minf(duration * 0.4, 0.85)]
-		"stun": return "Stun · Stops movement for %.2f s." % minf(duration * 0.27, 0.75)
+		"burn": return "Burn · %.1f/s for %.1f s. Poison adds %.0f%% burn damage. Oil adds %.0f%%." % [
+			intensity * EffectResolution.BURN_RATE_FACTOR, duration, EnemyStatus.POISON_BURN_BONUS * 100.0,
+			EnemyStatus.OIL_BURN_BONUS * 100.0]
+		"bleed": return "Bleed · %.1f/s for %.1f s. Keeps the strongest rate." % [intensity * EffectResolution.BLEED_RATE_FACTOR, duration]
+		"slow": return "Slow · %.0f%% less speed for %.1f s." % [EnemyStatus.SLOW_SPEED_PENALTY * 100.0, duration * EffectResolution.SLOW_DURATION_FACTOR]
+		"chill": return "Chill · %.0f%% less speed for %.1f s. A second chill freezes for %.2f s." % [EnemyStatus.SLOW_SPEED_PENALTY * 100.0, duration, EnemyStatus.freeze_duration(duration)]
+		"stun": return "Stun · Stops movement for %.2f s." % EffectResolution.stun_duration(duration)
 		"wet": return "Wet · Conducts lightning for %.1f s." % duration
-		"oil": return "Oil · Takes 60%% more burn damage for %.1f s." % duration
-		"vulnerability": return "Vulnerability · Takes 25%% more damage for %.1f s." % duration
-		"sunder": return "Sunder · Removes up to 1 armor for %.1f s." % duration
-		"root": return "Root · Stops movement for %.2f s." % minf(duration, 0.9)
-		"knockback": return "Knockback · Pushes enemies back %.1f cells." % minf(1.15, 0.20 + 0.13 * stats.damage)
-		"pull": return "Pull · Moves enemies up to 0.7 cells along their route toward the attack center."
-		"rewind": return "Warp · Teleports enemies up to 1.65 cells backward."
-		"contagion": return "Contagion · For %.1f s, poison can jump at 65%% strength to an unpoisoned neighbor within 1.25 cells every 0.5 s." % duration
-		"volatile": return "Volatile · If killed within %.1f s, blasts enemies within %.1f cells for %.1f damage." % [duration, Combat.DEATH_RADIUS, intensity * 2.0]
+		"oil": return "Oil · Takes %.0f%% more burn damage for %.1f s." % [EnemyStatus.OIL_BURN_BONUS * 100.0, duration]
+		"vulnerability": return "Vulnerability · Takes %.0f%% more damage for %.1f s." % [EnemyStatus.VULNERABILITY_BONUS * 100.0, duration]
+		"sunder": return "Sunder · Removes up to %.0f armor for %.1f s." % [EnemyStatus.SUNDER_ARMOR, duration]
+		"root": return "Root · Stops movement for %.2f s." % minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
+		"knockback": return "Knockback · Pushes enemies back %.1f cells." % EffectResolution.knockback_distance(stats.damage)
+		"pull": return "Pull · Moves enemies up to %.1f cells along their route toward the attack center." % EffectResolution.PULL_DISTANCE
+		"rewind": return "Warp · Teleports enemies up to %.2f cells backward." % EffectResolution.REWIND_DISTANCE
+		"contagion": return "Contagion · For %.1f s, poison can jump at %.0f%% strength to an unpoisoned neighbor within %.2f cells every %.1f s." % [
+			duration, EnemyStatus.CONTAGION_INTENSITY_FACTOR * 100.0, EnemyStatus.CONTAGION_RADIUS, EnemyStatus.CONTAGION_INTERVAL]
+		"volatile": return "Volatile · If killed within %.1f s, blasts enemies within %.1f cells for %.1f damage." % [duration, Combat.DEATH_RADIUS, intensity * EffectResolution.VOLATILE_DAMAGE_FACTOR]
 	return effect.capitalize()

@@ -3,6 +3,7 @@ extends SceneTree
 const CombatRuntime = preload("../src/combat.gd")
 const SemanticCatalog = preload("../src/semantic_catalog.gd")
 const Session = preload("../src/session.gd")
+const Fixture := preload("res://tests/game_fixture.gd")
 const FIXED_STEP := 1.0 / 60.0
 var failures: Array[String] = []
 
@@ -19,13 +20,14 @@ func _initialize() -> void:
 	_test_status_interactions()
 	_test_economy_triggers()
 	_test_friendly_support()
+	_test_support_configuration_changes()
 	_test_ten_wave_victory()
 	if failures.is_empty():
 		print("combat_test: all checks passed")
 		quit(0)
 	else:
 		for failure in failures:
-			push_error(failure)
+			printerr("combat_test: " + failure)
 		quit(1)
 
 func _check(condition: bool, message: String) -> void:
@@ -65,7 +67,7 @@ func _test_economy_triggers() -> void:
 	var attacker := TowerInstance.new(Vector2i.ZERO, volley)
 	combat = _combat_fixture(path)
 	for index in 3:
-		combat.enemies.append(_stationary_enemy(path, 0.5 + index * 0.25))
+		Fixture.spawn_enemy(combat, path, 0.5 + index * 0.25)
 	combat.step(FIXED_STEP, [attacker])
 	_check(combat.events.size() == 3 and combat.coins_earned == 1, "an attack pays once for a three-target volley")
 
@@ -94,18 +96,21 @@ func _test_friendly_support() -> void:
 	var metronome := TowerInstance.new(Vector2i(0, 2), SemanticCatalog.standard("METRONOME", 13))
 	var coach := TowerInstance.new(Vector2i(1, 2), SemanticCatalog.standard("COACH", 12))
 	coach.cooldowns[0] = 10.0
-	var enemy := _stationary_enemy(path, 2.3)
-	combat.enemies.append(enemy)
+	var enemy := Fixture.spawn_enemy(combat, path, 2.3)
 	var towers: Array[TowerInstance] = [shooter, lookout, metronome, coach]
+	BehaviorExecution.refresh_support(towers)
+	var effective := shooter.effective_configuration
 	combat.step(FIXED_STEP, towers)
 	_check(combat.events.size() == 1 and combat.events[0].source == shooter and is_equal_approx(enemy.hp, 88.0),
 		"nearby range and damage support lets a shot land with bonus damage")
 	combat.step(FIXED_STEP, towers)
+	_check(shooter.effective_configuration == effective, "fixed ticks reuse the effective configuration")
 	_check(shooter.cooldowns[0] < 1.0 - FIXED_STEP, "METRONOME advances an ally's attack cooldown faster")
 	_check(not metronome.support_bonuses.has("attack_rate"), "a friendly aura excludes its own tower")
 	var mint := TowerInstance.new(Vector2i(8, 0), SemanticCatalog.standard("MINT", 6))
 	var rhythm := TowerInstance.new(Vector2i(8, 1), SemanticCatalog.standard("RHYTHM", 14))
 	combat = _combat_fixture(path)
+	BehaviorExecution.refresh_support([mint, rhythm])
 	combat.step(FIXED_STEP, [mint, rhythm])
 	combat.step(FIXED_STEP, [mint, rhythm])
 	_check(mint.cooldowns[0] < 3.0 - FIXED_STEP, "behavior frequency support accelerates targetless production")
@@ -113,6 +118,30 @@ func _test_friendly_support() -> void:
 	mint.upgrades[0] = UpgradeDefinition.for_word("GOLDEN", 8)
 	mint.resolve()
 	_check(mint.cooldowns == [mint_cooldown, 0.0], "attaching a new behavior preserves the active base cooldown")
+
+func _test_support_configuration_changes() -> void:
+	var session := Fixture.create_session()
+	var recipient := Vector2i(0, 1)
+	var source := Vector2i(1, 1)
+	_check(Fixture.place(session, "MINT", recipient).is_empty(), "place income tower for support preview")
+	_check(Fixture.place(session, "RHYTHM", source).is_empty(), "place periodic support source")
+	var mint := session.tower_at(recipient)
+	if mint == null or session.tower_at(source) == null:
+		return
+	var stats := mint.effective_configuration.behaviors[0].parameters
+	_check(is_equal_approx(stats.interval, 3.0 / 1.2), "placement immediately updates a recipient's displayed interval")
+	Fixture.configure(session, "RAPID")
+	var preview := session.preview_upgrade("RAPID", recipient)
+	_check(preview != null, "supported income upgrade can be previewed")
+	if preview == null:
+		return
+	_check(session.upgrade("RAPID", recipient).is_empty(), "apply supported income upgrade")
+	var preview_interval := preview.behaviors[0].parameters.interval
+	_check(is_equal_approx(preview_interval, mint.effective_configuration.behaviors[0].parameters.interval),
+		"supported preview matches the installed interval")
+	_check(Fixture.upgrade(session, "FIRE", source).is_empty(), "apply a power upgrade to the support source")
+	_check(mint.effective_configuration.behaviors[0].parameters.interval < preview_interval,
+		"upgrading a support source updates its recipient before combat")
 
 func _test_wave_lifecycle() -> void:
 	var combat := CombatRuntime.new()
@@ -303,23 +332,15 @@ func _test_added_statuses() -> void:
 		"the composed attack still deals direct damage as a single hit")
 
 func _stationary_enemy(path: PackedVector2Array, offset: float) -> CombatRuntime.Enemy:
-	var enemy := CombatRuntime.Enemy.new()
-	enemy.route = path
-	enemy.progress = offset
-	enemy.hp = 100.0
-	enemy.speed = 0.0
-	enemy.sync_position()
-	return enemy
+	return Fixture.stationary_enemy(path, offset)
 
 func _build_fixture(session: GameSession, cell: Vector2i, base: String, upgrades: Array[String]) -> TowerInstance:
-	session.rack = base
-	var placement := session.place(base, cell)
+	var placement := Fixture.place(session, base, cell)
 	_check(placement.is_empty(), "%s placement failed: %s" % [base, placement])
 	if not placement.is_empty():
 		return null
 	for word in upgrades:
-		session.rack = word
-		var installation := session.upgrade(word, cell)
+		var installation := Fixture.upgrade(session, word, cell)
 		_check(installation.is_empty(), "%s upgrade on %s failed: %s" % [word, base, installation])
 	return session.tower_at(cell)
 

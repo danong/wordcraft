@@ -7,7 +7,7 @@ const BoardView := preload("res://src/board_view.gd")
 const RackView := preload("res://src/rack_view.gd")
 const TowerInspector := preload("res://src/tower_inspector.gd")
 
-var session := Session.new()
+var session: Session
 var combat: CombatRuntime:
 	get:
 		return session.combat
@@ -18,6 +18,7 @@ var phase_label: Label
 var wave_button: Button
 var speed_button: Button
 var reroll_button: Button
+var restart_button: Button
 var coin_label: Label
 var hint_button: Button
 var note: Label
@@ -32,6 +33,8 @@ var upgrade_slot := -1
 var preview_words: Array[Dictionary] = []
 
 func _ready() -> void:
+	if session == null:
+		session = Session.new()
 	theme = UI.create()
 	var page := VBoxContainer.new()
 	add_child(page)
@@ -94,7 +97,7 @@ func _ready() -> void:
 	sidebar.add_child(actions)
 	hint_button = _button(actions, "Hint", _hint)
 	reroll_button = _button(actions, "Reroll", _reroll)
-	_button(actions, "Restart", _restart)
+	restart_button = _button(actions, "Restart", _restart)
 	_refresh()
 	if not session.corpus_ready:
 		note.text = "The playable corpus failed to load."
@@ -236,7 +239,7 @@ func _update_hover() -> void:
 	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
 	if tower != null:
 		if preview_range == 0.0:
-			preview_range = _tower_reach(tower.configuration, tower.support_bonuses.get("range_boost", 0.0))
+			preview_range = _tower_reach(tower.effective_configuration)
 	_update_board()
 
 func _show_upgrade(tower: TowerInstance, slot: int) -> void:
@@ -256,10 +259,10 @@ func _show_upgrade(tower: TowerInstance, slot: int) -> void:
 	var title := "%s → SLOT %d" % [word, slot + 1]
 	if tower.upgrades[slot] != null:
 		title = "%s REPLACES %s IN SLOT %d" % [word, tower.upgrades[slot].word, slot + 1]
-	inspector.set_upgrade_preview(title, tower.configuration, configuration)
+	inspector.set_upgrade_preview(title, tower.effective_configuration, configuration)
 	if tower.cell == hovered:
 		preview_upgrade = true
-		preview_range = _tower_reach(configuration, tower.support_bonuses.get("range_boost", 0.0))
+		preview_range = _tower_reach(configuration)
 
 func _preview_slot(slot: int) -> void:
 	upgrade_slot = slot
@@ -279,11 +282,11 @@ func _upgrade_slot(slot: int) -> void:
 		print("WORDCRAFT_UPGRADED ", word, " SLOT ", slot + 1, " ", "REPLACED" if replacement else "ADDED")
 	_refresh()
 
-func _tower_reach(configuration: TowerConfiguration, range_bonus := 0.0) -> float:
+func _tower_reach(configuration: TowerConfiguration) -> float:
 	var reach := 0.0
 	for resolved: ResolvedBehavior in configuration.behaviors:
 		if not resolved.behavior.delivery.is_empty():
-			reach = maxf(reach, resolved.parameters.reach * (1.0 + range_bonus))
+			reach = maxf(reach, resolved.parameters.reach)
 		elif resolved.behavior.targeting in [GameplayBehavior.Targeting.NEARBY_ALLIES, GameplayBehavior.Targeting.NEARBY_DEATH]:
 			reach = maxf(reach, resolved.parameters.radius)
 	return reach
@@ -302,10 +305,9 @@ func _input(event: InputEvent) -> void:
 			_update_hover()
 
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_board_click()
+		_board_click(board.cell_at(board.get_local_mouse_position()))
 
-func _board_click() -> void:
-	var cell := board.cell_at(board.get_local_mouse_position())
+func _board_click(cell: Vector2i) -> void:
 	if not Rect2i(0, 0, Session.WIDTH, Session.HEIGHT).has_point(cell):
 		return
 	var tower := session.tower_at(cell)

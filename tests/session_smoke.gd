@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Fixture := preload("res://tests/game_fixture.gd")
 const Session := preload("res://src/session.gd")
 const CATALOG_TOWER_COUNTS: Array[int] = [3, 5, 6, 8, 10, 12, 14, 16, 17, 17]
 const FIXTURE_TOWER_COUNTS: Array[int] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -13,7 +14,7 @@ const DEFENSE_CELLS: Array[Vector2i] = [
 
 func _initialize() -> void:
 	var fixture := "--fixture" in OS.get_cmdline_user_args()
-	var session := Session.new(42, fixture)
+	var session := Fixture.opening_session() if fixture else Session.new()
 	if session.catalog.is_empty():
 		push_error("Session smoke could not load the catalog.")
 		quit(1)
@@ -34,7 +35,7 @@ func _initialize() -> void:
 	if session.combat.outcome != "won":
 		quit(1)
 		return
-	var empty_board := Session.new(42, fixture)
+	var empty_board := Fixture.opening_session() if fixture else Session.new()
 	for wave: int in range(4):
 		_run_wave(empty_board)
 		if empty_board.combat.outcome == "lost":

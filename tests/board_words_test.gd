@@ -1,11 +1,11 @@
 extends SceneTree
 
-const Session := preload("res://src/session.gd")
+const Fixture := preload("res://tests/game_fixture.gd")
 const Words := preload("res://src/board_words.gd")
 
 func _initialize() -> void:
 	var cells: Dictionary[Vector2i, TowerInstance] = {}
-	var session := Session.new(42, true)
+	var session := Fixture.opening_session()
 	for pair: Array in [[Vector2i(0, 1), "RAFT"], [Vector2i(1, 1), "AIM"], [Vector2i(2, 1), "TEA"], [Vector2i(1, 0), "RAFT"], [Vector2i(1, 2), "TEA"]]:
 		cells[pair[0]] = TowerInstance.new(pair[0], session.definition_for(pair[1]))
 	var center := cells[Vector2i(1, 1)]

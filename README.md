@@ -6,7 +6,7 @@ Spell words from a ten-letter starting rack to build towers. English Scrabble po
 
 Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `project.godot` in the editor.
 
-- Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. The inspector shows its mechanics and range. **Find a word** offers suggestions from your current rack.
+- Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. The inspector shows its mechanics and range. **Hint** offers suggestions from your current rack.
 - Hover over an open cell to preview the range and any new board words. Click to build. Click an occupied cell to inspect the tower.
 - **Reroll** is free once per build phase. Economy towers produce coins for extra rerolls or rack expansion. **Start wave** sends enemies down both lanes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core for ten waves to win, or use **Restart** to replay the same seed.
@@ -15,19 +15,22 @@ The playable dictionary covers everyday English. Unclassified words use standard
 
 ## Verify and export
 
-Install the matching official Godot export templates and Python 3.
+Install Python 3 and the matching Godot 4.7.1 Web export template. Browser checks also need Node.js 22+ and Chromium. Set `CHROMIUM_PATH` if automatic discovery cannot find Chromium.
 
-```sh
-make test
-make web
-make serve
-```
+| Command | Purpose |
+| --- | --- |
+| `make test-game TEST=scene_test` | Run one headless suite. Use a script name from `tests/` without the extension. |
+| `make test` | Run all headless suites and validate the committed catalog with standard-library Python. |
+| `make web` | Export and package the single-thread Web build. |
+| `make verify` | Test, export, and check the result in Chromium with a temporary HTTP server. |
+| `make browser-local SCENARIO=upgrades VIEWPORT=800x600 SCREENSHOT=build/upgrades.png` | Check the existing Web export and optionally save the final frame. |
+| `make serve` then `make browser` | Use a persistent local HTTP server at `http://127.0.0.1:8060/web/`. |
 
-In a restricted workspace, use writable XDG directories for Godot logs and configuration. For example, run `XDG_DATA_HOME=/tmp/wordcraft-data XDG_CONFIG_HOME=/tmp/wordcraft-config make test`.
+Browser targets accept `SCENARIO=boot` for startup and rendering, `SCENARIO=play` (default) for rack input, placement, and wave start, or `SCENARIO=upgrades` for upgrade slot input. Use `VIEWPORT=WIDTHxHEIGHT` and `SCREENSHOT=path.png` with any scenario.
 
-Open [the local export](http://127.0.0.1:8060/web/). The Godot Compatibility renderer uses WebGL 2 and the Web preset runs on a single thread. The export needs no cross-origin isolation headers, services, or external data requests. It packages the engine as a compressed static asset using the browser's native gzip stream support.
+The Make targets put Godot logs and settings under `build/xdg/` and link the matching Web template from the existing Godot data directory. Both the local HTTP server and Chromium debugging require loopback sockets. In a restricted environment, use an approved run with socket access for `make browser-local` or `make verify`.
 
-With Node.js 22+ and Chromium available, run `make browser` in another terminal. For the default expanded corpus, also run `node scripts/browser-smoke.mjs --corpus` to check both tower kinds. Set `CHROMIUM_PATH` if automatic discovery cannot find your browser.
+The Godot Compatibility renderer uses WebGL 2. The single-thread export loads without cross-origin isolation headers or external services and decompresses its bundled Wasm asset in the browser.
 
 ## Catalog development
 

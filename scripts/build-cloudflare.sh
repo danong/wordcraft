@@ -9,7 +9,8 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 GODOT="Godot_v${TAG}_linux.x86_64"
-TEMPLATES="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${VERSION}.stable"
+export XDG_DATA_HOME="$TMP/data"
+TEMPLATES="$XDG_DATA_HOME/godot/export_templates/${VERSION}.stable"
 
 # Install Godot.
 curl -fL --retry 3 \
@@ -26,7 +27,7 @@ curl -fL --retry 3 \
     "$BASE/Godot_v${TAG}_export_templates.tpz" \
     -o "$TMP/templates.tpz"
 
-unzip -jo "$TMP/templates.tpz" \
+unzip -qjo "$TMP/templates.tpz" \
     'templates/web_nothreads_release.zip' \
     -d "$TEMPLATES"
 

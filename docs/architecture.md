@@ -11,7 +11,7 @@ fixed tick → spawn → BehaviorExecution → AttackDelivery → EffectResoluti
 
 A `LexicalEntry` holds the spelling, score and senses. A `TowerDefinition` owns the base behavior specifications. Both are shared and read-only once loaded. `SemanticCatalog` is the compatibility boundary for the version 1 JSON and supplies the standard projectile definition for dictionary-only words.
 
-Each placed `TowerInstance` owns its cell, three upgrade slots, board bonuses, per-behavior cooldowns, nearby support bonuses and effective `TowerConfiguration`. Board placement rescans the affected row and column, then rebuilds bonuses and resolves configurations from the base and installed upgrade definitions. Resolving again preserves cooldowns of retained behavior specifications. Placement preview scans hypothetical occupancy. Upgrade preview resolves a copy of the slots using the same validation as installation. The inspector and execution read the same effective parameters.
+Each placed `TowerInstance` owns its cell, three upgrade slots, board bonuses, per-behavior cooldowns, nearby support bonuses and effective `TowerConfiguration`. Board placement rescans the affected row and column, then rebuilds bonuses and resolves configurations from the base and installed upgrade definitions. Resolving again preserves cooldowns of retained behavior specifications. Placement preview scans hypothetical occupancy. Upgrade preview resolves a copy of the slots using the same validation as installation. Placement and upgrades refresh support from base configurations after resolving board and upgrade bonuses. The inspector and execution read the same effective parameters, and upgrade previews apply the current incoming support.
 
 A `GameplayBehavior` specifies a trigger, targeting, optional delivery, ordered effects and parameter overrides. `TowerConfiguration` calculates typed parameters, including the legacy shared power budget and delivery tuning. Catalog Critical remains a damage roll and Pierce remains projectile geometry. Spread compiles to a delivery-free on-hit behavior with a pre-hit poison condition.
 
@@ -19,7 +19,7 @@ A `GameplayBehavior` specifies a trigger, targeting, optional delivery, ordered 
 
 ## Execution order
 
-Combat advances on fixed 1/60-second simulation steps driven by the scene. It computes friendly aura bonuses from resolved specifications, spawns enemies, and executes ready periodic behaviors in tower placement and definition order. Each behavior has its own cooldown. Aimed attacks stay ready when there is no target in reach, and targetless behaviors execute on schedule. The nearest-target search breaks ties by spawn order. Area and beam hits use spawn order, and piercing projectiles process the primary target before additional hits. A physical attack makes at most one critical roll for all its targets.
+Combat advances on fixed 1/60-second simulation steps driven by the scene. It spawns enemies and executes ready periodic behaviors in tower placement and definition order. Each behavior has its own cooldown. Aimed attacks stay ready when there is no target in reach, and targetless behaviors execute on schedule. The nearest-target search breaks ties by spawn order. Area and beam hits use spawn order, and piercing projectiles process the primary target before additional hits. A physical attack makes at most one critical roll for all its targets.
 
 A hit resolves its effects in definition order and stops when the enemy dies. Hit records describe direct delivery targets. Wet conduction selects the first wet direct target before applying its effects, then resolves up to two distinct collateral hits outside the direct batch. Attached on-hit behaviors execute once per primary projectile batch in base-then-lexical-upgrade order, using the primary's pre-hit position. Legacy Spread checks pre-hit poison. Splash, conduction, and poison transmission do not dispatch on-hit attachments. Field placement stores the resolved configuration, damage, position and source. After tower attacks, fields pulse in placement order against current enemies. Combat retains at most 64 fields and removes the oldest when full. Fields clear between waves.
 
@@ -34,3 +34,19 @@ Combat removes an enemy before recording its kill. Killing a volatile enemy queu
 `Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The rack view owns display order and draft reservations. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index.
 
 `main.gd` coordinates layout and session commands. `board_view.gd` draws the board and combat, `rack_view.gd` handles display order and draft reservations, and `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. See the [UI conventions](ui.md).
+
+## Source map
+
+| Change | Start here |
+| --- | --- |
+| Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd` |
+| Tower and upgrade parameters | `src/tower_configuration.gd`, `src/upgrade_definition.gd` |
+| Ticks, targeting, effects and statuses | `src/combat.gd`, `src/behavior_execution.gd`, `src/attack_delivery.gd`, `src/effect_resolution.gd`, `src/enemy_status.gd` |
+| Input, draft, board drawing and inspector | `src/main.gd`, `src/rack_view.gd`, `src/board_view.gd`, `src/tower_inspector.gd` |
+| Catalog loading and generation | `src/semantic_catalog.gd`, `tools/semantic/` |
+
+## Testing
+
+Use `tests/game_fixture.gd` for explicit rack letters, balances, placement, upgrades, stationary enemies and bounded fixed ticks. Set up only the state needed for the assertion, then call the public session command or run the simulation. Use the seeded opening and replay tests for draw and campaign determinism.
+
+For UI behavior, follow `tests/scene_test.gd`. Instantiate `scenes/main.tscn` with a fixture session before adding it to the tree. Disable automatic physics and drive the scene's callbacks and button signals, checking that controls are enabled before simulating a press. Assert observable state and feedback, and exit nonzero on failure. Browser smoke covers the exported application and real browser input.
