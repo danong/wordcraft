@@ -11,3 +11,4 @@ Godot 4 browser-first word-building tower defense. Use typed GDScript and the Co
 - Avoid busy polling, duplicated work, and verbose tool outputs. Work independently or use blocking waits while subagents execute.
 - Review delegated work before integration. Optimize for total model usage rather than wall-clock time.
 - Done means the requested behavior works, appropriate tests and browser checks ran, and known gaps are recorded.
+- Use Jujutsu (`jj`) for version control. Inspect changes with `jj status` and `jj diff`, and commit verified slices with `jj commit -m "..."`.
