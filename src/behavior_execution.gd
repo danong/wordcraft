@@ -17,7 +17,7 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 		return false
 	var parameters := resolved.parameters
 	var hit := AttackDelivery.select(Vector2(tower.cell), parameters.reach, parameters.radius,
-		behavior.delivery, behavior.modifier == "pierce", behavior.effects[0], combat.enemies)
+		behavior.delivery, resolved.piercing, behavior.effects[0], combat.enemies)
 	if hit == null:
 		return false
 	var damage := parameters.damage
@@ -25,14 +25,57 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 		damage *= 1.8
 	var was_poisoned := hit.target.status.poison > 0.0
 	var impact := hit.target.position
-	for enemy in hit.targets:
-		combat.events.append(GameplayEvent.new(GameplayEvent.Kind.HIT, combat.wave, tower, enemy))
-		EffectResolution.apply(combat, enemy, resolved, damage, tower, true)
+	if behavior.delivery == "field":
+		combat.add_field(impact, resolved, tower, damage)
+		return true
+	var center := impact if behavior.delivery == "pulse" else Vector2(tower.cell)
+	if behavior.delivery == "swarm" or behavior.delivery == "chain":
+		var origin := Vector2(tower.cell)
+		for enemy in hit.targets:
+			combat.add_visual(origin, enemy.position, behavior.delivery, behavior.effects[0])
+			if behavior.delivery == "chain":
+				origin = enemy.position
+	else:
+		combat.attacks.append(hit.visual)
+	_apply_hits(combat, tower, resolved, hit.targets, damage, center)
 	for secondary in resolved.secondaries:
 		_execute_secondary(combat, tower, secondary, hit, was_poisoned, impact)
-	if not hit.targets.is_empty():
-		combat.attacks.append(hit.visual)
 	return true
+
+static func pulse_field(combat: Combat, field: Combat.GroundField) -> void:
+	var targets: Array[Combat.Enemy] = []
+	var radius := field.resolved.parameters.radius
+	for enemy in combat.enemies:
+		if enemy.position.distance_to(field.position) <= radius:
+			targets.append(enemy)
+	combat.add_visual(field.position, field.position, "pulse", field.resolved.behavior.effects[0], radius)
+	_apply_hits(combat, field.source, field.resolved, targets, field.damage, field.position)
+
+static func _apply_hits(combat: Combat, tower: TowerInstance, resolved: ResolvedBehavior,
+		targets: Array[Combat.Enemy], damage: float, center: Vector2) -> void:
+	var conductor: Combat.Enemy
+	var lightning := resolved.behavior.effects.has("lightning")
+	var origin := Vector2.ZERO
+	for enemy in targets:
+		if lightning and conductor == null and enemy.status.wet > 0.0:
+			conductor = enemy
+			origin = enemy.position
+		combat.events.append(GameplayEvent.new(GameplayEvent.Kind.HIT, combat.wave, tower, enemy))
+		EffectResolution.apply(combat, enemy, resolved, damage, tower, true, center)
+	if conductor == null:
+		return
+	var excluded := targets.duplicate()
+	var arc_damage := resolved.parameters_for("lightning").damage * 0.45
+	for hop in range(2):
+		var neighbor := AttackDelivery.nearest(origin, 1.4, combat.enemies, excluded)
+		if neighbor == null:
+			break
+		combat.add_visual(origin, neighbor.position, "chain", "lightning")
+		combat.damage_enemy(neighbor, arc_damage, tower)
+		excluded.append(neighbor)
+		if neighbor.status.wet <= 0.0:
+			break
+		origin = neighbor.position
 
 static func _execute_secondary(combat: Combat, tower: TowerInstance, resolved: ResolvedBehavior,
 		hit: AttackDelivery.Hit, was_poisoned: bool, impact: Vector2) -> void:
@@ -49,20 +92,12 @@ static func _execute_secondary(combat: Combat, tower: TowerInstance, resolved: R
 		GameplayBehavior.Targeting.NEARBY_ENEMIES:
 			var radius := resolved.parameters.radius
 			for enemy in combat.enemies.duplicate():
-				if enemy != hit.target and enemy.position.distance_to(hit.target.position) <= radius:
+				if enemy != hit.target and enemy.position.distance_to(impact) <= radius:
 					EffectResolution.apply(combat, enemy, resolved, 0.0, tower)
-			hit.visual.start = hit.target.position
-			hit.visual.radius = radius
+			combat.add_visual(impact, impact, "pulse", behavior.effects[0], radius)
 		GameplayBehavior.Targeting.IMPACT_AREA:
 			var parameters := resolved.parameters
 			for enemy in combat.enemies.duplicate():
 				if enemy.position.distance_to(impact) <= parameters.radius:
 					EffectResolution.apply(combat, enemy, resolved, parameters.damage, tower)
-			var visual := Combat.Attack.new()
-			visual.start = impact
-			visual.end = impact
-			visual.radius = parameters.radius
-			visual.delivery = "pulse"
-			visual.effect = behavior.effects[0]
-			visual.ttl = 0.19
-			combat.attacks.append(visual)
+			combat.add_visual(impact, impact, "splash", behavior.effects[0], parameters.radius)

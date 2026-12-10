@@ -34,3 +34,15 @@ Towers have three upgrade slots. Compose a word and hover over a tower to inspec
 RAPID, CHILLING, EXPLOSIVE, VENOMOUS, and GIANT are the specialized fixtures. Other dictionary words grant a Scrabble-scaled power bonus. The resolver composes installed words with board enchantments in a fixed order. The catalog and semantic classification are unchanged. Numerical values are provisional.
 
 `make test` and `make web` passed with Godot 4.7.1. Automated tests cover atomic spending, dictionary fallback, slot and duplicate restrictions, replacement, board enchantment reconciliation, order-independent resolution, and combat with multiple upgrades. Chromium verified explicit installation and replacement at 1120×810 and 800×600 using `node scripts/browser-smoke.mjs http://127.0.0.1:8060/web/ --upgrades` after `make web` and `make serve`. Phone layouts and detailed balance remain open.
+
+## Combat vocabulary
+
+Fields, swarm volleys, chains, displacement and death blasts now compose with timed statuses and attached projectile splash. Base and upgrade fixtures exercise MAGNETIC VOLCANO, CONTAGIOUS FART, PIERCING ELECTRIC ARROW, CHILLING EXPLOSIVE WARP FIRE and VENOMOUS SWARM. See the [combat rules](design.md#combat) for interaction limits and [execution order](architecture.md#execution-order) for attribution.
+
+The inspector describes the resolved deliveries, effects and triggers. The board shows persistent field footprints, chain arcs, splash rings, displacement and concurrent status glyphs.
+
+`make test` and `make web` passed with Godot 4.7.1. Combat tests exercise the five constructions through placement and upgrades, field and chain limits, status interactions, and nonrecursive death blasts with distinct attribution. Both seed 42 replays won wave 10 with 20 core HP. The full-catalog replay retained its previous tower counts. The fixture replay reflects the new specialist rack offers.
+
+Chromium combat smoke placed WATER through normal rack input, cleared wave 2 and restarted at 1120×810 and 800×600. Both captures showed the wet status glyph and conduction text. Chromium also verified upgrade installation and replacement. The remaining new visual cues passed compilation and code review.
+
+Stats are provisional. Human balance feedback and phone layouts remain open.

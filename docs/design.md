@@ -12,21 +12,25 @@ Each tower has three upgrade slots. Between waves any playable dictionary word c
 
 Hover over an occupied cell with a draft to see the upgrade's changes. Click the tower to enable its slot controls, then choose Add or Replace on the desired slot.
 
-The provisional fixtures are RAPID for faster attacks, CHILLING for added slow, EXPLOSIVE for a projectile impact blast, VENOMOUS for added poison, and GIANT for a larger area. Other words increase power. All upgrades use Scrabble score to scale their bonuses.
+The provisional upgrade fixtures add attack speed (RAPID), slow and chill (CHILLING), projectile impact splash (EXPLOSIVE), poison (VENOMOUS), area and chain reach (GIANT), pull (MAGNETIC), poison transmission (CONTAGIOUS), projectile pierce (PIERCING), lightning (ELECTRIC), and backward teleportation (WARP). Other words increase power. All upgrades use Scrabble score to scale their bonuses.
 
-Power bonuses add together and multiply the power after board enchantments. RAPID divides the base interval by the attack-rate multiplier, with a 0.12-second minimum cooldown. GIANT expands aura reach, pulse radius, spread radius, and impact blast radius. A fixture whose mechanic has no applicable delivery still contributes its power bonus.
-
-Matching effects on the same direct hit apply once, using the longest duration and strongest rate independently. Enemy status stacking across separate hits follows the combat rules below. An impact blast runs once at the primary projectile impact after all direct hits and any poison spread. The blast can hit the surviving primary target and nearby enemies, and can record kills.
+Power bonuses add together and multiply power after board enchantments. RAPID divides the base interval by the attack-rate multiplier, with a 0.12-second minimum. A fixture with no applicable delivery still contributes power. Matching effects on the same hit apply once, using the strongest damage, rate and duration independently.
 
 ## Combat
 
-The two paths meet beside a 20-HP core. Each leak costs one HP. Standard enemies mix with faster runners and armored tanks as waves progress. Towers target the nearest enemy in reach, breaking ties by spawn order.
+The two paths meet beside a 20-HP core. Each leak costs one HP. Standard enemies mix with faster runners and armored tanks as waves progress. Towers choose the nearest enemy in reach, breaking ties by spawn order.
 
-Projectiles hit one target. Aura hits around the tower, pulse hits around the selected enemy, and beam hits enemies along a line. Pierce can hit two more enemies in the projectile line. Critical requires a physical projectile, and Spread requires a poison projectile and a target already poisoned.
+Projectiles hit one target and can pierce up to two additional targets along their line. Aura hits around the tower, pulse hits around the target, and beam hits along a line. Fields persist at the chosen target's position and pulse four times, starting immediately and repeating every 0.45 seconds. Swarm hits up to three distinct enemies in reach. Chain reaches up to three distinct enemies, choosing the nearest available target at each jump within the jump radius.
 
-Poison stacks up to five independent applications. Burn refreshes duration and keeps the strongest damage rate. Slow and stun refresh duration. Knockback rewinds path progress. Physical hits without a slow component gain 30% damage against already slowed targets, and poison increases ongoing burn by 35%. Control-only towers deal reduced impact damage so they can defend alone.
+- Poison keeps the latest five independent stacks. A contagious enemy with poison can transmit its newest stack to one unpoisoned neighbor within 1.25 cells every 0.5 seconds. The copy has 65% of the rate, lasts up to 1.5 seconds and does not transmit the contagion marker.
+- Burn and bleed keep the longest duration and strongest rate. Poison increases ongoing burn by 35%, and oil increases it by 60%. The multipliers combine.
+- Slow, stun, root, wet, oil, vulnerability, sunder and contagion refresh to the longest remaining duration. Chill slows, and a second chill freezes for up to 0.85 seconds. Chill applications during a freeze have no effect. Slow and chill share the same movement penalty. Freeze, stun and root halt movement.
+- Frozen enemies take 50% more physical impact damage. Physical hits without slow still deal 30% more damage to already slowed enemies. Vulnerability increases all incoming damage by 25%, and sunder removes up to one point of armor while active.
+- The first already-wet lightning target in a hit batch conducts to the nearest enemy outside the batch within 1.4 cells for 45% of the lightning damage. A wet recipient can conduct one more jump. Each recipient is distinct.
+- Knockback and warp rewind progress toward the entrance. Pull moves enemies up to 0.7 cells along their path toward the attack center. Field pulses use the field center, so pull can concentrate enemies in a damaging area.
+- EXPLOSIVE adds one blast at the primary projectile impact, after the direct hit batch, including piercing hits. The blast can hit surviving direct targets. A volatile mark keeps the longest duration and strongest blast damage. A marked enemy's death blasts survivors within 1.2 cells, and kills from that blast cannot detonate another mark.
 
-Scrabble points feed a shared budget. Area delivery, secondary effects and multi-target projectile modifiers lower per-target damage. Delivery also sets cadence and base range.
+Control-only towers deal reduced impact damage so they can defend alone. Scrabble points feed a shared budget. Delivery sets cadence and base range, and area delivery and multiple effects can lower per-target damage. Stats are provisional.
 
 ## Board enchantments
 

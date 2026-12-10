@@ -2,25 +2,81 @@ class_name EffectResolution
 extends RefCounted
 
 static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavior,
-		damage: float, source: TowerInstance, control_impact: bool = false) -> void:
+		damage: float, source: TowerInstance, control_impact: bool = false,
+		center: Vector2 = Vector2.ZERO) -> void:
 	var effects := resolved.behavior.effects
 	var status := enemy.status
 	for effect in effects:
+		if not combat.enemies.has(enemy):
+			return
 		var parameters := resolved.parameters_for(effect)
 		match effect:
 			"physical":
 				var impact := damage * 1.30 if status.slow > 0.0 and not effects.has("slow") else damage
 				combat.damage_enemy(enemy, impact, source, true)
+			"lightning":
+				combat.damage_enemy(enemy, parameters.damage, source)
 			"poison":
 				status.apply_poison(parameters.duration, parameters.intensity, source)
 			"burn":
 				status.apply_burn(parameters.duration, parameters.intensity * 1.7, source)
+			"bleed":
+				status.apply_bleed(parameters.duration, parameters.intensity * 1.15, source)
 			"slow":
 				status.slow = maxf(status.slow, parameters.duration * 0.85)
 			"stun":
 				status.stun = maxf(status.stun, minf(parameters.duration * 0.27, 0.75))
+			"chill":
+				status.apply_chill(parameters.duration)
+			"wet":
+				status.wet = maxf(status.wet, parameters.duration)
+			"oil":
+				status.oil = maxf(status.oil, parameters.duration)
+			"vulnerability":
+				status.vulnerability = maxf(status.vulnerability, parameters.duration)
+			"sunder":
+				status.sunder = maxf(status.sunder, parameters.duration)
+			"root":
+				status.root = maxf(status.root, minf(parameters.duration, 0.9))
+			"contagion":
+				status.contagion = maxf(status.contagion, parameters.duration)
+			"volatile":
+				status.apply_volatile(parameters.duration, parameters.intensity * 2.0, source)
+			"pull":
+				_displace(combat, enemy, _pull_progress(enemy, center), effect)
+			"rewind":
+				_displace(combat, enemy, maxf(0.0, enemy.progress - 1.65), effect)
 			"knockback":
-				enemy.progress = maxf(0.0, enemy.progress - minf(1.15, 0.20 + 0.13 * damage))
-				enemy.sync_position()
+				_displace(combat, enemy, maxf(0.0, enemy.progress - minf(1.15, 0.20 + 0.13 * damage)), effect)
 	if control_impact and resolved.control_impact:
 		combat.damage_enemy(enemy, damage * 0.58, source, true)
+
+static func _pull_progress(enemy: Combat.Enemy, center: Vector2) -> float:
+	if enemy.route.size() < 2:
+		return enemy.progress
+	# Project onto the portion of the route the enemy can reach in one pull.
+	var low := maxf(0.0, enemy.progress - 0.7)
+	var high := minf(float(enemy.route.size() - 1) - 0.001, enemy.progress + 0.7)
+	var best := enemy.position.distance_squared_to(center)
+	var progress := enemy.progress
+	for index in range(floori(low), floori(high) + 1):
+		var start := enemy.route[index]
+		var end := enemy.route[index + 1]
+		var segment := end - start
+		if segment.is_zero_approx():
+			continue
+		var candidate := clampf(float(index) + (center - start).dot(segment) / segment.length_squared(),
+			maxf(low, index), minf(high, index + 1))
+		var distance := start.lerp(end, candidate - index).distance_squared_to(center)
+		if distance < best:
+			best = distance
+			progress = candidate
+	return progress
+
+static func _displace(combat: Combat, enemy: Combat.Enemy, progress: float, effect: String) -> void:
+	if enemy.route.size() < 2 or is_equal_approx(enemy.progress, progress):
+		return
+	var origin := enemy.position
+	enemy.progress = progress
+	enemy.sync_position()
+	combat.add_visual(origin, enemy.position, effect, effect)

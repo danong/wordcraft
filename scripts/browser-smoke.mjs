@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const args = process.argv.slice(2);
 const play = args.includes('--play');
+const combat = args.includes('--combat');
 const corpus = args.includes('--corpus');
 const upgrades = args.includes('--upgrades');
 const screenshotPath = args.find((arg) => arg.startsWith('--screenshot='))?.slice('--screenshot='.length);
@@ -95,8 +96,8 @@ async function waitForJson(endpoint, child, timeoutMs = 15000) {
 }
 
 async function main() {
-  if ([play, corpus, upgrades].filter(Boolean).length > 1) {
-    throw new Error('choose one of --play, --corpus, or --upgrades');
+  if ([play, combat, corpus, upgrades].filter(Boolean).length > 1) {
+    throw new Error('choose one of --play, --combat, --corpus, or --upgrades');
   }
   const cases = corpus ? await corpusCases() : null;
   if (cases) console.log(`corpus cases: classified=${cases.classified}, dictionary-only=${cases.dictionaryOnly}`);
@@ -264,7 +265,7 @@ async function main() {
       await click(857, 159);
       await waitForLog('WORDCRAFT_UPGRADED SIN SLOT 1 REPLACED', logIndex);
       console.log('upgrade smoke passed: applied ROE to FIT and explicitly replaced it with SIN');
-    } else if (play) {
+    } else if (play || combat) {
       await typeText('q');
       await click(46, 732); // Pull F with the mouse.
       await click(686, 696); // Shuffle the remaining tiles.
@@ -285,11 +286,27 @@ async function main() {
       logIndex = gameLogs.length;
       await click(1040, 31);
       await waitForLog('WORDCRAFT_WAVE 1', logIndex);
-      if (screenshotPath) {
+      if (screenshotPath && !combat) {
         await delay(1000);
         await saveScreenshot();
       }
       await waitForLog('WORDCRAFT_CLEARED 1 RACK 10', logIndex, 30000);
+
+      if (combat) {
+        logIndex = gameLogs.length;
+        await typeText('water');
+        await click(103, 484);
+        await waitForLog('WORDCRAFT_PLACED WATER CATALOG', logIndex);
+        logIndex = gameLogs.length;
+        await click(1040, 31);
+        await waitForLog('WORDCRAFT_WAVE 2', logIndex);
+        if (screenshotPath) {
+          await delay(1400);
+          await saveScreenshot();
+        }
+        await waitForLog('WORDCRAFT_CLEARED 2 RACK 10', logIndex, 30000);
+        console.log('combat smoke passed: placed WATER and cleared wave 2');
+      }
 
       logIndex = gameLogs.length;
       await click(948, 782);

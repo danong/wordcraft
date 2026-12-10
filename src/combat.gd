@@ -26,6 +26,22 @@ class Attack:
 	var ttl: float = 0.2
 	var radius: float = 0.0
 
+class GroundField:
+	var position: Vector2
+	var resolved: ResolvedBehavior
+	var source: TowerInstance
+	var damage: float
+	var clock: float
+	var pulses: int = 4
+
+class DeathBlast:
+	var position: Vector2
+	var source: TowerInstance
+	var damage: float
+
+const FIELD_LIMIT := 64
+const FIELD_INTERVAL := 0.45
+const DEATH_RADIUS := 1.2
 const WAVE_COUNTS: Array[int] = [5, 7, 9, 11, 13, 15, 18, 21, 24, 28]
 const ENEMY_BASE: Dictionary = {
 	"standard": {"hp": 9.0, "speed": 1.3, "armor": 0.0},
@@ -34,6 +50,8 @@ const ENEMY_BASE: Dictionary = {
 }
 var enemies: Array[Enemy] = []
 var attacks: Array[Attack] = []
+var fields: Array[GroundField] = []
+var _death_blasts: Array[DeathBlast] = []
 var events: Array[GameplayEvent] = []
 var wave: int = 0
 var core: int = 20
@@ -51,6 +69,8 @@ func setup(new_routes: Array[PackedVector2Array], seed_value: int) -> void:
 	_rng.seed = seed_value
 	enemies.clear()
 	attacks.clear()
+	fields.clear()
+	_death_blasts.clear()
 	events.clear()
 	wave = 0
 	core = 20
@@ -83,14 +103,22 @@ func step(dt: float, towers: Array[TowerInstance]) -> void:
 			_spawn_enemy()
 		for tower in towers:
 			BehaviorExecution.tick(self, tower, remaining_dt, _rng)
+			_flush_death_blasts()
+		_tick_fields(remaining_dt)
+	_flush_death_blasts()
+	_spread_poison()
 	for enemy in enemies.duplicate():
-		_tick_enemy(enemy, remaining_dt)
+		if enemies.has(enemy):
+			_tick_enemy(enemy, remaining_dt)
+			_flush_death_blasts()
 	if core <= 0:
 		core = 0
 		active = false
+		fields.clear()
 		outcome = "lost"
 	elif active and _spawn_remaining == 0 and enemies.is_empty():
 		active = false
+		fields.clear()
 		events.append(GameplayEvent.new(GameplayEvent.Kind.WAVE_CLEAR, wave))
 		if wave >= 10:
 			outcome = "won"
@@ -119,11 +147,91 @@ func _spawn_enemy() -> void:
 	enemy.armor = float(base.armor) + (1.0 if kind == "tank" and wave >= 8 else 0.0)
 	enemies.append(enemy)
 
-func damage_enemy(enemy: Enemy, amount: float, source: TowerInstance, physical: bool = false) -> void:
-	enemy.hp -= maxf(0.5, amount - enemy.armor) if physical else amount
-	if enemy.hp <= 0.0 and enemies.has(enemy):
-		enemies.erase(enemy)
-		events.append(GameplayEvent.new(GameplayEvent.Kind.KILL, wave, source, enemy))
+func add_visual(origin: Vector2, endpoint: Vector2, delivery: String, effect: String,
+		radius: float = 0.0) -> void:
+	var visual := Attack.new()
+	visual.start = origin
+	visual.end = endpoint
+	visual.delivery = delivery
+	visual.effect = effect
+	visual.radius = radius
+	attacks.append(visual)
+
+func add_field(position: Vector2, resolved: ResolvedBehavior, source: TowerInstance, damage: float) -> void:
+	if fields.size() >= FIELD_LIMIT:
+		fields.pop_front()
+	var field := GroundField.new()
+	field.position = position
+	field.resolved = resolved
+	field.source = source
+	field.damage = damage
+	fields.append(field)
+
+func _tick_fields(dt: float) -> void:
+	for field in fields.duplicate():
+		field.clock -= dt
+		while field.clock <= 0.0 and field.pulses > 0:
+			field.pulses -= 1
+			field.clock += FIELD_INTERVAL
+			BehaviorExecution.pulse_field(self, field)
+			_flush_death_blasts()
+		if field.pulses == 0:
+			fields.erase(field)
+
+func _spread_poison() -> void:
+	var carriers: Array[Enemy] = []
+	for enemy in enemies:
+		var status := enemy.status
+		if status.contagion > 0.0 and status.contagion_clock <= 0.0 and not status.poison_stacks.is_empty():
+			carriers.append(enemy)
+	for enemy in carriers:
+		var status := enemy.status
+		status.contagion_clock = 0.5
+		var closest: Enemy
+		var best := 1.25
+		for neighbor in enemies:
+			if neighbor == enemy or neighbor.status.poison > 0.0:
+				continue
+			var distance := enemy.position.distance_to(neighbor.position)
+			if distance < best:
+				best = distance
+				closest = neighbor
+		if closest != null:
+			var stack := status.poison_stacks.back() as EnemyStatus.PoisonStack
+			closest.status.apply_poison(minf(1.5, stack.timing.x), stack.timing.y * 0.65, stack.source)
+			add_visual(enemy.position, closest.position, "chain", "poison")
+
+func damage_enemy(enemy: Enemy, amount: float, source: TowerInstance, physical: bool = false,
+		allow_death_blast: bool = true) -> void:
+	if amount <= 0.0 or not enemies.has(enemy):
+		return
+	var status := enemy.status
+	if status.vulnerability > 0.0:
+		amount *= 1.25
+	if physical:
+		if status.freeze > 0.0:
+			amount *= 1.5
+		var armor := maxf(0.0, enemy.armor - (1.0 if status.sunder > 0.0 else 0.0))
+		amount = maxf(0.5, amount - armor)
+	enemy.hp -= amount
+	if enemy.hp > 0.0:
+		return
+	enemies.erase(enemy)
+	events.append(GameplayEvent.new(GameplayEvent.Kind.KILL, wave, source, enemy))
+	if allow_death_blast and status.volatile_time > 0.0:
+		var blast := DeathBlast.new()
+		blast.position = enemy.position
+		blast.damage = status.volatile_damage
+		blast.source = status.volatile_source
+		_death_blasts.append(blast)
+
+func _flush_death_blasts() -> void:
+	for blast in _death_blasts:
+		add_visual(blast.position, blast.position, "splash", "volatile", DEATH_RADIUS)
+		for enemy in enemies.duplicate():
+			if enemy.position.distance_to(blast.position) <= DEATH_RADIUS:
+				damage_enemy(enemy, blast.damage, blast.source, false, false)
+	_death_blasts.clear()
 
 func _tick_enemy(enemy: Enemy, dt: float) -> void:
 	var damage := enemy.status.tick_damage(dt)
@@ -131,9 +239,9 @@ func _tick_enemy(enemy: Enemy, dt: float) -> void:
 	if enemy.hp <= 0.0:
 		return
 	enemy.status.tick_control(dt)
-	if enemy.status.stun > 0.0:
+	if enemy.status.stun > 0.0 or enemy.status.freeze > 0.0 or enemy.status.root > 0.0:
 		return
-	enemy.progress += enemy.speed * (0.52 if enemy.status.slow > 0.0 else 1.0) * dt
+	enemy.progress += enemy.speed * (0.52 if enemy.status.slow > 0.0 or enemy.status.chill > 0.0 else 1.0) * dt
 	if enemy.progress >= enemy.route.size() - 1:
 		enemies.erase(enemy)
 		core = maxi(0, core - 1)

@@ -128,7 +128,9 @@ func _mechanics(configuration: TowerConfiguration) -> Dictionary:
 		elif resolved.control_impact:
 			summary[prefix + "impact"] = "Impact %.2f" % (stats.damage * 0.58)
 		if stats.radius > 0.0:
-			summary[prefix + "radius"] = "Area radius %.2f cells" % stats.radius
+			summary[prefix + "radius"] = "%s %.2f cells" % [_radius_label(resolved.behavior.delivery), stats.radius]
+		if resolved.piercing:
+			summary[prefix + "piercing"] = "Pierce · Up to two more enemies along the projectile's path."
 		for effect: String in effects:
 			if effect != "physical":
 				summary[prefix + effect] = _effect_description(effect, resolved.parameters_for(effect))
@@ -140,7 +142,7 @@ func _secondary_description(resolved: ResolvedBehavior) -> String:
 	var stats := resolved.parameters
 	match resolved.behavior.targeting:
 		GameplayBehavior.Targeting.IMPACT_AREA:
-			return "Explosion · %.2f impact within %.2f cells." % [stats.damage, stats.radius]
+			return "On impact · Explosion deals %.2f physical damage within %.2f cells." % [stats.damage, stats.radius]
 		GameplayBehavior.Targeting.NEARBY_ENEMIES:
 			return "Spread · %.2f poison/s within %.2f cells on hitting a poisoned target." % [stats.intensity, stats.radius]
 	return ""
@@ -154,6 +156,8 @@ func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
 		subtype += " · Standard"
 	if not modifier.is_empty():
 		subtype += " · " + modifier.capitalize()
+	if resolved.piercing and modifier != "pierce":
+		subtype += " · Pierce"
 	_label(_tower, subtype, 14, Palette.MUTED)
 	_tower.add_child(HSeparator.new())
 
@@ -171,14 +175,16 @@ func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
 	elif resolved.control_impact:
 		_stat(metrics, "Impact", "%.1f" % (stats.damage * 0.58))
 	if stats.radius > 0.0:
-		_stat(metrics, "Area radius", "%.1f cells" % stats.radius)
+		_stat(metrics, _radius_label(delivery), "%.1f cells" % stats.radius)
 	if effects.has("physical") and stats.critical > 0.0:
 		_stat(metrics, "Crit chance", "%.0f%%" % (stats.critical * 100.0))
 
-	var delivery_description := _delivery_description(delivery, modifier)
+	var delivery_description := _delivery_description(delivery)
 	if not delivery_description.is_empty():
 		_label(_tower, delivery_description, 13, Palette.MUTED)
-	if modifier != "critical" and effects.has("physical") and stats.critical > 0.0:
+	if resolved.piercing:
+		_label(_tower, "Hits up to two more enemies along the projectile's path.", 13, Palette.MUTED)
+	if effects.has("physical") and stats.critical > 0.0:
 		_label(_tower, "Critical hits deal ×1.8 impact.", 13, Palette.MUTED)
 	for effect: String in effects:
 		_label(_tower, _effect_description(effect, resolved.parameters_for(effect)), 13, Palette.effect_color(effect))
@@ -209,24 +215,39 @@ func _word_summaries(words: Array[Dictionary]) -> String:
 		summaries.append(BoardWords.describe(item))
 	return "\n".join(summaries)
 
-func _delivery_description(delivery: String, modifier: String) -> String:
-	match modifier:
-		"critical": return "Critical hits deal ×1.8 impact."
-		"pierce": return "Hits up to two more enemies behind the target."
+func _radius_label(delivery: String) -> String:
+	return "Jump range" if delivery == "chain" else "Area radius"
+
+func _delivery_description(delivery: String) -> String:
 	match delivery:
 		"aura": return "Hits every enemy within tower range."
 		"beam": return "Hits enemies along a line through the target."
 		"pulse": return "Hits enemies around the target."
+		"field": return "Leaves a field at the target for four pulses, %.2f s apart." % Combat.FIELD_INTERVAL
+		"chain": return "Jumps to up to two more enemies, hitting each enemy once."
+		"swarm": return "Attacks the three nearest enemies in range."
 	return ""
 
 func _effect_description(effect: String, stats: BehaviorParameters) -> String:
 	var duration: float = stats.duration
 	var intensity: float = stats.intensity
 	match effect:
-		"physical": return "Physical impact is reduced by armor."
+		"physical": return "Armor reduces physical impact. Frozen enemies take ×1.5 physical impact."
+		"lightning": return "Lightning · %.1f damage. Wet enemies conduct up to two jumps of 45%% damage, 1.4 cells each." % stats.damage
 		"poison": return "Poison · %.1f/s for %.1f s. Stacks up to %d times." % [intensity, duration, EnemyStatus.POISON_LIMIT]
-		"burn": return "Burn · %.1f/s for %.1f s. Poison adds 35%% burn damage." % [intensity * 1.7, duration]
+		"burn": return "Burn · %.1f/s for %.1f s. Poison adds 35%% burn damage. Oil adds 60%%." % [intensity * 1.7, duration]
+		"bleed": return "Bleed · %.1f/s for %.1f s. Keeps the strongest rate." % [intensity * 1.15, duration]
 		"slow": return "Slow · 48%% less speed for %.1f s." % (duration * 0.85)
+		"chill": return "Chill · 48%% less speed for %.1f s. A second chill freezes for %.2f s." % [duration, minf(duration * 0.4, 0.85)]
 		"stun": return "Stun · Stops movement for %.2f s." % minf(duration * 0.27, 0.75)
+		"wet": return "Wet · Conducts lightning for %.1f s." % duration
+		"oil": return "Oil · Takes 60%% more burn damage for %.1f s." % duration
+		"vulnerability": return "Vulnerability · Takes 25%% more damage for %.1f s." % duration
+		"sunder": return "Sunder · Removes up to 1 armor for %.1f s." % duration
+		"root": return "Root · Stops movement for %.2f s." % minf(duration, 0.9)
 		"knockback": return "Knockback · Pushes enemies back %.1f cells." % minf(1.15, 0.20 + 0.13 * stats.damage)
+		"pull": return "Pull · Moves enemies up to 0.7 cells along their route toward the attack center."
+		"rewind": return "Warp · Teleports enemies up to 1.65 cells backward."
+		"contagion": return "Contagion · For %.1f s, poison can jump at 65%% strength to an unpoisoned neighbor within 1.25 cells every 0.5 s." % duration
+		"volatile": return "Volatile · If killed within %.1f s, blasts enemies within %.1f cells for %.1f damage." % [duration, Combat.DEATH_RADIUS, intensity * 2.0]
 	return effect.capitalize()

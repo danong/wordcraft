@@ -16,6 +16,11 @@ const BURN := Color("#f4ae77")
 const SLOW := Color("#96cced")
 const STUN := Color("#c0aff4")
 const KNOCKBACK := Color("#ebc891")
+const LIGHTNING := Color("#f3dd8e")
+const WET := Color("#83bedf")
+const OIL := Color("#c9ae89")
+const BLEED := Color("#f694a8")
+const PULL := Color("#ddaee9")
 const BEAM := Color("#85d6d0")
 const AREA := Color("#9eafe9")
 const MODIFIER := Color("#dfabd8")
@@ -24,21 +29,53 @@ static func effect_color(effect: String) -> Color:
 	match effect:
 		"poison": return POISON
 		"burn": return BURN
-		"slow": return SLOW
-		"stun": return STUN
-		"knockback": return KNOCKBACK
+		"slow", "chill", "freeze": return SLOW
+		"stun", "root": return STUN
+		"knockback", "rewind": return KNOCKBACK
+		"lightning": return LIGHTNING
+		"wet": return WET
+		"oil": return OIL
+		"bleed": return BLEED
+		"pull": return PULL
+		"vulnerability", "sunder", "volatile": return MODIFIER
+		"contagion": return POISON
 		_: return INK
+
+static func status_glyph(effect: String) -> String:
+	match effect:
+		"poison": return "p"
+		"burn": return "*"
+		"slow", "chill": return "~"
+		"freeze": return "#"
+		"stun": return "+"
+		"root": return "="
+		"wet": return "w"
+		"oil": return "%"
+		"bleed": return "!"
+		"vulnerability": return "v"
+		"sunder": return "-"
+		"contagion": return "c"
+		"volatile": return "^"
+		"pull": return ">"
+		_: return ""
+
+static func behavior_effect(behavior: GameplayBehavior) -> String:
+	for effect: String in behavior.effects:
+		if effect != "physical":
+			return effect
+	return "physical"
 
 static func tower_color(definition: TowerDefinition) -> Color:
 	if definition.behaviors.is_empty():
 		return INK
 	var behavior := definition.behaviors[0]
-	for effect: String in behavior.effects:
-		if effect != "physical":
-			return effect_color(effect)
+	var effect := behavior_effect(behavior)
+	if effect != "physical":
+		return effect_color(effect)
 	match behavior.delivery:
 		"beam": return BEAM
-		"aura", "pulse": return AREA
+		"aura", "pulse", "field", "swarm": return AREA
+		"chain": return LIGHTNING
 	return MODIFIER if not behavior.modifier.is_empty() else INK
 
 static func label(value: String, font_size: int = 16, color: Color = INK) -> Label:

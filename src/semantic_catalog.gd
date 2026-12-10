@@ -2,6 +2,23 @@ extends RefCounted
 
 const EFFECTS := ["physical", "poison", "burn", "slow", "knockback", "stun"]
 
+# Curated playtest fixtures overlay the generated mechanics while retaining lexical metadata.
+const COMBAT_FIXTURES := {
+	"ACID": {"delivery": "projectile", "effects": ["sunder", "physical"]},
+	"BOMB": {"delivery": "pulse", "effects": ["volatile", "physical"]},
+	"FART": {"delivery": "aura", "effects": ["poison"]},
+	"FRAIL": {"delivery": "aura", "effects": ["vulnerability"]},
+	"ICE": {"delivery": "projectile", "effects": ["physical", "chill"]},
+	"OIL": {"delivery": "pulse", "effects": ["oil"]},
+	"RAZOR": {"delivery": "projectile", "effects": ["physical", "bleed"]},
+	"ROOT": {"delivery": "pulse", "effects": ["root"]},
+	"STORM": {"delivery": "chain", "effects": ["lightning"]},
+	"SWARM": {"delivery": "swarm", "effects": ["physical"]},
+	"VOLCANO": {"delivery": "field", "effects": ["physical", "burn"]},
+	"WATER": {"delivery": "aura", "effects": ["wet"]},
+	"WET": {"delivery": "pulse", "effects": ["wet"]},
+}
+
 static func load_catalog(normalize: Callable, score: Callable) -> Dictionary[String, TowerDefinition]:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
 	var entries: Dictionary[String, TowerDefinition] = {}
@@ -25,11 +42,11 @@ static func load_catalog(normalize: Callable, score: Callable) -> Dictionary[Str
 			return {}
 		if not _compatible(value["effects"], value["delivery"], value["modifier"]):
 			return {}
-		entries[word] = from_catalog(value)
+		entries[word] = _with_fixture(value)
 	return entries
 
 static func standard(word: String, score: int, dictionary_only: bool = true) -> TowerDefinition:
-	return from_catalog({
+	return _with_fixture({
 		"word": word,
 		"score": score,
 		"definitions": [],
@@ -38,6 +55,16 @@ static func standard(word: String, score: int, dictionary_only: bool = true) -> 
 		"modifier": "",
 		"standard": dictionary_only,
 	})
+
+static func _with_fixture(row: Dictionary) -> TowerDefinition:
+	var fixture: Dictionary = COMBAT_FIXTURES.get(row["word"], {})
+	if fixture.is_empty():
+		return from_catalog(row)
+	var configured := row.duplicate()
+	configured["standard"] = false
+	configured["modifier"] = ""
+	configured.merge(fixture, true)
+	return from_catalog(configured)
 
 static func from_catalog(row: Dictionary) -> TowerDefinition:
 	var definition := TowerDefinition.new()

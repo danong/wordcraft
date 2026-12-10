@@ -19,6 +19,7 @@ var _core_flash := 0.0
 
 func _init() -> void:
 	custom_minimum_size = BOARD_SIZE
+	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
@@ -44,6 +45,7 @@ func _draw() -> void:
 	if _session == null:
 		return
 	_draw_grid()
+	_draw_fields(_session.combat)
 	_draw_tracks()
 	if _preview_range > 0.0:
 		_draw_ring(_center(Vector2(_hovered)), CELL * _preview_range, Palette.TRACK)
@@ -139,6 +141,18 @@ func _draw_tower(tower: TowerInstance) -> void:
 	if enchantment_count > 1:
 		draw_circle(spot + Vector2(WORD_OFFSET, WORD_OFFSET), 3.0, Palette.WORD, true, -1.0, true)
 
+func _draw_fields(combat: CombatRuntime) -> void:
+	for field: CombatRuntime.GroundField in combat.fields:
+		var effect := Palette.behavior_effect(field.resolved.behavior)
+		var spot := _center(field.position)
+		var radius := CELL * field.resolved.parameters.radius
+		var tint := Palette.effect_color(effect)
+		tint.a = 0.12
+		draw_circle(spot, radius, tint)
+		tint.a = 0.65
+		_draw_ring(spot, radius, tint)
+		_glyph(spot + Vector2(0, 18), Palette.status_glyph(effect), 16, tint)
+
 func _draw_combat(combat: CombatRuntime) -> void:
 	for attack: CombatRuntime.Attack in combat.attacks:
 		var tint := Palette.effect_color(attack.effect)
@@ -146,28 +160,62 @@ func _draw_combat(combat: CombatRuntime) -> void:
 		var start := _center(attack.start)
 		var finish := _center(attack.end)
 		if attack.radius > 0.0:
-			_draw_ring(start, CELL * attack.radius, tint)
+			var radius := CELL * attack.radius
+			_draw_ring(start, radius, tint)
+			if attack.delivery == "splash":
+				_draw_ring(start, radius * 0.76, tint)
 		elif attack.delivery == "beam":
 			draw_line(start, finish, tint, 1.5, true)
+		elif attack.delivery == "chain":
+			var side := (finish - start).normalized().orthogonal() * 5.0
+			var arc := PackedVector2Array([start, start.lerp(finish, 0.33) + side,
+				start.lerp(finish, 0.67) - side, finish])
+			draw_polyline(arc, tint, 1.5, true)
+		elif attack.delivery in ["knockback", "pull", "rewind"]:
+			draw_dashed_line(start, finish, tint, 1.5, 4.0, true, true)
+			_arrow(start.lerp(finish, 0.55), start.direction_to(finish), tint)
 		else:
 			var progress := clampf(1.0 - attack.ttl / 0.19, 0.0, 1.0)
-			_glyph(start.lerp(finish, progress), "*", 17, tint)
+			var glyph := ":" if attack.delivery == "swarm" else "*"
+			_glyph(start.lerp(finish, progress), glyph, 17, tint)
 	for enemy: CombatRuntime.Enemy in combat.enemies:
-		var spot := _center(enemy.position)
-		var tint := Palette.DANGER
-		if enemy.status.poison > 0.0:
-			tint = Palette.effect_color("poison")
-		elif enemy.status.burn > 0.0:
-			tint = Palette.effect_color("burn")
-		elif enemy.status.stun > 0.0:
-			tint = Palette.effect_color("stun")
-		elif enemy.status.slow > 0.0:
-			tint = Palette.effect_color("slow")
-		var symbol := "#" if enemy.kind == "tank" else ("x" if enemy.kind == "runner" else "o")
-		draw_rect(Rect2(spot - Vector2(8, 10), Vector2(16, 20)), Palette.BG)
-		_glyph(spot, symbol, 23, tint)
-		var health := clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)
-		draw_line(spot + Vector2(-8, -13), spot + Vector2(-8 + 16 * health, -13), tint, 1.0)
+		_draw_enemy(enemy)
+
+func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
+	var spot := _center(enemy.position)
+	var status := enemy.status
+	var durations: Dictionary[String, float] = {
+		"freeze": status.freeze,
+		"stun": status.stun,
+		"root": status.root,
+		"slow": maxf(status.slow, status.chill) if status.freeze <= 0.0 else 0.0,
+		"burn": status.burn,
+		"poison": status.poison,
+		"bleed": status.bleed,
+		"wet": status.wet,
+		"oil": status.oil,
+		"vulnerability": status.vulnerability,
+		"sunder": status.sunder,
+		"contagion": status.contagion,
+		"volatile": status.volatile_time,
+	}
+	var active: Array[String] = []
+	for effect: String in durations:
+		if durations[effect] > 0.0:
+			active.append(effect)
+	var tint := Palette.DANGER if active.is_empty() else Palette.effect_color(active[0])
+	var symbol := "#" if enemy.kind == "tank" else ("x" if enemy.kind == "runner" else "o")
+	draw_rect(Rect2(spot - Vector2(8, 10), Vector2(16, 20)), Palette.BG)
+	_glyph(spot, symbol, 23, tint)
+	var health := clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)
+	draw_line(spot + Vector2(-8, -13), spot + Vector2(-8 + 16 * health, -13), tint, 1.0)
+	for offset: int in range(0, active.size(), 5):
+		var count := mini(5, active.size() - offset)
+		var row := spot + Vector2(-4.0 * (count - 1), 14 + 10 * floori(offset / 5.0))
+		for column: int in count:
+			var effect := active[offset + column]
+			_glyph(row + Vector2(column * 8, 0), Palette.status_glyph(effect), 12,
+				Palette.effect_color(effect))
 
 func _glyph(spot: Vector2, symbol: String, font_size: int, tint: Color) -> void:
 	var baseline := (FONT.get_ascent(font_size) - FONT.get_descent(font_size)) * 0.5

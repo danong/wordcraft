@@ -2,6 +2,8 @@ extends SceneTree
 
 const CombatRuntime = preload("../src/combat.gd")
 const SemanticCatalog = preload("../src/semantic_catalog.gd")
+const Session = preload("../src/session.gd")
+const FIXED_STEP := 1.0 / 60.0
 var failures: Array[String] = []
 
 func _initialize() -> void:
@@ -13,6 +15,8 @@ func _initialize() -> void:
 	_test_upgrade_resolution()
 	_test_upgrade_combat()
 	_test_added_statuses()
+	_test_combat_vocabulary()
+	_test_status_interactions()
 	_test_ten_wave_victory()
 	if failures.is_empty():
 		print("combat_test: all checks passed")
@@ -161,7 +165,7 @@ func _test_upgrade_resolution() -> void:
 	var base := TowerConfiguration.resolve(fire, bonuses).behaviors[0]
 	var upgraded := TowerConfiguration.resolve(fire, bonuses, [venomous, rapid, chilling]).behaviors[0]
 	var reordered := TowerConfiguration.resolve(fire, bonuses, [chilling, venomous, rapid]).behaviors[0]
-	_check(upgraded.behavior.effects == ["burn", "physical", "slow", "poison"] and fire.behaviors[0].effects == ["burn", "physical"],
+	_check(upgraded.behavior.effects == ["burn", "physical", "slow", "chill", "poison"] and fire.behaviors[0].effects == ["burn", "physical"],
 		"status upgrades add ordered effects without mutating the base")
 	_check(upgraded.behavior.effects == reordered.behavior.effects and upgraded.parameters.damage == reordered.parameters.damage
 		and upgraded.parameters.interval == reordered.parameters.interval
@@ -239,3 +243,185 @@ func _stationary_enemy(path: PackedVector2Array, offset: float) -> CombatRuntime
 	enemy.speed = 0.0
 	enemy.sync_position()
 	return enemy
+
+func _build_fixture(session: GameSession, cell: Vector2i, base: String, upgrades: Array[String]) -> TowerInstance:
+	session.rack = base
+	var placement := session.place(base, cell)
+	_check(placement.is_empty(), "%s placement failed: %s" % [base, placement])
+	if not placement.is_empty():
+		return null
+	for word in upgrades:
+		session.rack = word
+		var installation := session.upgrade(word, cell)
+		_check(installation.is_empty(), "%s upgrade on %s failed: %s" % [word, base, installation])
+	return session.tower_at(cell)
+
+func _fixture_path(tower: TowerInstance, offset: Vector2 = Vector2.ZERO) -> PackedVector2Array:
+	var path := _straight_path(15)
+	for index in path.size():
+		path[index] += Vector2(tower.cell) + Vector2(-3.0, 0.0) + offset
+	return path
+
+func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
+	var combat := CombatRuntime.new()
+	combat.setup([path], 7)
+	combat.start_wave()
+	return combat
+
+func _test_combat_vocabulary() -> void:
+	var session := Session.new()
+	var volcano := _build_fixture(session, Vector2i(0, 1), "VOLCANO", ["MAGNETIC"])
+	var fart := _build_fixture(session, Vector2i(1, 1), "FART", ["CONTAGIOUS"])
+	var arrow := _build_fixture(session, Vector2i(2, 1), "ARROW", ["PIERCING", "ELECTRIC"])
+	var fire := _build_fixture(session, Vector2i(3, 1), "FIRE", ["CHILLING", "EXPLOSIVE", "WARP"])
+	var swarm := _build_fixture(session, Vector2i(4, 1), "SWARM", ["VENOMOUS"])
+	var storm := _build_fixture(session, Vector2i(5, 1), "STORM", [])
+	var bomb := _build_fixture(session, Vector2i(6, 1), "BOMB", [])
+	if volcano == null or fart == null or arrow == null or fire == null or swarm == null or storm == null or bomb == null:
+		return
+	_test_magnetic_field(volcano)
+	_test_contagion(fart)
+	_test_piercing_conduction(arrow)
+	_test_warp_blast(fire)
+	_test_venomous_swarm(swarm)
+	_test_chain(storm)
+	_test_death_blast(bomb)
+
+func _test_magnetic_field(tower: TowerInstance) -> void:
+	var path := _fixture_path(tower)
+	var combat := _combat_fixture(path)
+	var center := _stationary_enemy(path, 3.0)
+	var ahead := _stationary_enemy(path, 4.0)
+	var behind := _stationary_enemy(path, 2.0)
+	combat.enemies.assign([center, ahead, behind])
+	combat.step(FIXED_STEP, [tower])
+	_check(combat.fields.size() == 1 and center.status.burn > 0.0,
+		"VOLCANO leaves a persistent damaging field after its first pulse")
+	_check(ahead.progress < 4.0 and behind.progress > 2.0,
+		"MAGNETIC pulls enemies on both sides toward the field center")
+	var after_first_pulse := center.hp
+	for _tick in 30:
+		combat.step(FIXED_STEP, [])
+	_check(center.hp < after_first_pulse - center.status.burn_damage * 0.5 and combat.fields.size() == 1,
+		"the established field persists and damages without another tower attack")
+	for _tick in 60:
+		combat.step(FIXED_STEP, [])
+	_check(combat.fields.is_empty(), "a field expires after its limited pulses")
+
+func _test_contagion(tower: TowerInstance) -> void:
+	var path := _fixture_path(tower)
+	var combat := _combat_fixture(path)
+	var range_limit := tower.configuration.behaviors[0].parameters.reach
+	var carrier := _stationary_enemy(path, 3.0 + range_limit - 0.1)
+	var neighbor := _stationary_enemy(path, 3.0 + range_limit + 0.4)
+	combat.enemies.assign([carrier, neighbor])
+	combat.step(FIXED_STEP, [tower])
+	_check(carrier.status.poison > 0.0 and carrier.status.contagion > 0.0,
+		"CONTAGIOUS FART creates a poisoned carrier")
+	for _tick in 50:
+		combat.step(FIXED_STEP, [])
+		if neighbor.status.poison > 0.0:
+			break
+	_check(neighbor.status.poison > 0.0 and neighbor.status.contagion == 0.0,
+		"contagion reaches outside the original aura and does not copy its transmission marker")
+	if not neighbor.status.poison_stacks.is_empty():
+		_check(neighbor.status.poison_stacks[0].source == tower,
+			"transmitted poison retains tower attribution")
+
+func _test_piercing_conduction(tower: TowerInstance) -> void:
+	var path := _fixture_path(tower)
+	var side := _fixture_path(tower, Vector2(0.0, 0.75))
+	var combat := _combat_fixture(path)
+	var primary := _stationary_enemy(path, 4.0)
+	var pierced := _stationary_enemy(path, 5.0)
+	var conducted := _stationary_enemy(side, 4.0)
+	primary.status.wet = 2.0
+	conducted.status.wet = 2.0
+	combat.enemies.assign([primary, pierced, conducted])
+	combat.step(FIXED_STEP, [tower])
+	_check(primary.hp < 100.0 and pierced.hp < 100.0 and conducted.hp < 100.0,
+		"PIERCING ELECTRIC ARROW hits inline enemies and conducts off the projectile line")
+	_check(combat.events.size() == 2 and combat.events[0].target == primary and combat.events[1].target == pierced,
+		"conducted damage emits no extra direct-hit event")
+
+func _test_warp_blast(tower: TowerInstance) -> void:
+	var path := _fixture_path(tower)
+	var combat := _combat_fixture(path)
+	var primary := _stationary_enemy(path, 5.0)
+	var nearby := _stationary_enemy(path, 6.15)
+	combat.enemies.assign([primary, nearby])
+	combat.step(FIXED_STEP, [tower])
+	_check(primary.progress < 5.0 and primary.status.burn > 0.0 and primary.status.chill > 0.0,
+		"CHILLING EXPLOSIVE WARP FIRE rewinds, burns and chills its projectile target")
+	_check(nearby.hp < 100.0 and nearby.status.chill == 0.0 and combat.events.size() == 1,
+		"EXPLOSIVE splashes the original impact point without copying the projectile payload")
+	tower.cooldowns[0] = 0.0
+	combat.step(FIXED_STEP, [tower])
+	_check(primary.status.freeze > 0.0, "two chilling hits freeze the same target")
+
+func _test_venomous_swarm(tower: TowerInstance) -> void:
+	var path := _fixture_path(tower)
+	var combat := _combat_fixture(path)
+	for progress: float in [5.0, 4.5, 4.0, 3.5]:
+		combat.enemies.append(_stationary_enemy(path, progress))
+	combat.step(FIXED_STEP, [tower])
+	_check(combat.events.size() == 3 and combat.enemies[0].status.poison == 0.0,
+		"SWARM chooses at most three nearest distinct targets")
+	for index in range(1, 4):
+		_check(combat.enemies[index].status.poison_stacks.size() == 1 and combat.enemies[index].hp < 100.0,
+			"VENOMOUS adds a poison application to each swarm hit")
+
+func _test_chain(tower: TowerInstance) -> void:
+	var path := _fixture_path(tower)
+	var combat := _combat_fixture(path)
+	var spacing := tower.configuration.behaviors[0].parameters.radius * 0.8
+	for index in 4:
+		combat.enemies.append(_stationary_enemy(path, 3.5 + index * spacing))
+	combat.step(FIXED_STEP, [tower])
+	_check(combat.events.size() == 3 and combat.enemies[3].hp == 100.0,
+		"STORM chains to two additional targets and stops before an otherwise reachable fourth")
+	for index in 3:
+		_check(combat.enemies[index].hp < 100.0, "each selected target in the chain takes damage")
+
+func _test_death_blast(tower: TowerInstance) -> void:
+	var path := _fixture_path(tower)
+	var combat := _combat_fixture(path)
+	var first := _stationary_enemy(path, 3.2)
+	var collateral := _stationary_enemy(path, 4.1)
+	var survivor := _stationary_enemy(path, 4.9)
+	combat.enemies.assign([first, collateral, survivor])
+	combat.step(FIXED_STEP, [tower])
+	_check(first.status.volatile_time > 0.0 and collateral.status.volatile_time > 0.0,
+		"BOMB can prime two enemies with the same pulse")
+	first.hp = 0.1
+	collateral.hp = 0.1
+	var finisher := TowerInstance.new(tower.cell, SemanticCatalog.from_catalog({"damage": 2.0}))
+	combat.step(FIXED_STEP, [finisher])
+	var kills := combat.events.filter(func(event: GameplayEvent) -> bool: return event.kind == GameplayEvent.Kind.KILL)
+	_check(kills.size() == 2 and kills[0].target == first and kills[0].source == finisher
+		and kills[1].target == collateral and kills[1].source == tower,
+		"death records credit the finishing hit and the original volatile mark separately")
+	_check(combat.enemies == [survivor] and survivor.hp == 100.0,
+		"a collateral death cannot detonate its own volatile mark")
+
+func _test_status_interactions() -> void:
+	var path := _straight_path(15)
+	var combat := _combat_fixture(path)
+	var impact := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog({"damage": 10.0}))
+	var frozen := _stationary_enemy(path, 0.5)
+	var normal := _stationary_enemy(path, 1.0)
+	frozen.status.freeze = 1.0
+	combat.enemies.assign([frozen, normal])
+	combat.step(FIXED_STEP, [impact])
+	impact.cooldowns[0] = 0.0
+	impact.cell = Vector2i(1, 0)
+	combat.step(FIXED_STEP, [impact])
+	_check(frozen.hp < normal.hp and normal.hp < 100.0, "freeze amplifies a later physical impact")
+	var oiled := _stationary_enemy(path, 1.5)
+	var burning := _stationary_enemy(path, 1.75)
+	oiled.status.oil = 1.0
+	for enemy in [oiled, burning]:
+		enemy.status.apply_burn(1.0, 4.0, impact)
+		combat.enemies.append(enemy)
+	combat.step(FIXED_STEP, [])
+	_check(oiled.hp < burning.hp and burning.hp < 100.0, "oil amplifies an otherwise equal burn tick")

@@ -2,7 +2,7 @@ extends SceneTree
 
 const Session := preload("res://src/session.gd")
 const CATALOG_TOWER_COUNTS: Array[int] = [3, 5, 7, 8, 9, 10, 12, 14, 15, 17]
-const FIXTURE_TOWER_COUNTS: Array[int] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+const FIXTURE_TOWER_COUNTS: Array[int] = [2, 3, 5, 7, 8, 9, 10, 11, 12, 13]
 const DEFENSE_CELLS: Array[Vector2i] = [
 	Vector2i(10, 5), Vector2i(10, 6), Vector2i(10, 7), Vector2i(11, 5),
 	Vector2i(11, 7), Vector2i(12, 5), Vector2i(12, 7), Vector2i(9, 7),

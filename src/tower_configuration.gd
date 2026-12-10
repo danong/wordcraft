@@ -7,6 +7,9 @@ const TUNING := {
 	"aura": [0.56, 0.78, 2.15, 0.0],
 	"beam": [0.67, 1.14, 3.6, 0.0],
 	"pulse": [0.63, 1.26, 2.8, 1.2],
+	"field": [0.28, 2.30, 2.9, 1.25],
+	"swarm": [0.43, 0.72, 2.8, 0.0],
+	"chain": [0.62, 1.24, 3.0, 1.35],
 }
 
 var behaviors: Array[ResolvedBehavior] = []
@@ -21,16 +24,19 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 	var power := 1.0
 	var rate := 1.0
 	var area := 1.0
+	var piercing := false
 	for upgrade in ordered:
 		power += upgrade.power_bonus
 		rate += upgrade.attack_rate_bonus
 		area += upgrade.area_bonus
+		piercing = piercing or upgrade.piercing
 	var configuration := TowerConfiguration.new()
 	for behavior in definition.behaviors:
 		var resolved := ResolvedBehavior.new()
 		resolved.behavior = behavior
 		resolved.parameters = behavior.overrides
-		resolved.control_impact = not behavior.effects.has("physical") and not behavior.effects.has("poison") and not behavior.effects.has("burn")
+		resolved.control_impact = _has_only_control_effects(behavior.effects)
+		resolved.piercing = behavior.delivery == "projectile" and (behavior.modifier == "pierce" or piercing)
 		if TUNING.has(behavior.delivery):
 			resolved.parameters = _attack_parameters(definition.entry.score, behavior, bonuses)
 			resolved.parameters.damage *= power
@@ -38,7 +44,7 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 			resolved.parameters.interval = maxf(MIN_INTERVAL, resolved.parameters.interval / rate)
 			if behavior.delivery == "aura":
 				resolved.parameters.reach *= area
-			elif behavior.delivery == "pulse":
+			elif behavior.delivery in ["pulse", "field", "chain"]:
 				resolved.parameters.radius *= area
 			_add_effects(resolved, ordered)
 		if behavior.secondary != null:
@@ -54,21 +60,27 @@ static func _add_effects(resolved: ResolvedBehavior, upgrades: Array[UpgradeDefi
 	var effects := resolved.behavior.effects.duplicate()
 	var base := resolved.parameters
 	for upgrade in upgrades:
-		var effect := upgrade.added_effect
-		if effect.is_empty():
-			continue
-		var merged := BehaviorParameters.new()
-		merged.duration = base.duration * upgrade.effect_duration_factor
-		merged.intensity = base.intensity * upgrade.effect_intensity_factor
-		if effects.has(effect):
-			var existing := resolved.parameters_for(effect)
-			merged.duration = maxf(existing.duration, merged.duration)
-			merged.intensity = maxf(existing.intensity, merged.intensity)
-		else:
-			effects.append(effect)
-		resolved.effect_parameters[effect] = merged
+		for effect in upgrade.added_effects:
+			var merged := BehaviorParameters.new()
+			merged.damage = base.damage * upgrade.effect_damage_factor
+			merged.duration = base.duration * upgrade.effect_duration_factor
+			merged.intensity = base.intensity * upgrade.effect_intensity_factor
+			if effects.has(effect):
+				var existing := resolved.parameters_for(effect)
+				merged.damage = maxf(existing.damage, merged.damage)
+				merged.duration = maxf(existing.duration, merged.duration)
+				merged.intensity = maxf(existing.intensity, merged.intensity)
+			else:
+				effects.append(effect)
+			resolved.effect_parameters[effect] = merged
 	if effects != resolved.behavior.effects:
 		resolved.behavior = resolved.behavior.with_effects(effects)
+
+static func _has_only_control_effects(effects: Array[String]) -> bool:
+	for effect in effects:
+		if effect in ["physical", "poison", "burn", "bleed", "lightning"]:
+			return false
+	return true
 
 static func _resolve_secondary(behavior: GameplayBehavior, parent: BehaviorParameters, area: float) -> ResolvedBehavior:
 	var secondary := ResolvedBehavior.new()

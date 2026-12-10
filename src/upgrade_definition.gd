@@ -2,16 +2,21 @@ class_name UpgradeDefinition
 extends RefCounted
 
 # Provisional fixtures. Every other playable word uses the generic power bonus.
-const FIXTURE_WORDS := ["RAPID", "CHILLING", "EXPLOSIVE", "VENOMOUS", "GIANT"]
+const FIXTURE_WORDS := [
+	"RAPID", "CHILLING", "EXPLOSIVE", "VENOMOUS", "GIANT", "MAGNETIC",
+	"CONTAGIOUS", "PIERCING", "ELECTRIC", "WARP",
+]
 
 var word: String
 var score: int
 var power_bonus: float
 var attack_rate_bonus: float
 var area_bonus: float
-var added_effect: String
-var effect_duration_factor: float
+var added_effects: Array[String] = []
+var effect_damage_factor := 1.0
+var effect_duration_factor := 1.0
 var effect_intensity_factor: float
+var piercing: bool
 var projectile_impact: GameplayBehavior
 
 static func for_word(spelling: String, scrabble_score: int) -> UpgradeDefinition:
@@ -25,12 +30,24 @@ static func for_word(spelling: String, scrabble_score: int) -> UpgradeDefinition
 		"RAPID":
 			upgrade.attack_rate_bonus = 0.18 + 0.015 * scrabble_score
 		"CHILLING":
-			upgrade.added_effect = "slow"
+			upgrade.added_effects = ["slow", "chill"]
 			upgrade.effect_duration_factor = 0.70 + 0.02 * scrabble_score
 		"VENOMOUS":
-			upgrade.added_effect = "poison"
+			upgrade.added_effects = ["poison"]
 			upgrade.effect_duration_factor = 0.85 + 0.02 * scrabble_score
 			upgrade.effect_intensity_factor = 0.35 + 0.02 * scrabble_score
+		"MAGNETIC":
+			upgrade.added_effects = ["pull"]
+		"CONTAGIOUS":
+			upgrade.added_effects = ["contagion"]
+			upgrade.effect_duration_factor = 1.0 + 0.02 * scrabble_score
+		"PIERCING":
+			upgrade.piercing = true
+		"ELECTRIC":
+			upgrade.added_effects = ["lightning"]
+			upgrade.effect_damage_factor = 0.38 + 0.015 * scrabble_score
+		"WARP":
+			upgrade.added_effects = ["rewind"]
 		"GIANT":
 			upgrade.area_bonus = 0.22 + 0.02 * scrabble_score
 		"EXPLOSIVE":

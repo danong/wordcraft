@@ -3,6 +3,10 @@ extends RefCounted
 const AXES := [Vector2i.RIGHT, Vector2i.DOWN]
 const FRACTION := 0.12
 const CRITICAL := 0.08
+const TIMED_EFFECTS := [
+	"poison", "burn", "slow", "stun", "bleed", "chill", "wet", "oil",
+	"vulnerability", "sunder", "root", "contagion", "volatile",
+]
 
 static func scan(occupancy: Dictionary[Vector2i, TowerInstance], lookup: Callable,
 		affected := Vector2i(-1, -1)) -> Array[Dictionary]:
@@ -36,7 +40,7 @@ static func bonus_key(definition: TowerDefinition) -> String:
 		if behavior.delivery == "beam":
 			key = "range"
 		elif key != "range":
-			for effect: String in ["poison", "burn", "slow", "stun"]:
+			for effect: String in TIMED_EFFECTS:
 				if behavior.effects.has(effect):
 					key = "duration"
 					break
