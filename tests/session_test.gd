@@ -47,7 +47,69 @@ func _initialize() -> void:
 	spelling.rack = "FIRE"
 	check(spelling.place("FIRE", Vector2i(3, 0)) != "" and spelling.rack == "FIRE", "Combat blocks construction")
 	check(not spelling.exchange(), "Combat blocks exchange")
+	check_rack_purchases()
+	check_wave_income()
 	quit(failures)
+
+func check_rack_purchases() -> void:
+	var session := Session.new(42, true)
+	var original := session.rack
+	var random_state := session.rng.state
+	check(not session.expand_rack() and session.rack == original
+		and session.rack_capacity == Session.BASE_RACK_CAPACITY and session.rng.state == random_state,
+		"Unaffordable expansion keeps letters, capacity and random state")
+	check(session.reroll_cost() == 0 and session.exchange() and session.coins == 0,
+		"The baseline free reroll is available without economic investment")
+	original = session.rack
+	random_state = session.rng.state
+	check(not session.exchange() and session.rack == original and session.rng.state == random_state,
+		"An unaffordable reroll leaves the rack and random state intact")
+	session.coins = session.reroll_cost()
+	check(session.exchange() and session.coins == 0 and session.rack.length() == session.rack_capacity
+		and not session.rack_words().is_empty(), "A paid reroll uses the existing guaranteed draw")
+
+	session.rack = "FIRE"
+	session.coins = session.expansion_cost() * (Session.MAX_RACK_CAPACITY - session.rack_capacity + 1)
+	var expected_balance := session.coins - session.expansion_cost()
+	check(session.expand_rack() and session.rack.begins_with("FIRE") and session.rack.length() == 5
+		and session.rack_capacity == Session.BASE_RACK_CAPACITY + 1 and session.coins == expected_balance,
+		"Expansion charges once and immediately appends one tile, preserving the old slots and letters")
+	session.rack = "TRAMPOLINES"
+	check("TRAMPOLINES" in session.rack_words(), "An expanded rack discovers words longer than ten letters")
+	session.rack = "TRAMPOLINEE"
+	check("TRAMPOLINES" not in session.rack_words() and "TRAMPOLINE" in session.rack_words(),
+		"Expanded word discovery still respects letter multiplicity")
+	session.rack = "FIRE"
+	while not session.rack_at_capacity_limit():
+		if not session.expand_rack():
+			check(false, "An affordable expansion below the limit succeeds")
+			return
+	original = session.rack
+	random_state = session.rng.state
+	expected_balance = session.coins
+	check(not session.expand_rack() and session.coins == expected_balance and session.rack == original
+		and session.rng.state == random_state, "An expansion at the limit does not transact")
+	session.start_wave()
+	check(not session.exchange() and not session.expand_rack() and session.coins == expected_balance
+		and session.rack == original, "Combat blocks purchases before changing state")
+
+func check_wave_income() -> void:
+	var session := Session.new(42, true)
+	session.rack = "BANK"
+	var cell := Vector2i.ZERO
+	if not session.place("BANK", cell).is_empty():
+		check(false, "BANK places with only letters")
+		return
+	var income := floori(session.tower_at(cell).configuration.behaviors[0].parameters.coin_amount)
+	check(session.exchange() and session.start_wave(), "Bank test enters combat after using the free reroll")
+	for tick: int in range(7200):
+		if session.step():
+			break
+	check(not session.combat.active and session.combat.outcome.is_empty() and income > 0
+		and session.coins == income and session.reroll_cost() == 0,
+		"A cleared wave deposits the bank's income and resets the free allowance")
+	check(session.exchange() and session.coins == income, "Free reroll preserves earned coins")
+	check(not session.step() and session.coins == income, "Stepping between waves does not repay income")
 
 func check_upgrades(session: GameSession) -> void:
 	session.dictionary["RAPID"] = true

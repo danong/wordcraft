@@ -4,8 +4,14 @@ extends RefCounted
 const BoardWords := preload("res://src/board_words.gd")
 const SemanticCatalog := preload("res://src/semantic_catalog.gd")
 const CombatRuntime := preload("res://src/combat.gd")
+const BehaviorRuntime := preload("res://src/behavior_execution.gd")
 const WIDTH := 14
 const HEIGHT := 12
+const BASE_RACK_CAPACITY := 10
+const MAX_RACK_CAPACITY := 16
+const FREE_REROLLS_PER_BUILD := 1
+const REROLL_COIN_COST := 5
+const EXPANSION_COIN_COST := 12
 const POINTS := {
 	"A": 1, "B": 3, "C": 3, "D": 2, "E": 1, "F": 4, "G": 2, "H": 4, "I": 1,
 	"J": 8, "K": 5, "L": 1, "M": 3, "N": 1, "O": 1, "P": 3, "Q": 10, "R": 1,
@@ -20,20 +26,29 @@ const LOWER_PATH: Array[Vector2i] = [
 	Vector2i(7, 10), Vector2i(11, 10), Vector2i(11, 6), Vector2i(13, 6),
 ]
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
-const FIXTURE := ["FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART", "TRAMPOLINE", "POISON", "FART", "ICE", "STORM", "ARROW"]
+const FIXTURE := [
+	"FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART",
+	"TRAMPOLINE", "TRAMPOLINES", "POISON", "FART", "ICE", "STORM", "ARROW",
+	"BANK", "MINT", "THIEF", "BOUNTY", "HARVEST", "METRONOME", "COACH", "LOOKOUT",
+	"RHYTHM", "GOLDEN", "RAPID",
+]
 
 var catalog: Dictionary[String, TowerDefinition] = {}
 var _standard_definitions: Dictionary[String, TowerDefinition] = {}
 var corpus_ready := false
 var dictionary: Dictionary = {}
-var _rack_index: Dictionary = {}
+var _rack_index: Dictionary[String, PackedStringArray] = {}
+var _rack_signatures: Array[String] = []
 var rack := ""
+var rack_capacity := BASE_RACK_CAPACITY
+var coins := 0
+var _coins_collected := 0
 var towers: Array[TowerInstance] = []
 var occupancy: Dictionary[Vector2i, TowerInstance] = {}
 var board_words: Array[Dictionary] = []
 var routes: Array[PackedVector2Array] = []
 var road: Dictionary = {}
-var exchanges := 1
+var exchanges := FREE_REROLLS_PER_BUILD
 var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
@@ -55,15 +70,17 @@ func _init(seed_value: int = 42, fixture: bool = false) -> void:
 	for word: String in catalog:
 		dictionary[word] = true
 	for word: String in dictionary:
-		if word.length() <= 10:
+		if word.length() <= MAX_RACK_CAPACITY:
 			var letters := word.split("")
 			letters.sort()
 			var signature := "".join(letters)
 			if not _rack_index.has(signature):
 				_rack_index[signature] = PackedStringArray()
 			_rack_index[signature].append(word)
+	_rack_signatures.assign(_rack_index.keys())
+	_rack_signatures.sort()
 	if corpus_ready:
-		rack = "FIRESTONE"
+		rack = "FIRESTONE".left(rack_capacity)
 		refill()
 
 func _add_route(corners: Array[Vector2i]) -> void:
@@ -115,12 +132,13 @@ func refill(offer_specialist := false) -> void:
 		if candidates.is_empty():
 			return
 		var guaranteed := candidates[rng.randi_range(0, candidates.size() - 1)]
-		rack = rack.left(10 - guaranteed.length()) + guaranteed
-	while rack.length() < 10:
-		if rack.length() % 3 == 0:
-			rack += "AEIOU"[rng.randi_range(0, 4)]
-		else:
-			rack += BAG[rng.randi_range(0, BAG.length() - 1)]
+		rack = rack.left(rack_capacity - guaranteed.length()) + guaranteed
+	while rack.length() < rack_capacity:
+		_draw_letter()
+
+func _draw_letter() -> void:
+	var pool := "AEIOU" if rack.length() % 3 == 0 else BAG
+	rack += pool[rng.randi_range(0, pool.length() - 1)]
 
 func _offer_specialist() -> void:
 	var options: PackedStringArray = []
@@ -138,7 +156,7 @@ func _offer_specialist() -> void:
 				missing += letter
 			else:
 				available = available.erase(index, 1)
-		if missing.length() <= 10 - rack.length():
+		if missing.length() <= rack_capacity - rack.length():
 			options.append(missing)
 	if not options.is_empty():
 		rack += options[rng.randi_range(0, options.size() - 1)]
@@ -156,20 +174,47 @@ func step() -> bool:
 	if not combat.active:
 		return false
 	combat.step(1.0 / 60.0, towers)
+	coins += combat.coins_earned - _coins_collected
+	_coins_collected = combat.coins_earned
 	if combat.active:
 		return false
 	combat.attacks.clear()
 	if combat.outcome.is_empty():
 		refill(combat.wave % 2 == 0)
-		exchanges = 1
+		exchanges = FREE_REROLLS_PER_BUILD
 	return true
 
+func reroll_cost() -> int:
+	return 0 if exchanges > 0 else REROLL_COIN_COST
+
+func can_reroll() -> bool:
+	return can_build() and coins >= reroll_cost()
+
 func exchange() -> bool:
-	if not can_build() or exchanges == 0:
+	if not can_reroll():
 		return false
-	exchanges -= 1
+	coins -= reroll_cost()
+	if exchanges > 0:
+		exchanges -= 1
 	rack = ""
 	refill(true)
+	return true
+
+func expansion_cost() -> int:
+	return EXPANSION_COIN_COST
+
+func rack_at_capacity_limit() -> bool:
+	return rack_capacity >= MAX_RACK_CAPACITY
+
+func can_expand_rack() -> bool:
+	return can_build() and not rack_at_capacity_limit() and coins >= expansion_cost()
+
+func expand_rack() -> bool:
+	if not can_expand_rack():
+		return false
+	coins -= expansion_cost()
+	rack_capacity += 1
+	_draw_letter()
 	return true
 
 func definition_for(word: String) -> TowerDefinition:
@@ -185,17 +230,28 @@ func tower_at(cell: Vector2i) -> TowerInstance:
 	return occupancy.get(cell)
 
 func rack_words() -> PackedStringArray:
-	var letters := rack.split("")
+	var letters: Array[String] = []
+	letters.assign(rack.split(""))
 	letters.sort()
-	var signatures: Dictionary = {"": true}
-	for letter: String in letters:
-		for prefix: String in signatures.keys():
-			signatures[prefix + letter] = true
-	var matches := PackedStringArray()
-	for signature: String in signatures:
-		if _rack_index.has(signature):
+	var matches: Array[String] = []
+	_find_rack_words(letters, 0, "", matches)
+	return PackedStringArray(matches)
+
+func _find_rack_words(letters: Array[String], start: int, prefix: String, matches: Array[String]) -> void:
+	var previous := ""
+	for index: int in range(start, letters.size()):
+		var letter := letters[index]
+		if letter == previous:
+			continue
+		previous = letter
+		var signature := prefix + letter
+		# Skip the subtree unless the dictionary contains a word with this sorted prefix.
+		var first := _rack_signatures.bsearch(signature)
+		if first == _rack_signatures.size() or not _rack_signatures[first].begins_with(signature):
+			continue
+		if _rack_signatures[first] == signature:
 			matches.append_array(_rack_index[signature])
-	return matches
+		_find_rack_words(letters, index + 1, signature, matches)
 
 func hints() -> Array[String]:
 	var options: Array[String] = []
@@ -240,6 +296,7 @@ func place(raw: String, cell: Vector2i) -> String:
 	)
 	board_words.append_array(BoardWords.scan(occupancy, definition_for, cell))
 	BoardWords.reconcile(occupancy, board_words)
+	BehaviorRuntime.refresh_support(towers)
 	return ""
 
 func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:
@@ -285,6 +342,7 @@ func upgrade(raw: String, cell: Vector2i, slot: int = -1) -> String:
 	var tower := tower_at(cell)
 	tower.upgrades = _proposed_upgrades(tower, word, slot)
 	tower.resolve()
+	BehaviorRuntime.refresh_support(towers)
 	rack = remainder(rack, word)
 	return ""
 

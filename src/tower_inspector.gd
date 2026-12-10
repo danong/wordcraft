@@ -63,6 +63,7 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 		_show_behavior(resolved, definition.entry.standard)
 
 	if selected != null:
+		_show_received_support(selected)
 		var enchantments := words.filter(func(item: Dictionary) -> bool:
 			return item["members"].has(selected.cell))
 		if not enchantments.is_empty():
@@ -121,6 +122,10 @@ func _mechanics(configuration: TowerConfiguration) -> Dictionary:
 		var stats := resolved.parameters
 		var effects := resolved.behavior.effects
 		var prefix := "%d/" % index
+		if resolved.behavior.delivery.is_empty():
+			for effect: String in effects:
+				summary[prefix + effect] = _utility_description(resolved, effect)
+			continue
 		summary[prefix + "range"] = "Range %.2f cells" % stats.reach
 		summary[prefix + "interval"] = "Interval %.2f s" % stats.interval
 		if effects.has("physical"):
@@ -150,6 +155,9 @@ func _secondary_description(resolved: ResolvedBehavior) -> String:
 func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
 	var behavior := resolved.behavior
 	var delivery := behavior.delivery
+	if delivery.is_empty():
+		_show_utility(resolved)
+		return
 	var modifier := behavior.modifier
 	var subtype := delivery.capitalize()
 	if standard:
@@ -190,6 +198,51 @@ func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
 		_label(_tower, _effect_description(effect, resolved.parameters_for(effect)), 13, Palette.effect_color(effect))
 	for secondary in resolved.secondaries:
 		_label(_tower, _secondary_description(secondary), 13, Palette.MUTED)
+
+func _show_utility(resolved: ResolvedBehavior) -> void:
+	for effect: String in resolved.behavior.effects:
+		var description := _utility_description(resolved, effect)
+		_label(_tower, description, 13, Palette.effect_color(effect))
+
+func _show_received_support(tower: TowerInstance) -> void:
+	var bonuses: PackedStringArray = []
+	for effect: String in ["attack_rate", "damage_boost", "range_boost", "behavior_rate"]:
+		var amount: float = tower.support_bonuses.get(effect, 0.0)
+		if amount > 0.0:
+			bonuses.append("+%s%% %s" % [String.num(amount * 100.0, 1), _support_capability(effect)])
+	if not bonuses.is_empty():
+		_label(_tower, "NEARBY SUPPORT\n" + "\n".join(bonuses), 13, Palette.ACCENT)
+
+func _utility_description(resolved: ResolvedBehavior, effect: String) -> String:
+	var stats := resolved.parameters_for(effect)
+	var behavior := resolved.behavior
+	if effect == "coins":
+		var timing := ""
+		match behavior.trigger:
+			GameplayBehavior.Trigger.PERIODIC:
+				timing = "every %.2f s during combat" % stats.interval
+			GameplayBehavior.Trigger.ON_ATTACK:
+				timing = "per attack"
+			GameplayBehavior.Trigger.ON_KILL:
+				if behavior.targeting == GameplayBehavior.Targeting.NEARBY_DEATH:
+					timing = "per enemy death within %.1f cells" % stats.radius
+				else:
+					timing = "per credited kill"
+			GameplayBehavior.Trigger.ON_WAVE_CLEAR:
+				timing = "per cleared wave"
+		return "+%s coins %s." % [String.num(stats.coin_amount, 2), timing]
+	var capability := _support_capability(effect)
+	if not capability.is_empty():
+		return "Nearby towers gain +%s%% %s within %.1f cells." % [String.num(stats.intensity * 100.0, 1), capability, stats.radius]
+	return _effect_description(effect, stats)
+
+func _support_capability(effect: String) -> String:
+	match effect:
+		"attack_rate": return "attack frequency"
+		"damage_boost": return "damage"
+		"range_boost": return "attack range"
+		"behavior_rate": return "periodic behavior frequency"
+	return ""
 
 func set_preview(words: Array[Dictionary]) -> void:
 	_preview.visible = not words.is_empty()

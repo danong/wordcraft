@@ -1,8 +1,8 @@
 extends SceneTree
 
 const Session := preload("res://src/session.gd")
-const CATALOG_TOWER_COUNTS: Array[int] = [3, 5, 7, 8, 9, 10, 12, 14, 15, 17]
-const FIXTURE_TOWER_COUNTS: Array[int] = [2, 3, 5, 7, 8, 9, 10, 11, 12, 13]
+const CATALOG_TOWER_COUNTS: Array[int] = [3, 5, 6, 8, 10, 12, 14, 16, 17, 17]
+const FIXTURE_TOWER_COUNTS: Array[int] = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 const DEFENSE_CELLS: Array[Vector2i] = [
 	Vector2i(10, 5), Vector2i(10, 6), Vector2i(10, 7), Vector2i(11, 5),
 	Vector2i(11, 7), Vector2i(12, 5), Vector2i(12, 7), Vector2i(9, 7),
@@ -26,7 +26,8 @@ func _initialize() -> void:
 		if session.combat.active or session.combat.outcome == "lost":
 			quit(1)
 			return
-		if session.combat.core != 20 or session.towers.size() != tower_counts[wave - 1]:
+		var expected_core := 15 if fixture and wave == 10 else 20
+		if session.combat.core != expected_core or session.towers.size() != tower_counts[wave - 1]:
 			push_error("Seed 42 replay diverged on wave %d." % wave)
 			quit(1)
 			return

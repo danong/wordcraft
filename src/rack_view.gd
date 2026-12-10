@@ -2,6 +2,7 @@ extends VBoxContainer
 
 signal composition_changed
 signal unavailable_letter(letter: String)
+signal expansion_requested
 
 const Session := preload("res://src/session.gd")
 const UI := preload("res://src/ui_theme.gd")
@@ -20,8 +21,9 @@ var _rack_snapshot := ""
 var _shuffle_rng := RandomNumberGenerator.new()
 var _rack_title: Label
 var _shuffle_button: Button
+var _expand_button: Button
 var _tiles: HFlowContainer
-var _draft: HBoxContainer
+var _draft: HFlowContainer
 var _feedback: Label
 
 func _ready() -> void:
@@ -31,6 +33,10 @@ func _ready() -> void:
 	_rack_title = UI.label("", 14, UI.MUTED)
 	_rack_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_rack_title)
+	_expand_button = Button.new()
+	_expand_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_expand_button.pressed.connect(expansion_requested.emit)
+	header.add_child(_expand_button)
 	_shuffle_button = Button.new()
 	_shuffle_button.text = "Shuffle"
 	_shuffle_button.tooltip_text = "Reorder available tiles without changing your letters or draft."
@@ -44,8 +50,7 @@ func _ready() -> void:
 	composition.add_theme_constant_override("separation", 12)
 	composition.custom_minimum_size.y = 34
 	add_child(composition)
-	_draft = HBoxContainer.new()
-	_draft.add_theme_constant_override("separation", 5)
+	_draft = _tile_row()
 	composition.add_child(_draft)
 	_feedback = UI.label("", 13, UI.MUTED)
 	_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -56,6 +61,7 @@ func _ready() -> void:
 func setup(session: Session) -> void:
 	_session = session
 	_pulled.clear()
+	_order.clear()
 	_rack_snapshot = ""
 	refresh()
 
@@ -93,18 +99,24 @@ func refresh() -> void:
 	if not is_node_ready() or _session == null:
 		return
 	if _rack_snapshot != _session.rack:
+		var start := _order.size()
+		if not _session.rack.begins_with(_rack_snapshot):
+			_order.clear()
+			start = 0
 		_rack_snapshot = _session.rack
-		_order.clear()
-		for index: int in _rack_snapshot.length():
+		for index: int in range(start, _rack_snapshot.length()):
 			_order.append(index)
 	var build := _session.can_build()
 	var available := _order.size() - _pulled.size()
-	_rack_title.text = "LETTER RACK  /  %02d AVAILABLE" % available
+	_rack_title.text = "LETTER RACK  /  %02d OF %02d AVAILABLE" % [available, _session.rack_capacity]
+	_update_expansion(build)
 	_shuffle_button.disabled = not build or available < 2
 	_clear_row(_tiles)
 	for index: int in _order:
 		var reserved := _pulled.has(index)
 		_tiles.add_child(_tile(_rack_snapshot[index], UI.INK, not build or reserved, reserved, _pull.bind(index)))
+	for index: int in range(_order.size(), _session.rack_capacity):
+		_tiles.add_child(_tile("", UI.INK, true, true, Callable()))
 
 	var word := candidate
 	var error := _session.word_error(word)
@@ -113,6 +125,7 @@ func refresh() -> void:
 	_clear_row(_draft)
 	for index: int in range(_pulled.size()):
 		_draft.add_child(_tile(word[index], tint, not build, false, _return_tile.bind(index)))
+	_draft.custom_minimum_size.x = clampf(_pulled.size() * 41.0 - 5.0, 0.0, 480.0)
 	_draft.visible = not word.is_empty()
 	_feedback.add_theme_color_override("font_color", UI.ACCENT if ready else UI.MUTED)
 	if not build:
@@ -125,6 +138,19 @@ func refresh() -> void:
 		_feedback.text = error
 		if word.length() >= 3:
 			_feedback.add_theme_color_override("font_color", UI.DANGER)
+
+func _update_expansion(build: bool) -> void:
+	var cost := _session.expansion_cost()
+	_expand_button.text = "Expand · %d coins" % cost
+	_expand_button.disabled = not _session.can_expand_rack()
+	_expand_button.tooltip_text = "Add one rack slot and draw its letter."
+	if _session.rack_at_capacity_limit():
+		_expand_button.text = "Rack full size"
+		_expand_button.tooltip_text = "The rack has reached its capacity limit."
+	elif not build:
+		_expand_button.tooltip_text = "Rack expansion is available between waves."
+	elif _session.coins < cost:
+		_expand_button.tooltip_text = "Need %d more coins to expand the rack." % (cost - _session.coins)
 
 func _tile_row() -> HFlowContainer:
 	var row := HFlowContainer.new()
@@ -152,7 +178,8 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 	tile.add_theme_stylebox_override("disabled", UI.style(UI.BG, UI.LINE))
 	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tile.disabled = locked
-	tile.pressed.connect(callback)
+	if callback.is_valid():
+		tile.pressed.connect(callback)
 	if not reserved:
 		var points := int(Session.POINTS[letter])
 		tile.tooltip_text = "%s · %d %s" % [letter, points, "point" if points == 1 else "points"]

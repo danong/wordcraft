@@ -1,14 +1,61 @@
 class_name BehaviorExecution
 extends RefCounted
 
+static func refresh_support(towers: Array[TowerInstance]) -> void:
+	for tower in towers:
+		tower.support_bonuses.clear()
+	for source in towers:
+		for resolved in source.configuration.behaviors:
+			if resolved.behavior.trigger != GameplayBehavior.Trigger.PASSIVE or resolved.behavior.targeting != GameplayBehavior.Targeting.NEARBY_ALLIES:
+				continue
+			for recipient in towers:
+				if source == recipient or source.cell.distance_squared_to(recipient.cell) > resolved.parameters.radius ** 2:
+					continue
+				for effect in resolved.behavior.effects:
+					var bonus := resolved.parameters_for(effect).intensity
+					recipient.support_bonuses[effect] = recipient.support_bonuses.get(effect, 0.0) + bonus
+
 static func tick(combat: Combat, tower: TowerInstance, dt: float, rng: RandomNumberGenerator) -> void:
 	for index in range(tower.configuration.behaviors.size()):
 		var resolved := tower.configuration.behaviors[index]
 		if resolved.behavior.trigger != GameplayBehavior.Trigger.PERIODIC:
 			continue
-		tower.cooldowns[index] = maxf(0.0, tower.cooldowns[index] - dt)
-		if tower.cooldowns[index] == 0.0 and _execute_attack(combat, tower, resolved, rng):
-			tower.cooldowns[index] = maxf(TowerConfiguration.MIN_INTERVAL, resolved.parameters.interval)
+		var attacks := resolved.behavior.targeting == GameplayBehavior.Targeting.NEAREST_ENEMY
+		var rate: float = 1.0 + tower.support_bonuses.get("behavior_rate", 0.0)
+		if attacks:
+			rate += tower.support_bonuses.get("attack_rate", 0.0)
+		var interval := maxf(TowerConfiguration.MIN_INTERVAL, resolved.parameters.interval)
+		var elapsed := dt * minf(rate, interval / TowerConfiguration.MIN_INTERVAL)
+		tower.cooldowns[index] = maxf(0.0, tower.cooldowns[index] - elapsed)
+		if tower.cooldowns[index] > 0.0:
+			continue
+		if attacks:
+			if not _execute_attack(combat, tower, resolved, rng):
+				continue
+		elif resolved.behavior.targeting == GameplayBehavior.Targeting.NONE:
+			EffectResolution.apply_untargeted(combat, tower, resolved)
+		else:
+			continue
+		tower.cooldowns[index] = interval
+
+static func dispatch_event(combat: Combat, event: GameplayEvent, towers: Array[TowerInstance]) -> void:
+	if event.kind != GameplayEvent.Kind.KILL and event.kind != GameplayEvent.Kind.WAVE_CLEAR:
+		return
+	for tower in towers:
+		for resolved in tower.configuration.behaviors:
+			var behavior := resolved.behavior
+			if event.kind == GameplayEvent.Kind.WAVE_CLEAR:
+				if behavior.trigger != GameplayBehavior.Trigger.ON_WAVE_CLEAR:
+					continue
+			else:
+				if behavior.trigger != GameplayBehavior.Trigger.ON_KILL:
+					continue
+				if behavior.targeting == GameplayBehavior.Targeting.NEARBY_DEATH:
+					if Vector2(tower.cell).distance_squared_to(event.target.position) > resolved.parameters.radius ** 2:
+						continue
+				elif behavior.targeting != GameplayBehavior.Targeting.NONE or event.source != tower:
+					continue
+			EffectResolution.apply_untargeted(combat, tower, resolved)
 
 static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: ResolvedBehavior,
 		rng: RandomNumberGenerator) -> bool:
@@ -16,10 +63,18 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 	if behavior.targeting != GameplayBehavior.Targeting.NEAREST_ENEMY or behavior.delivery.is_empty() or behavior.effects.is_empty():
 		return false
 	var parameters := resolved.parameters
-	var hit := AttackDelivery.select(Vector2(tower.cell), parameters.reach, parameters.radius,
+	var reach: float = parameters.reach * (1.0 + tower.support_bonuses.get("range_boost", 0.0))
+	var hit := AttackDelivery.select(Vector2(tower.cell), reach, parameters.radius,
 		behavior.delivery, resolved.piercing, behavior.effects[0], combat.enemies)
 	if hit == null:
 		return false
+	for listener in tower.configuration.behaviors:
+		if listener.behavior.trigger == GameplayBehavior.Trigger.ON_ATTACK:
+			EffectResolution.apply_untargeted(combat, tower, listener)
+	var damage_multiplier: float = 1.0 + tower.support_bonuses.get("damage_boost", 0.0)
+	if damage_multiplier != 1.0:
+		resolved = resolved.with_damage_multiplier(damage_multiplier)
+		parameters = resolved.parameters
 	var damage := parameters.damage
 	if behavior.effects.has("physical") and parameters.critical > 0.0 and rng.randf() < parameters.critical:
 		damage *= 1.8

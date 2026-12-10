@@ -1,48 +1,18 @@
 # Project status
 
-The MVP is ready for feedback. The seed 42 opening supports FIRE and STONE, and a browser player can place towers, inspect mechanics, spell board words, clear waves, and restart.
+Wordcraft is playable from the full 79,758-word dictionary and 3,598-entry semantic catalog. Spell words to construct and upgrade towers, form board enchantments from their initials, and defend the core across ten waves.
 
-- Verified with Godot 4.7.1 and Python unit checks. The representative generated-catalog replay won wave 10 with 20 core HP. A run with no defenses lost on wave 3.
-- `make test` and `make web` passed with Godot 4.7.1; the default Web export is approximately 15 MiB. This session could not rerun Chromium checks because sandbox networking blocked the local HTTP bind and Chromium debugging port.
-- The corpus includes 79,758 playable words and 3,598 semantic entries. It preserves the previous 598 semantic definitions.
-- Remaining validation is human balance feedback and broader desktop browser coverage. The nearest-target policy and shared seed are intentional MVP choices. HARPOON uses Pierce. A dedicated pull mechanic can be considered after playtesting.
+Friendly support and economic behavior fixtures run through the same configuration as attacks. BANK, MINT, THIEF, BOUNTY and HARVEST generate coins through distinct triggers. METRONOME, COACH, LOOKOUT and RHYTHM support nearby towers. RAPID speeds periodic income, and GOLDEN can add income to an existing tower. Coins fund extra rerolls and run-only rack expansion. The initial ten tiles and one free reroll per build phase are available without investment.
 
-The rack now reserves tiles during keyboard composition without a text box. HOT and ROT are curated WordNet entries. The broader ESDB dictionary lets words without semantic entries use standard towers.
+The rack supports mouse and keyboard composition, display-only shuffle and capacity up to sixteen. It prunes impossible word signatures during discovery. The inspector describes support, coin yield and their triggers alongside combat mechanics and upgrade previews. See the [rules](design.md) and [UI conventions](ui.md).
 
-The game is now named wordcraft. The board uses dotted corners and text glyphs for tracks, towers, enemies, the core, and attacks. The draft row is blank until tiles are pulled and centers the letters as the word grows.
+## Verification
 
-Use `make corpus DICTIONARY_SIZE=70` for the broader dictionary or change `SEMANTIC_WORDS` to tune the semantic budget independently. See the [corpus guide](../tools/semantic/README.md).
+- Godot 4.7.1 passed `make test` and the single-thread Web export. Tests cover purchase validation, enlarged rack word discovery, attribution, payout frequency, nearby support and upgrades on delivery-free towers.
+- Seed 42 full-catalog and fixture replays both won wave 10, with 20 and 15 core HP respectively. The undefended run lost on wave 3.
+- Chromium at 1120×810 verified composition, wave clear, refill, restart and a five-wave economy run. The economy run placed MINT from the rack, earned coins, expanded with a reserved draft and used free and paid rerolls. Chromium at 800×600 verified upgrade installation and replacement. Native scene checks covered payout feedback, restart resets and received support.
+- In a restricted workspace, run Godot checks with `XDG_DATA_HOME=/tmp/wordcraft-data XDG_CONFIG_HOME=/tmp/wordcraft-config` to redirect editor settings and logs. Web export still requires matching export templates in Godot's data directory.
 
-The terminal UI uses connected routes, directional entrance markers and amber word guides. The rack supports mouse composition and display-only shuffle, and the inspector shows aligned combat metrics and descriptions. See [UI conventions](ui.md).
+## Remaining work
 
-Verified with `make test`, `make web`, and Chromium. The browser run covered mouse and keyboard composition, shuffle with a reserved tile, placement, a cleared wave, rack replenishment, restart, and catalog and dictionary-only towers. Reviewed screenshots at 1120×810 during combat and 800×600 in build. The full gameplay smoke also passed at 800×600. Crossing-word visuals and phone-size layouts were outside the browser check.
-
-## Gameplay behavior refactor
-
-The version 1 catalog now loads into typed lexical entries and tower definitions. Towers resolve their behavior parameters from base definitions and board bonuses, and each periodic behavior has its own cooldown. Spread uses a delivery-free on-hit behavior. Hit, kill, and wave-clear records carry the attribution needed for future triggers.
-
-`make test` and `make web` passed with Godot 4.7.1. Focused tests cover cooldown and hit order, poison spread gating and kill attribution, wave-clear records, and board bonus removal. Seed 42 fixture and full-catalog replays matched the previous per-wave HP and tower counts. Both won with 20 core HP, and the undefended run lost on wave 3.
-
-The final Web export passed Chromium gameplay smoke at 1120×810 and 800×600. The checks covered composition, placement, wave clear, rack replenishment, restart, and both catalog and dictionary-only words.
-
-Friendly support abilities, economic effects, and execution from kill and wave-clear records are future mechanics.
-
-## Word upgrades
-
-Towers have three upgrade slots. Compose a word and hover over a tower to inspect the prospective mechanics, then select the tower and use an Add or Replace button. Successful upgrades spend rack letters, and replacements discard the previous word. The base initial continues to form board words.
-
-RAPID, CHILLING, EXPLOSIVE, VENOMOUS, and GIANT are the specialized fixtures. Other dictionary words grant a Scrabble-scaled power bonus. The resolver composes installed words with board enchantments in a fixed order. The catalog and semantic classification are unchanged. Numerical values are provisional.
-
-`make test` and `make web` passed with Godot 4.7.1. Automated tests cover atomic spending, dictionary fallback, slot and duplicate restrictions, replacement, board enchantment reconciliation, order-independent resolution, and combat with multiple upgrades. Chromium verified explicit installation and replacement at 1120×810 and 800×600 using `node scripts/browser-smoke.mjs http://127.0.0.1:8060/web/ --upgrades` after `make web` and `make serve`. Phone layouts and detailed balance remain open.
-
-## Combat vocabulary
-
-Fields, swarm volleys, chains, displacement and death blasts now compose with timed statuses and attached projectile splash. Base and upgrade fixtures exercise MAGNETIC VOLCANO, CONTAGIOUS FART, PIERCING ELECTRIC ARROW, CHILLING EXPLOSIVE WARP FIRE and VENOMOUS SWARM. See the [combat rules](design.md#combat) for interaction limits and [execution order](architecture.md#execution-order) for attribution.
-
-The inspector describes the resolved deliveries, effects and triggers. The board shows persistent field footprints, chain arcs, splash rings, displacement and concurrent status glyphs.
-
-`make test` and `make web` passed with Godot 4.7.1. Combat tests exercise the five constructions through placement and upgrades, field and chain limits, status interactions, and nonrecursive death blasts with distinct attribution. Both seed 42 replays won wave 10 with 20 core HP. The full-catalog replay retained its previous tower counts. The fixture replay reflects the new specialist rack offers.
-
-Chromium combat smoke placed WATER through normal rack input, cleared wave 2 and restarted at 1120×810 and 800×600. Both captures showed the wet status glyph and conduction text. Chromium also verified upgrade installation and replacement. The remaining new visual cues passed compilation and code review.
-
-Stats are provisional. Human balance feedback and phone layouts remain open.
+Economy and combat values are provisional. Semantic classification of utility behaviors, human balancing, and phone layouts remain open. Run progression and coins reset on restart.

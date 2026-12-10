@@ -155,6 +155,14 @@ func _draw_fields(combat: CombatRuntime) -> void:
 
 func _draw_combat(combat: CombatRuntime) -> void:
 	for attack: CombatRuntime.Attack in combat.attacks:
+		if attack.delivery == "coins":
+			if not combat.active:
+				continue
+			var coin_tint := Palette.WORD
+			coin_tint.a = clampf(attack.ttl * 3.0, 0.0, 1.0)
+			var spot := _center(attack.start) + Vector2(0, -25.0 + 10.0 * minf(attack.ttl, 1.0))
+			_glyph(spot, attack.effect, 15, coin_tint)
+			continue
 		var tint := Palette.effect_color(attack.effect)
 		tint.a = clampf(attack.ttl * 7.0, 0.0, 1.0)
 		var start := _center(attack.start)

@@ -1,6 +1,6 @@
 # Rules
 
-A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** contains ten initial letters and spends matching copies on construction. A **lexical entry** holds the spelling, score and available senses. A **base tower definition** supplies the word's gameplay behaviors. The semantic catalog supplies custom definitions, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a cell and contributes its base word's first letter. Its **resolved configuration** combines its base definition, installed upgrades and current board enchantments.
+A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** starts with ten tiles and spends matching copies on construction and upgrades. A **lexical entry** holds the spelling, score and available senses. A **base tower definition** supplies the word's gameplay behaviors. The semantic catalog supplies custom definitions, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a cell and contributes its base word's first letter. Its **resolved configuration** combines its base definition, installed upgrades and current board enchantments.
 
 A **behavior** combines a **trigger** (when it executes), **targeting** (who or what it affects), optional **delivery** (how it reaches the target), an ordered list of **effects** (the operations it performs), and numerical **parameters**. An **effect** may apply a **status**, which persists over time. The legacy catalog's **modifier** names still appear in the inspector. Critical adjusts an attack, Pierce extends its delivery, and Spread adds an on-hit poison behavior. The **power budget** comes from standard English Scrabble points.
 
@@ -14,7 +14,15 @@ Hover over an occupied cell with a draft to see the upgrade's changes. Click the
 
 The provisional upgrade fixtures add attack speed (RAPID), slow and chill (CHILLING), projectile impact splash (EXPLOSIVE), poison (VENOMOUS), area and chain reach (GIANT), pull (MAGNETIC), poison transmission (CONTAGIOUS), projectile pierce (PIERCING), lightning (ELECTRIC), and backward teleportation (WARP). Other words increase power. All upgrades use Scrabble score to scale their bonuses.
 
-Power bonuses add together and multiply power after board enchantments. RAPID divides the base interval by the attack-rate multiplier, with a 0.12-second minimum. A fixture with no applicable delivery still contributes power. Matching effects on the same hit apply once, using the strongest damage, rate and duration independently.
+Power bonuses add together and multiply relevant capabilities, including damage, coin yield and support strength. RAPID divides the interval of periodic behaviors by the rate multiplier, with a 0.12-second minimum. GOLDEN adds periodic coin generation and COACH adds a friendly damage aura. A fixture with no applicable delivery still contributes power. Matching effects on the same hit apply once, using the strongest damage, rate and duration independently.
+
+## Friendly support and coins
+
+Support auras affect other towers within their radius. METRONOME increases attack rate, COACH increases damage, LOOKOUT increases attack reach, and RHYTHM increases the rate of all periodic behaviors. Bonuses of the same kind add together. A support effect's own radius and strength come from its source tower's resolved configuration.
+
+BANK pays when a wave clears. MINT pays periodically during combat even with no enemies nearby. THIEF pays once per launched attack. BOUNTY pays for kills credited to the tower, and HARVEST pays for deaths within its radius. Fractional earnings accumulate on each producer until they add up to a whole coin. A leak costs core HP and grants no kill income.
+
+Each build phase includes one free reroll. Further rerolls cost five coins and clear the draft, redraw the whole rack, and follow the usual seeded draw rules. Between waves, twelve coins add one permanent rack slot for the run, up to sixteen slots. Expansion immediately draws one tile for the new slot, preserves reserved tiles and the draft, and leaves any earlier vacancies for the next refill. Every purchase is optional. Restarting resets coins, capacity and free rerolls.
 
 ## Combat
 

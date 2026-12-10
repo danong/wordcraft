@@ -27,17 +27,21 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 	var piercing := false
 	for upgrade in ordered:
 		power += upgrade.power_bonus
-		rate += upgrade.attack_rate_bonus
+		rate += upgrade.behavior_rate_bonus
 		area += upgrade.area_bonus
 		piercing = piercing or upgrade.piercing
 	var configuration := TowerConfiguration.new()
-	for behavior in definition.behaviors:
+	var behaviors := definition.behaviors.duplicate()
+	for upgrade in ordered:
+		if upgrade.added_behavior != null:
+			behaviors.append(upgrade.added_behavior)
+	for behavior in behaviors:
 		var resolved := ResolvedBehavior.new()
 		resolved.behavior = behavior
-		resolved.parameters = behavior.overrides
-		resolved.control_impact = _has_only_control_effects(behavior.effects)
+		resolved.specification = behavior
 		resolved.piercing = behavior.delivery == "projectile" and (behavior.modifier == "pierce" or piercing)
 		if TUNING.has(behavior.delivery):
+			resolved.control_impact = _has_only_control_effects(behavior.effects)
 			resolved.parameters = _attack_parameters(definition.entry.score, behavior, bonuses)
 			resolved.parameters.damage *= power
 			resolved.parameters.intensity *= power
@@ -47,6 +51,8 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 			elif behavior.delivery in ["pulse", "field", "chain"]:
 				resolved.parameters.radius *= area
 			_add_effects(resolved, ordered)
+		else:
+			resolved.parameters = _utility_parameters(behavior, power, rate, area)
 		if behavior.secondary != null:
 			resolved.secondaries.append(_resolve_secondary(behavior.secondary, resolved.parameters, area))
 		if behavior.delivery == "projectile":
@@ -55,6 +61,17 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 					resolved.secondaries.append(_resolve_secondary(upgrade.projectile_impact, resolved.parameters, area))
 		configuration.behaviors.append(resolved)
 	return configuration
+
+static func _utility_parameters(behavior: GameplayBehavior, power: float, rate: float,
+		area: float) -> BehaviorParameters:
+	var overrides := behavior.overrides
+	var result := BehaviorParameters.new()
+	result.coin_amount = BehaviorParameters.base_value(overrides.coin_amount, 0.0) * power
+	result.intensity = BehaviorParameters.base_value(overrides.intensity, 0.0) * power
+	result.radius = BehaviorParameters.base_value(overrides.radius, 0.0) * area
+	if behavior.trigger == GameplayBehavior.Trigger.PERIODIC:
+		result.interval = maxf(MIN_INTERVAL, BehaviorParameters.base_value(overrides.interval, 1.0) / rate)
+	return result
 
 static func _add_effects(resolved: ResolvedBehavior, upgrades: Array[UpgradeDefinition]) -> void:
 	var effects := resolved.behavior.effects.duplicate()
@@ -85,6 +102,7 @@ static func _has_only_control_effects(effects: Array[String]) -> bool:
 static func _resolve_secondary(behavior: GameplayBehavior, parent: BehaviorParameters, area: float) -> ResolvedBehavior:
 	var secondary := ResolvedBehavior.new()
 	secondary.behavior = behavior
+	secondary.specification = behavior
 	secondary.parameters = BehaviorParameters.new()
 	secondary.parameters.damage = parent.damage * BehaviorParameters.base_value(behavior.overrides.damage, 0.0)
 	secondary.parameters.duration = parent.duration

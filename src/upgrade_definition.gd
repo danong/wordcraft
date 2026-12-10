@@ -4,13 +4,13 @@ extends RefCounted
 # Provisional fixtures. Every other playable word uses the generic power bonus.
 const FIXTURE_WORDS := [
 	"RAPID", "CHILLING", "EXPLOSIVE", "VENOMOUS", "GIANT", "MAGNETIC",
-	"CONTAGIOUS", "PIERCING", "ELECTRIC", "WARP",
+	"CONTAGIOUS", "PIERCING", "ELECTRIC", "WARP", "GOLDEN", "COACH",
 ]
 
 var word: String
 var score: int
 var power_bonus: float
-var attack_rate_bonus: float
+var behavior_rate_bonus: float
 var area_bonus: float
 var added_effects: Array[String] = []
 var effect_damage_factor := 1.0
@@ -18,6 +18,7 @@ var effect_duration_factor := 1.0
 var effect_intensity_factor: float
 var piercing: bool
 var projectile_impact: GameplayBehavior
+var added_behavior: GameplayBehavior
 
 static func for_word(spelling: String, scrabble_score: int) -> UpgradeDefinition:
 	var upgrade := UpgradeDefinition.new()
@@ -28,7 +29,13 @@ static func for_word(spelling: String, scrabble_score: int) -> UpgradeDefinition
 		upgrade.power_bonus = 0.03 + 0.003 * scrabble_score
 	match spelling:
 		"RAPID":
-			upgrade.attack_rate_bonus = 0.18 + 0.015 * scrabble_score
+			upgrade.behavior_rate_bonus = 0.18 + 0.015 * scrabble_score
+		"GOLDEN":
+			upgrade.added_behavior = GameplayBehavior.generate_coins(GameplayBehavior.Trigger.PERIODIC,
+				0.5 + 0.025 * scrabble_score, 3.5)
+		"COACH":
+			upgrade.added_behavior = GameplayBehavior.support("damage_boost", 2.5,
+				0.10 + 0.007 * scrabble_score)
 		"CHILLING":
 			upgrade.added_effects = ["slow", "chill"]
 			upgrade.effect_duration_factor = 0.70 + 0.02 * scrabble_score

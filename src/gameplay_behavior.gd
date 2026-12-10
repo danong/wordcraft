@@ -1,8 +1,8 @@
 class_name GameplayBehavior
 extends RefCounted
 
-enum Trigger { PERIODIC, ON_HIT }
-enum Targeting { NONE, NEAREST_ENEMY, HIT_TARGET, NEARBY_ENEMIES, IMPACT_AREA }
+enum Trigger { PERIODIC, ON_HIT, ON_ATTACK, ON_KILL, ON_WAVE_CLEAR, PASSIVE }
+enum Targeting { NONE, NEAREST_ENEMY, HIT_TARGET, NEARBY_ENEMIES, IMPACT_AREA, NEARBY_ALLIES, NEARBY_DEATH }
 enum HitCondition { ALWAYS, PRIMARY_ALREADY_POISONED }
 
 var trigger: Trigger = Trigger.PERIODIC
@@ -13,6 +13,26 @@ var effects: Array[String] = []
 var modifier: String
 var overrides := BehaviorParameters.new()
 var secondary: GameplayBehavior
+
+static func generate_coins(when: Trigger, amount: float, interval: float = 0.0,
+		death_radius: float = 0.0) -> GameplayBehavior:
+	var behavior := GameplayBehavior.new()
+	behavior.trigger = when
+	behavior.targeting = Targeting.NEARBY_DEATH if death_radius > 0.0 else Targeting.NONE
+	behavior.effects = ["coins"]
+	behavior.overrides.coin_amount = amount
+	behavior.overrides.interval = interval
+	behavior.overrides.radius = death_radius
+	return behavior
+
+static func support(effect: String, radius: float, bonus: float) -> GameplayBehavior:
+	var behavior := GameplayBehavior.new()
+	behavior.trigger = Trigger.PASSIVE
+	behavior.targeting = Targeting.NEARBY_ALLIES
+	behavior.effects = [effect]
+	behavior.overrides.radius = radius
+	behavior.overrides.intensity = bonus
+	return behavior
 
 func with_effects(resolved_effects: Array[String]) -> GameplayBehavior:
 	var copy := GameplayBehavior.new()

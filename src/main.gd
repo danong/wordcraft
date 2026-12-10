@@ -17,7 +17,8 @@ var inspector: TowerInspector
 var phase_label: Label
 var wave_button: Button
 var speed_button: Button
-var exchange_button: Button
+var reroll_button: Button
+var coin_label: Label
 var hint_button: Button
 var note: Label
 var fast := false
@@ -50,6 +51,8 @@ func _ready() -> void:
 	phase_label = UI.label("", 15, UI.MUTED)
 	phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(phase_label)
+	coin_label = UI.label("", 15, UI.WORD)
+	header.add_child(coin_label)
 	speed_button = _button(header, "Speed ×1", _toggle_speed)
 	wave_button = _button(header, "Start wave", _start_wave)
 	wave_button.add_theme_color_override("font_color", UI.ACCENT)
@@ -70,6 +73,7 @@ func _ready() -> void:
 	rack_view.setup(session)
 	rack_view.composition_changed.connect(_composition_changed)
 	rack_view.unavailable_letter.connect(_unavailable_letter)
+	rack_view.expansion_requested.connect(_expand_rack)
 	body.add_child(VSeparator.new())
 
 	var sidebar := VBoxContainer.new()
@@ -89,7 +93,7 @@ func _ready() -> void:
 	var actions := HBoxContainer.new()
 	sidebar.add_child(actions)
 	hint_button = _button(actions, "Hint", _hint)
-	exchange_button = _button(actions, "Exchange", _exchange)
+	reroll_button = _button(actions, "Reroll", _reroll)
 	_button(actions, "Restart", _restart)
 	_refresh()
 	if not session.corpus_ready:
@@ -136,6 +140,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var previous_core := combat.core
 	for tick: int in (2 if fast else 1):
+		var previous_coins := session.coins
 		if session.step():
 			if combat.outcome.is_empty():
 				note.text = "Wave cleared. Rack replenished."
@@ -144,6 +149,9 @@ func _physics_process(delta: float) -> void:
 				note.text = "Victory. Core held for all ten waves."
 			else:
 				note.text = "Defeat. The core fell."
+			var payout := session.coins - previous_coins
+			if payout > 0:
+				note.text += " +%d coins." % payout
 			_refresh()
 			break
 	if combat.core < previous_core:
@@ -153,16 +161,17 @@ func _physics_process(delta: float) -> void:
 
 func _hint() -> void:
 	var options := session.hints()
-	note.text = "Try " + ", ".join(options) + "." if not options.is_empty() else "Exchange letters or start the next wave."
+	note.text = "Try " + ", ".join(options) + "." if not options.is_empty() else "Reroll letters or start the next wave."
 
-func _exchange() -> void:
-	if not session.can_build():
-		return
+func _reroll() -> void:
 	if session.exchange():
 		rack_view.clear_draft()
-		note.text = "Rack exchanged."
-	else:
-		note.text = "Exchange already used."
+		note.text = "Rack rerolled."
+	_refresh()
+
+func _expand_rack() -> void:
+	if session.expand_rack():
+		note.text = "Rack expanded to %d tiles." % session.rack_capacity
 	_refresh()
 
 func _composition_changed() -> void:
@@ -179,12 +188,22 @@ func _update_phase() -> void:
 		phase = "VICTORY" if combat.outcome == "won" else "DEFEAT"
 	phase_label.text = "%s  /  WAVE %02d/10  /  CORE %02d/20" % [phase, combat.wave, combat.core]
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else UI.MUTED)
+	coin_label.text = "COINS %d" % session.coins
 
 func _refresh() -> void:
 	_update_phase()
 	wave_button.disabled = not session.can_build()
 	hint_button.disabled = not session.can_build()
-	exchange_button.disabled = not session.can_build() or session.exchanges == 0
+	var cost := session.reroll_cost()
+	reroll_button.text = "Reroll %d" % cost if cost > 0 else "Reroll free"
+	reroll_button.disabled = not session.can_reroll()
+	reroll_button.tooltip_text = "Reroll the rack and return draft tiles."
+	if not session.can_build():
+		reroll_button.tooltip_text = "Rerolls are available between waves."
+	elif session.coins < cost:
+		reroll_button.tooltip_text = "Need %d more coins to reroll." % (cost - session.coins)
+	elif cost > 0:
+		reroll_button.tooltip_text = "Spend %d coins to reroll the rack and return draft tiles." % cost
 	rack_view.refresh()
 	_update_hover()
 
@@ -201,7 +220,7 @@ func _update_hover() -> void:
 	if placing:
 		showing = null
 		preview_letter = definition.entry.word.left(1)
-		preview_range = _primary_reach(TowerConfiguration.resolve(definition, {}))
+		preview_range = _tower_reach(TowerConfiguration.resolve(definition, {}))
 		preview_words = session.preview_words(candidate, hovered)
 	elif tower != null:
 		showing = tower
@@ -216,7 +235,8 @@ func _update_hover() -> void:
 	inspector.set_preview(preview_words)
 	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
 	if tower != null:
-		preview_range = _primary_reach(tower.configuration) if preview_range == 0.0 else preview_range
+		if preview_range == 0.0:
+			preview_range = _tower_reach(tower.configuration, tower.support_bonuses.get("range_boost", 0.0))
 	_update_board()
 
 func _show_upgrade(tower: TowerInstance, slot: int) -> void:
@@ -239,7 +259,7 @@ func _show_upgrade(tower: TowerInstance, slot: int) -> void:
 	inspector.set_upgrade_preview(title, tower.configuration, configuration)
 	if tower.cell == hovered:
 		preview_upgrade = true
-		preview_range = _primary_reach(configuration)
+		preview_range = _tower_reach(configuration, tower.support_bonuses.get("range_boost", 0.0))
 
 func _preview_slot(slot: int) -> void:
 	upgrade_slot = slot
@@ -259,10 +279,14 @@ func _upgrade_slot(slot: int) -> void:
 		print("WORDCRAFT_UPGRADED ", word, " SLOT ", slot + 1, " ", "REPLACED" if replacement else "ADDED")
 	_refresh()
 
-func _primary_reach(configuration: TowerConfiguration) -> float:
-	if configuration.behaviors.is_empty():
-		return 0.0
-	return configuration.behaviors[0].parameters.reach
+func _tower_reach(configuration: TowerConfiguration, range_bonus := 0.0) -> float:
+	var reach := 0.0
+	for resolved: ResolvedBehavior in configuration.behaviors:
+		if not resolved.behavior.delivery.is_empty():
+			reach = maxf(reach, resolved.parameters.reach * (1.0 + range_bonus))
+		elif resolved.behavior.targeting in [GameplayBehavior.Targeting.NEARBY_ALLIES, GameplayBehavior.Targeting.NEARBY_DEATH]:
+			reach = maxf(reach, resolved.parameters.radius)
+	return reach
 
 func _update_board() -> void:
 	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, preview_upgrade, core_flash)

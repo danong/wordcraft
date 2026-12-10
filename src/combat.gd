@@ -53,6 +53,8 @@ var attacks: Array[Attack] = []
 var fields: Array[GroundField] = []
 var _death_blasts: Array[DeathBlast] = []
 var events: Array[GameplayEvent] = []
+var coins_earned: int = 0
+var _coin_remainders: Dictionary[TowerInstance, float] = {}
 var wave: int = 0
 var core: int = 20
 var active: bool = false
@@ -72,6 +74,8 @@ func setup(new_routes: Array[PackedVector2Array], seed_value: int) -> void:
 	fields.clear()
 	_death_blasts.clear()
 	events.clear()
+	coins_earned = 0
+	_coin_remainders.clear()
 	wave = 0
 	core = 20
 	active = false
@@ -97,6 +101,7 @@ func step(dt: float, towers: Array[TowerInstance]) -> void:
 		attack.ttl -= remaining_dt
 	attacks = attacks.filter(func(a: Attack) -> bool: return a.ttl > 0.0)
 	if active:
+		BehaviorExecution.refresh_support(towers)
 		_spawn_clock += remaining_dt
 		while _spawn_remaining > 0 and _spawn_clock >= _spawn_interval:
 			_spawn_clock -= _spawn_interval
@@ -122,6 +127,21 @@ func step(dt: float, towers: Array[TowerInstance]) -> void:
 		events.append(GameplayEvent.new(GameplayEvent.Kind.WAVE_CLEAR, wave))
 		if wave >= 10:
 			outcome = "won"
+	for event in events:
+		BehaviorExecution.dispatch_event(self, event, towers)
+
+func award_coins(source: TowerInstance, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	var accrued: float = _coin_remainders.get(source, 0.0) + amount
+	var payout := floori(accrued + 0.000001)
+	_coin_remainders[source] = maxf(0.0, accrued - payout)
+	if payout == 0:
+		return
+	coins_earned += payout
+	var origin := Vector2(source.cell)
+	add_visual(origin, origin, "coins", "+%d" % payout)
+	attacks.back().ttl = 0.85
 
 func _spawn_enemy() -> void:
 	if routes.is_empty():

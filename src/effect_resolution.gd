@@ -1,6 +1,11 @@
 class_name EffectResolution
 extends RefCounted
 
+static func apply_untargeted(combat: Combat, source: TowerInstance, resolved: ResolvedBehavior) -> void:
+	for effect in resolved.behavior.effects:
+		if effect == "coins":
+			combat.award_coins(source, resolved.parameters_for(effect).coin_amount)
+
 static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavior,
 		damage: float, source: TowerInstance, control_impact: bool = false,
 		center: Vector2 = Vector2.ZERO) -> void:

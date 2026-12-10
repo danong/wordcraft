@@ -39,6 +39,8 @@ static func effect_color(effect: String) -> Color:
 		"pull": return PULL
 		"vulnerability", "sunder", "volatile": return MODIFIER
 		"contagion": return POISON
+		"coins": return WORD
+		"attack_rate", "damage_boost", "range_boost", "behavior_rate": return ACCENT
 		_: return INK
 
 static func status_glyph(effect: String) -> String:

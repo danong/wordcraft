@@ -1,6 +1,6 @@
 # wordcraft
 
-Spell words from a ten-letter rack to build towers. English Scrabble points determine power, and an offline semantic classifier assigns attack mechanics. Line up adjacent tower initials to enchant the whole word.
+Spell words from a ten-letter starting rack to build towers. English Scrabble points determine power, and an offline semantic classifier assigns attack mechanics. Line up adjacent tower initials to enchant the whole word.
 
 ## Run and play
 
@@ -8,7 +8,7 @@ Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `pr
 
 - Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. The inspector shows its mechanics and range. **Find a word** offers suggestions from your current rack.
 - Hover over an open cell to preview the range and any new board words. Click to build. Click an occupied cell to inspect the tower.
-- Use **Exchange** once per build phase to redraw the rack. **Start wave** sends enemies down both lanes. Speed can be doubled during combat.
+- **Reroll** is free once per build phase. Economy towers produce coins for extra rerolls or rack expansion. **Start wave** sends enemies down both lanes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core for ten waves to win, or use **Restart** to replay the same seed.
 
 The playable dictionary covers everyday English. Unclassified words use standard towers, and figurative or ambiguous senses can yield surprising specialized towers. The UI targets desktop browsers with a keyboard and mouse.
@@ -22,6 +22,8 @@ make test
 make web
 make serve
 ```
+
+In a restricted workspace, use writable XDG directories for Godot logs and configuration. For example, run `XDG_DATA_HOME=/tmp/wordcraft-data XDG_CONFIG_HOME=/tmp/wordcraft-config make test`.
 
 Open [the local export](http://127.0.0.1:8060/web/). The Godot Compatibility renderer uses WebGL 2 and the Web preset runs on a single thread. The export needs no cross-origin isolation headers, services, or external data requests. It packages the engine as a compressed static asset using the browser's native gzip stream support.
 

@@ -17,6 +17,8 @@ func _initialize() -> void:
 	_test_added_statuses()
 	_test_combat_vocabulary()
 	_test_status_interactions()
+	_test_economy_triggers()
+	_test_friendly_support()
 	_test_ten_wave_victory()
 	if failures.is_empty():
 		print("combat_test: all checks passed")
@@ -46,6 +48,71 @@ func _straight_path(length: int) -> PackedVector2Array:
 	for x: int in range(length):
 		path.append(Vector2(x, 0))
 	return path
+
+func _test_economy_triggers() -> void:
+	var path := _straight_path(30)
+	var combat := CombatRuntime.new()
+	combat.setup([path], 42)
+	var mint := TowerInstance.new(Vector2i(10, 0), SemanticCatalog.standard("MINT", 6))
+	combat.step(FIXED_STEP, [mint])
+	_check(combat.coins_earned == 0, "periodic income waits for combat")
+	combat.start_wave()
+	combat.step(FIXED_STEP, [mint])
+	_check(combat.enemies.is_empty() and combat.coins_earned == 1, "MINT pays without an enemy or delivery")
+
+	var volley := SemanticCatalog.standard("SWARM", 10)
+	volley.behaviors.append(GameplayBehavior.generate_coins(GameplayBehavior.Trigger.ON_ATTACK, 1.0))
+	var attacker := TowerInstance.new(Vector2i.ZERO, volley)
+	combat = _combat_fixture(path)
+	for index in 3:
+		combat.enemies.append(_stationary_enemy(path, 0.5 + index * 0.25))
+	combat.step(FIXED_STEP, [attacker])
+	_check(combat.events.size() == 3 and combat.coins_earned == 1, "an attack pays once for a three-target volley")
+
+	combat = _combat_fixture(path)
+	var bounty := TowerInstance.new(Vector2i(10, 0), SemanticCatalog.standard("BOUNTY", 11))
+	var harvest := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.standard("HARVEST", 13))
+	var bank := TowerInstance.new(Vector2i(12, 0), SemanticCatalog.standard("BANK", 10))
+	combat._spawn_remaining = 0
+	for index in 2:
+		var enemy := _stationary_enemy(path, 0.5 + index * 0.25)
+		enemy.hp = 0.1
+		enemy.status.apply_poison(1.0, 100.0, bounty)
+		combat.enemies.append(enemy)
+	var towers: Array[TowerInstance] = [bounty, harvest, bank]
+	combat.step(FIXED_STEP, towers)
+	_check(combat.coins_earned == 8, "two sourced status kills pay BOUNTY twice, HARVEST once, and BANK once")
+	combat.step(FIXED_STEP, towers)
+	_check(combat.coins_earned == 8, "cleared step events cannot replay payouts")
+
+func _test_friendly_support() -> void:
+	var path := _straight_path(30)
+	var combat := _combat_fixture(path)
+	var shooter := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+		{"damage": 10.0, "range": 2.0, "interval": 1.0}))
+	var lookout := TowerInstance.new(Vector2i(0, 1), SemanticCatalog.standard("LOOKOUT", 11))
+	var metronome := TowerInstance.new(Vector2i(0, 2), SemanticCatalog.standard("METRONOME", 13))
+	var coach := TowerInstance.new(Vector2i(1, 2), SemanticCatalog.standard("COACH", 12))
+	coach.cooldowns[0] = 10.0
+	var enemy := _stationary_enemy(path, 2.3)
+	combat.enemies.append(enemy)
+	var towers: Array[TowerInstance] = [shooter, lookout, metronome, coach]
+	combat.step(FIXED_STEP, towers)
+	_check(combat.events.size() == 1 and combat.events[0].source == shooter and is_equal_approx(enemy.hp, 88.0),
+		"nearby range and damage support lets a shot land with bonus damage")
+	combat.step(FIXED_STEP, towers)
+	_check(shooter.cooldowns[0] < 1.0 - FIXED_STEP, "METRONOME advances an ally's attack cooldown faster")
+	_check(not metronome.support_bonuses.has("attack_rate"), "a friendly aura excludes its own tower")
+	var mint := TowerInstance.new(Vector2i(8, 0), SemanticCatalog.standard("MINT", 6))
+	var rhythm := TowerInstance.new(Vector2i(8, 1), SemanticCatalog.standard("RHYTHM", 14))
+	combat = _combat_fixture(path)
+	combat.step(FIXED_STEP, [mint, rhythm])
+	combat.step(FIXED_STEP, [mint, rhythm])
+	_check(mint.cooldowns[0] < 3.0 - FIXED_STEP, "behavior frequency support accelerates targetless production")
+	var mint_cooldown := mint.cooldowns[0]
+	mint.upgrades[0] = UpgradeDefinition.for_word("GOLDEN", 8)
+	mint.resolve()
+	_check(mint.cooldowns == [mint_cooldown, 0.0], "attaching a new behavior preserves the active base cooldown")
 
 func _test_wave_lifecycle() -> void:
 	var combat := CombatRuntime.new()

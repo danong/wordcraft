@@ -1,6 +1,19 @@
 extends RefCounted
 
 const EFFECTS := ["physical", "poison", "burn", "slow", "knockback", "stun"]
+const Trigger := GameplayBehavior.Trigger
+
+const UTILITY_FIXTURES := {
+	"BANK": {"trigger": Trigger.ON_WAVE_CLEAR, "coins": 5.0},
+	"MINT": {"trigger": Trigger.PERIODIC, "coins": 1.0, "interval": 3.0},
+	"THIEF": {"trigger": Trigger.ON_ATTACK, "coins": 0.35, "combat": true},
+	"BOUNTY": {"trigger": Trigger.ON_KILL, "coins": 1.0, "combat": true},
+	"HARVEST": {"trigger": Trigger.ON_KILL, "coins": 0.75, "radius": 2.75},
+	"METRONOME": {"support": "attack_rate", "radius": 2.75, "bonus": 0.25},
+	"COACH": {"support": "damage_boost", "radius": 2.5, "bonus": 0.20, "combat": true},
+	"LOOKOUT": {"support": "range_boost", "radius": 2.75, "bonus": 0.20},
+	"RHYTHM": {"support": "behavior_rate", "radius": 2.75, "bonus": 0.20},
+}
 
 # Curated playtest fixtures overlay the generated mechanics while retaining lexical metadata.
 const COMBAT_FIXTURES := {
@@ -57,6 +70,8 @@ static func standard(word: String, score: int, dictionary_only: bool = true) -> 
 	})
 
 static func _with_fixture(row: Dictionary) -> TowerDefinition:
+	if UTILITY_FIXTURES.has(row["word"]):
+		return _with_utility_fixture(row, UTILITY_FIXTURES[row["word"]])
 	var fixture: Dictionary = COMBAT_FIXTURES.get(row["word"], {})
 	if fixture.is_empty():
 		return from_catalog(row)
@@ -65,6 +80,22 @@ static func _with_fixture(row: Dictionary) -> TowerDefinition:
 	configured["modifier"] = ""
 	configured.merge(fixture, true)
 	return from_catalog(configured)
+
+static func _with_utility_fixture(row: Dictionary, fixture: Dictionary) -> TowerDefinition:
+	var configured := row.duplicate()
+	configured["standard"] = false
+	configured["delivery"] = "projectile"
+	configured["effects"] = ["physical"]
+	configured["modifier"] = ""
+	var definition := from_catalog(configured)
+	if not fixture.get("combat", false):
+		definition.behaviors.clear()
+	if fixture.has("coins"):
+		definition.behaviors.append(GameplayBehavior.generate_coins(fixture["trigger"], fixture["coins"],
+			fixture.get("interval", 0.0), fixture.get("radius", 0.0)))
+	if fixture.has("support"):
+		definition.behaviors.append(GameplayBehavior.support(fixture["support"], fixture["radius"], fixture["bonus"]))
+	return definition
 
 static func from_catalog(row: Dictionary) -> TowerDefinition:
 	var definition := TowerDefinition.new()
