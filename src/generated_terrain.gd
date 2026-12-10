@@ -1,0 +1,61 @@
+extends RefCounted
+
+const Routes := preload("res://src/generated_routes.gd")
+const Level := preload("res://src/level_definition.gd")
+
+static func blocked_count(non_road: int, score: int) -> int:
+	return roundi(non_road * lerpf(0.05, 0.15, clampf((score - 3) / 32.0, 0.0, 1.0)))
+
+static func create(size: Vector2i, network: Routes.Network, score: int,
+		rng: RandomNumberGenerator) -> Dictionary[Vector2i, Level.Terrain]:
+	var available: Array[Vector2i] = []
+	var nearby: Array[Vector2i] = []
+	var bounds := Rect2i(Vector2i.ZERO, size)
+	for y: int in size.y:
+		for x: int in size.x:
+			var cell := Vector2i(x, y)
+			if network.road.has(cell):
+				continue
+			if not network.reserved.has(cell):
+				available.append(cell)
+			if _near_road(cell, network.road):
+				nearby.append(cell)
+
+	var non_road := bounds.get_area() - network.road.size()
+	var tiles: Dictionary[Vector2i, Level.Terrain] = {}
+	for index: int in roundi(non_road * 0.05):
+		var cell: Vector2i = nearby.pop_at(rng.randi_range(0, nearby.size() - 1))
+		tiles[cell] = Level.ENHANCEMENTS[rng.randi_range(0, Level.ENHANCEMENTS.size() - 1)]
+		available.erase(cell)
+
+	var remaining := blocked_count(non_road, score)
+	while remaining > 0 and not available.is_empty():
+		var cell: Vector2i = available.pop_at(rng.randi_range(0, available.size() - 1))
+		var cluster: Array[Vector2i] = [cell]
+		var target := mini(remaining, rng.randi_range(2, 4))
+		while cluster.size() < target:
+			var frontier: Array[Vector2i] = []
+			for member: Vector2i in cluster:
+				for direction: Vector2i in Routes.DIRECTIONS:
+					var next := member + direction
+					if next in available and next not in frontier:
+						frontier.append(next)
+			if frontier.is_empty():
+				break
+			var next: Vector2i = frontier[rng.randi_range(0, frontier.size() - 1)]
+			available.erase(next)
+			cluster.append(next)
+		for member: Vector2i in cluster:
+			tiles[member] = Level.Terrain.BLOCKED
+		remaining -= cluster.size()
+	assert(remaining == 0, "Validated routes must leave room for terrain.")
+	return tiles
+
+static func _near_road(cell: Vector2i, road: Dictionary[Vector2i, bool]) -> bool:
+	for step: Vector2i in Routes.DIRECTIONS:
+		if road.has(cell + step):
+			return true
+		for other: Vector2i in Routes.DIRECTIONS:
+			if road.has(cell + step + other):
+				return true
+	return false

@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _check_alternate_level()
+	await _check_generated_selection()
 	var game := MAIN_SCENE.instantiate() as Main
 	game.session = Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
 		"res://tests/fixtures/dictionary_v2.txt")
@@ -95,6 +96,29 @@ func _run() -> void:
 
 	game.free()
 	quit(1 if failures > 0 else 0)
+
+func _check_generated_selection() -> void:
+	var game := MAIN_SCENE.instantiate() as Main
+	game.session = Fixture.opening_session()
+	var authored := game.session.level
+	_check(not game._select_seed("ZZZ").is_empty() and game.session.level == authored,
+		"Run selection rejects non-dictionary ASCII seeds and keeps the authored session")
+	_check(game._select_seed("  fire ").is_empty() and game.session.level.seed_word == "FIRE",
+		"Run selection normalizes and launches a dictionary seed")
+	root.add_child(game)
+	game.set_physics_process(false)
+	await process_frame
+	var level := game.session.level
+	var opening := game.session.rack
+	_check(game.phase_label.text.contains("WAVE 00/04"), "Seeded scene uses generated wave count")
+	_check(not game.wave_button.disabled, "Generated run can start")
+	game.wave_button.pressed.emit()
+	_check(game.session.combat.active, "Scene starts the generated wave")
+	_check(not game.restart_button.disabled, "Generated run can restart")
+	game.restart_button.pressed.emit()
+	_check(game.session.level == level and game.session.rack == opening and not game.session.combat.active,
+		"Scene restart keeps the generated level and deterministic rack")
+	game.free()
 
 func _check_alternate_level() -> void:
 	var game := MAIN_SCENE.instantiate() as Main

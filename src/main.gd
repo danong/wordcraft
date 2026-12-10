@@ -2,6 +2,7 @@ extends Control
 
 const CombatRuntime := preload("res://src/combat.gd")
 const Session := preload("res://src/session.gd")
+const LevelGenerator := preload("res://src/level_generator.gd")
 const UI := preload("res://src/ui_theme.gd")
 const BoardView := preload("res://src/board_view.gd")
 const RackView := preload("res://src/rack_view.gd")
@@ -32,9 +33,29 @@ var preview_upgrade := false
 var upgrade_slot := -1
 var preview_words: Array[Dictionary] = []
 
+func _development_seed() -> String:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--seed-word="):
+			return argument.trim_prefix("--seed-word=")
+	return ""
+
+func _select_seed(raw: String) -> String:
+	var word := Session.normalize(raw)
+	if word.length() > LevelDefinition.STARTING_RACK_CAPACITY or not session.dictionary.has(word):
+		return "Seed must be a playable word of 3–10 letters."
+	var generated := LevelGenerator.generate(word)
+	if generated == null:
+		return "Level generation failed."
+	session = Session.new(generated.level, PackedStringArray(), "", "", session)
+	return ""
+
 func _ready() -> void:
+	var selection_feedback := ""
 	if session == null:
 		session = Session.new()
+		var raw := _development_seed()
+		if not raw.is_empty() and session.corpus_ready:
+			selection_feedback = _select_seed(raw)
 	theme = UI.create()
 	var page := VBoxContainer.new()
 	add_child(page)
@@ -121,6 +142,7 @@ func _ready() -> void:
 		note.text = "The playable corpus failed to load."
 		push_error("Playable corpus is missing or invalid.")
 	else:
+		note.text = selection_feedback
 		print("WORDCRAFT_READY")
 
 func _button(parent: Container, value: String, callback: Callable) -> Button:

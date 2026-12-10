@@ -4,6 +4,12 @@ extends RefCounted
 const STARTING_RACK_CAPACITY := 10
 const ENEMY_KINDS := ["standard", "runner", "tank"]
 
+enum Terrain { OUTSIDE, ROAD, ORDINARY, BLOCKED, DMG, BURN, PSN, RNG, SPD, GOLD }
+
+const ENHANCEMENTS: Array[Terrain] = [
+	Terrain.DMG, Terrain.BURN, Terrain.PSN, Terrain.RNG, Terrain.SPD, Terrain.GOLD,
+]
+
 class Wave:
 	var count: int:
 		get: return _count
@@ -78,24 +84,36 @@ var opening_letters: String:
 	get: return _opening_letters
 var seed: int:
 	get: return _seed
+var rack_seed: int:
+	get: return _rack_seed
+var combat_seed: int:
+	get: return _combat_seed
+var seed_word: String:
+	get: return _seed_word
 var is_valid: bool:
 	get: return not _waves.is_empty()
 
 var _bounds: Rect2i
 var _routes: Array[PackedVector2Array] = []
-var _road: Dictionary[Vector2i, bool] = {}
+var _terrain: Dictionary[Vector2i, Terrain] = {}
 var _waves: Array[Wave] = []
 var _initial_core: int
 var _opening_letters: String
 var _seed: int
+var _rack_seed: int
+var _combat_seed: int
+var _seed_word: String
 
 static func create(board_size: Vector2i, waypoints: Array[Array], waves: Array[Wave],
-		core: int, letters: String, seed_value: int) -> LevelDefinition:
-	var level := LevelDefinition.new(board_size, waypoints, waves, core, letters, seed_value)
+		core: int, letters: String, seed_value: int, terrain: Dictionary[Vector2i, Terrain] = {},
+		rack_seed_value := -1, combat_seed_value := -1, word_seed := "") -> LevelDefinition:
+	var level := LevelDefinition.new(board_size, waypoints, waves, core, letters, seed_value,
+		terrain, rack_seed_value, combat_seed_value, word_seed)
 	return level if level.is_valid else null
 
 func _init(board_size: Vector2i, waypoints: Array[Array], waves: Array[Wave],
-		core: int, letters: String, seed_value: int) -> void:
+		core: int, letters: String, seed_value: int, terrain: Dictionary[Vector2i, Terrain] = {},
+		rack_seed_value := -1, combat_seed_value := -1, word_seed := "") -> void:
 	if board_size.x <= 0 or board_size.y <= 0 or core <= 0 or waypoints.is_empty() or waves.is_empty():
 		return
 	if letters.length() > STARTING_RACK_CAPACITY:
@@ -123,19 +141,27 @@ func _init(board_size: Vector2i, waypoints: Array[Array], waves: Array[Wave],
 	_initial_core = core
 	_opening_letters = letters
 	_seed = seed_value
+	_rack_seed = seed_value if rack_seed_value == -1 else rack_seed_value
+	_combat_seed = seed_value if combat_seed_value == -1 else combat_seed_value
+	_seed_word = word_seed
 	for route: Array in waypoints:
 		var cell: Vector2i = route[0]
 		var points := PackedVector2Array([Vector2(cell)])
-		_road[cell] = true
+		_terrain[cell] = Terrain.ROAD
 		for index: int in range(1, route.size()):
 			var destination: Vector2i = route[index]
 			var direction := (destination - cell).sign()
 			while cell != destination:
 				cell += direction
 				points.append(Vector2(cell))
-				_road[cell] = true
+				_terrain[cell] = Terrain.ROAD
 		_routes.append(points)
-	_road.make_read_only()
+	for cell: Vector2i in terrain:
+		var tile := terrain[cell]
+		if not bounds.has_point(cell) or _terrain.has(cell) or (tile != Terrain.BLOCKED and tile not in ENHANCEMENTS):
+			return
+		_terrain[cell] = tile
+	_terrain.make_read_only()
 	_routes.make_read_only()
 	_waves.assign(waves)
 	_waves.make_read_only()
@@ -144,7 +170,16 @@ func contains(cell: Vector2i) -> bool:
 	return _bounds.has_point(cell)
 
 func is_road(cell: Vector2i) -> bool:
-	return _road.has(cell)
+	return terrain_at(cell) == Terrain.ROAD
+
+func terrain_at(cell: Vector2i) -> Terrain:
+	if not contains(cell):
+		return Terrain.OUTSIDE
+	return _terrain.get(cell, Terrain.ORDINARY)
+
+func is_buildable(cell: Vector2i) -> bool:
+	var tile := terrain_at(cell)
+	return tile == Terrain.ORDINARY or tile in ENHANCEMENTS
 
 func route_at(index: int) -> PackedVector2Array:
 	return _routes[index].duplicate()

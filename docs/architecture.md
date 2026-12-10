@@ -31,19 +31,41 @@ Combat removes an enemy before recording its kill. Killing a volatile enemy queu
 
 ## Session and presentation
 
-An authored `LevelDefinition` supplies board dimensions, routes, wave specifications, initial core health, opening letters, and the seed. Use `LevelDefinition.create()` for authored or generated data. It returns null for invalid input. Routes require at least two in-bounds waypoints with nonzero orthogonal segments. Waves require positive counts, finite positive intervals and HP and speed multipliers, and an ordered mix of supported archetypes with strictly increasing cumulative cutoffs ending at 1. Armor bonuses are finite and nonnegative. Opening letters are uppercase A–Z and fit the starting rack capacity. Level construction does not consult the corpus.
+A `LevelDefinition` supplies board dimensions, routes, terrain, wave specifications, initial core health, opening letters, and seeds. Use `LevelDefinition.create()` for authored or generated data. It returns null for invalid input. Routes require at least two in-bounds waypoints with nonzero orthogonal segments. Waves require positive counts, finite positive intervals and HP and speed multipliers, and an ordered mix of supported archetypes with strictly increasing cumulative cutoffs ending at 1. Armor bonuses are finite and nonnegative. Opening letters are uppercase A–Z and fit the starting rack capacity. Level construction does not consult the corpus.
 
-The definition expands route waypoints into ordered cells and derives road occupancy from those cells. The board draws entrances and distinct exits from route endpoints and applies a uniform display transform to the grid, combat, and pointer input. `Combat` assigns spawns to routes in authored order, uses each wave's mix and stat adjustments, and charges every leak against one core health pool. Enemy actors, spawn clocks, and wave progression belong to `Combat`. Restart keeps the definition and starts both gameplay RNGs again from its seed.
+The definition expands route waypoints into ordered cells and stores roads, blocked cells, and enhancements in one read-only typed terrain lookup. Unlisted in-bounds cells are ordinary terrain. Placement queries this same definition. The board draws distinct entrances and exits and marks merge and branch junctions using unique directed edges. It applies a uniform display transform to the grid, combat, and pointer input. `Combat` assigns spawns round robin in definition order, uses each wave's mix and stat adjustments, and charges every leak against one core health pool. Enemy actors, spawn clocks, and wave progression belong to `Combat`. Restart keeps the definition and resets the rack and combat RNGs to their configured seeds. Authored levels default both streams to the level seed.
 
 `Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The rack view owns display order and draft reservations. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. Restart reuses the validated lexicon and rack indexes with a fresh combat and run state.
 
 `main.gd` coordinates layout and session commands. `board_view.gd` draws the board and combat, `rack_view.gd` handles display order and draft reservations, and `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. See the [UI conventions](ui.md).
 
+## Word-seeded levels
+
+`level_generator.gd` normalizes 3–10 ASCII letters using `word_rules.gd`, which also supplies the canonical total Scrabble score. Main checks playable dictionary membership before selecting a development run. The spelling seed uses 32-bit FNV-1a over uppercase ASCII (offset 2166136261, XOR each byte, multiply by 16777619, mask to 32 bits). The five streams hash the spelling followed by `:route`, `:terrain`, `:waves`, `:rack`, or `:combat`. The rack supplements the supplied opening with the existing seeded draws.
+
+The route builder selects independent lanes, converging lanes, or a reversed two-lane merge that forms a branch. Two to four spaced shifts between selected rows produce complete paths with straight runs. Feeders join explicitly selected straight cells and reuse the spine’s suffix. A reversed merge reuses a prefix. Seeded reflection and 25% transposition vary orientation. The validator checks perimeter endpoints, orthogonal continuity, endpoint roles, unique cells, directed acyclicity, contiguous shared prefixes or suffixes, at most one split, at most eight bends per route, and at most 50% road coverage. Each route spans at least `max(width, height) + 2` transitions and at most `width + height + 4`. Route generation makes up to 12 attempts, then validates a fixed two-shift route under the same orientation transform. Score and terrain draws play no role in route selection.
+
+Before terrain generation, route validation reserves a four-cell corridor along each axis and at least six orthogonally adjacent build sites per route. With `N` non-road cells and total score `S`, the blocked quota is `round(N × lerp(0.05, 0.15, clamp((S − 3) / 32, 0, 1)))`. Blocked groups grow orthogonally toward seeded sizes of two to four cells, limited by remaining quota and free neighbors. The enhancement quota is `round(N × 0.05)`. Enhancement cells are sampled without replacement within two Manhattan steps of the road and receive one of the six identities.
+
+For a campaign of length `L`, let `p = wave_index / (L − 1)` for the zero-based index, `d = (S − 3) / (S + 15)`, and `m` be one seeded mix adjustment between −0.03 and 0.03. Each wave uses the existing enemy archetypes with these formulas.
+
+| Parameter | Formula |
+| --- | --- |
+| Count | `4 + round(2d + p × (7 + 0.6L + 5d))` |
+| HP multiplier | `0.90 + 0.28d + p × (1.45 + 0.9d)` |
+| Speed multiplier | `1 + 0.15p` |
+| Spawn interval (seconds) | `0.92 − 0.42p` |
+| Runner share after the opening wave | `0.07 + 0.18p + 0.12d + m` |
+| Tank share from the midpoint (`p ≥ 0.5`) | `0.03 + 0.09p + 0.09d − m` |
+
+The opening wave contains only standard enemies. Later waves fill the remaining share with standard enemies. Archetype armor uses its base value.
+
 ## Source map
 
 | Change | Start here |
 | --- | --- |
-| Level authoring and validation | `src/default_level.gd`, `src/level_definition.gd` |
+| Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
+| Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |
 | Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd` |
 | Tower and upgrade parameters | `src/tower_configuration.gd`, `src/upgrade_definition.gd` |
 | Ticks, targeting, effects and statuses | `src/combat.gd`, `src/behavior_execution.gd`, `src/attack_delivery.gd`, `src/effect_resolution.gd`, `src/enemy_status.gd` |
@@ -55,3 +77,5 @@ The definition expands route waypoints into ordered cells and derives road occup
 Use `tests/game_fixture.gd` for explicit rack letters, balances, placement, upgrades, stationary enemies and bounded fixed ticks. Set up only the state needed for the assertion, then call the public session command or run the simulation. Use the seeded opening and replay tests for draw and campaign determinism.
 
 For UI behavior, follow `tests/scene_test.gd`. Instantiate `scenes/main.tscn` with a fixture session before adding it to the tree. Disable automatic physics and drive the scene's callbacks and button signals, checking that controls are enabled before simulating a press. Assert observable state and feedback, and exit nonzero on failure. Browser smoke covers the exported application and real browser input.
+
+Run `make generation-report` for the 512-word sweep, a compact summary, and a 12-map PNG contact sheet. `make generation-screenshot SEED_WORD=GIZMO` captures the real main scene on a graphical desktop through its development seed argument. Both write to `build/`.

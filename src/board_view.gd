@@ -3,6 +3,7 @@ extends Control
 const Session := preload("res://src/session.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const Palette := preload("res://src/ui_theme.gd")
+const Level := preload("res://src/level_definition.gd")
 const FONT := Palette.FONT
 const CELL := 50.0
 const WORD_OFFSET := 14.0
@@ -58,6 +59,7 @@ func _draw() -> void:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _display_scale)
 	_draw_grid()
+	_draw_terrain()
 	_draw_fields(_session.combat)
 	_draw_tracks()
 	if _preview_range > 0.0:
@@ -80,13 +82,29 @@ func _draw_grid() -> void:
 		draw_rect(cell, Palette.LINE)
 		draw_rect(cell, Palette.TRACK, false)
 
+func _draw_terrain() -> void:
+	for y: int in _session.level.size.y:
+		for x: int in _session.level.size.x:
+			var tile := _session.level.terrain_at(Vector2i(x, y))
+			var center := _center(Vector2(x, y))
+			if tile == Level.Terrain.BLOCKED:
+				draw_rect(Rect2(center - Vector2(21, 21), Vector2(42, 42)), Palette.LINE)
+				_glyph(center, "×", 19, Palette.TRACK)
+			elif tile in Level.ENHANCEMENTS:
+				var corner := center + Vector2(-19, -15)
+				var caption: String = Level.Terrain.find_key(tile) + "×2"
+				draw_string(FONT, corner, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WORD)
+
 func _draw_tracks() -> void:
 	var visited_edges: Dictionary = {}
-	var incoming: Dictionary = {}
+	var incoming: Dictionary[Vector2, int] = {}
+	var outgoing: Dictionary[Vector2, int] = {}
+	var entries: Dictionary[Vector2, Vector2] = {}
 	var exits: Dictionary[Vector2, bool] = {}
 	for route_index: int in _session.level.route_count:
 		var route := _session.level.route_at(route_index)
 		exits[route[-1]] = true
+		entries[route[0]] = (route[1] - route[0]).normalized()
 		for index: int in range(1, route.size()):
 			var before := route[index - 1]
 			var after := route[index]
@@ -94,18 +112,22 @@ func _draw_tracks() -> void:
 			if visited_edges.has(edge):
 				continue
 			visited_edges[edge] = true
-			incoming[after] = int(incoming.get(after, 0)) + 1
+			incoming[after] = incoming.get(after, 0) + 1
+			outgoing[before] = outgoing.get(before, 0) + 1
 			var start := _center(before)
 			var end := _center(after)
 			draw_line(start, end, Palette.TRACK, 2.0, true)
 			if index % 3 == 2:
 				_arrow(start.lerp(end, 0.60), (end - start).normalized(), Palette.TRACK)
-		var entry := _center(route[0])
+	var entry_number := 0
+	for cell: Vector2 in entries:
+		var entry := _center(cell)
+		entry_number += 1
 		draw_rect(Rect2(entry - Vector2(8, 8), Vector2(16, 16)), Palette.BG)
-		_arrow(entry, (route[1] - route[0]).normalized(), Palette.ACCENT)
-		_track_label(entry + Vector2(4, -17), "IN %02d" % (route_index + 1), Palette.MUTED)
+		_arrow(entry, entries[cell], Palette.ACCENT)
+		_track_label(entry + Vector2(4, -17), "IN %02d" % entry_number, Palette.MUTED)
 	for cell: Vector2 in incoming:
-		if int(incoming[cell]) > 1:
+		if incoming[cell] > 1 or outgoing.get(cell, 0) > 1:
 			draw_circle(_center(cell), 5.0, Palette.TRACK, true, -1.0, true)
 			draw_circle(_center(cell), 2.0, Palette.BG, true, -1.0, true)
 	var tint := Palette.DANGER if _core_flash > 0.0 else Palette.ACCENT

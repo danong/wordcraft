@@ -12,16 +12,23 @@ SEMANTIC_PYTHON ?= tools/semantic/.venv/bin/python
 
 GODOT_LOCAL = bash scripts/godot-local.sh "$(GODOT)"
 BROWSER_ARGS = --scenario=$(SCENARIO) --viewport=$(VIEWPORT) $(if $(SCREENSHOT),--screenshot="$(SCREENSHOT)")
-TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test
+TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test generator_test
 
-.PHONY: import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync
+.PHONY: generation-report generation-screenshot import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync
 import:
 	@$(GODOT_LOCAL) --headless --path . --editor --import
 
 run: import
-	@$(GODOT_LOCAL) --path .
+	@$(GODOT_LOCAL) --path . $(if $(SEED_WORD),-- --seed-word="$(SEED_WORD)")
 
 test: test-catalog test-game
+
+generation-report: import
+	@$(GODOT_LOCAL) --headless --path . --script tests/generator_test.gd -- --report
+	@cat build/generation-report.txt
+
+generation-screenshot: import
+	@$(GODOT_LOCAL) --path . --script tests/capture_main.gd -- --seed-word="$(or $(SEED_WORD),GIZMO)"
 
 test-catalog:
 	@$(PYTHON) tools/semantic/test_generate.py

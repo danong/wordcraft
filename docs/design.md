@@ -6,6 +6,19 @@ A **behavior** combines a **trigger** (when it executes), **targeting** (who or 
 
 A **board word** is a maximal uninterrupted horizontal or vertical sequence of tower initials recognized by the catalog. Its **enchantment** boosts each member independently of the tower's underlying word. A **wave** is a scheduled group of enemies. A **game session** alternates placement and waves until all configured waves clear or the core falls. Successful placement spends letters atomically.
 
+## Word-seeded campaigns
+
+The authored campaign remains the normal launch. For development, run `make run SEED_WORD=GIZMO` or pass `-- --seed-word=GIZMO` after Godot's project arguments. The seed must be a playable word of 3–10 ASCII letters. Its length determines the wave count and its total Scrabble score sets the difficulty. Every occurrence of each seed letter appears in the ten-tile opening rack. Seeded draws fill the remaining spaces. The core starts at 20 HP, shared by all exits.
+
+| Seed length | Base board |
+| --- | --- |
+| 3–4 | 10×8 |
+| 5–6 | 12×10 |
+| 7–8 | 14×12 |
+| 9–10 | 16×12 |
+
+Some seeds transpose the board. Enemies follow complete assigned routes through independent lanes, merges, or a branch. Shaded × tiles block placement. Gold corner labels mark buildable enhancements for DMG, BURN, PSN, RNG, SPD, or GOLD. These identities are visual in this milestone and placement uses ordinary tower rules.
+
 ## Tower upgrades
 
 Each tower has three upgrade slots. Between waves any playable dictionary word can fill an empty slot, independent of its part of speech or whether it has a semantic entry. A word can appear only once among a tower's installed upgrades. Select a slot explicitly to replace its word. Installing a word spends its rack letters and discards any word it replaces without a refund. The base word and board initial stay the same.

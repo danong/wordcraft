@@ -73,3 +73,9 @@ static func advance(session: Session, ticks := 1) -> bool:
 
 static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
 	return Session.new(null, PackedStringArray(), catalog_path, dictionary_path)
+
+static func generated_session(level: Level) -> Session:
+	var words := PackedStringArray(WORDS)
+	if level.seed_word not in words:
+		words.append(level.seed_word)
+	return Session.new(level, words)

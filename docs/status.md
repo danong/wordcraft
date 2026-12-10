@@ -19,6 +19,10 @@ Tower names now appear on the board, completed word connections are subdued, and
 
 Run `make run` for the desktop game. For the Web build, run `make web`, then `make serve` and open `http://127.0.0.1:8060/web/`. Run `make verify SCENARIO=upgrades` for headless tests, export, and Chromium with a temporary server. Run `make corpus` to regenerate the catalog with cached offline resources.
 
+## Word-seeded generation
+
+Milestone 9b adds deterministic 3–10 letter campaigns behind `make run SEED_WORD=GIZMO`. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles are visible and buildable. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
+
 ## Production corpus
 
 - 70,517 semantic rows. The 9,241 words without an ordinary WordNet sense remain playable. Each role specializes for 54,546 words, with 15,971 classifier fallbacks and 25,212 total generic words per role.
@@ -33,6 +37,22 @@ Run `make run` for the desktop game. For the Web build, run `make web`, then `ma
 
 - Authored fixtures cover catalog validation, V1 compatibility, generic and specialized upgrades, multi-behavior combat, income, support, purchases, previews, and restart. Production coverage exercises catalog loading, placement, upgrades, rack rescue, and seeded replay. The ten-wave victory replay uses the authored opening.
 - Upgrade previews group changes by behavior and show the selected interpretation. Restart resets progression, coins, and rack capacity using the loaded catalog and dictionary.
+
+### Milestone 9b generation report
+
+`make verify` passed the headless suites, single-thread Web export, and Chromium startup, placement, and wave start on the authored campaign. The focused generator and scene suites cover deterministic definitions, route and terrain constraints, development seed selection, placement, round-robin spawning, fixed ticks, and restart. The generation sweep sampled 64 playable words per length across each length’s Scrabble score distribution.
+
+| Metric | Result |
+| --- | --- |
+| Topologies | 159 independent (31.1%), 153 converging (29.9%), 200 branching (39.1%) |
+| Complete route transitions, min / mean / max | 12 / 18.4 / 32 |
+| Road coverage, min / mean / max | 9.9% / 26.4% / 45.0% of board |
+| Blocked coverage, min / mean / max | 4.5% / 7.6% / 15.4% of non-road cells |
+| Enhanced tiles, min / mean / max | 2 / 5.3 / 9 |
+| Maps retried | 131 of 512 (25.6%), 189 additional attempts |
+| Fallbacks | 0 of 512 (0.0%) |
+
+`make generation-report` writes `build/generation-report.txt` and `build/generated-maps.png`. The 12-map contact sheet covers each board size and topology at varied scores. The 1120×810 desktop capture from `make generation-screenshot` shows GIZMO’s single entrance, split marker, two core exits, blocks, and enhanced tile labels in `build/generated-main.png`.
 
 ## Known limitations
 
