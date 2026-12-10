@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+VERSION=4.7.1
+TAG="${VERSION}-stable"
+BASE="https://github.com/godotengine/godot-builds/releases/download/${TAG}"
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+GODOT="Godot_v${TAG}_linux.x86_64"
+TEMPLATES="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${VERSION}.stable"
+
+# Install Godot.
+curl -fL --retry 3 \
+    "$BASE/$GODOT.zip" \
+    -o "$TMP/godot.zip"
+
+unzip -q "$TMP/godot.zip" -d "$TMP"
+chmod +x "$TMP/$GODOT"
+
+# Install matching Web export templates.
+mkdir -p "$TEMPLATES"
+
+curl -fL --retry 3 \
+    "$BASE/Godot_v${TAG}_export_templates.tpz" \
+    -o "$TMP/templates.tpz"
+
+unzip -jo "$TMP/templates.tpz" \
+    'templates/web*' -d "$TEMPLATES"
+
+# Verify and build.
+make test GODOT="$TMP/$GODOT"
+make web GODOT="$TMP/$GODOT"
