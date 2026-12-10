@@ -28,6 +28,7 @@ const LOWER_PATH: Array[Vector2i] = [
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 
 var catalog: Dictionary[String, TowerDefinition] = {}
+var _catalog_result: SemanticCatalog.LoadResult
 var _standard_definitions: Dictionary[String, TowerDefinition] = {}
 var corpus_ready := false
 var dictionary: Dictionary = {}
@@ -46,7 +47,8 @@ var exchanges := FREE_REROLLS_PER_BUILD
 var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
-func _init(seed_value: int = 42, local_words := PackedStringArray()) -> void:
+func _init(seed_value: int = 42, local_words := PackedStringArray(),
+		catalog_path := "res://data/words.json", dictionary_path := "res://data/dictionary.txt") -> void:
 	rng.seed = seed_value
 	_add_route(UPPER_PATH)
 	_add_route(LOWER_PATH)
@@ -55,10 +57,21 @@ func _init(seed_value: int = 42, local_words := PackedStringArray()) -> void:
 		for word: String in local_words:
 			catalog[word] = SemanticCatalog.standard(word, score(word), false)
 	else:
-		catalog = SemanticCatalog.load_catalog(normalize, score)
-		var source := FileAccess.get_file_as_string("res://data/dictionary.txt")
+		_catalog_result = SemanticCatalog.read_catalog(catalog_path, normalize, score)
+		if not _catalog_result.error.is_empty():
+			push_error(_catalog_result.error)
+			return
+		catalog = _catalog_result.entries
+		var source := FileAccess.get_file_as_string(dictionary_path)
 		for entry: String in source.split("\n", false):
 			dictionary[entry] = true
+		if _catalog_result.version == 2:
+			var error := _v2_dictionary_error()
+			if not error.is_empty():
+				catalog.clear()
+				dictionary.clear()
+				push_error(error)
+				return
 	corpus_ready = not catalog.is_empty() and (not local_words.is_empty() or not dictionary.is_empty())
 	for word: String in catalog:
 		dictionary[word] = true
@@ -75,6 +88,17 @@ func _init(seed_value: int = 42, local_words := PackedStringArray()) -> void:
 	if corpus_ready:
 		rack = "FIRESTONE".left(rack_capacity)
 		refill()
+
+func _v2_dictionary_error() -> String:
+	for word: String in dictionary:
+		if normalize(word) != word:
+			return "V2 dictionary contains an invalid spelling: %s" % word
+		if not is_finite(_catalog_result.generic_power_for(score(word))):
+			return "V2 fallback_power is out of range for dictionary word %s" % word
+	for word: String in catalog:
+		if not dictionary.has(word):
+			return "V2 dictionary is missing catalog word %s" % word
+	return ""
 
 func _add_route(corners: Array[Vector2i]) -> void:
 	var points := PackedVector2Array()
@@ -138,9 +162,13 @@ func _offer_specialist() -> void:
 	for word: String in catalog:
 		if word.length() > 7:
 			continue
-		var behaviors := catalog[word].behaviors
-		if behaviors.size() == 1 and behaviors[0].effects == ["physical"] and behaviors[0].delivery == "projectile" and behaviors[0].modifier.is_empty():
-			continue
+		if _catalog_result != null and _catalog_result.version == 2:
+			if catalog[word].entry.standard:
+				continue
+		else:
+			var behaviors := catalog[word].behaviors
+			if behaviors.size() == 1 and behaviors[0].effects == ["physical"] and behaviors[0].delivery == "projectile" and behaviors[0].modifier.is_empty():
+				continue
 		var available := rack
 		var missing := ""
 		for letter: String in word:
@@ -216,7 +244,11 @@ func definition_for(word: String) -> TowerDefinition:
 	if not dictionary.has(word):
 		return null
 	if not _standard_definitions.has(word):
-		_standard_definitions[word] = SemanticCatalog.standard(word, score(word))
+		var points := score(word)
+		if _catalog_result != null and _catalog_result.version == 2:
+			_standard_definitions[word] = SemanticCatalog.standard_v2(word, points, _catalog_result.generic_power_for(points))
+		else:
+			_standard_definitions[word] = SemanticCatalog.standard(word, points)
 	return _standard_definitions[word]
 
 func tower_at(cell: Vector2i) -> TowerInstance:
@@ -342,5 +374,8 @@ func upgrade(raw: String, cell: Vector2i, slot: int = -1) -> String:
 func _proposed_upgrades(tower: TowerInstance, word: String, slot: int) -> Array[UpgradeDefinition]:
 	var upgrades := tower.upgrades.duplicate()
 	var index := upgrades.find(null) if slot == -1 else slot
-	upgrades[index] = UpgradeDefinition.for_word(word, score(word))
+	if _catalog_result != null and _catalog_result.version == 2:
+		upgrades[index] = definition_for(word).upgrade
+	else:
+		upgrades[index] = UpgradeDefinition.for_word(word, score(word))
 	return upgrades

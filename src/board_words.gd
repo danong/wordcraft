@@ -35,7 +35,7 @@ static func scan(occupancy: Dictionary[Vector2i, TowerInstance], lookup: Callabl
 static func bonus_key(definition: TowerDefinition) -> String:
 	var key := "damage"
 	for behavior: GameplayBehavior in definition.behaviors:
-		if behavior.modifier == "critical":
+		if behavior.modifier == "critical" or (definition.upgrade != null and behavior.overrides.critical > 0.0):
 			return "critical"
 		if behavior.delivery == "beam":
 			key = "range"

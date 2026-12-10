@@ -124,7 +124,13 @@ def compatible(effects, delivery, modifier):
 
 
 def validate(catalog):
-    if catalog["version"] != 1 or not catalog["words"]:
+    if not isinstance(catalog, dict):
+        raise ValueError("Expected a catalog object")
+    if catalog.get("version") == 2:
+        from catalog_v2 import validate_v2
+        validate_v2(catalog, scrabble_score)
+        return
+    if catalog.get("version") != 1 or not isinstance(catalog.get("words"), list) or not catalog["words"]:
         raise ValueError("Invalid or empty catalog")
     seen = set()
     for item in catalog["words"]:
@@ -153,11 +159,16 @@ def validate_dictionary(catalog, path, required_words=()):
     words = actual.splitlines()
     if actual != dictionary_text(words):
         raise ValueError("Dictionary must be unique and sorted uppercase words")
-    if any(not ASCII_WORD.fullmatch(word) or len(word) > 14 for word in words):
+    if any(not ASCII_WORD.fullmatch(word) or (catalog["version"] == 1 and len(word) > 14)
+           for word in words):
         raise ValueError("Dictionary contains an invalid word")
     missing = ({row["word"] for row in catalog["words"]} | set(required_words)) - set(words)
     if missing:
         raise ValueError(f"Dictionary is missing semantic words: {sorted(missing)[:8]}")
+    if catalog["version"] == 2:
+        from catalog_v2 import affine
+        for word in words:
+            affine(catalog["fallback_power"], scrabble_score(word), f"fallback_power ({word})")
 
 
 def classify(records, config, overrides, *, offline=False):
@@ -296,18 +307,43 @@ def main():
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--check", action="store_true", help="validate the catalog without model inference")
     action.add_argument("--inspect", metavar="WORD", help="explain a word in the existing catalog")
+    action.add_argument("--emit-v2", type=Path, metavar="SOURCE",
+                        help="validate authored V2 JSON and serialize it to --output")
     args = parser.parse_args()
 
-    config = json.loads(args.config.read_text(encoding="utf-8"))
-    overrides = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8"))
+    if args.emit_v2 is not None:
+        if args.output.resolve() == OUTPUT_PATH:
+            parser.error("--emit-v2 requires an explicit alternate --output")
+        catalog = json.loads(args.emit_v2.read_text(encoding="utf-8"))
+        if not isinstance(catalog, dict) or catalog.get("version") != 2:
+            raise ValueError("--emit-v2 requires a version 2 catalog")
+        validate(catalog)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(catalog, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+        return
     if args.check or args.inspect:
         catalog = json.loads(args.output.read_text(encoding="utf-8"))
         validate(catalog)
         if args.check:
-            baseline_words = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))["words"]
+            baseline_words = (json.loads(BASELINE_PATH.read_text(encoding="utf-8"))["words"]
+                              if catalog["version"] == 1 else ())
             validate_dictionary(catalog, args.dictionary_output, baseline_words)
             print(f"Validated {len(catalog['words'])} catalog entries.")
             return
+        if catalog["version"] == 2:
+            word = args.inspect.strip().upper()
+            record = next((row for row in catalog["words"] if row["word"] == word), None)
+            if record is None:
+                raise ValueError(f"Word absent from catalog: {word}")
+            print(dump(record), end="")
+            return
+
+    config = json.loads(args.config.read_text(encoding="utf-8"))
+    overrides = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8"))
+    if args.inspect:
         word = args.inspect.strip().upper()
         record = next((row for row in catalog["words"] if row["word"] == word), None)
         if record is None:

@@ -51,3 +51,6 @@ static func advance(session: Session, ticks := 1) -> bool:
 		if session.step():
 			return true
 	return false
+
+static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
+	return Session.new(42, PackedStringArray(), catalog_path, dictionary_path)

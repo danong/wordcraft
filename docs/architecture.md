@@ -3,19 +3,19 @@
 The Godot scene translates input into session commands and draws state. The session coordinates the rack, lexicon, occupancy and combat. The catalog is generated offline and shipped as static data.
 
 ```text
-version 1 catalog → SemanticCatalog → LexicalEntry + TowerDefinition
+versioned catalog → SemanticCatalog → LexicalEntry + TowerDefinition + UpgradeDefinition
 placement and upgrades → TowerInstance + board enchantments → TowerConfiguration
 fixed tick → spawn → BehaviorExecution → AttackDelivery → EffectResolution
            → status damage and movement → core and wave outcome
 ```
 
-A `LexicalEntry` holds the spelling, score and senses. A `TowerDefinition` owns the base behavior specifications. Both are shared and read-only once loaded. `SemanticCatalog` is the compatibility boundary for the version 1 JSON and supplies the standard projectile definition for dictionary-only words.
+A `LexicalEntry` holds the spelling, score and senses. A `TowerDefinition` owns the base behavior specifications. Both are shared and read-only once loaded. `SemanticCatalog` loads V1 and V2 and supplies the standard projectile definition for dictionary-only words. V2 shares a lexical record between its tower and upgrade profiles and allows either profile to request generic behavior independently.
 
 Each placed `TowerInstance` owns its cell, three upgrade slots, board bonuses, per-behavior cooldowns, nearby support bonuses and effective `TowerConfiguration`. Board placement rescans the affected row and column, then rebuilds bonuses and resolves configurations from the base and installed upgrade definitions. Resolving again preserves cooldowns of retained behavior specifications. Placement preview scans hypothetical occupancy. Upgrade preview resolves a copy of the slots using the same validation as installation. Placement and upgrades refresh support from base configurations after resolving board and upgrade bonuses. The inspector and execution read the same effective parameters, and upgrade previews apply the current incoming support.
 
 A `GameplayBehavior` specifies a trigger, targeting, optional delivery, ordered effects and parameter overrides. `TowerConfiguration` calculates typed parameters, including the legacy shared power budget and delivery tuning. Catalog Critical remains a damage roll and Pierce remains projectile geometry. Spread compiles to a delivery-free on-hit behavior with a pre-hit poison condition.
 
-`UpgradeDefinition` identifies the fixture words and supplies the score-based fallback. The resolver folds upgrades in lexical order so moving a word between slots preserves the effective configuration. Upgrades contribute parameter bonuses, effect specifications, and delivery-free behaviors. Base definitions remain shared. Effect overrides and attached behavior parameters are resolved per tower.
+V1 uses provisional fixture upgrades. V2 resolves declarative parameter modifications, effect attachments, and additional behaviors from the catalog. The resolver folds upgrades in lexical order so moving a word between slots preserves the effective configuration. Upgrades contribute parameter bonuses, effect specifications, and additional attack, utility, and on-hit behaviors. Base definitions remain shared. Effect overrides and attached behavior parameters are resolved per tower.
 
 ## Execution order
 
@@ -27,7 +27,7 @@ A hit resolves its effects in definition order and stops when the enemy dies. Hi
 
 Combat removes an enemy before recording its kill. Killing a volatile enemy queues a blast at its death position with the mark's source tower. Blasts resolve after each tower's behaviors, each field pulse, and each enemy's damage tick. Blast deaths still emit kill records and cannot enqueue blasts. Leaks are removals without kill or blast processing.
 
-`Combat.events` records the current step in execution order. Direct hits and kills carry the source tower and enemy. Kill and wave-clear listeners consume these records once at the end of the step. Source kill triggers use the credited tower, and proximity triggers use the death position. Attack triggers execute once on primary launch, including field placement and swarm volleys. Field pulses, splash, lightning arcs and death blasts carry the originating tower through to lethal damage. Any future summoned unit should carry its summoner as the damage source. The current swarm delivery is a volley. Fixture mappings apply at the catalog boundary for semantic and dictionary entries.
+`Combat.events` records the current step in execution order. Direct hits and kills carry the source tower and enemy. Kill and wave-clear listeners consume these records once at the end of the step. Source kill triggers use the credited tower, and proximity triggers use the death position. Attack triggers execute once on primary launch, including field placement and swarm volleys. Field pulses, splash, lightning arcs and death blasts carry the originating tower through to lethal damage. Any future summoned unit should carry its summoner as the damage source. The current swarm delivery is a volley. Legacy fixture mappings apply only to V1 and legacy local test sessions.
 
 ## Session and presentation
 

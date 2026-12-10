@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_spread_and_attribution()
 	_test_upgrade_resolution()
 	_test_upgrade_combat()
+	_test_equivalent_hit_attachments()
 	_test_added_statuses()
 	_test_combat_vocabulary()
 	_test_status_interactions()
@@ -313,6 +314,31 @@ func _test_upgrade_combat() -> void:
 	combat.step(1.0 / 60.0, [tower])
 	_check(nearby.status.poison_stacks.size() == 1 and primary.status.poison_stacks.size() == 2,
 		"the next hit spreads poison alongside the blast, keeping one direct stack per hit")
+
+func _test_equivalent_hit_attachments() -> void:
+	var combat := CombatRuntime.new()
+	var path := _straight_path(12)
+	combat.setup([path], 7)
+	combat.start_wave()
+	var definition := SemanticCatalog.from_catalog({"effects": ["physical"]})
+	var tower := TowerInstance.new(Vector2i.ZERO, definition)
+	var venom := UpgradeDefinition.with_power("VENOM", 10, 0.0)
+	var toxic := UpgradeDefinition.with_power("TOXIC", 14, 0.0)
+	for upgrade: UpgradeDefinition in [venom, toxic]:
+		var attachment := GameplayBehavior.new()
+		attachment.trigger = GameplayBehavior.Trigger.ON_HIT
+		attachment.targeting = GameplayBehavior.Targeting.HIT_TARGET
+		attachment.effects = ["poison"]
+		attachment.overrides.intensity = 0.5
+		upgrade.added_behaviors.append(attachment)
+	tower.upgrades = [venom, toxic, null]
+	tower.resolve()
+	var attachments := tower.configuration.behaviors[0].secondaries
+	_check(attachments.size() == 1 and attachments[0].specification == toxic.added_behaviors[0],
+		"equivalent on-hit specifications keep the first in lexical order")
+	var enemy := Fixture.spawn_enemy(combat, path, 1.0)
+	combat.step(FIXED_STEP, [tower])
+	_check(enemy.status.poison_stacks.size() == 1, "equivalent hit attachments execute once")
 
 func _test_added_statuses() -> void:
 	var combat := CombatRuntime.new()

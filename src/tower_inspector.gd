@@ -136,21 +136,38 @@ func _mechanics(configuration: TowerConfiguration) -> Dictionary:
 			summary[prefix + "radius"] = "%s %.2f cells" % [_radius_label(resolved.behavior.delivery), stats.radius]
 		if resolved.piercing:
 			summary[prefix + "piercing"] = "Pierce · Up to two more enemies along the projectile's path."
+		if effects.has("physical") and stats.critical > 0.0:
+			summary[prefix + "critical"] = "Crit chance %.0f%%" % (stats.critical * 100.0)
 		for effect: String in effects:
 			if effect != "physical":
 				summary[prefix + effect] = _effect_description(effect, resolved.parameters_for(effect))
-		for secondary in resolved.secondaries:
-			summary[prefix + str(secondary.behavior.targeting)] = _secondary_description(secondary)
+		for secondary_index in range(resolved.secondaries.size()):
+			summary[prefix + "on_hit/" + str(secondary_index)] = _secondary_description(resolved.secondaries[secondary_index])
 	return summary
 
 func _secondary_description(resolved: ResolvedBehavior) -> String:
 	var stats := resolved.parameters
-	match resolved.behavior.targeting:
+	var behavior := resolved.behavior
+	var conditional := behavior.hit_condition == GameplayBehavior.HitCondition.PRIMARY_ALREADY_POISONED
+	if behavior.targeting == GameplayBehavior.Targeting.IMPACT_AREA and behavior.effects == ["physical"] and not conditional:
+		return "On impact · Explosion deals %.2f physical damage within %.2f cells." % [stats.damage, stats.radius]
+	if behavior.targeting == GameplayBehavior.Targeting.NEARBY_ENEMIES and behavior.effects == ["poison"] and conditional:
+		return "Spread · %.2f poison/s within %.2f cells on hitting a poisoned target." % [stats.intensity, stats.radius]
+	var heading := "On hit · Surviving targets"
+	match behavior.targeting:
 		GameplayBehavior.Targeting.IMPACT_AREA:
-			return "On impact · Explosion deals %.2f physical damage within %.2f cells." % [stats.damage, stats.radius]
+			heading = "On impact · Enemies within %.2f cells" % stats.radius
 		GameplayBehavior.Targeting.NEARBY_ENEMIES:
-			return "Spread · %.2f poison/s within %.2f cells on hitting a poisoned target." % [stats.intensity, stats.radius]
-	return ""
+			heading = "On impact · Other enemies within %.2f cells" % stats.radius
+	if conditional:
+		heading += " when the primary target was already poisoned"
+	var descriptions := PackedStringArray([heading])
+	for effect in behavior.effects:
+		match effect:
+			"physical": descriptions.append("%.2f physical damage." % stats.damage)
+			"lightning": descriptions.append("%.2f lightning damage." % stats.damage)
+			_: descriptions.append(_effect_description(effect, stats))
+	return "\n".join(descriptions)
 
 func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
 	var behavior := resolved.behavior
