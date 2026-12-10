@@ -1,5 +1,27 @@
 # Offline semantic catalog
 
+## Regenerate production
+
+From the repository root, run `make corpus`. The target uses the existing
+`tools/semantic/.venv` CPU environment and reads `data/dictionary.txt`.
+For first-time setup, run `make semantic-sync`, then
+`tools/semantic/.venv/bin/python -m nltk.downloader wordnet`, and populate the
+pinned ESDB and model caches by running the V2 inspection command below
+without `--offline`.
+
+Production evaluates every tier-60 dictionary word with an ordinary WordNet
+sense at floor 0.30, starting with the shortest spellings. It leaves the
+playable dictionary intact. Exclusions use the generic projectile and
+power upgrade. Generation handles 512 words at a time, commits embeddings
+to SQLite after each batch, and reuses them after interruption. Each runtime
+row retains the selected gloss and Zipf rank. Use `--inspect` for the shipped
+profile or `--inspect-v2` for the complete inference trace.
+
+The target validates the candidate and dictionary before moving the file
+into `data/words.json`. The report at `.cache/semantic-v2/production.json`
+includes the fixed playable-rack evaluation against the candidate itself.
+Run `make verify` before committing a regenerated catalog.
+
 ## V2 authoring and validation
 
 V2 profiles can be generated or authored. The Python CLI emits authored data
@@ -172,8 +194,7 @@ rack after placing FIRE and refilling, exchanges at seeds 19 and 73, and two
 slot purchases after the seed-73 exchange. Freezing the snapshots keeps the
 specialist offer from changing the denominator across models. The sweep
 counts 661 unique words across 1,011 rack choices. Of the 661 words, 533
-are dictionary-only in the shipped game and 74 lack an ordinary WordNet
-sense. The report separates these exclusions from classifier abstention and
+were dictionary-only in V1 and 74 lack an ordinary WordNet sense. The report separates these exclusions from classifier abstention and
 from emitted profiles that are mechanically generic.
 
 Effective specialization requires a runtime distinction beyond the default
@@ -190,12 +211,12 @@ calibrated differently between configurations.
 | Previous default 0.42 | 12.9% | 12.1% | .500 | .504 | 26 |
 | Refined 0.29 | 73.7% | 73.7% | .412 | .470 | 39 |
 | Refined 0.32 | 65.5% | 65.5% | .425 | .487 | 39 |
-| Refined default 0.34 | 62.5% | 62.5% | .430 | .493 | 39 |
+| Refined 0.34 | 62.5% | 62.5% | .430 | .493 | 39 |
 | Refined 0.36 | 56.6% | 56.6% | .440 | .504 | 39 |
 | Refined 0.39 | 49.9% | 49.9% | .450 | .517 | 39 |
 | Refined 0.42 | 43.7% | 43.7% | .459 | .529 | 39 |
 
-At the refined default, specialization is 70.4% of the 587 eligible words,
+At floor 0.34, specialization is 70.4% of the 587 eligible words,
 with 174 classifier abstentions per role and 74 vocabulary exclusions.
 The two roles share at least one capability in all 413 dual-specialized
 words. Distinct mechanical profiles increased from 29 to 75 for towers
@@ -227,20 +248,20 @@ frequency of use, or gameplay balance. The five racks are a bounded sample,
 with three-letter words and dictionary-only entries still below the aggregate
 rate.
 
-## V1 classification
+## Legacy V1 classification
 
-The generator reads the pinned ESDB `rel-2026.02.25` American and British ordinary word lists, unions the frozen legacy vocabulary, and writes sorted `data/dictionary.txt`. The default tier is size 60; size 70 expands only the playable dictionary. Semantic candidates always come from tier 60, so changing `DICTIONARY_SIZE` does not change generated mechanics. It emits 3,500 Zipf-ranked semantic rows plus 98 curated rows by default. The existing 598 rows are frozen in `baseline.json` and retain their mechanics and selected senses; the three explicit overrides take precedence.
+The generator reads the pinned ESDB `rel-2026.02.25` American and British ordinary word lists, unions the frozen legacy vocabulary, and writes a sorted playable dictionary. `make corpus-v1` puts the legacy files in `.cache/semantic-v1/`. The default tier is size 60; size 70 expands only the playable dictionary. Semantic candidates always come from tier 60, so changing `DICTIONARY_SIZE` does not change generated mechanics. It emits 3,500 Zipf-ranked semantic rows plus 98 curated rows by default. The existing 598 rows are frozen in `baseline.json` and retain their mechanics and selected senses; the three explicit overrides take precedence.
 
 Each semantic row uses up to three ordinary WordNet 3.0 senses, a wordfreq 3.1.1 Zipf frequency and CPU embeddings from the pinned `sentence-transformers/all-MiniLM-L6-v2` revision. New semantic candidates must be lowercase ordinary entries of 3–10 ASCII letters; legacy entries are retained as compatibility exceptions. The exact model revision is in `config.json`.
 
-## Reproduce
+## Legacy V1 reproduction
 
 Use Python 3.11.16 and uv 0.12.9. The project and `uv.lock` pin the Python dependency graph and CPU-only PyTorch source. With an existing `tools/semantic/.venv`, use its interpreter directly to reuse installed dependencies and cached assets.
 
 ```sh
 make test-catalog
 tools/semantic/.venv/bin/python tools/semantic/generate.py --inspect BLIZZARD --offline
-make corpus CORPUS_FLAGS=--offline
+make corpus-v1 CORPUS_FLAGS=--offline
 ```
 
 For a first-time setup, run `make semantic-sync` and then `tools/semantic/.venv/bin/python -m nltk.downloader wordnet`. With mise-managed uv, use `make semantic-sync UV='mise exec uv@0.12.9 -- uv'`. The sync target defaults to the writable project cache `.cache/uv`. ESDB uses `.cache/esdb`, and WordNet and Hugging Face reuse their usual cache locations. Run the generator online once to fill missing ESDB and embedding caches.
@@ -254,10 +275,3 @@ The inspector prints lexical senses and parts of speech, chosen sense, Zipf and 
 The prototype and threshold sweep used BLIZZARD, FART, POISON, SNIPER, TRAMPOLINE, LASER and common abstract words as checks. BLIZZARD, FART and POISON use explicit overrides to preserve intended delivery or effects where the model gave a poor fit. Frozen legacy rows preserve prior mechanics; overrides win over that baseline. New words use the configured classifier. HARPOON is a piercing projectile.
 
 See [data notices](../../assets/DATA-NOTICES.txt) for attribution and terms.
-
-## Tune a demo build
-
-1. Try `make corpus DICTIONARY_SIZE=70 CORPUS_FLAGS=--offline` to increase acceptance while keeping the default semantic catalog. Tier 70 currently adds 45,556 playable words.
-2. Try `make corpus SEMANTIC_WORDS=1500 CORPUS_FLAGS=--offline` to keep the default dictionary with fewer classified words. A budget of zero keeps the curated set.
-3. Adjust the thresholds in `config.json` and regenerate to change how readily new words get special mechanics. Add a targeted entry to `overrides.json` to change a frozen legacy word. Inspect an affected word to compare the classifier's suggestion with the shipped result.
-4. Review the counts and examples in `report.json`, inspect the generated diff, then run `make test` and `make web`. Check the size of `build/web/` before committing the three generated outputs. Run plain `make corpus` to return to the default coverage settings.

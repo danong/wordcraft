@@ -2,7 +2,6 @@ extends SceneTree
 
 const CombatRuntime = preload("../src/combat.gd")
 const SemanticCatalog = preload("../src/semantic_catalog.gd")
-const Session = preload("../src/session.gd")
 const Fixture := preload("res://tests/game_fixture.gd")
 const FIXED_STEP := 1.0 / 60.0
 var failures: Array[String] = []
@@ -394,7 +393,7 @@ func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
 	return combat
 
 func _test_combat_vocabulary() -> void:
-	var session := Session.new()
+	var session := Fixture.catalog_session(Fixture.LEGACY_CATALOG, Fixture.LEGACY_DICTIONARY)
 	var volcano := _build_fixture(session, Vector2i(0, 1), "VOLCANO", ["MAGNETIC"])
 	var fart := _build_fixture(session, Vector2i(1, 1), "FART", ["CONTAGIOUS"])
 	var arrow := _build_fixture(session, Vector2i(2, 1), "ARROW", ["PIERCING", "ELECTRIC"])

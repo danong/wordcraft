@@ -14,6 +14,19 @@ const TUNING := {
 
 var behaviors: Array[ResolvedBehavior] = []
 
+static func has_projectile_specialization(score: int, behavior: GameplayBehavior) -> bool:
+	if behavior.secondary != null:
+		return true
+	var standard := GameplayBehavior.new()
+	standard.delivery = "projectile"
+	standard.effects = ["physical"]
+	var defaults := _attack_parameters(score, standard, {})
+	var actual := _attack_parameters(score, behavior, {})
+	return not is_equal_approx(actual.damage, defaults.damage) \
+		or not is_equal_approx(actual.interval, defaults.interval) \
+		or not is_equal_approx(actual.reach, defaults.reach) \
+		or actual.critical > 0.0
+
 static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 		upgrades: Array[UpgradeDefinition] = []) -> TowerConfiguration:
 	var ordered: Array[UpgradeDefinition] = []

@@ -76,10 +76,13 @@ def is_standard_projectile(behavior, score):
                for name, value in behavior.get("parameters", {}).items())
 
 
-def playable_metrics(choices, catalog, excluded, legacy_catalog_path):
+def playable_metrics(choices, catalog, excluded, legacy_catalog_path=None):
     """Summarize unique build choices and per-rack opportunities."""
-    legacy_catalog = json.loads(legacy_catalog_path.read_text(encoding="utf-8"))
-    legacy = {row["word"] for row in legacy_catalog["words"]}
+    legacy = None
+    if legacy_catalog_path is not None:
+        legacy_catalog = json.loads(legacy_catalog_path.read_text(encoding="utf-8"))
+        if legacy_catalog.get("version", 1) == 1:
+            legacy = {row["word"] for row in legacy_catalog["words"]}
     by_word = {row["word"]: row for row in catalog["words"]}
     all_words = sorted({word for rack in choices.values() for word in rack})
     missing = set(all_words) - by_word.keys()
@@ -106,16 +109,23 @@ def playable_metrics(choices, catalog, excluded, legacy_catalog_path):
                 mechanically_generic=len(covered) - abstained - len(specialized),
                 signatures=len(set(specialized.values())),
             )
-        return dict(words=count, classified=len(covered), dictionary_only_legacy=count - len(legacy.intersection(words)),
-                    vocabulary_excluded=dict(sorted(Counter(excluded[word] for word in words
-                                                            if word in missing).items())),
-                    roles=roles)
+        result = dict(words=count, classified=len(covered),
+                      vocabulary_excluded=dict(sorted(Counter(excluded[word] for word in words
+                                                              if word in missing).items())),
+                      roles=roles)
+        if legacy is not None:
+            result["dictionary_only_legacy"] = count - len(legacy.intersection(words))
+        return result
 
-    return dict(unique=partition(all_words),
-                lengths={label: partition([word for word in all_words if select(len(word))])
-                         for label, select in (("3", lambda n: n == 3), ("4", lambda n: n == 4),
-                                               ("5+", lambda n: n >= 5))},
-                source={label: partition([word for word in all_words if (word in legacy) == in_legacy])
-                        for label, in_legacy in (("legacy_catalog", True), ("dictionary_only", False))},
-                racks={label: dict(letters=RACKS.get(label), **partition(words))
-                       for label, words in choices.items()})
+    result = dict(unique=partition(all_words),
+                  lengths={label: partition([word for word in all_words if select(len(word))])
+                           for label, select in (("3", lambda n: n == 3), ("4", lambda n: n == 4),
+                                                 ("5+", lambda n: n >= 5))},
+                  racks={label: dict(letters=RACKS.get(label), **partition(words))
+                         for label, words in choices.items()})
+    if legacy is not None:
+        result["source"] = {
+            "legacy_catalog": partition([word for word in all_words if word in legacy]),
+            "dictionary_only": partition([word for word in all_words if word not in legacy]),
+        }
+    return result

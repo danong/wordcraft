@@ -1,7 +1,7 @@
 class_name UpgradeDefinition
 extends RefCounted
 
-# Provisional fixtures. Every other playable word uses the generic power bonus.
+# V1 and legacy local test fixtures. V2 obtains its upgrades from the catalog.
 const FIXTURE_WORDS := [
 	"RAPID", "CHILLING", "EXPLOSIVE", "VENOMOUS", "GIANT", "MAGNETIC",
 	"CONTAGIOUS", "PIERCING", "ELECTRIC", "WARP", "GOLDEN", "COACH",

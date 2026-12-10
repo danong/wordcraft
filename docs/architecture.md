@@ -15,7 +15,7 @@ Each placed `TowerInstance` owns its cell, three upgrade slots, board bonuses, p
 
 A `GameplayBehavior` specifies a trigger, targeting, optional delivery, ordered effects and parameter overrides. `TowerConfiguration` calculates typed parameters, including the legacy shared power budget and delivery tuning. Catalog Critical remains a damage roll and Pierce remains projectile geometry. Spread compiles to a delivery-free on-hit behavior with a pre-hit poison condition.
 
-V1 uses provisional fixture upgrades. V2 resolves declarative parameter modifications, effect attachments, and additional behaviors from the catalog. The resolver folds upgrades in lexical order so moving a word between slots preserves the effective configuration. Upgrades contribute parameter bonuses, effect specifications, and additional attack, utility, and on-hit behaviors. Base definitions remain shared. Effect overrides and attached behavior parameters are resolved per tower.
+V1 compatibility uses provisional fixture upgrades. V2 resolves declarative parameter modifications, effect attachments, and additional behaviors from the catalog. The resolver folds upgrades in lexical order so moving a word between slots preserves the effective configuration. Upgrades contribute parameter bonuses, effect specifications, and additional attack, utility, and on-hit behaviors. Base definitions remain shared. Effect overrides and attached behavior parameters are resolved per tower.
 
 ## Execution order
 
@@ -31,7 +31,7 @@ Combat removes an enemy before recording its kill. Killing a volatile enemy queu
 
 ## Session and presentation
 
-`Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The rack view owns display order and draft reservations. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index.
+`Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The rack view owns display order and draft reservations. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. Restart reuses the validated lexicon and rack indexes with a fresh combat and run state.
 
 `main.gd` coordinates layout and session commands. `board_view.gd` draws the board and combat, `rack_view.gd` handles display order and draft reservations, and `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. See the [UI conventions](ui.md).
 

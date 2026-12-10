@@ -41,7 +41,7 @@ static func bonus_key(definition: TowerDefinition) -> String:
 			key = "range"
 		elif key != "range":
 			for effect: String in TIMED_EFFECTS:
-				if behavior.effects.has(effect):
+				if behavior.effects.has(effect) or (behavior.secondary != null and behavior.secondary.effects.has(effect)):
 					key = "duration"
 					break
 	return key
@@ -59,4 +59,7 @@ static func reconcile(occupancy: Dictionary[Vector2i, TowerInstance], words: Arr
 
 static func describe(word: Dictionary) -> String:
 	var direction := "→" if word["axis"] == Vector2i.RIGHT else "↓"
-	return "%s %s  +%d%% %s" % [direction, word["text"], roundi(float(word["amount"]) * 100), word["key"]]
+	var amount := roundi(float(word["amount"]) * 100)
+	if word["key"] == "critical":
+		return "%s %s  +%d pp crit chance" % [direction, word["text"], amount]
+	return "%s %s  +%d%% %s" % [direction, word["text"], amount, word["key"]]

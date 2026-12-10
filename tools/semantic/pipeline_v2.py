@@ -2,11 +2,13 @@
 import hashlib
 import json
 import sqlite3
+from collections import Counter
+from time import monotonic
 
 from classifier_v2 import classify, metrics, plausibility_floor
 from generate import (ASCII_WORD, DICTIONARY_PATH, OUTPUT_PATH, ROOT, dump,
-                      lexical_senses, scrabble_score, validate)
-from playable_v2 import playable_choices, playable_metrics
+                      lexical_senses, scrabble_score, validate, validate_dictionary)
+from playable_v2 import playable_choices, playable_metrics, role_signatures
 
 
 def embeddings(texts, model_config, offline, cache_path, encoder_factory=None):
@@ -45,7 +47,7 @@ def make_encoder(config, offline):
                                       convert_to_numpy=True, show_progress_bar=False)
 
 
-def lexical_records(words, lexical_config, offline, *, excluded=None):
+def lexical_records(words, lexical_config, offline, *, excluded=None, eligible=None):
     from importlib.metadata import version
 
     from nltk.corpus import wordnet
@@ -57,7 +59,8 @@ def lexical_records(words, lexical_config, offline, *, excluded=None):
     if (wordnet.get_version() != sources["wordnet_version"]
             or version("wordfreq") != sources["wordfreq_version"]):
         raise ValueError("WordNet or wordfreq does not match the configured version")
-    eligible = load_words(60, offline=offline)
+    if eligible is None:
+        eligible = load_words(60, offline=offline)
     invalid = sorted(word for word in words if not ASCII_WORD.fullmatch(word) or word not in eligible)
     if invalid and excluded is None:
         raise ValueError(f"Invalid or absent from ESDB tier 60 ({len(invalid)}): {', '.join(invalid[:12])}")
@@ -173,13 +176,19 @@ def evaluations(records, expectations, config):
 
 def run(args, parser):
     production = {OUTPUT_PATH.resolve(), DICTIONARY_PATH.resolve()}
-    if args.generate_v2 and args.output.resolve() in production:
-        parser.error("--generate-v2 requires an explicit alternate --output")
+    generating = args.generate_v2 or args.production_v2
+    if args.production_v2:
+        production.add(args.dictionary_output.resolve())
+    if generating and args.output.resolve() in production:
+        parser.error("V2 generation requires an explicit alternate --output")
     if args.report and (args.report.resolve() in production or
-                        args.generate_v2 and args.report.resolve() == args.output.resolve()):
+                        generating and args.report.resolve() == args.output.resolve()):
         parser.error("V2 report requires a separate alternate path")
     config = json.loads(args.v2_config.read_text(encoding="utf-8"))
     lexical_config = json.loads(args.config.read_text(encoding="utf-8"))
+    if args.production_v2:
+        generate_production(args, config, lexical_config)
+        return
     expectations = None
     choices, excluded = None, None
     if args.sweep_playable_v2:
@@ -244,6 +253,81 @@ def run(args, parser):
             mean_similarity=row["mean_similarity"], capabilities=row["capability_diversity"],
         ) for floor, row in report.items()}
     print(dump(report), end="")
+
+
+def generate_production(args, config, lexical_config):
+    from esdb import load_words
+
+    start = monotonic()
+    dictionary = args.dictionary_output
+    words = sorted(set(read_words(dictionary)), key=lambda word: (len(word), word))
+    eligible = load_words(60, offline=args.offline)
+    cache = ROOT / ".cache/semantic-v2/embeddings.sqlite3"
+    encoder = None
+
+    def reuse_encoder(model, offline):
+        nonlocal encoder
+        if encoder is None:
+            encoder = make_encoder(model, offline)
+        return encoder
+
+    def encode(texts):
+        return embeddings(texts, lexical_config["model"], args.offline, cache, reuse_encoder)
+
+    excluded = {}
+    rows = []
+    capabilities = Counter()
+    for offset in range(0, len(words), 512):
+        records = lexical_records(words[offset:offset + 512], lexical_config, args.offline,
+                                  excluded=excluded, eligible=eligible)
+        if records:
+            gather_evidence(records, config, encode)
+            batch, traces = classify(records, config, config["floor"])
+            for row in batch["words"]:
+                capabilities.update(traces[row["word"]]["capabilities"])
+                row["definitions"] = [row["definitions"][row["selected_sense"]]]
+                row["selected_sense"] = 0
+                rows.append(row)
+        if offset % 4096 == 0:
+            print(f"Processed {min(offset + 512, len(words)):,}/{len(words):,} words", flush=True)
+
+    rows.sort(key=lambda row: row["word"])
+    catalog = dict(version=2, fallback_power=config["strength"]["fallback_power"], words=rows)
+    validate(catalog)
+    validate_dictionary(catalog, dictionary)
+    write_production_catalog(catalog, args.output)
+    signatures = [role_signatures(row) for row in rows]
+    playable = playable_metrics(playable_choices(dictionary), catalog, excluded, None)["unique"]
+    report = dict(
+        floor=config["floor"], dictionary_words=len(words), classified=len(rows),
+        excluded=dict(sorted(Counter(excluded.values()).items())),
+        capabilities=dict(sorted(capabilities.items())),
+        roles={role: dict(
+            classifier_abstained=sum(row[role] == "generic" for row in rows),
+            effective_specialized=sum(bool(item[role]) for item in signatures),
+            signatures=len({item[role] for item in signatures if item[role]}),
+        ) for role in ("tower", "upgrade")},
+        playable=playable, asset_bytes=args.output.stat().st_size,
+        generation_seconds=round(monotonic() - start, 1),
+    )
+    if args.report:
+        args.report.write_text(dump(report), encoding="utf-8")
+    print(dump(report), end="")
+
+
+def write_production_catalog(catalog, path):
+    def compact(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    header = compact({key: value for key, value in catalog.items() if key != "words"})
+    with path.open("w", encoding="utf-8", newline="\n") as output:
+        output.write(header[:-1] + ',"words":[\n')
+        for index, row in enumerate(catalog["words"]):
+            if index:
+                output.write(",\n")
+            output.write(compact(row))
+        output.write("\n]}\n")
 
 
 def compact_candidate(index, candidate):

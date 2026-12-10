@@ -2,6 +2,8 @@ extends RefCounted
 
 const Session := preload("res://src/session.gd")
 const CombatRuntime := preload("res://src/combat.gd")
+const LEGACY_CATALOG := "res://tests/fixtures/catalog_v1.json"
+const LEGACY_DICTIONARY := "res://tests/fixtures/dictionary_v1.txt"
 
 const WORDS := [
 	"FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART",

@@ -126,7 +126,7 @@ func _toggle_speed() -> void:
 	speed_button.text = "Speed ×2" if fast else "Speed ×1"
 
 func _restart() -> void:
-	session = Session.new()
+	session = session.restart()
 	print("WORDCRAFT_RESTARTED")
 	selected = null
 	core_flash = 0.0
@@ -234,7 +234,8 @@ func _update_hover() -> void:
 
 	var upgrade_word := candidate if showing != null and session.can_build() else ""
 	var slot_actions := showing != null and showing == selected
-	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions)
+	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""
+	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error)
 	inspector.set_preview(preview_words)
 	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
 	if tower != null:
@@ -259,7 +260,9 @@ func _show_upgrade(tower: TowerInstance, slot: int) -> void:
 	var title := "%s → SLOT %d" % [word, slot + 1]
 	if tower.upgrades[slot] != null:
 		title = "%s REPLACES %s IN SLOT %d" % [word, tower.upgrades[slot].word, slot + 1]
-	inspector.set_upgrade_preview(title, tower.effective_configuration, configuration)
+	var entry := session.definition_for(word).entry
+	var interpretation := entry.senses[entry.selected_sense] if not entry.senses.is_empty() else ""
+	inspector.set_upgrade_preview(title, tower.effective_configuration, configuration, interpretation)
 	if tower.cell == hovered:
 		preview_upgrade = true
 		preview_range = _tower_reach(configuration)
