@@ -1,0 +1,190 @@
+extends VBoxContainer
+
+signal composition_changed
+signal unavailable_letter(letter: String)
+
+const Session := preload("res://src/session.gd")
+const UI := preload("res://src/ui_theme.gd")
+
+var candidate: String:
+	get:
+		var word := ""
+		for index: int in _pulled:
+			word += _session.rack[index]
+		return word
+
+var _session: Session
+var _pulled: Array[int] = []
+var _order: Array[int] = []
+var _rack_snapshot := ""
+var _shuffle_rng := RandomNumberGenerator.new()
+var _rack_title: Label
+var _shuffle_button: Button
+var _tiles: HFlowContainer
+var _draft: HBoxContainer
+var _feedback: Label
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 5)
+	var header := HBoxContainer.new()
+	add_child(header)
+	_rack_title = UI.label("", 14, UI.MUTED)
+	_rack_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_rack_title)
+	_shuffle_button = Button.new()
+	_shuffle_button.text = "Shuffle"
+	_shuffle_button.tooltip_text = "Reorder available tiles without changing your letters or draft."
+	_shuffle_button.pressed.connect(_shuffle)
+	header.add_child(_shuffle_button)
+
+	_tiles = _tile_row()
+	add_child(_tiles)
+
+	var composition := HBoxContainer.new()
+	composition.add_theme_constant_override("separation", 12)
+	composition.custom_minimum_size.y = 34
+	add_child(composition)
+	_draft = HBoxContainer.new()
+	_draft.add_theme_constant_override("separation", 5)
+	composition.add_child(_draft)
+	_feedback = UI.label("", 13, UI.MUTED)
+	_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	composition.add_child(_feedback)
+	refresh()
+
+func setup(session: Session) -> void:
+	_session = session
+	_pulled.clear()
+	_rack_snapshot = ""
+	refresh()
+
+func clear_draft() -> void:
+	_pulled.clear()
+
+func compose(event: InputEventKey) -> void:
+	if not _session.can_build() or not event.pressed or event.echo:
+		return
+	if event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
+		return
+	match event.keycode:
+		KEY_BACKSPACE:
+			if not _pulled.is_empty():
+				_pulled.pop_back()
+		KEY_ESCAPE:
+			_pulled.clear()
+		_:
+			var code := event.unicode
+			if not ((code >= 65 and code <= 90) or (code >= 97 and code <= 122)):
+				return
+			var letter := String.chr(code).to_upper()
+			for index: int in _order:
+				if _session.rack[index] == letter and not _pulled.has(index):
+					_pull(index)
+					get_viewport().set_input_as_handled()
+					return
+			unavailable_letter.emit(letter)
+			get_viewport().set_input_as_handled()
+			return
+	get_viewport().set_input_as_handled()
+	_composition_updated()
+
+func refresh() -> void:
+	if not is_node_ready() or _session == null:
+		return
+	if _rack_snapshot != _session.rack:
+		_rack_snapshot = _session.rack
+		_order.clear()
+		for index: int in _rack_snapshot.length():
+			_order.append(index)
+	var build := _session.can_build()
+	var available := _order.size() - _pulled.size()
+	_rack_title.text = "LETTER RACK  /  %02d AVAILABLE" % available
+	_shuffle_button.disabled = not build or available < 2
+	_clear_row(_tiles)
+	for index: int in _order:
+		var reserved := _pulled.has(index)
+		_tiles.add_child(_tile(_rack_snapshot[index], UI.INK, not build or reserved, reserved, _pull.bind(index)))
+
+	var word := candidate
+	var error := _session.word_error(word)
+	var ready := build and error.is_empty()
+	var tint := UI.ACCENT if ready else UI.INK
+	_clear_row(_draft)
+	for index: int in range(_pulled.size()):
+		_draft.add_child(_tile(word[index], tint, not build, false, _return_tile.bind(index)))
+	_draft.visible = not word.is_empty()
+	_feedback.add_theme_color_override("font_color", UI.ACCENT if ready else UI.MUTED)
+	if not build:
+		_feedback.text = "Composition available between waves." if _session.combat.active else ""
+	elif word.is_empty():
+		_feedback.text = "Type or click tiles to spell a word."
+	elif ready:
+		_feedback.text = "%d pts  /  Click an empty cell to place." % Session.score(word)
+	else:
+		_feedback.text = error
+		if word.length() >= 3:
+			_feedback.add_theme_color_override("font_color", UI.DANGER)
+
+func _tile_row() -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 5)
+	row.add_theme_constant_override("v_separation", 5)
+	return row
+
+func _clear_row(row: Container) -> void:
+	for child: Node in row.get_children():
+		row.remove_child(child)
+		child.queue_free()
+
+func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: Callable) -> Button:
+	var tile := Button.new()
+	tile.custom_minimum_size = Vector2(36, 34)
+	tile.text = "" if reserved else letter
+	tile.add_theme_font_size_override("font_size", 19)
+	tile.add_theme_color_override("font_color", tint)
+	tile.add_theme_color_override("font_hover_color", tint)
+	tile.add_theme_color_override("font_pressed_color", tint)
+	tile.add_theme_color_override("font_disabled_color", UI.MUTED)
+	tile.add_theme_stylebox_override("normal", UI.style(UI.SURFACE, UI.LINE if tint == UI.INK else tint))
+	tile.add_theme_stylebox_override("hover", UI.style(UI.BG, tint))
+	tile.add_theme_stylebox_override("pressed", UI.style(UI.BG, UI.ACCENT))
+	tile.add_theme_stylebox_override("disabled", UI.style(UI.BG, UI.LINE))
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tile.disabled = locked
+	tile.pressed.connect(callback)
+	if not reserved:
+		var points := int(Session.POINTS[letter])
+		tile.tooltip_text = "%s · %d %s" % [letter, points, "point" if points == 1 else "points"]
+		var value := UI.label(str(points), 9, UI.MUTED)
+		value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(value)
+		value.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		value.offset_left = -9
+		value.offset_top = -13
+		value.offset_right = -2
+		value.offset_bottom = -1
+	return tile
+
+func _pull(index: int) -> void:
+	_pulled.append(index)
+	_composition_updated()
+
+func _return_tile(position_in_word: int) -> void:
+	_pulled.remove_at(position_in_word)
+	_composition_updated()
+
+func _composition_updated() -> void:
+	composition_changed.emit()
+
+func _shuffle() -> void:
+	var slots: Array[int] = []
+	for slot: int in range(_order.size()):
+		if not _pulled.has(_order[slot]):
+			slots.append(slot)
+	for index: int in range(slots.size() - 1, 0, -1):
+		var other := _shuffle_rng.randi_range(0, index)
+		var previous := _order[slots[index]]
+		_order[slots[index]] = _order[slots[other]]
+		_order[slots[other]] = previous
+	refresh()

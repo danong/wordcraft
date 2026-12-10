@@ -12,6 +12,8 @@ const args = process.argv.slice(2);
 const play = args.includes('--play');
 const corpus = args.includes('--corpus');
 const screenshotPath = args.find((arg) => arg.startsWith('--screenshot='))?.slice('--screenshot='.length);
+const viewportArg = args.find((arg) => arg.startsWith('--viewport='))?.slice('--viewport='.length);
+const [width, height] = (viewportArg ?? '1120x810').split('x').map(Number);
 const url = args.find((arg) => !arg.startsWith('--')) ?? 'http://127.0.0.1:8060/web/';
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -100,7 +102,7 @@ async function main() {
   const child = spawn(chrome, [
     '--headless=new', '--no-sandbox', '--disable-dev-shm-usage',
     '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-    '--window-size=1120,810',
+    `--window-size=${width},${height}`,
     '--no-first-run', '--no-default-browser-check', '--remote-allow-origins=*',
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
   ], { stdio: 'ignore' });
@@ -160,6 +162,9 @@ async function main() {
       expression, returnByValue: true, awaitPromise: true,
     });
     const click = async (x, y) => {
+      const scale = Math.min(width / 1120, height / 810);
+      x = x * scale + (width - 1120 * scale) / 2;
+      y = y * scale + (height - 810 * scale) / 2;
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
@@ -199,7 +204,7 @@ async function main() {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', {
-      width: 1120, height: 810, deviceScaleFactor: 1, mobile: false,
+      width, height, deviceScaleFactor: 1, mobile: false,
     });
     await send('Page.navigate', { url });
     let canvas = false;
@@ -218,22 +223,24 @@ async function main() {
     if (corpus) {
       let logIndex = gameLogs.length;
       await typeText(cases.classified.toLowerCase());
-      await click(561, 683);
+      await click(553, 634);
       await waitForLog(`WORDCRAFT_PLACED ${cases.classified} CATALOG`, logIndex);
 
       logIndex = gameLogs.length;
-      await click(995, 774);
+      await click(948, 782);
       await waitForLog('WORDCRAFT_RESTARTED', logIndex);
       logIndex = gameLogs.length;
       await typeText(cases.dictionaryOnly.toLowerCase());
-      await click(561, 683);
+      await click(553, 634);
       await waitForLog(`WORDCRAFT_PLACED ${cases.dictionaryOnly} STANDARD`, logIndex);
       console.log(`corpus smoke passed: classified ${cases.classified}; dictionary-only ${cases.dictionaryOnly}`);
     } else if (play) {
       await typeText('q');
-      await typeText('ffire');
+      await click(46, 732); // Pull F with the mouse.
+      await click(686, 696); // Shuffle the remaining tiles.
+      await typeText('ire'); // Placement requires the F reserved before the shuffle.
       let logIndex = gameLogs.length;
-      await click(561, 683);
+      await click(553, 634);
       await waitForLog('WORDCRAFT_PLACED FIRE', logIndex);
 
       await typeText('sto');
@@ -241,12 +248,12 @@ async function main() {
       await typeText('stonei');
       await pressKey('Backspace', 8);
       logIndex = gameLogs.length;
-      await click(611, 683);
+      await click(603, 634);
       await waitForLog('WORDCRAFT_PLACED STONE', logIndex);
 
-      await click(870, 48);
+      await click(932, 31);
       logIndex = gameLogs.length;
-      await click(995, 48);
+      await click(1040, 31);
       await waitForLog('WORDCRAFT_WAVE 1', logIndex);
       if (screenshotPath) {
         await delay(1000);
@@ -255,7 +262,7 @@ async function main() {
       await waitForLog('WORDCRAFT_CLEARED 1 RACK 10', logIndex, 30000);
 
       logIndex = gameLogs.length;
-      await click(995, 774);
+      await click(948, 782);
       await waitForLog('WORDCRAFT_RESTARTED', logIndex);
       console.log('gameplay smoke passed: placed FIRE and STONE, cleared wave 1, replenished the rack, and restarted');
     }

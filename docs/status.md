@@ -12,3 +12,7 @@ The rack now reserves tiles during keyboard composition without a text box. HOT 
 The game is now named wordcraft. The board uses dotted corners and text glyphs for tracks, towers, enemies, the core, and attacks. The draft row is blank until tiles are pulled and centers the letters as the word grows.
 
 Use `make corpus DICTIONARY_SIZE=70` for the broader dictionary or change `SEMANTIC_WORDS` to tune the semantic budget independently. See the [corpus guide](../tools/semantic/README.md).
+
+The terminal UI uses connected routes, directional entrance markers and amber word guides. The rack supports mouse composition and display-only shuffle, and the inspector shows aligned combat metrics and descriptions. See [UI conventions](ui.md).
+
+Verified with `make test`, `make web`, and Chromium. The browser run covered mouse and keyboard composition, shuffle with a reserved tile, placement, a cleared wave, rack replenishment, restart, and catalog and dictionary-only towers. Reviewed screenshots at 1120×810 during combat and 800×600 in build. The full gameplay smoke also passed at 800×600. Crossing-word visuals and phone-size layouts were outside the browser check.

@@ -25,3 +25,5 @@ Each axis grants at most one word bonus per tower. A normal word adds 12% damage
 The opening rack can spell FIRE and STONE in the same build phase. Later draws retain unused letters. When the rack would have no playable word, the session makes room for a seeded three-letter word. Exchange and every second cleared wave also try to complete a specialist word within the empty spaces.
 
 Typing during build pulls a matching tile into the word row and reserves that copy. Backspace returns the last tile and Escape returns all of them. Placement spends the reserved letters. Starting a wave, exchanging, or restarting clears the draft.
+
+Clicking a rack tile reserves it, and clicking a draft tile returns it. Shuffle reorders the available tiles on screen without spending letters, changing the draft, or advancing session randomness.

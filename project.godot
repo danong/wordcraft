@@ -13,4 +13,4 @@ window/stretch/mode="canvas_items"
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.047, 0.059, 0.071, 1)
+environment/defaults/default_clear_color=Color(0.063, 0.090, 0.106, 1)
