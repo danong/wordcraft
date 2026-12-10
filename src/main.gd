@@ -87,6 +87,7 @@ func _ready() -> void:
 	inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sidebar.add_child(inspector)
 	inspector.slot_previewed.connect(_preview_slot)
+	inspector.slot_exited.connect(_exit_slot)
 	inspector.slot_chosen.connect(_upgrade_slot)
 	sidebar.add_child(HSeparator.new())
 	note = UI.label("", 14, UI.MUTED)
@@ -131,7 +132,7 @@ func _restart() -> void:
 	selected = null
 	core_flash = 0.0
 	rack_view.setup(session)
-	note.text = "New session."
+	note.text = ""
 	_refresh()
 
 func _physics_process(delta: float) -> void:
@@ -143,18 +144,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var previous_core := combat.core
 	for tick: int in (2 if fast else 1):
-		var previous_coins := session.coins
 		if session.step():
 			if combat.outcome.is_empty():
-				note.text = "Wave cleared. Rack replenished."
+				note.text = ""
 				print("WORDCRAFT_CLEARED ", combat.wave, " RACK ", session.rack.length())
 			elif combat.outcome == "won":
 				note.text = "Victory. Core held for all ten waves."
 			else:
 				note.text = "Defeat. The core fell."
-			var payout := session.coins - previous_coins
-			if payout > 0:
-				note.text += " +%d coins." % payout
 			_refresh()
 			break
 	if combat.core < previous_core:
@@ -169,12 +166,12 @@ func _hint() -> void:
 func _reroll() -> void:
 	if session.exchange():
 		rack_view.clear_draft()
-		note.text = "Rack rerolled."
+		note.text = ""
 	_refresh()
 
 func _expand_rack() -> void:
 	if session.expand_rack():
-		note.text = "Rack expanded to %d tiles." % session.rack_capacity
+		note.text = ""
 	_refresh()
 
 func _composition_changed() -> void:
@@ -236,8 +233,8 @@ func _update_hover() -> void:
 	var slot_actions := showing != null and showing == selected
 	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""
 	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error)
-	inspector.set_preview(preview_words)
 	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
+	inspector.set_preview(preview_words)
 	if tower != null:
 		if preview_range == 0.0:
 			preview_range = _tower_reach(tower.effective_configuration)
@@ -268,12 +265,27 @@ func _show_upgrade(tower: TowerInstance, slot: int) -> void:
 		preview_range = _tower_reach(configuration)
 
 func _preview_slot(slot: int) -> void:
+	if selected == null:
+		return
 	upgrade_slot = slot
-	_show_upgrade(selected, slot)
+	if not rack_view.candidate.is_empty():
+		_show_upgrade(selected, slot)
+	elif selected.upgrades[slot] != null:
+		var upgrades := selected.upgrades.duplicate()
+		upgrades[slot] = null
+		var without := TowerConfiguration.resolve(selected.definition, selected.bonuses, upgrades).with_support(selected.support_bonuses)
+		inspector.highlight_upgrade(without)
+	_update_board()
+
+func _exit_slot(slot: int) -> void:
+	if upgrade_slot != slot:
+		return
+	upgrade_slot = -1
+	_show_upgrade(selected, -1)
 	_update_board()
 
 func _upgrade_slot(slot: int) -> void:
-	if selected == null:
+	if selected == null or rack_view.candidate.is_empty():
 		return
 	var word := rack_view.candidate
 	var replacement := selected.upgrades[slot] != null
@@ -281,7 +293,7 @@ func _upgrade_slot(slot: int) -> void:
 	if note.text.is_empty():
 		rack_view.clear_draft()
 		upgrade_slot = -1
-		note.text = "%s %s in slot %d." % [word, "replaced the upgrade" if replacement else "added", slot + 1]
+		note.text = ""
 		print("WORDCRAFT_UPGRADED ", word, " SLOT ", slot + 1, " ", "REPLACED" if replacement else "ADDED")
 	_refresh()
 

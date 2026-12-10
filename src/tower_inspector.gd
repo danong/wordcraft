@@ -1,286 +1,258 @@
-extends ScrollContainer
+extends VBoxContainer
 
 signal slot_previewed(slot: int)
+signal slot_exited(slot: int)
 signal slot_chosen(slot: int)
 
 const BoardWords := preload("res://src/board_words.gd")
 const Palette := preload("res://src/ui_theme.gd")
 
-var _body: VBoxContainer
-var _heading: Label
+var _scroll: ScrollContainer
 var _tower: VBoxContainer
+var _slots: HBoxContainer
 var _preview: Label
-var _upgrade: Label
-var _words: Label
+var _definition: TowerDefinition
+var _selected: TowerInstance
+var _current: TowerConfiguration
+var _draft := ""
 
 func _ready() -> void:
-	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	follow_focus = true
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body = VBoxContainer.new()
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 6)
-	add_child(_body)
-	_heading = _label(_body, "TOWER INSPECTOR", 13, Palette.MUTED)
+	add_theme_constant_override("separation", 8)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_scroll)
 	_tower = VBoxContainer.new()
-	_tower.add_theme_constant_override("separation", 4)
-	_body.add_child(_tower)
-	_preview = _label(_body, "", 13, Palette.WORD)
-	_words = _label(_body, "", 13, Palette.WORD)
-	set_preview([])
+	_tower.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tower.add_theme_constant_override("separation", 6)
+	_scroll.add_child(_tower)
+	_preview = _label(_tower, "", 13, Palette.WORD)
+	_slots = HBoxContainer.new()
+	_slots.add_theme_constant_override("separation", 6)
+	add_child(_slots)
 	refresh(null, null, [])
 
-func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[Dictionary],
+func refresh(definition: TowerDefinition, selected: TowerInstance, _words: Array[Dictionary],
 		upgrade_word: String = "", slot_actions := false, upgrade_error := "") -> void:
-	_heading.text = "TOWER INSPECTOR"
-	if not upgrade_word.is_empty():
-		_heading.text = "UPGRADE PREVIEW"
-	elif selected == null and definition != null:
-		_heading.text = "TOWER PREVIEW"
-	for child: Node in _tower.get_children():
+	_definition = definition
+	_selected = selected
+	_draft = upgrade_word
+	_current = selected.effective_configuration if selected != null else (TowerConfiguration.resolve(definition, {}) if definition != null else null)
+	for child in _slots.get_children():
+		_slots.remove_child(child)
+		child.queue_free()
+	_slots.visible = selected != null
+	if selected != null:
+		for index in range(selected.upgrades.size()):
+			var upgrade := selected.upgrades[index]
+			var button := Button.new()
+			button.text = upgrade.word if upgrade != null else "+"
+			button.tooltip_text = upgrade.word if upgrade != null else "Empty slot"
+			if not upgrade_word.is_empty() and not upgrade_error.is_empty():
+				button.tooltip_text = upgrade_error
+			button.disabled = not slot_actions or (not upgrade_word.is_empty() and not upgrade_error.is_empty())
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.size_flags_stretch_ratio = 1.0
+			button.clip_text = true
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			button.custom_minimum_size = Vector2(0, 34)
+			button.mouse_entered.connect(slot_previewed.emit.bind(index))
+			button.focus_entered.connect(slot_previewed.emit.bind(index))
+			button.mouse_exited.connect(slot_exited.emit.bind(index))
+			button.focus_exited.connect(slot_exited.emit.bind(index))
+			button.pressed.connect(slot_chosen.emit.bind(index))
+			_slots.add_child(button)
+	_render(_current, null, false)
+
+func set_preview(words: Array[Dictionary]) -> void:
+	_preview.visible = not words.is_empty()
+	_preview.text = "FORMS\n" + _word_summaries(words)
+
+func set_upgrade_preview(_title: String, before: TowerConfiguration, after: TowerConfiguration, _interpretation := "") -> void:
+	if after != null:
+		_render(after, before, false)
+	else:
+		_render(_current, null, false)
+
+func highlight_upgrade(without: TowerConfiguration) -> void:
+	if _draft.is_empty() and _current != null:
+		_render(_current, without, true)
+
+func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, attribution: bool) -> void:
+	for child in _tower.get_children():
 		_tower.remove_child(child)
 		child.queue_free()
-	_words.visible = false
-	_words.text = "BOARD WORDS\n" + _word_summaries(words)
-	_upgrade = null
-	if definition == null:
+	_preview = _label(_tower, "", 13, Palette.WORD)
+	_preview.hide()
+	if configuration == null or _definition == null:
 		_label(_tower, "Select a tower or compose a word.", 15, Palette.MUTED)
 		return
-
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 8)
 	_tower.add_child(header)
-	var title := _label(header, definition.entry.word, 23, Palette.tower_color(definition))
+	var title := _label(header, _definition.entry.word, 23, Palette.tower_color(_definition))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var score := _label(header, "%d pts" % definition.entry.score, 14, Palette.MUTED)
-	score.autowrap_mode = TextServer.AUTOWRAP_OFF
-	if selected != null:
-		_upgrade = _label(_tower, "", 13, Palette.ACCENT)
-		_upgrade.hide()
-	var configuration := selected.effective_configuration if selected != null else TowerConfiguration.resolve(definition, {})
-	var multiple := configuration.behaviors.size() > 1
-	for resolved in configuration.behaviors:
-		if multiple:
-			_tower.add_child(HSeparator.new())
-		var source := _behavior_source(resolved, selected)
-		var standard := definition.entry.standard and definition.behaviors.has(resolved.specification)
-		_show_behavior(resolved, standard, source)
-
-	if selected != null:
-		_show_received_support(selected)
-		var enchantments := words.filter(func(item: Dictionary) -> bool:
-			return item["members"].has(selected.cell))
-		if not enchantments.is_empty():
-			_label(_tower, "ENCHANTMENTS\n" + _word_summaries(enchantments), 13, Palette.ACCENT)
-
-	if selected != null:
-		_show_slots(selected, upgrade_word, slot_actions, upgrade_error)
-	var senses := definition.entry.senses
-	if not senses.is_empty():
+	if not _definition.entry.senses.is_empty():
 		title.mouse_filter = Control.MOUSE_FILTER_PASS
-		title.tooltip_text = senses[definition.entry.selected_sense]
+		title.tooltip_text = _definition.entry.senses[_definition.entry.selected_sense]
+	_label(header, "%d pts" % _definition.entry.score, 14, Palette.MUTED)
+	_tower.add_child(HSeparator.new())
+	var previous := _behaviors_by_specification(baseline)
+	var present := _behaviors_by_specification(configuration)
+	for resolved: ResolvedBehavior in configuration.behaviors:
+		var prior: ResolvedBehavior = previous.get(resolved.specification)
+		_show_behavior(resolved, prior, baseline != null, attribution)
+	if baseline != null and not attribution:
+		for spec: GameplayBehavior in previous:
+			if not present.has(spec):
+				_label(_tower, "− " + _behavior_title(previous[spec]), 13, Palette.DANGER)
 
-func _show_slots(tower: TowerInstance, word: String, slot_actions: bool, upgrade_error: String) -> void:
-	_label(_tower, "UPGRADE SLOTS", 13, Palette.MUTED)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	_tower.add_child(row)
-	for index in range(tower.upgrades.size()):
-		var upgrade := tower.upgrades[index]
-		var current := "%d  %s" % [index + 1, upgrade.word if upgrade != null else "—"]
-		if not slot_actions or word.is_empty():
-			_label(row, current, 12, Palette.INK)
-			continue
-		var button := Button.new()
-		button.text = current
-		button.tooltip_text = "Replace with %s. Spent letters are not returned." % word if upgrade != null else "Apply %s." % word
-		if not upgrade_error.is_empty():
-			button.disabled = true
-			button.tooltip_text = upgrade_error
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		button.mouse_entered.connect(slot_previewed.emit.bind(index))
-		button.focus_entered.connect(slot_previewed.emit.bind(index))
-		button.pressed.connect(slot_chosen.emit.bind(index))
-		row.add_child(button)
-
-func set_upgrade_preview(title: String, before: TowerConfiguration, after: TowerConfiguration,
-		interpretation := "") -> void:
-	if _upgrade == null:
-		return
-	_upgrade.visible = not title.is_empty()
-	_upgrade.add_theme_color_override("font_color", Palette.ACCENT if after != null else Palette.MUTED)
-	_upgrade.text = title
-	if after == null:
-		return
-	var previous := _behaviors_by_specification(before)
-	var prospective := _behaviors_by_specification(after)
-	for specification: GameplayBehavior in previous:
-		if not prospective.has(specification):
-			_upgrade.text += "\nRemoves " + _behavior_title(specification)
-	for specification: GameplayBehavior in prospective:
-		var updated := _mechanics(prospective[specification])
-		var changes := PackedStringArray()
-		var heading := _behavior_title(specification)
-		if not previous.has(specification):
-			heading = "Adds " + heading
-			for description: String in updated.values():
-				changes.append(description)
-		else:
-			var current := _mechanics(previous[specification])
-			for key: Variant in current:
-				if not updated.has(key):
-					changes.append("Removes " + current[key])
-			for key: Variant in updated:
-				if not current.has(key):
-					changes.append("Adds " + updated[key])
-				elif updated[key] != current[key]:
-					changes.append("%s → %s" % [current[key], updated[key]])
-		if not changes.is_empty():
-			_upgrade.text += "\n\n%s\n%s" % [heading, "\n".join(changes)]
-	if _upgrade.text == title:
-		_upgrade.text += "\nNo change in mechanics."
-	if not interpretation.is_empty():
-		_upgrade.text += "\n\n" + interpretation
-
-func _behaviors_by_specification(configuration: TowerConfiguration) -> Dictionary[GameplayBehavior, ResolvedBehavior]:
-	var result: Dictionary[GameplayBehavior, ResolvedBehavior] = {}
-	for resolved in configuration.behaviors:
-		result[resolved.specification] = resolved
+func _behaviors_by_specification(configuration: TowerConfiguration) -> Dictionary:
+	var result := {}
+	if configuration != null:
+		for resolved: ResolvedBehavior in configuration.behaviors:
+			result[resolved.specification] = resolved
 	return result
 
-func _mechanics(resolved: ResolvedBehavior) -> Dictionary:
-	var summary := {}
-	var stats := resolved.parameters
-	var effects := resolved.behavior.effects
-	if resolved.behavior.delivery.is_empty():
-		for effect: String in effects:
-			summary[effect] = _utility_description(resolved, effect)
-		return summary
-	summary["range"] = "Range %.2f cells" % stats.reach
-	summary["interval"] = "Interval %.2f s" % stats.interval
-	if effects.has("physical"):
-		summary["impact"] = "Impact %.2f" % stats.damage
-	elif resolved.control_impact:
-		summary["impact"] = "Impact %.2f" % (stats.damage * EffectResolution.CONTROL_DAMAGE_FACTOR)
-	if stats.radius > 0.0:
-		summary["radius"] = "%s %.2f cells" % [_radius_label(resolved.behavior.delivery), stats.radius]
-	if resolved.piercing:
-		summary["piercing"] = "Pierce · Up to two more enemies along the projectile's path."
-	if effects.has("physical") and stats.critical > 0.0:
-		summary["critical"] = "Crit chance %.0f%%" % (stats.critical * 100.0)
-	for effect: String in effects:
-		if effect != "physical":
-			summary[effect] = _effect_description(effect, resolved.parameters_for(effect))
-	for secondary in resolved.secondaries:
-		summary[secondary.specification] = _secondary_description(secondary)
-	return summary
-
-func _behavior_title(behavior: GameplayBehavior) -> String:
-	if behavior.effects.has("coins"):
+func _behavior_title(resolved: ResolvedBehavior) -> String:
+	var behavior := resolved.behavior
+	var effect := Palette.behavior_effect(behavior)
+	if effect == "coins":
 		return "Income"
-	if behavior.targeting == GameplayBehavior.Targeting.NEARBY_ALLIES:
-		return "Support aura"
-	return behavior.delivery.capitalize() + " attack"
+	var names := {"physical": "Physical", "burn": "Burning", "poison": "Poison", "lightning": "Lightning", "damage_boost": "Damage", "attack_rate": "Attack rate", "range_boost": "Range", "behavior_rate": "Tempo"}
+	var name: String = names.get(effect, effect.capitalize())
+	return name + " " + (behavior.delivery if not behavior.delivery.is_empty() else "aura")
 
-func _behavior_source(resolved: ResolvedBehavior, tower: TowerInstance) -> String:
-	if tower != null:
-		for upgrade: UpgradeDefinition in tower.upgrades:
-			if upgrade != null and (upgrade.added_behaviors.has(resolved.specification)
-					or upgrade.added_behavior == resolved.specification):
-				return upgrade.word
-	return ""
-
-func _secondary_description(resolved: ResolvedBehavior) -> String:
-	var stats := resolved.parameters
+# Rows contain a display string and the underlying numeric values used for comparisons.
+func _rows(resolved: ResolvedBehavior) -> Dictionary:
+	var rows := {}
 	var behavior := resolved.behavior
-	var conditional := behavior.hit_condition == GameplayBehavior.HitCondition.PRIMARY_ALREADY_POISONED
-	if behavior.targeting == GameplayBehavior.Targeting.IMPACT_AREA and behavior.effects == ["physical"] and not conditional:
-		return "On impact · Explosion deals %.2f physical damage within %.2f cells." % [stats.damage, stats.radius]
-	if behavior.targeting == GameplayBehavior.Targeting.NEARBY_ENEMIES and behavior.effects == ["poison"] and conditional:
-		return "Spread · %.2f poison/s within %.2f cells on hitting a poisoned target." % [stats.intensity, stats.radius]
-	var heading := "On hit · Surviving targets"
-	match behavior.targeting:
-		GameplayBehavior.Targeting.IMPACT_AREA:
-			heading = "On impact · Enemies within %.2f cells" % stats.radius
-		GameplayBehavior.Targeting.NEARBY_ENEMIES:
-			heading = "On impact · Other enemies within %.2f cells" % stats.radius
-	if conditional:
-		heading += " when the primary target was already poisoned"
-	var descriptions := PackedStringArray([heading])
-	for effect in behavior.effects:
-		match effect:
-			"physical": descriptions.append("%.2f physical damage." % stats.damage)
-			"lightning": descriptions.append("%.2f lightning damage." % stats.damage)
-			_: descriptions.append(_effect_description(effect, stats))
-	return "\n".join(descriptions)
-
-func _show_behavior(resolved: ResolvedBehavior, standard: bool, source: String) -> void:
-	var behavior := resolved.behavior
-	var delivery := behavior.delivery
-	var subtype := _behavior_title(behavior)
-	if not source.is_empty():
-		subtype += " · " + source
-	if delivery.is_empty():
-		_label(_tower, subtype, 14, Palette.MUTED)
-		_show_utility(resolved)
-		return
-	var modifier := behavior.modifier
-	if standard:
-		subtype += " · Standard"
-	if not modifier.is_empty():
-		subtype += " · " + modifier.capitalize()
-	if resolved.piercing and modifier != "pierce":
-		subtype += " · Pierce"
-	_label(_tower, subtype, 14, Palette.MUTED)
-
-	var stats := resolved.parameters
+	var p := resolved.parameters
 	var effects := behavior.effects
-	var metrics := GridContainer.new()
-	metrics.columns = 2
-	metrics.add_theme_constant_override("h_separation", 18)
-	metrics.add_theme_constant_override("v_separation", 3)
-	_tower.add_child(metrics)
-	_stat(metrics, "Range", "%.1f cells" % stats.reach)
-	_stat(metrics, "Interval", "%.1f s" % stats.interval)
-	if effects.has("physical"):
-		_stat(metrics, "Impact", "%.1f" % stats.damage)
-	elif resolved.control_impact:
-		_stat(metrics, "Impact", "%.1f" % (stats.damage * EffectResolution.CONTROL_DAMAGE_FACTOR))
-	if stats.radius > 0.0:
-		_stat(metrics, _radius_label(delivery), "%.1f cells" % stats.radius)
-	if effects.has("physical") and stats.critical > 0.0:
-		_stat(metrics, "Crit chance", "%.0f%%" % (stats.critical * 100.0))
-
-	var details := PackedStringArray()
-	var delivery_description := _delivery_description(delivery)
-	if not delivery_description.is_empty():
-		details.append(delivery_description)
+	if effects.has("physical") or resolved.control_impact:
+		var damage: float = p.damage * (EffectResolution.CONTROL_DAMAGE_FACTOR if resolved.control_impact and not effects.has("physical") else 1.0)
+		rows["Damage"] = ["%.1f" % damage, [damage], "physical"]
 	for effect: String in effects:
-		if effect != "physical":
-			var description := _effect_description(effect, resolved.parameters_for(effect))
-			var effect_label := _label(_tower, effect.capitalize(), 13, Palette.effect_color(effect))
-			effect_label.mouse_filter = Control.MOUSE_FILTER_PASS
-			effect_label.tooltip_text = description
-	for secondary in resolved.secondaries:
-		details.append(_secondary_description(secondary))
-	if not details.is_empty():
-		metrics.mouse_filter = Control.MOUSE_FILTER_PASS
-		metrics.tooltip_text = "\n".join(details)
+		if effect == "physical":
+			continue
+		var s := resolved.parameters_for(effect)
+		var caption := effect.capitalize()
+		var value := ""
+		var numbers: Array = []
+		match effect:
+			"burn", "poison", "bleed":
+				var rate: float = s.intensity * (EffectResolution.BURN_RATE_FACTOR if effect == "burn" else (EffectResolution.BLEED_RATE_FACTOR if effect == "bleed" else 1.0))
+				caption = "Damage" if not rows.has("Damage") else effect.capitalize()
+				value = "%.1f/s × %.1fs" % [rate, s.duration]
+				numbers = [rate, s.duration]
+			"lightning":
+				caption = "Damage" if not rows.has("Damage") else "Lightning"
+				value = "%.1f" % s.damage
+				numbers = [s.damage]
+			"coins":
+				caption = "Coins"
+				var timing := ""
+				match behavior.trigger:
+					GameplayBehavior.Trigger.ON_ATTACK: timing = "/attack"
+					GameplayBehavior.Trigger.ON_KILL: timing = "/death" if behavior.targeting == GameplayBehavior.Targeting.NEARBY_DEATH else "/kill"
+					GameplayBehavior.Trigger.ON_WAVE_CLEAR: timing = "/wave"
+				value = "%s%s" % [String.num(s.coin_amount, 2), timing]
+				numbers = [s.coin_amount]
+			"damage_boost", "attack_rate", "range_boost", "behavior_rate":
+				caption = "Bonus"
+				value = "+%.0f%%" % (s.intensity * 100.0)
+				numbers = [s.intensity]
+			"slow", "chill":
+				var duration: float = s.duration * (EffectResolution.SLOW_DURATION_FACTOR if effect == "slow" else 1.0)
+				value = "%.0f%% × %.1fs" % [EnemyStatus.SLOW_SPEED_PENALTY * 100.0, duration]
+				numbers = [EnemyStatus.SLOW_SPEED_PENALTY, duration]
+			"volatile":
+				value = "%.1f × %.1fs" % [s.intensity * EffectResolution.VOLATILE_DAMAGE_FACTOR, s.duration]
+				numbers = [s.intensity * EffectResolution.VOLATILE_DAMAGE_FACTOR, s.duration]
+			"knockback":
+				value = "%.1f cells" % EffectResolution.knockback_distance(s.damage)
+				numbers = [EffectResolution.knockback_distance(s.damage)]
+			"pull":
+				value = "%.1f cells" % EffectResolution.PULL_DISTANCE
+				numbers = [EffectResolution.PULL_DISTANCE]
+			"rewind":
+				value = "%.1fs" % EffectResolution.REWIND_SECONDS
+				numbers = [EffectResolution.REWIND_SECONDS]
+			_:
+				var duration: float = s.duration
+				if effect == "slow": duration *= EffectResolution.SLOW_DURATION_FACTOR
+				if effect == "stun": duration = EffectResolution.stun_duration(duration)
+				if effect == "root": duration = minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
+				value = "%.1fs" % duration
+				numbers = [duration]
+		rows[caption] = [value, numbers, effect]
+	if not behavior.delivery.is_empty():
+		rows["Range"] = ["%.1f" % p.reach, [p.reach], ""]
+	if p.radius > 0.0:
+		rows["Radius"] = ["%.1f" % p.radius, [p.radius], ""]
+	if behavior.trigger == GameplayBehavior.Trigger.PERIODIC:
+		rows["Interval"] = ["%.1fs" % p.interval, [p.interval], ""]
+	if p.critical > 0.0 and effects.has("physical"):
+		rows["Critical"] = ["%.0f%%" % (p.critical * 100.0), [p.critical], ""]
+	if resolved.piercing:
+		rows["Pierce"] = ["+2 targets", [2.0], ""]
+	return rows
 
-func _show_utility(resolved: ResolvedBehavior) -> void:
-	for effect: String in resolved.behavior.effects:
-		var description := _utility_description(resolved, effect)
-		_label(_tower, description, 13, Palette.effect_color(effect))
+func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, comparing: bool, attribution: bool) -> void:
+	var effect := Palette.behavior_effect(resolved.behavior)
+	var heading_color := Palette.INK
+	if comparing and prior == null:
+		heading_color = Palette.effect_color(effect)
+	var heading := _label(_tower, _behavior_title(resolved), 16, heading_color)
+	heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	heading.tooltip_text = _delivery_description(resolved.behavior.delivery)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 1)
+	_tower.add_child(grid)
+	var rows := _rows(resolved)
+	var old := _rows(prior) if prior != null else {}
+	for caption: String in rows:
+		var item: Array = rows[caption]
+		var color := Palette.INK
+		if comparing:
+			if not old.has(caption):
+				color = Palette.effect_color(item[2]) if not item[2].is_empty() else Palette.effect_color(effect)
+			else:
+				var current_values: Array = item[1]
+				var old_values: Array = old[caption][1]
+				for index in mini(current_values.size(), old_values.size()):
+					if not is_equal_approx(current_values[index], old_values[index]):
+						color = Palette.ACCENT if attribution or current_values[index] > old_values[index] else Palette.DANGER
+						break
+		var label := _label(grid, "  " + caption, 14, Palette.MUTED)
+		var value := _label(grid, item[0], 14, color)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not item[2].is_empty():
+			label.mouse_filter = Control.MOUSE_FILTER_PASS
+			value.mouse_filter = Control.MOUSE_FILTER_PASS
+			label.tooltip_text = _effect_description(item[2], resolved.parameters_for(item[2]))
+			value.tooltip_text = label.tooltip_text
+	if comparing and prior != null and not attribution:
+		for caption: String in old:
+			if not rows.has(caption):
+				_label(grid, "  − " + caption, 13, Palette.DANGER)
+				_label(grid, "Removed", 13, Palette.DANGER)
+	var old_secondaries := {}
+	if prior != null:
+		for secondary: ResolvedBehavior in prior.secondaries:
+			old_secondaries[secondary.specification] = secondary
+	var new_secondaries := {}
+	for secondary: ResolvedBehavior in resolved.secondaries:
+		new_secondaries[secondary.specification] = secondary
+		_show_behavior(secondary, old_secondaries.get(secondary.specification), comparing, attribution)
+	if comparing and not attribution:
+		for spec: GameplayBehavior in old_secondaries:
+			if not new_secondaries.has(spec):
+				_label(_tower, "− " + _behavior_title(old_secondaries[spec]), 13, Palette.DANGER)
 
-func _show_received_support(tower: TowerInstance) -> void:
-	var bonuses: PackedStringArray = []
-	for effect: String in ["attack_rate", "damage_boost", "range_boost", "behavior_rate"]:
-		var amount: float = tower.support_bonuses.get(effect, 0.0)
-		if amount > 0.0:
-			bonuses.append("+%s%% %s" % [String.num(amount * 100.0, 1), _support_capability(effect)])
-	if not bonuses.is_empty():
-		_label(_tower, "NEARBY SUPPORT\n" + "\n".join(bonuses), 13, Palette.ACCENT)
 
 func _utility_description(resolved: ResolvedBehavior, effect: String) -> String:
 	var stats := resolved.parameters_for(effect)
@@ -313,21 +285,9 @@ func _support_capability(effect: String) -> String:
 		"behavior_rate": return "periodic behavior frequency"
 	return ""
 
-func set_preview(words: Array[Dictionary]) -> void:
-	_preview.visible = not words.is_empty()
-	_preview.text = "FORMS\n" + _word_summaries(words)
-
-func _stat(parent: GridContainer, caption: String, value: String) -> void:
-	var name_label := _label(parent, caption, 14, Palette.MUTED)
-	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var metric := _label(parent, value, 14, Palette.INK)
-	metric.autowrap_mode = TextServer.AUTOWRAP_OFF
-	metric.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	metric.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
 func _label(parent: Container, value: String, font_size: int, tint: Color) -> Label:
 	var label := Palette.label(value, font_size, tint)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	parent.add_child(label)
 	return label
 

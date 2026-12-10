@@ -129,7 +129,7 @@ func refresh() -> void:
 	_draft.visible = not word.is_empty()
 	_feedback.add_theme_color_override("font_color", UI.ACCENT if ready else UI.MUTED)
 	if not build:
-		_feedback.text = "Composition available between waves." if _session.combat.active else ""
+		_feedback.text = ""
 	elif word.is_empty():
 		_feedback.text = ""
 	elif ready:

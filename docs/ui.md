@@ -22,3 +22,25 @@ Every persistent label, border, indicator, and control must justify its screen s
 
 **Consistency over novelty.**
 Preserve the established typography, palette, spacing, and interaction conventions. Extend the existing visual language instead of introducing a new one for each feature.
+
+## Inspector and previews
+
+Lead with the tower name and score, followed by compact behavior groups with mechanical names and aligned statistics. Keep essential effect values visible; use tooltips for definitions, stacking, and interactions. Keep three equal upgrade slots anchored below the scrolling behavior content, showing installed words or `+` with long words truncated and available in tooltips.
+
+Use the same layout for current and prospective configurations. Color numerical increases green and decreases coral, leave unchanged values neutral, and use semantic colors for new effects or behaviors. Indicate removals compactly. Hovering an installed upgrade highlights its contributions; an active draft takes precedence with an installation or replacement preview.
+
+```text
+BAR                             5 pts
+─────────────────────────────────────
+Burning projectile
+  Damage               4.0/s × 1.6s
+  Range                         3.5
+  Interval                     0.9s
+
+Physical aura
+  Damage                        2.4
+  Radius                        2.6
+  Interval                     2.7s
+
+[   OVER   ] [    +    ] [    +    ]
+```

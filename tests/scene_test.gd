@@ -31,11 +31,17 @@ func _run() -> void:
 		_type_word(game, "CART")
 		game._board_click(cell)
 		var base_interval := tower.configuration.behaviors[0].parameters.interval
-		var add := _slot_button(game, "2  —")
+		var add := _slot_button(game, 1)
 		if add != null:
+			var slot_row := game.inspector._slots
+			var prior_slot := add
 			add.mouse_entered.emit()
-			_check(game.inspector._upgrade.text.begins_with("CART → SLOT 2")
-				and game.inspector._upgrade.text.contains("Interval")
+			_check(game.inspector._slots == slot_row and game.inspector._slots.get_child(1) == prior_slot,
+				"Preview keeps the slot controls in place")
+			_check(_label_color(game, "%.1fs" % game.session.preview_upgrade("CART", cell, 1).behaviors[0].parameters.interval) == preload("res://src/ui_theme.gd").DANGER,
+				"A reduced interval is shown in coral")
+			_check(_has_label(game, "Interval")
+				and _has_label(game, "%.1fs" % game.session.preview_upgrade("CART", cell, 1).behaviors[0].parameters.interval)
 				and tower.upgrades[1] == null, "Hover previews CART's interval change without installing it")
 			add.pressed.emit()
 			_check(tower.upgrades[1] != null and tower.upgrades[1].word == "CART"
@@ -43,11 +49,20 @@ func _run() -> void:
 				and tower.configuration.behaviors[0].parameters.interval < base_interval,
 				"Slot 2 installs CART, shortens the interval and spends the draft")
 
+		game._refresh()
+		var installed := _slot_button(game, 1)
+		installed.mouse_entered.emit()
+		_check(_label_color(game, "%.1fs" % tower.effective_configuration.behaviors[0].parameters.interval) == preload("res://src/ui_theme.gd").ACCENT,
+			"Hovering an installed upgrade highlights its contribution")
+		installed.mouse_exited.emit()
+		_check(_label_color(game, "%.1fs" % tower.effective_configuration.behaviors[0].parameters.interval) == preload("res://src/ui_theme.gd").INK,
+			"Leaving an installed upgrade clears its highlight")
+
 		Fixture.configure(game.session, "CART")
 		game._refresh()
 		_type_word(game, "CART")
 		var disabled_slots := 0
-		for child: Node in game.inspector._tower.find_children("*", "Button", true, false):
+		for child: Node in game.inspector._slots.get_children():
 			if child is Button and child.disabled:
 				disabled_slots += 1
 		_check(disabled_slots == 3, "An installed word disables all upgrade slot actions")
@@ -56,7 +71,7 @@ func _run() -> void:
 		Fixture.configure(game.session, "RAPID")
 		game._refresh()
 		_type_word(game, "RAPID")
-		var replace := _slot_button(game, "2  CART")
+		var replace := _slot_button(game, 1)
 		if replace != null:
 			replace.pressed.emit()
 			_check(tower.upgrades[1] != null and tower.upgrades[1].word == "RAPID"
@@ -64,6 +79,7 @@ func _run() -> void:
 				and is_equal_approx(tower.configuration.behaviors[0].parameters.interval, base_interval),
 				"Dictionary-only RAPID replaces CART without applying the legacy interval bonus")
 
+	_check_preview_replacement(game)
 	_check_purchases(game)
 	_type_word(game, "BANK")
 	_check(game.rack_view.candidate == "BANK", "Restart fixture has a reserved draft")
@@ -76,6 +92,25 @@ func _run() -> void:
 
 	game.free()
 	quit(1 if failures > 0 else 0)
+
+func _check_preview_replacement(game: Main) -> void:
+	var session := game.session
+	var cell := Vector2i(2, 0)
+	_check(Fixture.place(session, "VOLCANO", cell).is_empty(), "Preview fixture places a multi-behavior tower")
+	_check(Fixture.upgrade(session, "MAGNET", cell, 0).is_empty(), "Preview fixture installs an added behavior")
+	game.selected = session.tower_at(cell)
+	game.hovered = Vector2i(-1, -1)
+	Fixture.configure(session, "CART")
+	game._refresh()
+	_type_word(game, "CART")
+	var button := _slot_button(game, 0)
+	button.mouse_entered.emit()
+	_check(_has_label(game, "− Pull pulse") and not _has_label(game, "Pull pulse"),
+		"Replacement indicates the removed behavior without duplicating it")
+	_check(game.inspector._slots.get_child(0) == button and button.text == "MAGNET",
+		"Replacement preview preserves the installed slot control")
+	game.rack_view.clear_draft()
+	game.selected = null
 
 func _check_purchases(game: Main) -> void:
 	var session := game.session
@@ -109,7 +144,7 @@ func _check_purchases(game: Main) -> void:
 		"Starting a wave disables both purchases")
 	session.combat._spawn_remaining = 0
 	game._physics_process(1.0 / 60.0)
-	_check(session.coins > 0 and game.note.text.contains("+%d coins" % session.coins)
+	_check(session.coins > 0 and game.note.text.is_empty()
 		and game.coin_label.text == "COINS %d" % session.coins,
 		"Wave-clear payout updates the scene message and balance")
 	Fixture.configure(session, "BANK", session.coins)
@@ -122,13 +157,22 @@ func _type_word(game: Main, word: String) -> void:
 		key.unicode = word.unicode_at(index)
 		game._input(key)
 
-func _slot_button(game: Main, caption: String) -> Button:
-	for child in game.inspector._tower.find_children("*", "Button", true, false):
-		if child is Button and child.text == caption:
-			_check(not child.disabled, "Slot button is enabled for the draft")
-			return child if not child.disabled else null
-	_check(false, "Inspector is missing slot button '%s'" % caption)
-	return null
+func _slot_button(game: Main, index: int) -> Button:
+	var button := game.inspector._slots.get_child(index) as Button
+	_check(button != null and not button.disabled, "Slot button is enabled for the draft")
+	return button
+
+func _has_label(game: Main, caption: String) -> bool:
+	for child: Node in game.inspector._tower.find_children("*", "Label", true, false):
+		if child is Label and child.text.strip_edges() == caption:
+			return true
+	return false
+
+func _label_color(game: Main, caption: String) -> Color:
+	for child: Node in game.inspector._tower.find_children("*", "Label", true, false):
+		if child is Label and child.text.strip_edges() == caption:
+			return child.get_theme_color("font_color")
+	return Color.TRANSPARENT
 
 func _check(condition: bool, description: String) -> void:
 	if not condition:
