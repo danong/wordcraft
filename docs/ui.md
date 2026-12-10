@@ -23,6 +23,10 @@ Every persistent label, border, indicator, and control must justify its screen s
 **Consistency over novelty.**
 Preserve the established typography, palette, spacing, and interaction conventions. Extend the existing visual language instead of introducing a new one for each feature.
 
+## Campaign navigation
+
+The launch screen shows the seed input, validation and a valid word's length, Scrabble score and wave count. Random word fills the input for editing. Enter or Begin starts a valid campaign and reveals the board. The seed sits beside the game title. Restart replays the current seed. New run discards the run and fills the seed input with its previous value. These actions remain available at victory and defeat.
+
 ## Inspector and previews
 
 Lead with the tower name and score, followed by compact behavior groups with mechanical names and aligned statistics. Keep essential effect values visible; use tooltips for definitions, stacking, and interactions. Keep three equal upgrade slots anchored below the scrolling behavior content, showing installed words or `+` with long words truncated and available in tooltips.
@@ -46,3 +50,5 @@ Physical aura
 ```
 
 Selected towers use light side brackets that leave labels and occupancy marks clear. Highlight connected board words on selection or hover, and list each selected tower’s active word and bonus in the inspector.
+
+Keep enhancement identities visible in the top band of buildable cells. Use the middle for the tower initial and selection brackets, and the bottom for slot marks and the tower name. Placement preview uses the supported prospective configuration and draws any newly formed board words. The inspector identifies the terrain and indicates when it provides no stat change. List board-word enchantments and incoming support separately, with support amounts and mechanic descriptions in tooltips. Compare effect rows by semantic identifiers and group them under headings that reflect delivery and triggers.

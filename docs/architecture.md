@@ -4,14 +4,17 @@ The Godot scene translates input into session commands and draws state. The sess
 
 ```text
 versioned catalog → SemanticCatalog → LexicalEntry + TowerDefinition + UpgradeDefinition
-placement and upgrades → TowerInstance + board enchantments → TowerConfiguration
+definition + upgrades + board enchantments + terrain → TowerConfiguration
+base configurations → incoming support → effective configuration → combat and inspector
 fixed tick → spawn → BehaviorExecution → AttackDelivery → EffectResolution
            → status damage and movement → core and wave outcome
 ```
 
 A `LexicalEntry` holds the spelling, score and senses. A `TowerDefinition` owns the base behavior specifications. Both are shared and read-only once loaded. `SemanticCatalog` loads V1 and V2 and supplies the standard projectile definition for dictionary-only words. V2 shares a lexical record between its tower and upgrade profiles and allows either profile to request generic behavior independently.
 
-Each placed `TowerInstance` owns its cell, three upgrade slots, board bonuses, per-behavior cooldowns, nearby support bonuses and effective `TowerConfiguration`. Board placement rescans the affected row and column, then rebuilds bonuses and resolves configurations from the base and installed upgrade definitions. Resolving again preserves cooldowns of retained behavior specifications. Placement preview scans hypothetical occupancy. Upgrade preview resolves a copy of the slots using the same validation as installation. Placement and upgrades refresh support from base configurations after resolving board and upgrade bonuses. The inspector and execution read the same effective parameters, and upgrade previews apply the current incoming support.
+Each placed `TowerInstance` tracks its cell and terrain identity, three upgrade slots, board bonuses, incoming support and per-behavior cooldowns. `LevelDefinition` supplies the terrain identity at construction. `TowerConfiguration` resolves the definition, upgrades and word bonuses, then applies terrain once to compatible parameters after effect merges and attachment derivation. It computes incoming support from resolved source configurations and applies it to the recipient. Support is nonrecursive. Combat and the inspector consume the same effective parameters. Re-resolution preserves cooldowns of retained behavior specifications.
+
+Placement rescans the affected row and column. Preview uses the same scan and bonus accumulation with a shallow hypothetical occupancy. It resolves the candidate and any existing source configurations whose word bonuses would change, then uses the shared support calculation. Upgrade preview copies the slots, validates the proposal and resolves it with the recipient's terrain, board bonuses and incoming support. Prospective lookups leave the shared fallback definition cache untouched.
 
 A `GameplayBehavior` specifies a trigger, targeting, optional delivery, ordered effects and parameter overrides. `TowerConfiguration` calculates typed parameters, including the legacy shared power budget and delivery tuning. Catalog Critical remains a damage roll and Pierce remains projectile geometry. Spread compiles to a delivery-free on-hit behavior with a pre-hit poison condition.
 
@@ -35,13 +38,13 @@ A `LevelDefinition` supplies board dimensions, routes, terrain, wave specificati
 
 The definition expands route waypoints into ordered cells and stores roads, blocked cells, and enhancements in one read-only typed terrain lookup. Unlisted in-bounds cells are ordinary terrain. Placement queries this same definition. The board draws distinct entrances and exits and marks merge and branch junctions using unique directed edges. It applies a uniform display transform to the grid, combat, and pointer input. `Combat` assigns spawns round robin in definition order, uses each wave's mix and stat adjustments, and charges every leak against one core health pool. Enemy actors, spawn clocks, and wave progression belong to `Combat`. Restart keeps the definition and resets the rack and combat RNGs to their configured seeds. Authored levels default both streams to the level seed.
 
-`Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The rack view owns display order and draft reservations. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. Restart reuses the validated lexicon and rack indexes with a fresh combat and run state.
+`Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The rack view owns display order and draft reservations. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. `PlayableCorpus` owns the validated catalog and dictionary, rack indexes, seed choices and cached fallback definitions. The application loads it once and shares it with each fresh session.
 
-`main.gd` coordinates layout and session commands. `board_view.gd` draws the board and combat, `rack_view.gd` handles display order and draft reservations, and `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. See the [UI conventions](ui.md).
+`main.gd` coordinates layout and session commands. `seed_selection.gd` validates and displays seed choices. Begin generates a definition and replaces the selection page with run controls. Restart rebuilds the run controls around a fresh session for the same definition. New run detaches the prior controls and returns to seed selection. `board_view.gd` draws the board and combat, `rack_view.gd` handles display order and draft reservations, and `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. See the [UI conventions](ui.md).
 
 ## Word-seeded levels
 
-`level_generator.gd` normalizes 3–10 ASCII letters using `word_rules.gd`, which also supplies the canonical total Scrabble score. Main checks playable dictionary membership before selecting a development run. The spelling seed uses 32-bit FNV-1a over uppercase ASCII (offset 2166136261, XOR each byte, multiply by 16777619, mask to 32 bits). The five streams hash the spelling followed by `:route`, `:terrain`, `:waves`, `:rack`, or `:combat`. The rack supplements the supplied opening with the existing seeded draws.
+`level_generator.gd` normalizes 3–10 ASCII letters using `word_rules.gd`, which also supplies the canonical total Scrabble score. The campaign flow checks membership through `PlayableCorpus` before calling the generator. The generator has no corpus dependency. The spelling seed uses 32-bit FNV-1a over uppercase ASCII (offset 2166136261, XOR each byte, multiply by 16777619, mask to 32 bits). The five streams hash the spelling followed by `:route`, `:terrain`, `:waves`, `:rack`, or `:combat`. The rack supplements the supplied opening with the existing seeded draws.
 
 The route builder selects independent lanes, converging lanes, or a reversed two-lane merge that forms a branch. Two to four spaced shifts between selected rows produce complete paths with straight runs. Feeders join explicitly selected straight cells and reuse the spine’s suffix. A reversed merge reuses a prefix. Seeded reflection and 25% transposition vary orientation. The validator checks perimeter endpoints, orthogonal continuity, endpoint roles, unique cells, directed acyclicity, contiguous shared prefixes or suffixes, at most one split, at most eight bends per route, and at most 50% road coverage. Each route spans at least `max(width, height) + 2` transitions and at most `width + height + 4`. Route generation makes up to 12 attempts, then validates a fixed two-shift route under the same orientation transform. Score and terrain draws play no role in route selection.
 
@@ -66,6 +69,8 @@ The opening wave contains only standard enemies. Later waves fill the remaining 
 | --- | --- |
 | Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
 | Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |
+| Seed selection and campaign transitions | `src/seed_selection.gd`, `src/main.gd` |
+| Shared corpus and indexes | `src/playable_corpus.gd` |
 | Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd` |
 | Tower and upgrade parameters | `src/tower_configuration.gd`, `src/upgrade_definition.gd` |
 | Ticks, targeting, effects and statuses | `src/combat.gd`, `src/behavior_execution.gd`, `src/attack_delivery.gd`, `src/effect_resolution.gd`, `src/enemy_status.gd` |

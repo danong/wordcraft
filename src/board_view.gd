@@ -91,9 +91,7 @@ func _draw_terrain() -> void:
 				draw_rect(Rect2(center - Vector2(21, 21), Vector2(42, 42)), Palette.LINE)
 				_glyph(center, "×", 19, Palette.TRACK)
 			elif tile in Level.ENHANCEMENTS:
-				var corner := center + Vector2(-19, -15)
-				var caption: String = Level.Terrain.find_key(tile) + "×2"
-				draw_string(FONT, corner, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Palette.WORD)
+				_glyph(center + Vector2(0, -19), Level.terrain_label(tile), 10, Palette.WORD)
 
 func _draw_tracks() -> void:
 	var visited_edges: Dictionary = {}
@@ -193,7 +191,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var width := FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
 	var label_tint := Palette.MUTED
 	label_tint.a = 0.85
-	draw_string(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 27), tower_word, HORIZONTAL_ALIGNMENT_LEFT, CELL - 4.0, label_size, label_tint)
+	draw_string(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 23), tower_word, HORIZONTAL_ALIGNMENT_LEFT, CELL - 4.0, label_size, label_tint)
 	var occupied := tower.upgrades.count(null) < tower.upgrades.size()
 	if occupied:
 		var marks := ""
@@ -202,7 +200,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 		var mark_width := FONT.get_string_size(marks, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		var mark_tint := Palette.ACCENT
 		mark_tint.a = 0.7
-		draw_string(FONT, spot + Vector2(-mark_width * 0.5, -16), marks, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, mark_tint)
+		draw_string(FONT, spot + Vector2(-mark_width * 0.5, 14), marks, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, mark_tint)
 	var enchantment_count := 0
 	for word: Dictionary in _session.board_words:
 		if word["members"].has(tower.cell):

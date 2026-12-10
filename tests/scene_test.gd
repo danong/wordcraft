@@ -99,13 +99,13 @@ func _run() -> void:
 
 func _check_generated_selection() -> void:
 	var game := MAIN_SCENE.instantiate() as Main
-	game.session = Fixture.opening_session()
+	game.session = GameSession.new(null, PackedStringArray(Fixture.WORDS + ["FIRESTORMS"]))
+	root.add_child(game)
 	var authored := game.session.level
 	_check(not game._select_seed("ZZZ").is_empty() and game.session.level == authored,
 		"Run selection rejects non-dictionary ASCII seeds and keeps the authored session")
 	_check(game._select_seed("  fire ").is_empty() and game.session.level.seed_word == "FIRE",
 		"Run selection normalizes and launches a dictionary seed")
-	root.add_child(game)
 	game.set_physics_process(false)
 	await process_frame
 	var level := game.session.level
@@ -118,6 +118,44 @@ func _check_generated_selection() -> void:
 	game.restart_button.pressed.emit()
 	_check(game.session.level == level and game.session.rack == opening and not game.session.combat.active,
 		"Scene restart keeps the generated level and deterministic rack")
+	var corpus := game.corpus
+	var initial_rng_state := game.session.rng.state
+	_type_word(game, "FIRE")
+	_check(game.rack_view.candidate == "FIRE", "Replayed opening letters can be reserved")
+	var old_board := game.board
+	game.new_run_button.pressed.emit()
+	_check(game.session == null and game.seed_selection != null and not old_board.is_inside_tree(),
+		"New run returns to seed selection and detaches the old controls")
+	var selection := game.seed_selection
+	selection._validate("FIRESTORMSX")
+	_check(selection._begin.disabled, "Eleven letters cannot begin a run")
+	selection._validate("F1RE")
+	_check(selection._begin.disabled, "Non-ASCII-letter spellings cannot begin a run")
+	for attempt in 12:
+		selection._randomize()
+		_check(not selection._begin.disabled and corpus.seed_word(selection._entry.text) == selection._entry.text
+			and game.session == null, "Random word fills a valid seed without generating a level")
+	selection._entry.text = "  firestorms "
+	selection._validate(selection._entry.text)
+	_check(selection._details.text == "10 letters  /  15 pts  /  10 waves", "Seed selection lists length, score and campaign length")
+	selection._begin.pressed.emit()
+	_check(game.session != null and game.session.corpus == corpus and game.session.level.seed_word == "FIRESTORMS"
+		and game.session.rack == "FIRESTORMS" and game.session.combat.wave == 0
+		and game.session.towers.is_empty() and game.rack_view.candidate.is_empty() and game.selected == null,
+		"Ten-letter campaigns reuse the corpus and start with fresh scene and run state")
+	game.new_run_button.pressed.emit()
+	selection = game.seed_selection
+	selection._entry.text = "RAT"
+	selection._validate(selection._entry.text)
+	selection._begin.pressed.emit()
+	_check(game.session != null and game.session.rack.begins_with("RAT"), "Short seed retains its opening")
+	game.new_run_button.pressed.emit()
+	selection = game.seed_selection
+	selection._entry.text = "FIRE"
+	selection._validate(selection._entry.text)
+	selection._begin.pressed.emit()
+	_check(game.session.rack == opening and game.session.rng.state == initial_rng_state,
+		"Selecting a previously played seed reproduces its rack and RNG after successive campaigns")
 	game.free()
 
 func _check_alternate_level() -> void:
@@ -160,6 +198,16 @@ func _check_alternate_level() -> void:
 	game.restart_button.pressed.emit()
 	_check(game.phase_label.text == "BUILD  /  WAVE 00/02  /  CORE 09/09"
 		and game.session.rack.begins_with("TEARAT"), "Restart restores alternate header and opening rack")
+	game.combat.core = 1
+	game.wave_button.pressed.emit()
+	for tick: int in 2500:
+		game._physics_process(1.0 / 60.0)
+		if not game.combat.active:
+			break
+	_check(game.phase_label.text.begins_with("DEFEAT") and not game.restart_button.disabled
+		and not game.new_run_button.disabled, "Defeat leaves both campaign actions available")
+	game.new_run_button.pressed.emit()
+	_check(game.session == null and game.seed_selection != null, "New run works after defeat")
 	game.free()
 
 func _check_board_enchantments() -> void:
@@ -172,9 +220,9 @@ func _check_board_enchantments() -> void:
 	game._board_click(Vector2i.ZERO)
 	_check(game.session.board_words.size() == 1, "The fixture forms FART")
 	var summary := preload("res://src/board_words.gd").describe(game.session.board_words[0])
-	_check(_has_label(game, summary) and summary.contains("FART") and summary.contains("%"), "Inspector identifies the word and its bonus")
+	_check(_has_label(game, "Word · " + summary) and summary.contains("FART") and summary.contains("%"), "Inspector identifies the word and its bonus")
 	game._board_click(Vector2i(4, 0))
-	_check(not _has_label(game, summary), "Deselecting clears the tower's enchantment details")
+	_check(not _has_label(game, "Word · " + summary), "Deselecting clears the tower's enchantment details")
 	game.free()
 
 func _check_selection_and_auto_upgrade(game: Main) -> void:

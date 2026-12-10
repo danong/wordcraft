@@ -41,10 +41,13 @@ static func generate(raw: String) -> Result:
 			push_error("Invalid generated-level fallback.")
 			return null
 	var tiles := Terrain.create(size, network, result.score, _stream(word, "terrain"))
-	result.level = LevelDefinition.create(size, network.routes, _waves(word.length(), result.score,
+	result.level = LevelDefinition.create(size, network.routes, _waves(wave_count(word), result.score,
 		_stream(word, "waves")), 20, word, seed_value, tiles, spelling_seed(word + ":rack"),
 		spelling_seed(word + ":combat"), word)
 	return result if result.level != null else null
+
+static func wave_count(word: String) -> int:
+	return word.length()
 
 # 32-bit FNV-1a over ASCII bytes. Mask after each multiplication.
 static func spelling_seed(ascii: String) -> int:

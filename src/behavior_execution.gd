@@ -6,23 +6,6 @@ const CONDUCTION_DAMAGE_FACTOR := 0.45
 const CONDUCTION_RANGE := 1.4
 const CONDUCTION_HOPS := 2
 
-static func refresh_support(towers: Array[TowerInstance]) -> void:
-	for tower in towers:
-		tower.support_bonuses.clear()
-	for source in towers:
-		for resolved in source.configuration.behaviors:
-			if resolved.behavior.trigger != GameplayBehavior.Trigger.PASSIVE or resolved.behavior.targeting != GameplayBehavior.Targeting.NEARBY_ALLIES:
-				continue
-			for recipient in towers:
-				if source == recipient or source.cell.distance_squared_to(recipient.cell) > resolved.parameters.radius ** 2:
-					continue
-				for effect in resolved.behavior.effects:
-					var bonus := resolved.parameters_for(effect).intensity
-					recipient.support_bonuses[effect] = recipient.support_bonuses.get(effect, 0.0) + bonus
-
-	for tower in towers:
-		tower.effective_configuration = tower.configuration.with_support(tower.support_bonuses)
-
 static func tick(combat: Combat, tower: TowerInstance, dt: float, rng: RandomNumberGenerator) -> void:
 	for index in range(tower.configuration.behaviors.size()):
 		var resolved := tower.effective_configuration.behaviors[index]

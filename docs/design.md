@@ -1,6 +1,6 @@
 # Rules
 
-A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** starts with ten tiles and spends matching copies on construction and upgrades. A **lexical entry** holds the spelling, score and available senses. A **base tower definition** supplies the word's gameplay behaviors. The semantic catalog supplies custom definitions, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a cell and contributes its base word's first letter. Its **resolved configuration** combines its base definition, installed upgrades and current board enchantments.
+A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** starts with ten tiles and spends matching copies on construction and upgrades. A **lexical entry** holds the spelling, score and available senses. A **base tower definition** supplies the word's gameplay behaviors. The semantic catalog supplies custom definitions, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a cell and contributes its base word's first letter. Its **resolved configuration** combines its base definition, installed upgrades, current board enchantments and the cell’s permanent terrain modifier. Incoming support produces the effective configuration.
 
 A **behavior** combines a **trigger** (when it executes), **targeting** (who or what it affects), optional **delivery** (how it reaches the target), an ordered list of **effects** (the operations it performs), and numerical **parameters**. An **effect** may apply a **status**, which persists over time. The legacy catalog's **modifier** names still appear in the inspector. Critical adjusts an attack, Pierce extends its delivery, and Spread adds an on-hit poison behavior. The **power budget** comes from standard English Scrabble points.
 
@@ -8,7 +8,7 @@ A **board word** is a maximal uninterrupted horizontal or vertical sequence of t
 
 ## Word-seeded campaigns
 
-The authored campaign remains the normal launch. For development, run `make run SEED_WORD=GIZMO` or pass `-- --seed-word=GIZMO` after Godot's project arguments. The seed must be a playable word of 3–10 ASCII letters. Its length determines the wave count and its total Scrabble score sets the difficulty. Every occurrence of each seed letter appears in the ten-tile opening rack. Seeded draws fill the remaining spaces. The core starts at 20 HP, shared by all exits.
+Campaigns start at seed selection. Enter a word or pick a random playable word, review its stats, then choose Begin. Restart replays the current seed from the opening build phase. New run returns to seed selection. Both actions stay available after victory or defeat. For development, use `make run SEED_WORD=GIZMO` to open a specific seed or `make run AUTHORED=1` to open the authored campaign. The seed must be a playable word of 3–10 ASCII letters. Its length determines the wave count and its total Scrabble score sets the difficulty. Every occurrence of each seed letter appears in the ten-tile opening rack. Seeded draws fill the remaining spaces. The core starts at 20 HP, shared by all exits.
 
 | Seed length | Base board |
 | --- | --- |
@@ -17,7 +17,18 @@ The authored campaign remains the normal launch. For development, run `make run 
 | 7–8 | 14×12 |
 | 9–10 | 16×12 |
 
-Some seeds transpose the board. Enemies follow complete assigned routes through independent lanes, merges, or a branch. Shaded × tiles block placement. Gold corner labels mark buildable enhancements for DMG, BURN, PSN, RNG, SPD, or GOLD. These identities are visual in this milestone and placement uses ordinary tower rules.
+Some seeds transpose the board. Enemies follow complete assigned routes through independent lanes, merges, or a branch. Shaded × tiles block placement. Gold labels mark buildable enhancements. A cell's bonus applies to compatible tower behaviors, including upgraded and attached effects. It multiplies the applicable board-word, upgrade and incoming support bonuses.
+
+| Enhancement | Effect |
+| --- | --- |
+| DMG ×2 | Double physical, lightning, burn, poison, bleed and volatile damage, including reduced impact from control attacks |
+| BURN ×2 | Double burn damage per second |
+| PSN ×2 | Double poison damage per second |
+| RNG ×2 | Double attack reach, including tower-centered enemy auras |
+| SPD ×2 | Double attack frequency, subject to the 0.12-second interval floor |
+| GOLD ×2 | Double coins per payout |
+
+Area and jump radii, status durations, displacement, support strength and income cadence keep their existing rules. Damage derived from a resolved effect, such as a lightning arc or transmitted poison, uses the enhanced source value once.
 
 ## Tower upgrades
 
@@ -39,7 +50,7 @@ Each build phase includes one free reroll. Further rerolls cost five coins and c
 
 ## Combat
 
-All exits share one core health pool. Each leak costs one HP. The default level has two paths that meet beside a 20-HP core. Standard enemies mix with faster runners and armored tanks as its ten waves progress. Towers choose the nearest enemy in reach, breaking ties by spawn order.
+All exits share one core health pool. Each leak costs one HP. The authored level has two paths that meet beside a 20-HP core. Standard enemies mix with faster runners and armored tanks as its ten waves progress. Towers choose the nearest enemy in reach, breaking ties by spawn order.
 
 Projectiles hit one target and can pierce up to two additional targets along their line. Piercing reaches behind the first enemy, while a beam hits all enemies close to its line. Aura rewards a tower surrounded by enemies, and pulse hits enemies clustered around a distant target. Fields persist at the chosen target's position and pulse four times, starting immediately and repeating every 0.45 seconds. Swarm hits up to three distinct enemies in reach. Chain reaches up to three distinct enemies, choosing the nearest available target at each jump within the jump radius and potentially reaching outside the tower's initial range.
 
@@ -59,7 +70,7 @@ Each axis grants at most one word bonus per tower. A normal word adds 12% damage
 
 ## Rack draws
 
-The default opening rack can spell FIRE and STONE in the same build phase. Later draws retain unused letters. When the rack would have no playable word, the session makes room for a seeded three-letter word. Exchange and every second cleared wave also try to complete a specialist word within the empty spaces.
+The authored opening rack can spell FIRE and STONE in the same build phase. Later draws retain unused letters. When the rack would have no playable word, the session makes room for a seeded three-letter word. Exchange and every second cleared wave also try to complete a specialist word within the empty spaces.
 
 Typing during build pulls a matching tile into the word row and reserves that copy. Backspace returns the last tile and Escape returns all of them and clears tower selection. Successful placement or upgrade spends the reserved letters. Starting a wave, exchanging, or restarting clears the draft.
 

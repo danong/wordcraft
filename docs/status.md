@@ -4,7 +4,7 @@ Wordcraft ships the production V2 semantic catalog and a 79,758-word playable di
 
 ## Level configuration
 
-The default campaign now comes from a validated authored level. A level defines dimensions, routes, per-wave spawn timing and enemy tuning, starting core HP, opening letters, and the seed. Multiple exits share one core health pool. Restart reuses the same definition and loaded corpus.
+The authored campaign remains a validated regression fixture and can be launched with `make run AUTHORED=1`. A level defines dimensions, routes, per-wave spawn timing and enemy tuning, starting core HP, opening letters, and the seed. Multiple exits share one core health pool. Restart reuses the same definition and loaded corpus.
 
 The alternate fixture covers an 8×13 board with three distinct exits and a two-wave campaign. The rendered desktop capture is at `build/alternate-level.png`. Regenerate it with `WORDCRAFT_ALT_SCREENSHOT=build/alternate-level.png godot --path . --resolution 1120x810 --script tests/scene_test.gd`.
 
@@ -17,11 +17,11 @@ Tower names now appear on the board, completed word connections are subdued, and
 
 ## Playtest
 
-Run `make run` for the desktop game. For the Web build, run `make web`, then `make serve` and open `http://127.0.0.1:8060/web/`. Run `make verify SCENARIO=upgrades` for headless tests, export, and Chromium with a temporary server. Run `make corpus` to regenerate the catalog with cached offline resources.
+Run `make run` for the desktop game. For the Web build, run `make web`, then `make serve` and open `http://127.0.0.1:8060/web/`. Run `make verify` for headless tests, export, and Chromium with a temporary server. Run `make corpus` to regenerate the catalog with cached offline resources.
 
 ## Word-seeded generation
 
-Milestone 9b adds deterministic 3–10 letter campaigns behind `make run SEED_WORD=GIZMO`. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles are visible and buildable. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
+The standard launch is seed selection for deterministic 3–10 letter campaigns. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles apply permanent cell bonuses. Placement and upgrade previews show the configuration after terrain, board words and incoming support. Restart replays the level and New run returns to the seed input. Both reuse the loaded corpus. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
 
 ## Production corpus
 
@@ -37,6 +37,8 @@ Milestone 9b adds deterministic 3–10 letter campaigns behind `make run SEED_WO
 
 - Authored fixtures cover catalog validation, V1 compatibility, generic and specialized upgrades, multi-behavior combat, income, support, purchases, previews, and restart. Production coverage exercises catalog loading, placement, upgrades, rack rescue, and seeded replay. The ten-wave victory replay uses the authored opening.
 - Upgrade previews group changes by behavior and show the selected interpretation. Restart resets progression, coins, and rack capacity using the loaded catalog and dictionary.
+
+The campaign browser smoke accepts a seed, builds on a generated reach tile, upgrades the tower, starts a wave, restarts and returns to selection. Use `make verify SCREENSHOT=build/campaign-review/final.png` to also capture the seed screen, generated board, placement preview and upgraded tower. Focused terrain fixtures cover modifier compatibility, status caps, inherited effects, stable descriptor rows and prospective equivalence. Scene fixtures cover validation, ten-letter openings, restart and successive campaigns.
 
 ### Milestone 9b generation report
 

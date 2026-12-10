@@ -13,6 +13,8 @@ const TUNING := {
 }
 
 var behaviors: Array[ResolvedBehavior] = []
+var terrain_applied := false
+var support_bonuses: Dictionary[String, float] = {}
 
 static func has_projectile_specialization(score: int, behavior: GameplayBehavior) -> bool:
 	if behavior.secondary != null:
@@ -28,7 +30,7 @@ static func has_projectile_specialization(score: int, behavior: GameplayBehavior
 		or actual.critical > 0.0
 
 static func resolve(definition: TowerDefinition, bonuses: Dictionary,
-		upgrades: Array[UpgradeDefinition] = []) -> TowerConfiguration:
+		upgrades: Array[UpgradeDefinition] = [], terrain := LevelDefinition.Terrain.ORDINARY) -> TowerConfiguration:
 	var ordered: Array[UpgradeDefinition] = []
 	for upgrade in upgrades:
 		if upgrade != null:
@@ -95,6 +97,8 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 		if behavior.delivery == "projectile":
 			for attachment in projectile_attachments:
 				_attach_secondary(resolved, attachment, area * radius_bonus)
+		if terrain in LevelDefinition.ENHANCEMENTS and _apply_terrain(resolved, terrain):
+			configuration.terrain_applied = true
 		configuration.behaviors.append(resolved)
 	return configuration
 
@@ -102,6 +106,8 @@ func with_support(bonuses: Dictionary[String, float]) -> TowerConfiguration:
 	if bonuses.is_empty():
 		return self
 	var configuration := TowerConfiguration.new()
+	configuration.terrain_applied = terrain_applied
+	configuration.support_bonuses = bonuses
 	for resolved in behaviors:
 		var behavior := resolved.behavior
 		if behavior.trigger != GameplayBehavior.Trigger.PERIODIC:
@@ -124,6 +130,82 @@ func with_support(bonuses: Dictionary[String, float]) -> TowerConfiguration:
 		supported.parameters.reach *= reach
 		configuration.behaviors.append(supported)
 	return configuration
+
+# Apply after deriving attachments and merging effect overrides so each effect scales once.
+static func _apply_terrain(resolved: ResolvedBehavior, terrain: LevelDefinition.Terrain) -> bool:
+	var applied := false
+	var behavior := resolved.behavior
+	var stats := resolved.parameters
+	var attacks := behavior.trigger == GameplayBehavior.Trigger.PERIODIC \
+		and behavior.targeting == GameplayBehavior.Targeting.NEAREST_ENEMY
+	match terrain:
+		LevelDefinition.Terrain.RNG:
+			if attacks and stats.reach > 0.0:
+				stats.reach *= 2.0
+				applied = true
+		LevelDefinition.Terrain.GOLD:
+			if behavior.effects.has("coins") and stats.coin_amount > 0.0:
+				stats.coin_amount *= 2.0
+				applied = true
+		LevelDefinition.Terrain.SPD:
+			if attacks and stats.interval > MIN_INTERVAL:
+				stats.interval = maxf(MIN_INTERVAL, stats.interval / 2.0)
+				applied = true
+	for effect in behavior.effects:
+		var base := resolved.parameters_for(effect)
+		var damage := terrain == LevelDefinition.Terrain.DMG and effect == "lightning" and base.damage > 0.0
+		var rate := ((terrain == LevelDefinition.Terrain.DMG and effect in ["burn", "poison", "bleed", "volatile"]) \
+			or (terrain == LevelDefinition.Terrain.BURN and effect == "burn") \
+			or (terrain == LevelDefinition.Terrain.PSN and effect == "poison")) and base.intensity > 0.0
+		if damage or rate:
+			var modified := base.copy()
+			if damage: modified.damage *= 2.0
+			if rate: modified.intensity *= 2.0
+			resolved.effect_parameters[effect] = modified
+			applied = true
+	if terrain == LevelDefinition.Terrain.DMG and stats.damage > 0.0 \
+			and (behavior.effects.has("physical") or (attacks and resolved.control_impact)):
+		stats.damage *= 2.0
+		resolved.displacement_damage_scale = 0.5
+		applied = true
+	for secondary in resolved.secondaries:
+		applied = _apply_terrain(secondary, terrain) or applied
+	return applied
+
+static func incoming_support(cell: Vector2i, towers: Array[TowerInstance],
+		prospective: Dictionary[Vector2i, TowerConfiguration] = {}) -> Dictionary[String, float]:
+	var bonuses: Dictionary[String, float] = {}
+	for source in towers:
+		if source.cell == cell:
+			continue
+		var configuration: TowerConfiguration = prospective.get(source.cell, source.configuration)
+		for resolved in configuration.behaviors:
+			if _is_support(resolved):
+				_add_support(resolved, source.cell.distance_squared_to(cell), bonuses)
+	return bonuses
+
+static func refresh_support(towers: Array[TowerInstance]) -> void:
+	for tower in towers:
+		tower.support_bonuses = {}
+	for source in towers:
+		for resolved in source.configuration.behaviors:
+			if not _is_support(resolved):
+				continue
+			for recipient in towers:
+				if source != recipient:
+					_add_support(resolved, source.cell.distance_squared_to(recipient.cell), recipient.support_bonuses)
+	for tower in towers:
+		tower.effective_configuration = tower.configuration.with_support(tower.support_bonuses)
+
+static func _is_support(resolved: ResolvedBehavior) -> bool:
+	return resolved.behavior.trigger == GameplayBehavior.Trigger.PASSIVE \
+		and resolved.behavior.targeting == GameplayBehavior.Targeting.NEARBY_ALLIES
+
+static func _add_support(resolved: ResolvedBehavior, distance_squared: int, bonuses: Dictionary[String, float]) -> void:
+	if distance_squared > resolved.parameters.radius ** 2:
+		return
+	for effect in resolved.behavior.effects:
+		bonuses[effect] = bonuses.get(effect, 0.0) + resolved.parameters_for(effect).intensity
 
 static func _utility_parameters(behavior: GameplayBehavior, power: float, rate: float,
 		area: float) -> BehaviorParameters:

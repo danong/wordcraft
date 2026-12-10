@@ -12,3 +12,16 @@ var coin_amount: float = NAN
 
 static func base_value(override: float, fallback: float) -> float:
 	return fallback if is_nan(override) else override
+
+
+func copy() -> BehaviorParameters:
+	var result := BehaviorParameters.new()
+	result.damage = damage
+	result.intensity = intensity
+	result.interval = interval
+	result.reach = reach
+	result.radius = radius
+	result.duration = duration
+	result.critical = critical
+	result.coin_amount = coin_amount
+	return result

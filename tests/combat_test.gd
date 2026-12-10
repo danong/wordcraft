@@ -111,7 +111,7 @@ func _test_friendly_support() -> void:
 	coach.cooldowns[0] = 10.0
 	var enemy := Fixture.spawn_enemy(combat, path, 2.3)
 	var towers: Array[TowerInstance] = [shooter, lookout, metronome, coach]
-	BehaviorExecution.refresh_support(towers)
+	TowerConfiguration.refresh_support(towers)
 	var effective := shooter.effective_configuration
 	combat.step(FIXED_STEP, towers)
 	_check(combat.events.size() == 1 and combat.events[0].source == shooter and is_equal_approx(enemy.hp, 88.0),
@@ -123,7 +123,7 @@ func _test_friendly_support() -> void:
 	var mint := TowerInstance.new(Vector2i(8, 0), SemanticCatalog.standard("MINT", 6))
 	var rhythm := TowerInstance.new(Vector2i(8, 1), SemanticCatalog.standard("RHYTHM", 14))
 	combat = _combat_fixture(path)
-	BehaviorExecution.refresh_support([mint, rhythm])
+	TowerConfiguration.refresh_support([mint, rhythm])
 	combat.step(FIXED_STEP, [mint, rhythm])
 	combat.step(FIXED_STEP, [mint, rhythm])
 	_check(mint.cooldowns[0] < 3.0 - FIXED_STEP, "behavior frequency support accelerates targetless production")

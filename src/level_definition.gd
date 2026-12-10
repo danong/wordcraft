@@ -186,3 +186,7 @@ func route_at(index: int) -> PackedVector2Array:
 
 func wave_at(index: int) -> Wave:
 	return _waves[index]
+
+
+static func terrain_label(tile: Terrain) -> String:
+	return "%s ×2" % Terrain.find_key(tile) if tile in ENHANCEMENTS else ""

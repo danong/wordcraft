@@ -9,6 +9,7 @@ var effect_parameters: Dictionary[String, BehaviorParameters] = {}
 var control_impact: bool
 var piercing: bool
 var cooldown_rate := 1.0
+var displacement_damage_scale := 1.0
 
 func parameters_for(effect: String) -> BehaviorParameters:
 	return effect_parameters.get(effect, parameters)
@@ -20,6 +21,7 @@ func with_damage_multiplier(multiplier: float) -> ResolvedBehavior:
 	amplified.parameters = _amplified_parameters(parameters, multiplier)
 	amplified.control_impact = control_impact
 	amplified.piercing = piercing
+	amplified.displacement_damage_scale = displacement_damage_scale
 	for effect in effect_parameters:
 		amplified.effect_parameters[effect] = _amplified_parameters(effect_parameters[effect], multiplier)
 	for secondary in secondaries:
@@ -27,13 +29,7 @@ func with_damage_multiplier(multiplier: float) -> ResolvedBehavior:
 	return amplified
 
 static func _amplified_parameters(base: BehaviorParameters, multiplier: float) -> BehaviorParameters:
-	var result := BehaviorParameters.new()
-	result.damage = base.damage * multiplier
-	result.intensity = base.intensity * multiplier
-	result.interval = base.interval
-	result.reach = base.reach
-	result.radius = base.radius
-	result.duration = base.duration
-	result.critical = base.critical
-	result.coin_amount = base.coin_amount
+	var result := base.copy()
+	result.damage *= multiplier
+	result.intensity *= multiplier
 	return result

@@ -12,14 +12,14 @@ SEMANTIC_PYTHON ?= tools/semantic/.venv/bin/python
 
 GODOT_LOCAL = bash scripts/godot-local.sh "$(GODOT)"
 BROWSER_ARGS = --scenario=$(SCENARIO) --viewport=$(VIEWPORT) $(if $(SCREENSHOT),--screenshot="$(SCREENSHOT)")
-TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test generator_test
+TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test generator_test terrain_test
 
 .PHONY: generation-report generation-screenshot import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync
 import:
 	@$(GODOT_LOCAL) --headless --path . --editor --import
 
 run: import
-	@$(GODOT_LOCAL) --path . $(if $(SEED_WORD),-- --seed-word="$(SEED_WORD)")
+	@$(GODOT_LOCAL) --path . $(if $(AUTHORED),-- --authored,$(if $(SEED_WORD),-- --seed-word="$(SEED_WORD)"))
 
 test: test-catalog test-game
 

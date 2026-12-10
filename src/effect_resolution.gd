@@ -69,7 +69,7 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 				_displace(combat, enemy, maxf(0.0, enemy.progress - enemy.speed * REWIND_SECONDS), effect)
 			"knockback":
 				if status.root <= 0.0:
-					_displace(combat, enemy, maxf(0.0, enemy.progress - knockback_distance(damage)), effect)
+					_displace(combat, enemy, maxf(0.0, enemy.progress - knockback_distance(damage * resolved.displacement_damage_scale)), effect)
 	if control_impact and resolved.control_impact:
 		combat.damage_enemy(enemy, damage * CONTROL_DAMAGE_FACTOR, source, true)
 

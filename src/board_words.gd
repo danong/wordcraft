@@ -46,15 +46,20 @@ static func bonus_key(definition: TowerDefinition) -> String:
 					break
 	return key
 
-static func reconcile(occupancy: Dictionary[Vector2i, TowerInstance], words: Array[Dictionary]) -> void:
-	for tower: TowerInstance in occupancy.values():
-		tower.bonuses.clear()
-	for word: Dictionary in words:
+static func bonuses_by_cell(words: Array[Dictionary]) -> Dictionary[Vector2i, Dictionary]:
+	var bonuses: Dictionary[Vector2i, Dictionary] = {}
+	for word in words:
 		for cell: Vector2i in word["members"]:
-			var tower := occupancy[cell]
+			if not bonuses.has(cell):
+				bonuses[cell] = {}
 			var key: String = word["key"]
-			tower.bonuses[key] = float(tower.bonuses.get(key, 0.0)) + float(word["amount"])
+			bonuses[cell][key] = float(bonuses[cell].get(key, 0.0)) + float(word["amount"])
+	return bonuses
+
+static func reconcile(occupancy: Dictionary[Vector2i, TowerInstance], words: Array[Dictionary]) -> void:
+	var bonuses := bonuses_by_cell(words)
 	for tower: TowerInstance in occupancy.values():
+		tower.bonuses = bonuses.get(tower.cell, {})
 		tower.resolve()
 
 static func describe(word: Dictionary) -> String:

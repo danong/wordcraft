@@ -6,9 +6,14 @@ const LevelGenerator := preload("res://src/level_generator.gd")
 const UI := preload("res://src/ui_theme.gd")
 const BoardView := preload("res://src/board_view.gd")
 const RackView := preload("res://src/rack_view.gd")
+const SeedSelection := preload("res://src/seed_selection.gd")
 const TowerInspector := preload("res://src/tower_inspector.gd")
 
 var session: Session
+var corpus: PlayableCorpus
+var _page: Control
+var seed_selection: SeedSelection
+var new_run_button: Button
 var combat: CombatRuntime:
 	get:
 		return session.combat
@@ -40,24 +45,70 @@ func _development_seed() -> String:
 	return ""
 
 func _select_seed(raw: String) -> String:
-	var word := Session.normalize(raw)
-	if word.length() > LevelDefinition.STARTING_RACK_CAPACITY or not session.dictionary.has(word):
+	var word := corpus.seed_word(raw)
+	if word.is_empty():
 		return "Seed must be a playable word of 3–10 letters."
 	var generated := LevelGenerator.generate(word)
 	if generated == null:
 		return "Level generation failed."
-	session = Session.new(generated.level, PackedStringArray(), "", "", session)
+	_show_run(Session.new(generated.level, PackedStringArray(), "", "", corpus))
 	return ""
 
 func _ready() -> void:
-	var selection_feedback := ""
-	if session == null:
-		session = Session.new()
-		var raw := _development_seed()
-		if not raw.is_empty() and session.corpus_ready:
-			selection_feedback = _select_seed(raw)
 	theme = UI.create()
+	corpus = session.corpus if session != null else PlayableCorpus.new()
+	if session != null:
+		_show_run(session)
+		return
+	if "--authored" in OS.get_cmdline_user_args():
+		_show_run(Session.new(null, PackedStringArray(), "", "", corpus))
+		return
+	var raw := _development_seed()
+	var feedback := ""
+	if not raw.is_empty():
+		feedback = _select_seed(raw)
+		if feedback.is_empty():
+			return
+	_show_selection(raw, feedback)
+
+func _clear_page() -> void:
+	selected = null
+	upgrade_slot = -1
+	if _page != null:
+		remove_child(_page)
+		_page.queue_free()
+		_page = null
+	seed_selection = null
+	hovered = Vector2i(-1, -1)
+	core_flash = 0.0
+	fast = false
+	# Detached controls may retain drafts and towers until the end of this frame.
+	board = null
+	rack_view = null
+	inspector = null
+
+func _show_selection(previous := "", feedback := "") -> void:
+	_clear_page()
+	session = null
+	seed_selection = SeedSelection.new()
+	_page = seed_selection
+	add_child(seed_selection)
+	seed_selection.setup(corpus, previous, feedback)
+	seed_selection.seed_chosen.connect(func(word: String) -> void:
+		var error := _select_seed(word)
+		if not error.is_empty():
+			_show_selection(word, error)
+	)
+	print("WORDCRAFT_SEED_SELECTION")
+
+func _new_run() -> void:
+	_show_selection(session.level.seed_word)
+
+func _show_run(run: Session) -> void:
+	_clear_page()
+	session = run
 	var page := VBoxContainer.new()
+	_page = page
 	add_child(page)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.offset_left = 28
@@ -70,10 +121,12 @@ func _ready() -> void:
 	header.add_theme_constant_override("separation", 8)
 	page.add_child(header)
 	var title := UI.label("wordcraft", 28)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	if not session.level.seed_word.is_empty():
+		header.add_child(UI.label(session.level.seed_word, 14, UI.WORD))
 	phase_label = UI.label("", 15, UI.MUTED)
 	phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(phase_label)
 	coin_label = UI.label("", 15, UI.WORD)
 	header.add_child(coin_label)
@@ -123,7 +176,10 @@ func _ready() -> void:
 	hint_button = _button(actions, "Hint", _hint)
 	reroll_button = _button(actions, "Reroll", _reroll)
 	restart_button = _button(actions, "Restart", _restart)
+	new_run_button = _button(actions, "New run", _new_run)
 	var fit_board := func() -> void:
+		if _page != page:
+			return
 		var width := page.size.x - sidebar.get_combined_minimum_size().x \
 			- sidebar_divider.get_combined_minimum_size().x - 2 * body.get_theme_constant("separation")
 		var height := page.size.y - header.get_combined_minimum_size().y \
@@ -142,8 +198,7 @@ func _ready() -> void:
 		note.text = "The playable corpus failed to load."
 		push_error("Playable corpus is missing or invalid.")
 	else:
-		note.text = selection_feedback
-		print("WORDCRAFT_READY")
+		print("WORDCRAFT_READY ", session.level.seed_word)
 
 func _button(parent: Container, value: String, callback: Callable) -> Button:
 	var button := Button.new()
@@ -166,16 +221,12 @@ func _toggle_speed() -> void:
 	speed_button.text = "Speed ×2" if fast else "Speed ×1"
 
 func _restart() -> void:
-	session = session.restart()
+	_show_run(session.restart())
 	print("WORDCRAFT_RESTARTED")
-	selected = null
-	upgrade_slot = -1
-	core_flash = 0.0
-	rack_view.setup(session)
-	note.text = ""
-	_refresh()
 
 func _physics_process(delta: float) -> void:
+	if session == null:
+		return
 	if core_flash > 0.0:
 		core_flash = maxf(0.0, core_flash - delta)
 		_update_phase()
@@ -252,28 +303,30 @@ func _update_hover() -> void:
 	preview_range = 0.0
 	preview_letter = ""
 	preview_upgrade = false
-	preview_words.clear()
+	preview_words = []
 	var candidate := rack_view.candidate
-	var definition := session.definition_for(Session.normalize(candidate))
+	var definition: TowerDefinition
 	var tower := session.tower_at(hovered)
-	var placing := session.can_build() and session.buildable(hovered) and session.word_error(candidate).is_empty()
+	var placement := session.preview_placement(candidate, hovered)
 	var showing := selected
-	if placing:
+	if placement != null:
 		showing = null
+		definition = placement.definition
 		preview_letter = definition.entry.word.left(1)
-		preview_range = _tower_reach(TowerConfiguration.resolve(definition, {}))
-		preview_words = session.preview_words(candidate, hovered)
+		preview_range = _tower_reach(placement.configuration)
+		preview_words = placement.words
 	elif tower != null:
 		showing = tower
 	if showing != null:
 		definition = showing.definition
-	elif not session.can_build():
-		definition = null
+	elif definition == null and session.can_build():
+		definition = session.definition_for(Session.normalize(candidate), false)
 
 	var upgrade_word := candidate if showing != null and session.can_build() else ""
 	var slot_actions := showing != null and showing == selected
 	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""
-	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error)
+	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error,
+		placement.configuration if placement != null else null, session.level.terrain_at(hovered))
 	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
 	inspector.set_preview(preview_words)
 	if tower != null:
@@ -284,7 +337,6 @@ func _update_hover() -> void:
 func _show_upgrade(tower: TowerInstance, slot: int) -> void:
 	var word := rack_view.candidate
 	if tower == null or word.is_empty() or not session.can_build():
-		inspector.set_upgrade_preview("", null, null)
 		return
 	if slot == -1:
 		slot = tower.upgrades.find(null)
@@ -298,7 +350,7 @@ func _show_upgrade(tower: TowerInstance, slot: int) -> void:
 	var title := "%s → SLOT %d" % [word, slot + 1]
 	if tower.upgrades[slot] != null:
 		title = "%s REPLACES %s IN SLOT %d" % [word, tower.upgrades[slot].word, slot + 1]
-	var entry := session.definition_for(word).entry
+	var entry := session.definition_for(word, false).entry
 	var interpretation := entry.senses[entry.selected_sense] if not entry.senses.is_empty() else ""
 	inspector.set_upgrade_preview(title, tower.effective_configuration, configuration, interpretation)
 	if tower.cell == hovered:
@@ -314,7 +366,7 @@ func _preview_slot(slot: int) -> void:
 	elif selected.upgrades[slot] != null:
 		var upgrades := selected.upgrades.duplicate()
 		upgrades[slot] = null
-		var without := TowerConfiguration.resolve(selected.definition, selected.bonuses, upgrades).with_support(selected.support_bonuses)
+		var without := selected.configuration_for(selected.bonuses, upgrades).with_support(selected.support_bonuses)
 		inspector.highlight_upgrade(without)
 	_update_board()
 
@@ -322,7 +374,10 @@ func _exit_slot(slot: int) -> void:
 	if upgrade_slot != slot:
 		return
 	upgrade_slot = -1
-	_show_upgrade(selected, -1)
+	if rack_view.candidate.is_empty():
+		inspector.set_upgrade_preview("", null, null)
+	else:
+		_show_upgrade(selected, -1)
 	_update_board()
 
 func _upgrade_slot(slot: int) -> void:
@@ -351,6 +406,8 @@ func _update_board() -> void:
 	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, preview_upgrade, core_flash)
 
 func _input(event: InputEvent) -> void:
+	if session == null:
+		return
 	if event is InputEventKey:
 		if event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 			selected = null

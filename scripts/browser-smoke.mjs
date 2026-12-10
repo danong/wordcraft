@@ -133,13 +133,24 @@ async function main() {
       expression, returnByValue: true, awaitPromise: true,
     });
     const nextFrame = () => evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-    const click = async (x, y) => {
+    const gamePoint = (x, y) => {
       const scale = Math.min(width / 1120, height / 810);
-      x = x * scale + (width - 1120 * scale) / 2;
-      y = y * scale + (height - 810 * scale) / 2;
-      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
-      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+      return { x: x * scale + (width - 1120 * scale) / 2, y: y * scale + (height - 810 * scale) / 2 };
+    };
+    const move = (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...gamePoint(x, y) });
+    const click = async (x, y) => {
+      const point = gamePoint(x, y);
+      await move(x, y);
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+    };
+    const capture = async (name) => {
+      if (!screenshotPath) return;
+      await nextFrame();
+      const frame = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+      const path = join(dirname(screenshotPath), name);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, Buffer.from(frame.data, 'base64'));
     };
     const typeText = async (text) => {
       for (const char of text) {
@@ -173,7 +184,7 @@ async function main() {
       width, height, deviceScaleFactor: 1, mobile: false,
     });
     await send('Page.navigate', { url });
-    await waitForLog('WORDCRAFT_READY', 0, 45000);
+    await waitForLog('WORDCRAFT_SEED_SELECTION', 0, 45000);
     const { result } = await evaluate(`(() => {
       const canvas = document.querySelector('canvas');
       return { title: document.title, crossOriginIsolated, size: [canvas?.width, canvas?.height] };
@@ -184,31 +195,53 @@ async function main() {
       throw new Error(`unexpected page or canvas state: ${JSON.stringify(pageState)}`);
     }
 
-    if (scenario === 'play') {
+    let finalShot;
+    if (scenario !== 'boot') {
+      await typeText('zzz');
+      await pressKey('Enter', 13);
+      await nextFrame();
+      if (gameLogs.some((line) => line.includes('WORDCRAFT_READY'))) {
+        throw new Error('an invalid seed started a run');
+      }
+      await click(420, 490); // Random word selects the populated input so it can be replaced.
+      await typeText('firestorms');
+      await capture('campaign-start.png');
+      const beginIndex = gameLogs.length;
+      await click(618, 490);
+      await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
+      await capture('campaign-board.png');
+
+      const enhanced = [400, 352]; // FIRESTORMS places a reach tile at (8, 6).
       const placeIndex = gameLogs.length;
-      await click(46, 732); // Reserve F with the mouse before typing the remaining letters.
-      await typeText('irei');
-      await pressKey('Backspace', 8);
-      await click(553, 634);
+      await typeText('fire');
+      await move(...enhanced);
+      await capture('campaign-placement.png');
+      await click(...enhanced);
       await waitForLog('WORDCRAFT_PLACED FIRE', placeIndex);
 
-      const waveIndex = gameLogs.length;
-      await click(1040, 31);
-      await waitForLog('WORDCRAFT_WAVE 1', waveIndex);
-    } else if (scenario === 'upgrades') {
-      const placeIndex = gameLogs.length;
-      await typeText('fit');
-      await click(553, 634);
-      await waitForLog('WORDCRAFT_PLACED FIT', placeIndex);
-
       const upgradeIndex = gameLogs.length;
-      await typeText('roe');
-      await click(553, 634);
-      await waitForLog('WORDCRAFT_UPGRADED ROE SLOT 1 ADDED', upgradeIndex);
+      await typeText('storm');
+      await click(...enhanced);
+      await waitForLog('WORDCRAFT_UPGRADED STORM SLOT 1 ADDED', upgradeIndex);
+      await capture('campaign-upgraded.png');
+      await nextFrame();
+      finalShot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+
+      if (scenario === 'play') {
+        const waveIndex = gameLogs.length;
+        await click(1040, 31);
+        await waitForLog('WORDCRAFT_WAVE 1', waveIndex);
+        const restartIndex = gameLogs.length;
+        await click(969, 782);
+        await waitForLog('WORDCRAFT_RESTARTED', restartIndex);
+      }
+      const newRunIndex = gameLogs.length;
+      await click(1054, 782);
+      await waitForLog('WORDCRAFT_SEED_SELECTION', newRunIndex);
     }
 
     await nextFrame();
-    const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    const shot = finalShot ?? await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     const rendered = await evaluate(`(async () => {
       const image = new Image();
       image.src = 'data:image/png;base64,${shot.data}';

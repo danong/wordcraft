@@ -2,28 +2,24 @@ class_name GameSession
 extends RefCounted
 
 const BoardWords := preload("res://src/board_words.gd")
-const SemanticCatalog := preload("res://src/semantic_catalog.gd")
 const CombatRuntime := preload("res://src/combat.gd")
-const BehaviorRuntime := preload("res://src/behavior_execution.gd")
 const WordRules := preload("res://src/word_rules.gd")
 const POINTS := WordRules.POINTS
 const DefaultLevel := preload("res://src/default_level.gd")
 const BASE_RACK_CAPACITY := LevelDefinition.STARTING_RACK_CAPACITY
-const MAX_RACK_CAPACITY := 16
+const MAX_RACK_CAPACITY := PlayableCorpus.MAX_INDEX_LENGTH
 const FREE_REROLLS_PER_BUILD := 1
 const REROLL_COIN_COST := 5
 const EXPANSION_COIN_COST := 12
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 
-var catalog: Dictionary[String, TowerDefinition] = {}
-var _catalog_result: SemanticCatalog.LoadResult
-var _standard_definitions: Dictionary[String, TowerDefinition] = {}
-var corpus_ready := false
-var dictionary: Dictionary = {}
-var _rack_index: Dictionary[String, PackedStringArray] = {}
-var _rack_signatures: Array[String] = []
-var _rescue_words := PackedStringArray()
-var _specialists := PackedStringArray()
+var corpus: PlayableCorpus
+var catalog: Dictionary[String, TowerDefinition]:
+	get: return corpus.catalog
+var dictionary: Dictionary:
+	get: return corpus.dictionary
+var corpus_ready: bool:
+	get: return corpus.corpus_ready
 var rack := ""
 var rack_capacity := BASE_RACK_CAPACITY
 var coins := 0
@@ -40,7 +36,7 @@ var rng := RandomNumberGenerator.new()
 
 func _init(definition: LevelDefinition = null, local_words := PackedStringArray(),
 		catalog_path := "res://data/words.json", dictionary_path := "res://data/dictionary.txt",
-		corpus_source: GameSession = null) -> void:
+		shared_corpus: PlayableCorpus = null) -> void:
 	_level = definition if definition != null else DefaultLevel.create()
 	assert(level.is_valid, "GameSession requires a valid level.")
 	rng.seed = level.rack_seed
@@ -51,86 +47,13 @@ func _init(definition: LevelDefinition = null, local_words := PackedStringArray(
 	for index: int in level.wave_count:
 		waves.append(level.wave_at(index))
 	combat.setup(routes, level.combat_seed, waves, level.initial_core)
-	if corpus_source != null and corpus_source.corpus_ready:
-		_catalog_result = corpus_source._catalog_result
-		catalog = corpus_source.catalog
-		dictionary = corpus_source.dictionary
-		_rack_index = corpus_source._rack_index
-		_rack_signatures = corpus_source._rack_signatures
-		_rescue_words = corpus_source._rescue_words
-		_specialists = corpus_source._specialists
-		corpus_ready = true
-	else:
-		_load_corpus(local_words, catalog_path, dictionary_path)
+	corpus = shared_corpus if shared_corpus != null else PlayableCorpus.new(local_words, catalog_path, dictionary_path)
 	if corpus_ready:
 		rack = level.opening_letters
 		refill(false, not level.seed_word.is_empty())
 
 func restart() -> GameSession:
-	return GameSession.new(level, PackedStringArray(), "res://data/words.json", "res://data/dictionary.txt", self)
-
-func _load_corpus(local_words: PackedStringArray, catalog_path: String, dictionary_path: String) -> void:
-	if not local_words.is_empty():
-		for word: String in local_words:
-			catalog[word] = SemanticCatalog.standard(word, score(word), false)
-	else:
-		_catalog_result = SemanticCatalog.read_catalog(catalog_path, normalize, score)
-		if not _catalog_result.error.is_empty():
-			push_error(_catalog_result.error)
-			return
-		catalog = _catalog_result.entries
-		var source := FileAccess.get_file_as_string(dictionary_path)
-		for entry: String in source.split("\n", false):
-			dictionary[entry] = true
-		if _catalog_result.version == 2:
-			var error := _v2_dictionary_error()
-			if not error.is_empty():
-				catalog.clear()
-				dictionary.clear()
-				push_error(error)
-				return
-	corpus_ready = not catalog.is_empty() and (not local_words.is_empty() or not dictionary.is_empty())
-	for word: String in catalog:
-		dictionary[word] = true
-	for word: String in dictionary:
-		if word.length() == 3 and (_uses_v2() or catalog.has(word)):
-			_rescue_words.append(word)
-		if word.length() <= MAX_RACK_CAPACITY:
-			var letters := word.split("")
-			letters.sort()
-			var signature := "".join(letters)
-			if not _rack_index.has(signature):
-				_rack_index[signature] = PackedStringArray()
-			_rack_index[signature].append(word)
-	_rack_signatures.assign(_rack_index.keys())
-	_rack_signatures.sort()
-	_rescue_words.sort()
-	for word: String in catalog:
-		if word.length() <= 7 and _offers_specialist(catalog[word]):
-			_specialists.append(word)
-
-func _uses_v2() -> bool:
-	return _catalog_result != null and _catalog_result.version == 2
-
-func _offers_specialist(definition: TowerDefinition) -> bool:
-	if definition.behaviors.size() != 1:
-		return true
-	var behavior := definition.behaviors[0]
-	if behavior.effects != ["physical"] or behavior.delivery != "projectile" or not behavior.modifier.is_empty():
-		return true
-	return _uses_v2() and not definition.entry.standard and TowerConfiguration.has_projectile_specialization(
-		definition.entry.score, behavior)
-
-func _v2_dictionary_error() -> String:
-	for word: String in dictionary:
-		if normalize(word) != word:
-			return "V2 dictionary contains an invalid spelling: %s" % word
-		if not is_finite(_catalog_result.generic_power_for(score(word))):
-			return "V2 fallback_power is out of range for dictionary word %s" % word
-	for word: String in catalog:
-		if not dictionary.has(word):
-			return "V2 dictionary is missing catalog word %s" % word
-	return ""
+	return GameSession.new(level, PackedStringArray(), "", "", corpus)
 
 static func normalize(raw: String) -> String:
 	return WordRules.normalize(raw)
@@ -149,8 +72,8 @@ static func remainder(letters: String, word: String) -> String:
 func refill(offer_specialist := false, preserve_letters := false) -> void:
 	if offer_specialist:
 		_offer_specialist()
-	if not preserve_letters and rack_words().is_empty() and not _rescue_words.is_empty():
-		var guaranteed := _rescue_words[rng.randi_range(0, _rescue_words.size() - 1)]
+	if not preserve_letters and rack_words().is_empty() and not corpus._rescue_words.is_empty():
+		var guaranteed := corpus._rescue_words[rng.randi_range(0, corpus._rescue_words.size() - 1)]
 		rack = rack.left(rack_capacity - guaranteed.length()) + guaranteed
 	while rack.length() < rack_capacity:
 		_draw_letter()
@@ -161,10 +84,10 @@ func _draw_letter() -> void:
 
 func _offer_specialist() -> void:
 	var vacancies := rack_capacity - rack.length()
-	if vacancies <= 0 and _uses_v2():
+	if vacancies <= 0 and corpus.uses_v2():
 		return
 	var options: PackedStringArray = []
-	for word: String in _specialists:
+	for word: String in corpus._specialists:
 		var available := rack
 		var missing := ""
 		for letter: String in word:
@@ -236,18 +159,8 @@ func expand_rack() -> bool:
 	_draw_letter()
 	return true
 
-func definition_for(word: String) -> TowerDefinition:
-	if catalog.has(word):
-		return catalog[word]
-	if not dictionary.has(word):
-		return null
-	if not _standard_definitions.has(word):
-		var points := score(word)
-		if _uses_v2():
-			_standard_definitions[word] = SemanticCatalog.standard_v2(word, points, _catalog_result.generic_power_for(points))
-		else:
-			_standard_definitions[word] = SemanticCatalog.standard(word, points)
-	return _standard_definitions[word]
+func definition_for(word: String, remember := true) -> TowerDefinition:
+	return corpus.definition_for(word, remember)
 
 func tower_at(cell: Vector2i) -> TowerInstance:
 	return occupancy.get(cell)
@@ -269,11 +182,11 @@ func _find_rack_words(letters: Array[String], start: int, prefix: String, matche
 		previous = letter
 		var signature := prefix + letter
 		# Skip the subtree unless the dictionary contains a word with this sorted prefix.
-		var first := _rack_signatures.bsearch(signature)
-		if first == _rack_signatures.size() or not _rack_signatures[first].begins_with(signature):
+		var first := corpus._rack_signatures.bsearch(signature)
+		if first == corpus._rack_signatures.size() or not corpus._rack_signatures[first].begins_with(signature):
 			continue
-		if _rack_signatures[first] == signature:
-			matches.append_array(_rack_index[signature])
+		if corpus._rack_signatures[first] == signature:
+			matches.append_array(corpus._rack_index[signature])
 		_find_rack_words(letters, index + 1, signature, matches)
 
 func hints() -> Array[String]:
@@ -308,28 +221,56 @@ func place(raw: String, cell: Vector2i) -> String:
 	if not buildable(cell):
 		return "Choose an empty cell off the paths."
 	var word := normalize(raw)
-	var tower := TowerInstance.new(cell, definition_for(word))
+	var tower := _placement_tower(word, cell)
 	rack = remainder(rack, word)
 	occupancy[cell] = tower
 	towers.append(tower)
-	board_words = board_words.filter(func(existing: Dictionary) -> bool:
+	board_words = _words_after_placement(occupancy, cell)
+	BoardWords.reconcile(occupancy, board_words)
+	TowerConfiguration.refresh_support(towers)
+	return ""
+
+class PlacementPreview:
+	var definition: TowerDefinition
+	var configuration: TowerConfiguration
+	var words: Array[Dictionary]
+	var support: Dictionary[String, float]
+
+func _placement_tower(raw: String, cell: Vector2i, remember := true) -> TowerInstance:
+	return TowerInstance.new(cell, definition_for(normalize(raw), remember), level.terrain_at(cell))
+
+func _words_after_placement(cells: Dictionary[Vector2i, TowerInstance], cell: Vector2i, remember := true) -> Array[Dictionary]:
+	var words := board_words.filter(func(existing: Dictionary) -> bool:
 		var anchor: Vector2i = existing["members"][0]
 		var axis: Vector2i = existing["axis"]
 		return Vector2(anchor - cell).cross(Vector2(axis)) != 0
 	)
-	board_words.append_array(BoardWords.scan(occupancy, definition_for, cell))
-	BoardWords.reconcile(occupancy, board_words)
-	BehaviorRuntime.refresh_support(towers)
-	return ""
+	words.append_array(BoardWords.scan(cells, definition_for.bind(remember), cell))
+	return words
+
+func preview_placement(word: String, cell: Vector2i) -> PlacementPreview:
+	if not can_build() or not buildable(cell) or not word_error(word).is_empty():
+		return null
+	var hypothetical := occupancy.duplicate()
+	var tower := _placement_tower(word, cell, false)
+	hypothetical[cell] = tower
+	var words := _words_after_placement(hypothetical, cell, false)
+	var bonuses := BoardWords.bonuses_by_cell(words)
+	var changed: Dictionary[Vector2i, TowerConfiguration] = {}
+	for source in towers:
+		var proposed: Dictionary = bonuses.get(source.cell, {})
+		if proposed != source.bonuses:
+			changed[source.cell] = source.configuration_for(proposed, source.upgrades)
+	var preview := PlacementPreview.new()
+	preview.definition = tower.definition
+	preview.words = words.filter(func(item: Dictionary) -> bool: return item["members"].has(cell))
+	preview.support = TowerConfiguration.incoming_support(cell, towers, changed)
+	preview.configuration = tower.configuration_for(bonuses.get(cell, {}), tower.upgrades).with_support(preview.support)
+	return preview
 
 func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:
-	if not can_build() or not buildable(cell) or not word_error(word).is_empty():
-		return []
-	var hypothetical := occupancy.duplicate()
-	hypothetical[cell] = TowerInstance.new(cell, definition_for(normalize(word)))
-	return BoardWords.scan(hypothetical, definition_for, cell).filter(func(item: Dictionary) -> bool:
-		return item["members"].has(cell)
-	)
+	var preview := preview_placement(word, cell)
+	return preview.words if preview != null else []
 
 func upgrade_error(raw: String, cell: Vector2i, slot: int = -1) -> String:
 	if not can_build():
@@ -354,8 +295,8 @@ func preview_upgrade(raw: String, cell: Vector2i, slot: int = -1) -> TowerConfig
 	if not upgrade_error(raw, cell, slot).is_empty():
 		return null
 	var tower := tower_at(cell)
-	var upgrades := _proposed_upgrades(tower, normalize(raw), slot)
-	return TowerConfiguration.resolve(tower.definition, tower.bonuses, upgrades).with_support(tower.support_bonuses)
+	var upgrades := _proposed_upgrades(tower, normalize(raw), slot, false)
+	return tower.configuration_for(tower.bonuses, upgrades).with_support(tower.support_bonuses)
 
 func upgrade(raw: String, cell: Vector2i, slot: int = -1) -> String:
 	var error := upgrade_error(raw, cell, slot)
@@ -365,15 +306,15 @@ func upgrade(raw: String, cell: Vector2i, slot: int = -1) -> String:
 	var tower := tower_at(cell)
 	tower.upgrades = _proposed_upgrades(tower, word, slot)
 	tower.resolve()
-	BehaviorRuntime.refresh_support(towers)
+	TowerConfiguration.refresh_support(towers)
 	rack = remainder(rack, word)
 	return ""
 
-func _proposed_upgrades(tower: TowerInstance, word: String, slot: int) -> Array[UpgradeDefinition]:
+func _proposed_upgrades(tower: TowerInstance, word: String, slot: int, remember := true) -> Array[UpgradeDefinition]:
 	var upgrades := tower.upgrades.duplicate()
 	var index := upgrades.find(null) if slot == -1 else slot
-	if _uses_v2():
-		upgrades[index] = definition_for(word).upgrade
+	if corpus.uses_v2():
+		upgrades[index] = definition_for(word, remember).upgrade
 	else:
 		upgrades[index] = UpgradeDefinition.for_word(word, score(word))
 	return upgrades

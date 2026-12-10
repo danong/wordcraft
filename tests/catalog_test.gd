@@ -6,7 +6,7 @@ const Session := preload("res://src/session.gd")
 func _initialize() -> void:
 	var session := Session.new()
 	var words: Dictionary = session.catalog
-	if not session.corpus_ready or session._catalog_result.version != 2 or session.dictionary.size() != 79758:
+	if not session.corpus_ready or session.corpus._catalog_result.version != 2 or session.dictionary.size() != 79758:
 		push_error("Expected the production V2 catalog and all 79,758 playable words.")
 		quit(1)
 		return
@@ -57,7 +57,7 @@ func _initialize() -> void:
 			quit(1)
 			return
 	var legacy := Fixture.catalog_session(Fixture.LEGACY_CATALOG, Fixture.LEGACY_DICTIONARY)
-	if not legacy.corpus_ready or legacy._catalog_result.version != 1:
+	if not legacy.corpus_ready or legacy.corpus._catalog_result.version != 1:
 		push_error("The authored V1 compatibility fixture could not load.")
 		quit(1)
 		return
