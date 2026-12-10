@@ -2,6 +2,10 @@
 
 Wordcraft ships the production V2 semantic catalog and a 79,758-word playable dictionary. The offline classifier uses a 0.30 plausibility floor and selects one WordNet sense for both the tower and its weaker or adapted upgrade. Words without an eligible sense and roles that fall back still play with a standard projectile or power upgrade. See the [rules](design.md) and [offline generation instructions](../tools/semantic/README.md).
 
+## UI refinement
+
+Tower names now appear on the board, completed word connections are subdued, and the inspector presents compact stats and upgrade slots with contextual mechanic details. Further playtesting should assess dense multi-behavior configurations and long tower names.
+
 ## Playtest
 
 Run `make run` for the desktop game. For the Web build, run `make web`, then `make serve` and open `http://127.0.0.1:8060/web/`. Run `make verify SCENARIO=upgrades` for headless tests, export, and Chromium with a temporary server. Run `make corpus` to regenerate the catalog with cached offline resources.

@@ -39,7 +39,7 @@ func _ready() -> void:
 	header.add_child(_expand_button)
 	_shuffle_button = Button.new()
 	_shuffle_button.text = "Shuffle"
-	_shuffle_button.tooltip_text = "Reorder available tiles without changing your letters or draft."
+	_shuffle_button.tooltip_text = "Shuffle tiles"
 	_shuffle_button.pressed.connect(_shuffle)
 	header.add_child(_shuffle_button)
 
@@ -131,9 +131,9 @@ func refresh() -> void:
 	if not build:
 		_feedback.text = "Composition available between waves." if _session.combat.active else ""
 	elif word.is_empty():
-		_feedback.text = "Type or click tiles to spell a word."
+		_feedback.text = ""
 	elif ready:
-		_feedback.text = "%d pts  /  Choose a cell to build or upgrade." % Session.score(word)
+		_feedback.text = "%d pts" % Session.score(word)
 	else:
 		_feedback.text = error
 		if word.length() >= 3:

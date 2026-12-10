@@ -111,7 +111,9 @@ func _arrow(spot: Vector2, direction: Vector2, tint: Color) -> void:
 func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
 	var tint := Palette.WORD
 	if prospective:
-		tint.a *= 0.65
+		tint.a *= 0.8
+	else:
+		tint.a *= 0.25
 	for word: Dictionary in words:
 		var cells: Array[Vector2i] = word["members"]
 		var axis := Vector2(word["axis"])
@@ -134,6 +136,12 @@ func _draw_tower(tower: TowerInstance) -> void:
 	if tower == _selected or (_preview_upgrade and tower.cell == _hovered):
 		draw_rect(bracket, Palette.ACCENT, false)
 	_glyph(spot, definition.entry.word.left(1), 27, tint)
+	var tower_word := definition.entry.word
+	var label_size := 9
+	var width := FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
+	var label_tint := Palette.MUTED
+	label_tint.a = 0.85
+	draw_string(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 27), tower_word, HORIZONTAL_ALIGNMENT_LEFT, CELL - 4.0, label_size, label_tint)
 	var enchantment_count := 0
 	for word: Dictionary in _session.board_words:
 		if word["members"].has(tower.cell):

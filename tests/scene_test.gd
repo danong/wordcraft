@@ -31,7 +31,7 @@ func _run() -> void:
 		_type_word(game, "CART")
 		game._board_click(cell)
 		var base_interval := tower.configuration.behaviors[0].parameters.interval
-		var add := _slot_button(game, "2  Available · Add")
+		var add := _slot_button(game, "2  —")
 		if add != null:
 			add.mouse_entered.emit()
 			_check(game.inspector._upgrade.text.begins_with("CART → SLOT 2")
@@ -47,7 +47,7 @@ func _run() -> void:
 		game._refresh()
 		_type_word(game, "CART")
 		var disabled_slots := 0
-		for child: Node in game.inspector._tower.get_children():
+		for child: Node in game.inspector._tower.find_children("*", "Button", true, false):
 			if child is Button and child.disabled:
 				disabled_slots += 1
 		_check(disabled_slots == 3, "An installed word disables all upgrade slot actions")
@@ -56,7 +56,7 @@ func _run() -> void:
 		Fixture.configure(game.session, "RAPID")
 		game._refresh()
 		_type_word(game, "RAPID")
-		var replace := _slot_button(game, "2  CART · Replace")
+		var replace := _slot_button(game, "2  CART")
 		if replace != null:
 			replace.pressed.emit()
 			_check(tower.upgrades[1] != null and tower.upgrades[1].word == "RAPID"
@@ -123,7 +123,7 @@ func _type_word(game: Main, word: String) -> void:
 		game._input(key)
 
 func _slot_button(game: Main, caption: String) -> Button:
-	for child in game.inspector._tower.get_children():
+	for child in game.inspector._tower.find_children("*", "Button", true, false):
 		if child is Button and child.text == caption:
 			_check(not child.disabled, "Slot button is enabled for the draft")
 			return child if not child.disabled else null

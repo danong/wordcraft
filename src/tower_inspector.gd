@@ -19,11 +19,11 @@ func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 12)
+	_body.add_theme_constant_override("separation", 6)
 	add_child(_body)
 	_heading = _label(_body, "TOWER INSPECTOR", 13, Palette.MUTED)
 	_tower = VBoxContainer.new()
-	_tower.add_theme_constant_override("separation", 7)
+	_tower.add_theme_constant_override("separation", 4)
 	_body.add_child(_tower)
 	_preview = _label(_body, "", 13, Palette.WORD)
 	_words = _label(_body, "", 13, Palette.WORD)
@@ -40,11 +40,11 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 	for child: Node in _tower.get_children():
 		_tower.remove_child(child)
 		child.queue_free()
-	_words.visible = not words.is_empty()
+	_words.visible = false
 	_words.text = "BOARD WORDS\n" + _word_summaries(words)
 	_upgrade = null
 	if definition == null:
-		_label(_tower, "Select a tower to inspect it, or compose a word to preview its stats.", 15, Palette.MUTED)
+		_label(_tower, "Select a tower or compose a word.", 15, Palette.MUTED)
 		return
 
 	var header := HBoxContainer.new()
@@ -55,7 +55,6 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 	var score := _label(header, "%d pts" % definition.entry.score, 14, Palette.MUTED)
 	score.autowrap_mode = TextServer.AUTOWRAP_OFF
 	if selected != null:
-		_show_slots(selected, upgrade_word, slot_actions, upgrade_error)
 		_upgrade = _label(_tower, "", 13, Palette.ACCENT)
 		_upgrade.hide()
 	var configuration := selected.effective_configuration if selected != null else TowerConfiguration.resolve(definition, {})
@@ -74,21 +73,26 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 		if not enchantments.is_empty():
 			_label(_tower, "ENCHANTMENTS\n" + _word_summaries(enchantments), 13, Palette.ACCENT)
 
+	if selected != null:
+		_show_slots(selected, upgrade_word, slot_actions, upgrade_error)
 	var senses := definition.entry.senses
 	if not senses.is_empty():
-		_tower.add_child(HSeparator.new())
-		_label(_tower, senses[definition.entry.selected_sense], 13, Palette.MUTED)
+		title.mouse_filter = Control.MOUSE_FILTER_PASS
+		title.tooltip_text = senses[definition.entry.selected_sense]
 
 func _show_slots(tower: TowerInstance, word: String, slot_actions: bool, upgrade_error: String) -> void:
 	_label(_tower, "UPGRADE SLOTS", 13, Palette.MUTED)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	_tower.add_child(row)
 	for index in range(tower.upgrades.size()):
 		var upgrade := tower.upgrades[index]
-		var current := "%d  %s" % [index + 1, upgrade.word if upgrade != null else "Available"]
+		var current := "%d  %s" % [index + 1, upgrade.word if upgrade != null else "—"]
 		if not slot_actions or word.is_empty():
-			_label(_tower, current, 13, Palette.INK)
+			_label(row, current, 12, Palette.INK)
 			continue
 		var button := Button.new()
-		button.text = current + (" · Replace" if upgrade != null else " · Add")
+		button.text = current
 		button.tooltip_text = "Replace with %s. Spent letters are not returned." % word if upgrade != null else "Apply %s." % word
 		if not upgrade_error.is_empty():
 			button.disabled = true
@@ -98,9 +102,7 @@ func _show_slots(tower: TowerInstance, word: String, slot_actions: bool, upgrade
 		button.mouse_entered.connect(slot_previewed.emit.bind(index))
 		button.focus_entered.connect(slot_previewed.emit.bind(index))
 		button.pressed.connect(slot_chosen.emit.bind(index))
-		_tower.add_child(button)
-	if not slot_actions and not word.is_empty():
-		_label(_tower, "Click this tower to choose a slot.", 13, Palette.MUTED)
+		row.add_child(button)
 
 func set_upgrade_preview(title: String, before: TowerConfiguration, after: TowerConfiguration,
 		interpretation := "") -> void:
@@ -240,7 +242,7 @@ func _show_behavior(resolved: ResolvedBehavior, standard: bool, source: String) 
 	metrics.add_theme_constant_override("v_separation", 3)
 	_tower.add_child(metrics)
 	_stat(metrics, "Range", "%.1f cells" % stats.reach)
-	_stat(metrics, "Interval", "%.2f s" % stats.interval)
+	_stat(metrics, "Interval", "%.1f s" % stats.interval)
 	if effects.has("physical"):
 		_stat(metrics, "Impact", "%.1f" % stats.damage)
 	elif resolved.control_impact:
@@ -250,17 +252,21 @@ func _show_behavior(resolved: ResolvedBehavior, standard: bool, source: String) 
 	if effects.has("physical") and stats.critical > 0.0:
 		_stat(metrics, "Crit chance", "%.0f%%" % (stats.critical * 100.0))
 
+	var details := PackedStringArray()
 	var delivery_description := _delivery_description(delivery)
 	if not delivery_description.is_empty():
-		_label(_tower, delivery_description, 13, Palette.MUTED)
-	if resolved.piercing:
-		_label(_tower, "Hits up to two more enemies along the projectile's path.", 13, Palette.MUTED)
-	if effects.has("physical") and stats.critical > 0.0:
-		_label(_tower, "Critical hits deal ×%.1f impact." % BehaviorExecution.CRITICAL_FACTOR, 13, Palette.MUTED)
+		details.append(delivery_description)
 	for effect: String in effects:
-		_label(_tower, _effect_description(effect, resolved.parameters_for(effect)), 13, Palette.effect_color(effect))
+		if effect != "physical":
+			var description := _effect_description(effect, resolved.parameters_for(effect))
+			var effect_label := _label(_tower, effect.capitalize(), 13, Palette.effect_color(effect))
+			effect_label.mouse_filter = Control.MOUSE_FILTER_PASS
+			effect_label.tooltip_text = description
 	for secondary in resolved.secondaries:
-		_label(_tower, _secondary_description(secondary), 13, Palette.MUTED)
+		details.append(_secondary_description(secondary))
+	if not details.is_empty():
+		metrics.mouse_filter = Control.MOUSE_FILTER_PASS
+		metrics.tooltip_text = "\n".join(details)
 
 func _show_utility(resolved: ResolvedBehavior) -> void:
 	for effect: String in resolved.behavior.effects:

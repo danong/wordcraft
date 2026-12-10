@@ -317,7 +317,7 @@ func _board_click(cell: Vector2i) -> void:
 	if tower != null:
 		selected = tower
 		upgrade_slot = -1
-		note.text = "Choose an upgrade slot in the inspector." if session.can_build() and session.upgrade_error(rack_view.candidate, cell, 0).is_empty() else ""
+		note.text = ""
 	elif not rack_view.candidate.is_empty() and session.can_build():
 		var word := rack_view.candidate
 		note.text = session.place(word, cell)
@@ -326,5 +326,5 @@ func _board_click(cell: Vector2i) -> void:
 			selected = session.tower_at(cell)
 			var kind := "STANDARD" if selected.definition.entry.standard else "CATALOG"
 			print("WORDCRAFT_PLACED ", word, " ", kind)
-			note.text = "Tower placed."
+			note.text = ""
 	_refresh()
