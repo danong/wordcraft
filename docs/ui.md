@@ -1,11 +1,24 @@
-# UI conventions
+# Wordcraft — Design philosophy
 
-Wordcraft uses terminal typography for information, Scrabble-like tiles for composition, and roguelike glyphs for the board. Keep the canvas dark and flat, use single-pixel rules between regions, and reserve the largest board glyphs for towers and enemies.
+Wordcraft combines terminal-inspired typography, Scrabble-like composition, and roguelike presentation. Its mechanical depth should exceed its visual complexity.
 
-- Draw routes as continuous tracks with chevrons for direction, a hollow junction, and a boxed core. Grid intersections stay subdued. Use solid amber guides for recognized board words, dashed guides for placement previews, and a dot where two recognized words share a tower.
-- Keep palette roles in `src/ui_theme.gd`. Ordinary physical towers use neutral ink. Specialist effects, delivery, and projectile modifiers supply tower color. Mint marks actions and placement, amber marks board words, and coral signals danger and invalid drafts. Pair colors with text, shapes, or line patterns.
-- Draw persistent fields as faint footprints beneath the track. Lightning jumps use zigzag lines, splash uses concentric rings, and displacement uses a dashed arrow. Status marks under enemies remain individually visible when several effects overlap.
-- Show rack letters on bordered tiles with lower-right Scrabble values. Reserved slots remain visible while their tiles are in the draft. Clicking a draft tile returns it. Shuffling changes only display order. The draft explains whether it can be placed.
-- Show coins in the header, expansion beside the rack, and reroll in the existing action row. Keep current prices visible and explain affordability on the controls. Use amber income beside the producing tower during combat and show the cleared wave's final payout in the status message.
-- Put the tower name, score, and delivery above aligned combat metrics. Give mechanics plain-language descriptions with units. Use containers for the header, rack, inspector, and controls, and allow the inspector to scroll. Keep board geometry in board-local coordinates.
-- A valid draft previews placement over a free cell and upgrades over a tower. Click the tower to enable three slot buttons. Hover or focus a slot to see the resulting change, then activate Add or Replace to spend the draft tiles. The board glyph continues to show the base word's initial.
+**Restrained at rest, expressive in motion.**
+Keep persistent interfaces quiet and economical. Use animation, sound, color, and transient effects to make meaningful interactions satisfying.
+
+**Glanceability over completeness.**
+Establish a clear hierarchy between primary gameplay information, secondary statistics, and optional details. Avoid presenting all information with equal visual weight.
+
+**Communicate through the game.**
+Prefer visible state changes, spatial relationships, highlighting, and responsive controls over explanatory text. Do not describe what the player can already see.
+
+**Discovery over exposition.**
+Let players learn through experimentation. Reveal additional information when relevant or requested. Avoid persistent explanations of mechanics, formulas, and interactions. Preserve room for future knowledge-gated discovery and a persistent discovered-word lexicon.
+
+**Readable boards.**
+Towers should communicate their identity and relationships without requiring selection. Keep initials prominent, full words subordinate, and board-word connections lightweight.
+
+**Visual economy.**
+Every persistent label, border, indicator, and control must justify its screen space. New features should integrate into the existing information hierarchy rather than append more interface elements.
+
+**Consistency over novelty.**
+Preserve the established typography, palette, spacing, and interaction conventions. Extend the existing visual language instead of introducing a new one for each feature.
