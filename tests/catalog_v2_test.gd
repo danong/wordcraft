@@ -4,12 +4,15 @@ const Catalog := preload("res://src/semantic_catalog.gd")
 const Fixture := preload("res://tests/game_fixture.gd")
 const CATALOG := "res://tests/fixtures/catalog_v2.json"
 const DICTIONARY := "res://tests/fixtures/dictionary_v2.txt"
+const GENERATED_CATALOG := "res://tests/fixtures/catalog_v2_generated.json"
+const GENERATED_DICTIONARY := "res://tests/fixtures/dictionary_v2_generated.txt"
 
 var failures: Array[String] = []
 
 func _initialize() -> void:
 	_test_validation()
 	_test_session()
+	_test_generated_catalog()
 	for failure in failures:
 		printerr("catalog_v2_test: " + failure)
 	if failures.is_empty():
@@ -112,3 +115,103 @@ func _test_session() -> void:
 	_check(not session.combat.fields.is_empty() and enemy.status.burn > 0 and enemy.hp < enemy.max_hp,
 		"field and projectile execute with burn and damage")
 	_check(session.coins == 2, "base and added periodic income pay during combat")
+
+func _test_generated_catalog() -> void:
+	var result := Catalog.read_catalog(GENERATED_CATALOG, GameSession.normalize, GameSession.score)
+	if not result.error.is_empty():
+		_check(false, result.error)
+		return
+	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GENERATED_CATALOG))
+	var session := Fixture.catalog_session(GENERATED_CATALOG, GENERATED_DICTIONARY)
+	_check(result.version == 2 and session.corpus_ready and session.catalog.size() == source.words.size(),
+		"load every generated V2 catalog row into a playable session")
+	if not session.corpus_ready:
+		return
+
+	var carrier_word := ""
+	var burn_word := ""
+	var income_word := ""
+	var support_word := ""
+	var splash_word := ""
+	for definition: TowerDefinition in result.entries.values():
+		if carrier_word.is_empty() and definition.entry.standard:
+			carrier_word = definition.entry.word
+		if burn_word.is_empty() and definition.upgrade.effect_factors.has("burn") \
+				and definition.behaviors.any(func(behavior: GameplayBehavior) -> bool: return "burn" in behavior.effects):
+			burn_word = definition.entry.word
+		if income_word.is_empty() and definition.behaviors.any(_is_periodic_income) \
+				and definition.upgrade.added_behaviors.any(_is_periodic_income):
+			income_word = definition.entry.word
+		if support_word.is_empty() and definition.behaviors.any(_is_ally_support):
+			support_word = definition.entry.word
+		if splash_word.is_empty() and definition.upgrade.added_behaviors.any(_is_physical_splash):
+			splash_word = definition.entry.word
+	_check(not carrier_word.is_empty(), "generated sample includes a generic tower")
+	_check(not burn_word.is_empty(), "generated sample includes a tower and upgrade that both burn")
+	_check(not income_word.is_empty(), "generated sample includes a tower and upgrade with periodic income")
+	_check(not support_word.is_empty(), "generated sample includes allied support")
+	_check(not splash_word.is_empty(), "generated sample includes an impact splash upgrade")
+	if [carrier_word, burn_word, income_word, support_word, splash_word].has(""):
+		return
+
+	var carrier_cell := Vector2i(1, 1)
+	var income_cell := Vector2i(8, 1)
+	for placement: Array in [[carrier_word, carrier_cell], [income_word, income_cell], [support_word, Vector2i(2, 1)]]:
+		var error := Fixture.place(session, placement[0], placement[1])
+		if not error.is_empty():
+			_check(false, "generated %s placement: %s" % [placement[0], error])
+			return
+	var carrier := session.tower_at(carrier_cell)
+	_check(not carrier.support_bonuses.is_empty(), "generated support reaches a neighboring tower")
+	session.rack = burn_word
+	var preview := session.preview_upgrade(burn_word, carrier_cell, 0)
+	var upgrade_error := session.upgrade(burn_word, carrier_cell, 0)
+	if preview == null or not upgrade_error.is_empty():
+		_check(false, "generated burn upgrade can be previewed and installed: " + upgrade_error)
+		return
+	var installed := carrier.effective_configuration.behaviors[0]
+	_check(installed.behavior.effects.has("burn") and preview.behaviors[0].behavior.effects == installed.behavior.effects
+		and is_equal_approx(preview.behaviors[0].parameters_for("burn").intensity, installed.parameters_for("burn").intensity),
+		"generated upgraded attack matches its preview and retains burning damage")
+
+	var splash_error := Fixture.upgrade(session, splash_word, carrier_cell, 1)
+	_check(splash_error.is_empty(), "generated splash upgrade installs: " + splash_error)
+
+	var income := session.tower_at(income_cell)
+	var income_error := Fixture.upgrade(session, income_word, income_cell, 0)
+	if not income_error.is_empty():
+		_check(false, "generated income upgrade installs: " + income_error)
+		return
+	var base_income := 0.0
+	var added_income := 0.0
+	var income_indexes: Array[int] = []
+	for index in income.configuration.behaviors.size():
+		var resolved := income.configuration.behaviors[index]
+		if not _is_periodic_income(resolved.behavior):
+			continue
+		var payout_rate := resolved.parameters.coin_amount / resolved.parameters.interval
+		if resolved.specification in income.upgrades[0].added_behaviors:
+			added_income += payout_rate
+		else:
+			base_income += payout_rate
+		income_indexes.append(index)
+	_check(added_income > 0.0 and added_income < base_income, "generated upgrade adds weaker periodic income")
+	_check(session.start_wave(), "start combat with the generated sample")
+	var route := PackedVector2Array([Vector2(1, 2), Vector2(4, 2)])
+	var enemy := Fixture.spawn_enemy(session.combat, route, 0.0)
+	Fixture.advance(session)
+	_check(enemy.status.burn > 0.0 and enemy.status.burn_source == carrier and enemy.hp < enemy.max_hp,
+		"generated upgraded projectile applies burn during combat")
+	_check(session.combat.attacks.any(func(impact: Combat.Attack) -> bool: return impact.delivery == "splash"),
+		"generated area upgrade executes at projectile impact")
+	_check(income_indexes.all(func(index: int) -> bool: return income.cooldowns[index] > 0.0),
+		"generated periodic income executes for the base and upgrade")
+
+func _is_periodic_income(behavior: GameplayBehavior) -> bool:
+	return behavior.trigger == GameplayBehavior.Trigger.PERIODIC and behavior.effects.has("coins")
+
+func _is_ally_support(behavior: GameplayBehavior) -> bool:
+	return behavior.trigger == GameplayBehavior.Trigger.PASSIVE and behavior.targeting == GameplayBehavior.Targeting.NEARBY_ALLIES
+
+func _is_physical_splash(behavior: GameplayBehavior) -> bool:
+	return behavior.trigger == GameplayBehavior.Trigger.ON_HIT and behavior.effects.has("physical")

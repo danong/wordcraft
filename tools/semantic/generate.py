@@ -309,7 +309,18 @@ def main():
     action.add_argument("--inspect", metavar="WORD", help="explain a word in the existing catalog")
     action.add_argument("--emit-v2", type=Path, metavar="SOURCE",
                         help="validate authored V2 JSON and serialize it to --output")
+    action.add_argument("--generate-v2", type=Path, metavar="WORD_LIST")
+    action.add_argument("--inspect-v2", metavar="WORD")
+    action.add_argument("--evaluate-v2", type=Path, metavar="EVALUATION_FILE")
+    action.add_argument("--sweep-v2", type=Path, metavar="WORD_LIST")
+    parser.add_argument("--v2-config", type=Path, default=CONFIG_PATH.with_name("config_v2.json"))
     args = parser.parse_args()
+
+    if args.generate_v2 or args.inspect_v2 is not None or args.evaluate_v2 or args.sweep_v2:
+        from pipeline_v2 import run
+
+        run(args, parser)
+        return
 
     if args.emit_v2 is not None:
         if args.output.resolve() == OUTPUT_PATH:

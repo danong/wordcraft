@@ -2,8 +2,8 @@
 
 ## V2 authoring and validation
 
-V2 profiles are authored data. The Python CLI emits and checks them with the
-standard library, without loading the V1 classifier or a model.
+V2 profiles can be generated or authored. The Python CLI emits authored data
+and checks either source with the standard library and no model inference.
 
 ```sh
 python3 tools/semantic/generate.py --emit-v2 tests/fixtures/catalog_v2.json --output /tmp/wordcraft-v2.json
@@ -99,6 +99,77 @@ projectile batch.
 See the [V2 fixture](../../tests/fixtures/catalog_v2.json) for SNIPER's
 range modifier, VOLCANO's field and on-hit splash, MINT's periodic income,
 COACH's support, and independent generic profiles.
+
+## V2 generation and evaluation
+
+Run these commands from the repository root with the existing CPU environment
+and cached resources. The sample input doubles as its sorted playable dictionary.
+
+```sh
+semantic=tools/semantic/.venv/bin/python
+generator=tools/semantic/generate.py
+sample=tests/fixtures/catalog_v2_generated.json
+word_list=tests/fixtures/dictionary_v2_generated.txt
+"$semantic" "$generator" --generate-v2 "$word_list" --output "$sample" --offline
+python3 "$generator" --check --output "$sample" --dictionary-output "$word_list"
+"$semantic" "$generator" --inspect-v2 VOLCANO --offline --report /tmp/wordcraft-v2-trace.json
+"$semantic" "$generator" --sweep-v2 tools/semantic/sweep_words_v2.txt --offline --report /tmp/wordcraft-v2-sweep.json
+"$semantic" "$generator" --evaluate-v2 tools/semantic/evaluation_v2.json --offline --report /tmp/wordcraft-v2-evaluation.json
+make test-catalog
+make test-game TEST=catalog_v2_test
+```
+
+Generation accepts one word per line, checks pinned ESDB tier 60 membership,
+and requires an alternate output path. Generation, inspection, and evaluation
+use all ordinary WordNet senses. The classifier embeds each sense's synonyms
+and gloss and compares them with reusable gameplay prototypes. Direct synset
+anchors and one-hop WordNet relationships can contribute separate lexical
+evidence. Each capability uses the strongest of its lexical and embedding
+signals. The classifier keeps compatible capabilities above the plausibility
+floor within one sense, then ranks the resulting interpretations by strongest
+evidence. WordNet order breaks ties. Both roles adapt the same bundle, with
+independent fallback when a role cannot express a contribution.
+
+Use `--v2-config PATH` to change the plausibility floor, capability-specific
+floor offsets, sweep floors, mapping, and strength coefficients in
+[config_v2.json](config_v2.json). The SQLite cache under `.cache/semantic-v2`
+keys normalized vectors by pinned model identity, encoding format and exact
+input text. Changing thresholds or coefficients reuses every vector.
+Changing a prototype encodes only the new text. Inspection prints the top
+evidence per displayed candidate and writes the full trace with `--report`.
+
+### Measured trade-offs
+
+The sweep uses a fixed 160-word sample drawn with seed 42 from shipped playable,
+tier-60 words of at most ten letters with ordinary WordNet senses and Zipf ≥ 3.
+It excludes both evaluation splits. These rates describe that sample.
+Specialization means the role emitted a custom profile. Tower signatures count
+distinct trigger, delivery, effects, piercing and parameter shapes.
+Mean evidence averages the selected capability scores. Alignment counts
+dual-specialized rows whose two roles express a shared capability.
+
+| Floor | Tower specialized / fallback | Upgrade specialized / fallback | Capabilities | Tower signatures | Mean evidence | Aligned / dual |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 0.38 | 26.9% / 73.1% | 26.2% / 73.8% | 27 | 27 | 0.455 | 42 / 42 |
+| 0.42 | 16.9% / 83.1% | 16.2% / 83.8% | 20 | 19 | 0.479 | 26 / 26 |
+| 0.46 | 8.8% / 91.2% | 8.1% / 91.9% | 12 | 11 | 0.526 | 13 / 13 |
+| 0.50 | 5.0% / 95.0% | 5.0% / 95.0% | 7 | 7 | 0.562 | 8 / 8 |
+| 0.54 | 3.1% / 96.9% | 3.1% / 96.9% | 5 | 5 | 0.590 | 5 / 5 |
+
+The default of 0.42 uses the sweep trade-off. It retains 20 capabilities
+at a higher mean evidence strength than 0.38. Increasing it to 0.46
+roughly halves specialization in this sample.
+
+The fixed rubric accepted 8/9 development words and 18/24 held-out words.
+Development fallback was 0/9 per role and held-out fallback was 9/24 per
+role. The selected sense supplied above-floor evidence for all emitted
+capabilities, and all 24 dual-specialized rows in the combined evaluation
+shared a capability across roles. This structural check is separate from
+rubric acceptance. The pipeline gave both VENOM and TOXIN poison, and both
+FROST and GLACIER chill. All four ordinary controls stayed generic.
+FURNACE, QUICKSAND, WAGES, SWIFT and CURRENT fell back where the rubric
+expected specialization. EXPLOSIVE and DETONATION picked up an additional
+impact capability outside their allowed bundles.
 
 ## V1 classification
 

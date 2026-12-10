@@ -1,0 +1,441 @@
+{
+  "development": {
+    "FIRE": [
+      {
+        "required": [
+          "burn"
+        ],
+        "allowed": [
+          "burn"
+        ],
+        "senses": [
+          "fire.n.01",
+          "fire.n.03",
+          "fire.n.07"
+        ]
+      }
+    ],
+    "VOLCANO": [
+      {
+        "required": [
+          "burn",
+          "field"
+        ],
+        "allowed": [
+          "blast",
+          "burn",
+          "field"
+        ],
+        "senses": []
+      }
+    ],
+    "MAGNET": [
+      {
+        "required": [
+          "pull"
+        ],
+        "allowed": [
+          "aura",
+          "pull"
+        ],
+        "senses": []
+      }
+    ],
+    "SNIPER": [
+      {
+        "required": [
+          "precision"
+        ],
+        "allowed": [
+          "precision",
+          "projectile",
+          "range"
+        ],
+        "senses": []
+      },
+      {
+        "required": [
+          "range"
+        ],
+        "allowed": [
+          "precision",
+          "projectile",
+          "range"
+        ],
+        "senses": []
+      }
+    ],
+    "EXPLOSIVE": [
+      {
+        "required": [
+          "blast"
+        ],
+        "allowed": [
+          "blast",
+          "knockback",
+          "volatile"
+        ],
+        "senses": []
+      }
+    ],
+    "CONTAGIOUS": [
+      {
+        "required": [
+          "contagion"
+        ],
+        "allowed": [
+          "contagion",
+          "poison"
+        ],
+        "senses": []
+      }
+    ],
+    "RAPID": [
+      {
+        "required": [
+          "cadence"
+        ],
+        "allowed": [
+          "cadence"
+        ],
+        "senses": [
+          "rapid.s.01",
+          "rapid.s.02"
+        ]
+      }
+    ],
+    "MINT": [
+      {
+        "required": [
+          "income"
+        ],
+        "allowed": [
+          "income"
+        ],
+        "senses": [
+          "mint.n.06",
+          "mint.v.02"
+        ]
+      }
+    ],
+    "METRONOME": [
+      {
+        "required": [
+          "tempo_support"
+        ],
+        "allowed": [
+          "cadence",
+          "tempo_support"
+        ],
+        "senses": []
+      }
+    ]
+  },
+  "held_out": {
+    "BLAZE": [
+      {
+        "required": [
+          "burn"
+        ],
+        "allowed": [
+          "burn",
+          "field"
+        ],
+        "senses": []
+      }
+    ],
+    "FURNACE": [
+      {
+        "required": [
+          "burn"
+        ],
+        "allowed": [
+          "burn",
+          "field"
+        ],
+        "senses": []
+      }
+    ],
+    "FROST": [
+      {
+        "required": [
+          "chill"
+        ],
+        "allowed": [
+          "chill",
+          "slow"
+        ],
+        "senses": []
+      }
+    ],
+    "GLACIER": [
+      {
+        "required": [
+          "chill"
+        ],
+        "allowed": [
+          "chill",
+          "slow"
+        ],
+        "senses": []
+      }
+    ],
+    "VENOM": [
+      {
+        "required": [
+          "poison"
+        ],
+        "allowed": [
+          "contagion",
+          "poison"
+        ],
+        "senses": []
+      }
+    ],
+    "TOXIN": [
+      {
+        "required": [
+          "poison"
+        ],
+        "allowed": [
+          "contagion",
+          "poison"
+        ],
+        "senses": []
+      }
+    ],
+    "LASSO": [
+      {
+        "required": [
+          "pull"
+        ],
+        "allowed": [
+          "pull",
+          "root"
+        ],
+        "senses": []
+      }
+    ],
+    "QUICKSAND": [
+      {
+        "required": [
+          "root"
+        ],
+        "allowed": [
+          "field",
+          "root",
+          "slow"
+        ],
+        "senses": []
+      },
+      {
+        "required": [
+          "slow"
+        ],
+        "allowed": [
+          "field",
+          "root",
+          "slow"
+        ],
+        "senses": []
+      }
+    ],
+    "LASER": [
+      {
+        "required": [
+          "beam"
+        ],
+        "allowed": [
+          "beam",
+          "lightning",
+          "precision"
+        ],
+        "senses": []
+      }
+    ],
+    "ARROW": [
+      {
+        "required": [
+          "projectile"
+        ],
+        "allowed": [
+          "pierce",
+          "precision",
+          "projectile"
+        ],
+        "senses": []
+      }
+    ],
+    "DETONATION": [
+      {
+        "required": [
+          "blast"
+        ],
+        "allowed": [
+          "blast",
+          "burn",
+          "knockback"
+        ],
+        "senses": []
+      }
+    ],
+    "MARKSMAN": [
+      {
+        "required": [
+          "precision"
+        ],
+        "allowed": [
+          "precision",
+          "projectile",
+          "range"
+        ],
+        "senses": []
+      }
+    ],
+    "INFECTIOUS": [
+      {
+        "required": [
+          "contagion"
+        ],
+        "allowed": [
+          "contagion",
+          "poison"
+        ],
+        "senses": []
+      }
+    ],
+    "WAGES": [
+      {
+        "required": [
+          "income"
+        ],
+        "allowed": [
+          "commission",
+          "income"
+        ],
+        "senses": []
+      }
+    ],
+    "LOOKOUT": [
+      {
+        "required": [
+          "range_support"
+        ],
+        "allowed": [
+          "range",
+          "range_support"
+        ],
+        "senses": []
+      }
+    ],
+    "COACH": [
+      {
+        "required": [
+          "damage_support"
+        ],
+        "allowed": [
+          "attack_support",
+          "damage_support"
+        ],
+        "senses": []
+      }
+    ],
+    "SWIFT": [
+      {
+        "required": [
+          "cadence"
+        ],
+        "allowed": [
+          "cadence",
+          "swarm"
+        ],
+        "senses": []
+      }
+    ],
+    "BOLT": [
+      {
+        "required": [
+          "projectile"
+        ],
+        "allowed": [
+          "pierce",
+          "projectile"
+        ],
+        "senses": []
+      },
+      {
+        "required": [
+          "lightning"
+        ],
+        "allowed": [
+          "chain",
+          "lightning"
+        ],
+        "senses": []
+      }
+    ],
+    "BANK": [
+      {
+        "required": [
+          "income"
+        ],
+        "allowed": [
+          "commission",
+          "income"
+        ],
+        "senses": []
+      }
+    ],
+    "CURRENT": [
+      {
+        "required": [
+          "lightning"
+        ],
+        "allowed": [
+          "chain",
+          "lightning",
+          "wet"
+        ],
+        "senses": []
+      },
+      {
+        "required": [
+          "wet"
+        ],
+        "allowed": [
+          "slow",
+          "wet"
+        ],
+        "senses": []
+      }
+    ],
+    "DOCUMENT": [
+      {
+        "required": [],
+        "allowed": [],
+        "senses": []
+      }
+    ],
+    "CONCEPT": [
+      {
+        "required": [],
+        "allowed": [],
+        "senses": []
+      }
+    ],
+    "REASON": [
+      {
+        "required": [],
+        "allowed": [],
+        "senses": []
+      }
+    ],
+    "THING": [
+      {
+        "required": [],
+        "allowed": [],
+        "senses": []
+      }
+    ]
+  }
+}

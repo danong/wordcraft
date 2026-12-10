@@ -1,0 +1,478 @@
+{
+  "floor": 0.42,
+  "sweep_floors": [
+    0.38,
+    0.42,
+    0.46,
+    0.5,
+    0.54
+  ],
+  "max_capabilities": 3,
+  "direct_anchor": 0.8,
+  "related_anchor": 0.58,
+  "incompatible": [
+    [
+      "pierce",
+      "field"
+    ],
+    [
+      "pierce",
+      "blast"
+    ],
+    [
+      "pierce",
+      "aura"
+    ],
+    [
+      "pierce",
+      "chain"
+    ],
+    [
+      "pierce",
+      "swarm"
+    ],
+    [
+      "pierce",
+      "beam"
+    ],
+    [
+      "field",
+      "impact"
+    ],
+    [
+      "blast",
+      "volatile"
+    ]
+  ],
+  "capabilities": {
+    "burn": {
+      "group": "element",
+      "kind": "effect",
+      "value": "burn",
+      "prototypes": [
+        "fire and flames burning fuel and producing heat",
+        "molten lava and scorching heat"
+      ],
+      "anchors": [
+        "combustion.n.01",
+        "fire.n.01"
+      ]
+    },
+    "poison": {
+      "group": "element",
+      "kind": "effect",
+      "value": "poison",
+      "prototypes": [
+        "venom toxin poisonous substance that harms living creatures"
+      ],
+      "anchors": [
+        "poison.n.01",
+        "venom.n.01"
+      ]
+    },
+    "bleed": {
+      "group": "element",
+      "kind": "effect",
+      "value": "bleed",
+      "prototypes": [
+        "a deep cut causing loss of blood and bleeding"
+      ],
+      "anchors": []
+    },
+    "lightning": {
+      "group": "element",
+      "kind": "effect",
+      "value": "lightning",
+      "prototypes": [
+        "lightning bolt electric discharge and high voltage shock"
+      ],
+      "anchors": []
+    },
+    "volatile": {
+      "group": "element",
+      "kind": "effect",
+      "value": "volatile",
+      "prototypes": [
+        "unstable reactive material primed to detonate when struck"
+      ],
+      "anchors": []
+    },
+    "impact": {
+      "group": "element",
+      "kind": "effect",
+      "value": "physical",
+      "prototypes": [
+        "a heavy blow hitting crushing or bludgeoning something"
+      ],
+      "anchors": [],
+      "floor_offset": 0.04
+    },
+    "chill": {
+      "group": "element",
+      "kind": "effect",
+      "value": "chill",
+      "prototypes": [
+        "ice frost and freezing cold from a snowstorm or glacier"
+      ],
+      "anchors": []
+    },
+    "wet": {
+      "group": "element",
+      "kind": "effect",
+      "value": "wet",
+      "prototypes": [
+        "drenching or soaking in water, heavy downpour and flood"
+      ],
+      "anchors": [],
+      "floor_offset": 0.04
+    },
+    "oil": {
+      "group": "element",
+      "kind": "effect",
+      "value": "oil",
+      "prototypes": [
+        "flammable lubricating oil coating a surface with grease"
+      ],
+      "anchors": []
+    },
+    "pull": {
+      "group": "control",
+      "kind": "effect",
+      "value": "pull",
+      "prototypes": [
+        "magnetic force attracting iron or pulling objects toward a center",
+        "a rope or lasso drawing an object closer"
+      ],
+      "anchors": []
+    },
+    "knockback": {
+      "group": "control",
+      "kind": "effect",
+      "value": "knockback",
+      "prototypes": [
+        "violent shove pushing a target backwards or throwing it away"
+      ],
+      "anchors": []
+    },
+    "rewind": {
+      "group": "control",
+      "kind": "effect",
+      "value": "rewind",
+      "prototypes": [
+        "reverse time rewind to a previous position"
+      ],
+      "anchors": []
+    },
+    "root": {
+      "group": "control",
+      "kind": "effect",
+      "value": "root",
+      "prototypes": [
+        "a snare or trap binding and immobilizing movement"
+      ],
+      "anchors": []
+    },
+    "slow": {
+      "group": "control",
+      "kind": "effect",
+      "value": "slow",
+      "prototypes": [
+        "sticky material or sluggish movement that slows progress"
+      ],
+      "anchors": []
+    },
+    "stun": {
+      "group": "control",
+      "kind": "effect",
+      "value": "stun",
+      "prototypes": [
+        "knock unconscious or briefly daze with a sudden blow"
+      ],
+      "anchors": []
+    },
+    "sunder": {
+      "group": "control",
+      "kind": "effect",
+      "value": "sunder",
+      "prototypes": [
+        "breaking through armor or shattering a protective shell"
+      ],
+      "anchors": []
+    },
+    "vulnerability": {
+      "group": "control",
+      "kind": "effect",
+      "value": "vulnerability",
+      "prototypes": [
+        "expose weakness and leave a target defenseless"
+      ],
+      "anchors": []
+    },
+    "contagion": {
+      "group": "control",
+      "kind": "effect",
+      "value": "contagion",
+      "prototypes": [
+        "infectious disease transmitted from person to person",
+        "contagious spreading infection or poison"
+      ],
+      "anchors": []
+    },
+    "field": {
+      "group": "delivery",
+      "kind": "delivery",
+      "value": "field",
+      "prototypes": [
+        "an erupting volcanic vent that blankets an area with lingering molten lava",
+        "a persistent damaging zone of corrosive gas or hot liquid"
+      ],
+      "anchors": []
+    },
+    "blast": {
+      "group": "delivery",
+      "kind": "delivery",
+      "value": "pulse",
+      "prototypes": [
+        "an explosive blast erupting suddenly in a wide area",
+        "chemical explosive that detonates with a shock wave"
+      ],
+      "anchors": []
+    },
+    "aura": {
+      "group": "delivery",
+      "kind": "delivery",
+      "value": "aura",
+      "prototypes": [
+        "radiating energy surrounding an object in a local area"
+      ],
+      "anchors": [],
+      "upgrade_modifier": "reach"
+    },
+    "chain": {
+      "group": "delivery",
+      "kind": "delivery",
+      "value": "chain",
+      "prototypes": [
+        "an electrical arc jumping in sequence between multiple targets"
+      ],
+      "anchors": [],
+      "upgrade_modifier": "radius"
+    },
+    "swarm": {
+      "group": "delivery",
+      "kind": "delivery",
+      "value": "swarm",
+      "prototypes": [
+        "a swarm or volley of many small attackers moving together"
+      ],
+      "anchors": []
+    },
+    "beam": {
+      "group": "delivery",
+      "kind": "delivery",
+      "value": "beam",
+      "prototypes": [
+        "laser beam or focused ray of light aimed along a line"
+      ],
+      "anchors": [],
+      "upgrade_modifier": "reach"
+    },
+    "projectile": {
+      "group": "delivery",
+      "kind": "delivery",
+      "value": "projectile",
+      "prototypes": [
+        "a missile dart arrow or bullet fired or thrown at a target"
+      ],
+      "anchors": [],
+      "upgrade_modifier": "reach"
+    },
+    "pierce": {
+      "group": "technique",
+      "kind": "pierce",
+      "value": true,
+      "prototypes": [
+        "a penetrating shot piercing through multiple obstacles or armor"
+      ],
+      "anchors": []
+    },
+    "precision": {
+      "group": "technique",
+      "kind": "modifier",
+      "value": "critical",
+      "prototypes": [
+        "an accurate marksman aiming a precise shot at a target",
+        "sharpshooter using a long-range rifle"
+      ],
+      "anchors": [
+        "marksman.n.01"
+      ]
+    },
+    "range": {
+      "group": "technique",
+      "kind": "modifier",
+      "value": "reach",
+      "prototypes": [
+        "long range shooting or targeting from a great distance"
+      ],
+      "anchors": []
+    },
+    "cadence": {
+      "group": "tempo",
+      "kind": "modifier",
+      "value": "interval",
+      "prototypes": [
+        "done or occurring in a brief period of time",
+        "executing actions very fast in quick succession"
+      ],
+      "anchors": []
+    },
+    "area": {
+      "group": "scale",
+      "kind": "upgrade_modifier",
+      "value": "radius",
+      "prototypes": [
+        "extremely large area with widespread reach or extent"
+      ],
+      "anchors": [],
+      "floor_offset": 0.05
+    },
+    "tempo_support": {
+      "group": "tempo",
+      "kind": "support",
+      "value": "behavior_rate",
+      "prototypes": [
+        "a clicking pendulum indicating the exact tempo of music",
+        "a device regulating or imposing a steady rhythm or pace"
+      ],
+      "anchors": []
+    },
+    "attack_support": {
+      "group": "support",
+      "kind": "support",
+      "value": "attack_rate",
+      "prototypes": [
+        "rallying allies to act quickly and attack more often"
+      ],
+      "anchors": []
+    },
+    "damage_support": {
+      "group": "support",
+      "kind": "support",
+      "value": "damage_boost",
+      "prototypes": [
+        "training and coaching a team to perform better",
+        "inspiring or strengthening allies"
+      ],
+      "anchors": []
+    },
+    "range_support": {
+      "group": "support",
+      "kind": "support",
+      "value": "range_boost",
+      "prototypes": [
+        "a lookout scouting and spotting distant targets for allies"
+      ],
+      "anchors": []
+    },
+    "income": {
+      "group": "economy",
+      "kind": "coins",
+      "value": "periodic",
+      "prototypes": [
+        "a place where money is coined or manufactured",
+        "regular income from earnings interest or wages"
+      ],
+      "anchors": []
+    },
+    "commission": {
+      "group": "economy",
+      "kind": "coins",
+      "value": "on_attack",
+      "prototypes": [
+        "commission or payment earned for each action or transaction"
+      ],
+      "anchors": []
+    },
+    "bounty": {
+      "group": "economy",
+      "kind": "coins",
+      "value": "on_kill",
+      "prototypes": [
+        "a bounty awarded for killing or capturing a target"
+      ],
+      "anchors": []
+    },
+    "harvest": {
+      "group": "economy",
+      "kind": "coins",
+      "value": "on_wave_clear",
+      "prototypes": [
+        "collecting the rewards of a completed harvest or season"
+      ],
+      "anchors": []
+    },
+    "salvage": {
+      "group": "economy",
+      "kind": "coins",
+      "value": "on_kill",
+      "prototypes": [
+        "salvaging valuable remains from nearby wrecks or casualties"
+      ],
+      "anchors": [],
+      "targeting": "nearby_death"
+    }
+  },
+  "strength": {
+    "modifier": [
+      0.05,
+      0.008
+    ],
+    "status_factor": [
+      0.3,
+      0.012
+    ],
+    "impact_damage": [3.4, 1.05],
+    "impact_factor": [
+      0.16,
+      0.009
+    ],
+    "tower_modifiers": {
+      "critical": [
+        0.15,
+        0.009
+      ],
+      "reach": [
+        3.7,
+        0.12
+      ],
+      "interval": [
+        0.48,
+        0.002
+      ]
+    },
+    "splash_radius": 1.15,
+    "utility_radius": 2.3,
+    "support": [
+      0.13,
+      0.008
+    ],
+    "upgrade_support": [
+      0.055,
+      0.003
+    ],
+    "income": [
+      0.65,
+      0.09
+    ],
+    "upgrade_income": [
+      0.25,
+      0.04
+    ],
+    "income_interval": 2.3,
+    "fallback_power": [
+      0.06,
+      0.008
+    ]
+  }
+}
