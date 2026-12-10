@@ -4,7 +4,7 @@ Wordcraft ships the production V2 semantic catalog and a 79,758-word playable di
 
 ## UI refinement
 
-The inspector now keeps essential resolved statistics visible, previews changes inline, and anchors upgrade slots below the scrolling content. Upgraded towers show slot occupancy. Fixture screenshots cover normal, preview, and long-name multi-behavior states.
+The inspector shows current and prospective values inline and lists each selected tower’s board-word bonuses. Clicking a tower applies a valid draft to its first open slot; selection can be cleared with Escape or by clicking the board. Fixture screenshots cover selection, upgrade previews, occupancy, and enchantments.
 
 
 Tower names now appear on the board, completed word connections are subdued, and the inspector presents compact stats and upgrade slots with contextual mechanic details. Further playtesting should assess dense multi-behavior configurations and long tower names.

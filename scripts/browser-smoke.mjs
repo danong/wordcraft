@@ -204,8 +204,6 @@ async function main() {
       const upgradeIndex = gameLogs.length;
       await typeText('roe');
       await click(553, 634);
-      await nextFrame();
-      await click(857, 159);
       await waitForLog('WORDCRAFT_UPGRADED ROE SLOT 1 ADDED', upgradeIndex);
     }
 

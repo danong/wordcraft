@@ -15,6 +15,7 @@ var _definition: TowerDefinition
 var _selected: TowerInstance
 var _current: TowerConfiguration
 var _draft := ""
+var _enchantments: Array[Dictionary] = []
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
@@ -32,10 +33,12 @@ func _ready() -> void:
 	add_child(_slots)
 	refresh(null, null, [])
 
-func refresh(definition: TowerDefinition, selected: TowerInstance, _words: Array[Dictionary],
+func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[Dictionary],
 		upgrade_word: String = "", slot_actions := false, upgrade_error := "") -> void:
 	_definition = definition
 	_selected = selected
+	_enchantments = words.filter(func(item: Dictionary) -> bool:
+		return selected != null and item["members"].has(selected.cell))
 	_draft = upgrade_word
 	_current = selected.effective_configuration if selected != null else (TowerConfiguration.resolve(definition, {}) if definition != null else null)
 	for child in _slots.get_children():
@@ -105,6 +108,10 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		for spec: GameplayBehavior in previous:
 			if not present.has(spec):
 				_label(_tower, "− " + _behavior_title(previous[spec]), 13, Palette.DANGER)
+	if not _enchantments.is_empty():
+		_tower.add_child(HSeparator.new())
+		for word: Dictionary in _enchantments:
+			_label(_tower, BoardWords.describe(word), 13, Palette.WORD)
 
 func _behaviors_by_specification(configuration: TowerConfiguration) -> Dictionary:
 	var result := {}
@@ -216,6 +223,7 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 	for caption: String in rows:
 		var item: Array = rows[caption]
 		var color := Palette.INK
+		var display: String = item[0]
 		if comparing:
 			if not old.has(caption):
 				color = Palette.effect_color(item[2]) if not item[2].is_empty() else Palette.effect_color(effect)
@@ -225,9 +233,11 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 				for index in mini(current_values.size(), old_values.size()):
 					if not is_equal_approx(current_values[index], old_values[index]):
 						color = Palette.ACCENT if attribution or current_values[index] > old_values[index] else Palette.DANGER
+						if not attribution and old[caption][0] != display:
+							display = "%s → %s" % [old[caption][0], display]
 						break
 		var label := _label(grid, "  " + caption, 14, Palette.MUTED)
-		var value := _label(grid, item[0], 14, color)
+		var value := _label(grid, display, 13 if display.contains(" → ") else 14, color)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if not item[2].is_empty():

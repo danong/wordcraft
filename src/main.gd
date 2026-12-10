@@ -311,7 +311,12 @@ func _update_board() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
+		if event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			selected = null
+			upgrade_slot = -1
 		rack_view.compose(event)
+		if event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			_refresh()
 	elif event is InputEventMouseMotion:
 		var next_cell := board.cell_at(board.get_local_mouse_position())
 		if next_cell != hovered:
@@ -330,7 +335,18 @@ func _board_click(cell: Vector2i) -> void:
 		selected = tower
 		upgrade_slot = -1
 		note.text = ""
-	elif not rack_view.candidate.is_empty() and session.can_build():
+		var word := rack_view.candidate
+		var slot := tower.upgrades.find(null)
+		if not word.is_empty() and session.can_build() and slot >= 0:
+			var error := session.upgrade_error(word, cell, slot)
+			if error.is_empty():
+				_upgrade_slot(slot)
+				return
+			if session.word_error(word).is_empty():
+				note.text = error
+	elif not rack_view.candidate.is_empty() and session.can_build() and session.buildable(cell):
+		selected = null
+		upgrade_slot = -1
 		var word := rack_view.candidate
 		note.text = session.place(word, cell)
 		if note.text.is_empty():
@@ -339,4 +355,8 @@ func _board_click(cell: Vector2i) -> void:
 			var kind := "STANDARD" if selected.definition.entry.standard else "CATALOG"
 			print("WORDCRAFT_PLACED ", word, " ", kind)
 			note.text = ""
+	else:
+		selected = null
+		upgrade_slot = -1
+		note.text = ""
 	_refresh()

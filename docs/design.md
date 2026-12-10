@@ -10,7 +10,7 @@ A **board word** is a maximal uninterrupted horizontal or vertical sequence of t
 
 Each tower has three upgrade slots. Between waves any playable dictionary word can fill an empty slot, independent of its part of speech or whether it has a semantic entry. A word can appear only once among a tower's installed upgrades. Select a slot explicitly to replace its word. Installing a word spends its rack letters and discards any word it replaces without a refund. The base word and board initial stay the same.
 
-Hover over an occupied cell with a draft to see the upgrade's changes. Click the tower to enable its slot controls, then choose Add or Replace on the desired slot.
+Hover over an occupied cell with a draft to see the upgrade’s changes. Click the tower to install a valid upgrade in its first empty slot. When every slot is occupied, select a slot to replace its word; slot controls also permit explicit targeting.
 
 The semantic catalog derives both roles from a shared interpretation. An upgrade may add an effect to a compatible attack, adjust parameters, or add a weaker independent attack or utility behavior. For example, area upgrades can give an income tower an attack, and forced movement upgrades can add a slower projectile. Generic upgrades add power. Scrabble score scales bonuses.
 
@@ -48,6 +48,6 @@ Each axis grants at most one word bonus per tower. A normal word adds 12% damage
 
 The opening rack can spell FIRE and STONE in the same build phase. Later draws retain unused letters. When the rack would have no playable word, the session makes room for a seeded three-letter word. Exchange and every second cleared wave also try to complete a specialist word within the empty spaces.
 
-Typing during build pulls a matching tile into the word row and reserves that copy. Backspace returns the last tile and Escape returns all of them. Successful placement or upgrade spends the reserved letters. Starting a wave, exchanging, or restarting clears the draft.
+Typing during build pulls a matching tile into the word row and reserves that copy. Backspace returns the last tile and Escape returns all of them and clears tower selection. Successful placement or upgrade spends the reserved letters. Starting a wave, exchanging, or restarting clears the draft.
 
 Clicking a rack tile reserves it, and clicking a draft tile returns it. Shuffle reorders the available tiles on screen without spending letters, changing the draft, or advancing session randomness.

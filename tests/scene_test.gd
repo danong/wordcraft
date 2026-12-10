@@ -29,7 +29,6 @@ func _run() -> void:
 
 	if tower != null:
 		_type_word(game, "CART")
-		game._board_click(cell)
 		var base_interval := tower.configuration.behaviors[0].parameters.interval
 		var add := _slot_button(game, 1)
 		if add != null:
@@ -38,10 +37,11 @@ func _run() -> void:
 			add.mouse_entered.emit()
 			_check(game.inspector._slots == slot_row and game.inspector._slots.get_child(1) == prior_slot,
 				"Preview keeps the slot controls in place")
-			_check(_label_color(game, "%.1fs" % game.session.preview_upgrade("CART", cell, 1).behaviors[0].parameters.interval) == preload("res://src/ui_theme.gd").DANGER,
+			var change := "%.1fs → %.1fs" % [tower.effective_configuration.behaviors[0].parameters.interval, game.session.preview_upgrade("CART", cell, 1).behaviors[0].parameters.interval]
+			_check(_label_color(game, change) == preload("res://src/ui_theme.gd").DANGER,
 				"A reduced interval is shown in coral")
 			_check(_has_label(game, "Interval")
-				and _has_label(game, "%.1fs" % game.session.preview_upgrade("CART", cell, 1).behaviors[0].parameters.interval)
+				and _has_label(game, change)
 				and tower.upgrades[1] == null, "Hover previews CART's interval change without installing it")
 			add.pressed.emit()
 			_check(tower.upgrades[1] != null and tower.upgrades[1].word == "CART"
@@ -79,6 +79,8 @@ func _run() -> void:
 				and is_equal_approx(tower.configuration.behaviors[0].parameters.interval, base_interval),
 				"Dictionary-only RAPID replaces CART without applying the legacy interval bonus")
 
+	_check_board_enchantments()
+	_check_selection_and_auto_upgrade(game)
 	_check_preview_replacement(game)
 	_check_purchases(game)
 	_type_word(game, "BANK")
@@ -92,6 +94,55 @@ func _run() -> void:
 
 	game.free()
 	quit(1 if failures > 0 else 0)
+
+func _check_board_enchantments() -> void:
+	var game := MAIN_SCENE.instantiate() as Main
+	game.session = Fixture.opening_session()
+	for placement in [["FIRE", 0], ["ART", 1], ["RAT", 2], ["TEA", 3]]:
+		_check(Fixture.place(game.session, placement[0], Vector2i(placement[1], 0)).is_empty(), "Board-word fixture places a tower")
+	root.add_child(game)
+	game.set_physics_process(false)
+	game._board_click(Vector2i.ZERO)
+	_check(game.session.board_words.size() == 1, "The fixture forms FART")
+	var summary := preload("res://src/board_words.gd").describe(game.session.board_words[0])
+	_check(_has_label(game, summary) and summary.contains("FART") and summary.contains("%"), "Inspector identifies the word and its bonus")
+	game._board_click(Vector2i(4, 0))
+	_check(not _has_label(game, summary), "Deselecting clears the tower's enchantment details")
+	game.free()
+
+func _check_selection_and_auto_upgrade(game: Main) -> void:
+	var session := game.session
+	var cell := Vector2i(3, 0)
+	_check(Fixture.place(session, "VOLCANO", cell).is_empty(), "Auto-upgrade fixture places a tower")
+	game._refresh()
+	game._board_click(cell)
+	var escape := InputEventKey.new()
+	escape.pressed = true
+	escape.keycode = KEY_ESCAPE
+	game._input(escape)
+	_check(game.selected == null, "Escape clears selection")
+	game._board_click(cell)
+	game._board_click(Vector2i(4, 0))
+	_check(game.selected == null, "Clicking an empty cell clears selection")
+	Fixture.configure(session, "MAGNET")
+	game._refresh()
+	_type_word(game, "MAGNET")
+	game._board_click(cell)
+	var tower := session.tower_at(cell)
+	_check(tower.upgrades[0] != null and tower.upgrades[0].word == "MAGNET"
+		and game.rack_view.candidate.is_empty() and session.rack.is_empty(),
+		"Clicking a tower applies a valid draft in its first empty slot")
+	_check(Fixture.upgrade(session, "CART", cell, 1).is_empty(), "Fill second slot")
+	_check(Fixture.upgrade(session, "SNIPER", cell, 2).is_empty(), "Fill third slot")
+	Fixture.configure(session, "BANK")
+	game._refresh()
+	_type_word(game, "BANK")
+	game._board_click(cell)
+	_check(game.rack_view.candidate == "BANK" and tower.upgrades[0].word == "MAGNET", "A full tower keeps the draft for explicit replacement")
+	var replace := _slot_button(game, 0)
+	replace.pressed.emit()
+	_check(tower.upgrades[0].word == "BANK", "A full tower supports explicit replacement")
+	game.selected = null
 
 func _check_preview_replacement(game: Main) -> void:
 	var session := game.session

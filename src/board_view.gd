@@ -116,25 +116,33 @@ func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
 		tint.a *= 0.25
 	for word: Dictionary in words:
 		var cells: Array[Vector2i] = word["members"]
+		var line_tint := tint
+		if not prospective and ((_selected != null and cells.has(_selected.cell)) or cells.has(_hovered)):
+			line_tint.a = 0.75
 		var axis := Vector2(word["axis"])
 		var offset := Vector2(0, WORD_OFFSET) if axis == Vector2.RIGHT else Vector2(WORD_OFFSET, 0)
 		var start := _center(Vector2(cells.front())) + offset - axis * 18.0
 		var finish := _center(Vector2(cells.back())) + offset + axis * 18.0
 		if prospective:
-			draw_dashed_line(start, finish, tint, 1.5, 4.0, true, true)
+			draw_dashed_line(start, finish, line_tint, 1.5, 4.0, true, true)
 		else:
-			draw_line(start, finish, tint, 1.5, true)
+			draw_line(start, finish, line_tint, 1.5, true)
 		for endpoint: Vector2 in [start, finish]:
 			var cap := axis.orthogonal() * 3.0
-			draw_line(endpoint - cap, endpoint + cap, tint, 1.5, true)
+			draw_line(endpoint - cap, endpoint + cap, line_tint, 1.5, true)
 
 func _draw_tower(tower: TowerInstance) -> void:
 	var spot := _center(Vector2(tower.cell))
 	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
-	var bracket := Rect2(spot - Vector2(20, 20), Vector2(40, 40))
 	if tower == _selected or (_preview_upgrade and tower.cell == _hovered):
-		draw_rect(bracket, Palette.ACCENT, false)
+		var frame := Palette.ACCENT
+		frame.a = 0.8
+		for side in [-1.0, 1.0]:
+			var x: float = spot.x + side * 21.0
+			draw_line(Vector2(x, spot.y - 11), Vector2(x, spot.y + 11), frame, 1.5, true)
+			draw_line(Vector2(x, spot.y - 11), Vector2(x - side * 4, spot.y - 11), frame, 1.5, true)
+			draw_line(Vector2(x, spot.y + 11), Vector2(x - side * 4, spot.y + 11), frame, 1.5, true)
 	_glyph(spot, definition.entry.word.left(1), 27, tint)
 	var tower_word := definition.entry.word
 	var label_size := 9
