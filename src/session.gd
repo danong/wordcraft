@@ -250,3 +250,46 @@ func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:
 	return BoardWords.scan(hypothetical, definition_for, cell).filter(func(item: Dictionary) -> bool:
 		return item["members"].has(cell)
 	)
+
+func upgrade_error(raw: String, cell: Vector2i, slot: int = -1) -> String:
+	if not can_build():
+		return "Upgrade between waves."
+	var tower := tower_at(cell)
+	if tower == null:
+		return "Choose an existing tower."
+	if slot < -1 or slot >= TowerInstance.UPGRADE_SLOTS:
+		return "Choose a valid upgrade slot."
+	var error := word_error(raw)
+	if not error.is_empty():
+		return error
+	var word := normalize(raw)
+	for installed: UpgradeDefinition in tower.upgrades:
+		if installed != null and installed.word == word:
+			return "%s is already installed on this tower." % word
+	if slot == -1 and not tower.upgrades.has(null):
+		return "Choose an upgrade slot to replace."
+	return ""
+
+func preview_upgrade(raw: String, cell: Vector2i, slot: int = -1) -> TowerConfiguration:
+	if not upgrade_error(raw, cell, slot).is_empty():
+		return null
+	var tower := tower_at(cell)
+	var upgrades := _proposed_upgrades(tower, normalize(raw), slot)
+	return TowerConfiguration.resolve(tower.definition, tower.bonuses, upgrades)
+
+func upgrade(raw: String, cell: Vector2i, slot: int = -1) -> String:
+	var error := upgrade_error(raw, cell, slot)
+	if not error.is_empty():
+		return error
+	var word := normalize(raw)
+	var tower := tower_at(cell)
+	tower.upgrades = _proposed_upgrades(tower, word, slot)
+	tower.resolve()
+	rack = remainder(rack, word)
+	return ""
+
+func _proposed_upgrades(tower: TowerInstance, word: String, slot: int) -> Array[UpgradeDefinition]:
+	var upgrades := tower.upgrades.duplicate()
+	var index := upgrades.find(null) if slot == -1 else slot
+	upgrades[index] = UpgradeDefinition.for_word(word, score(word))
+	return upgrades

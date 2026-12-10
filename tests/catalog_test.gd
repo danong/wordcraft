@@ -31,6 +31,15 @@ func _initialize() -> void:
 			found_standard = rule.entry.standard and rule.entry.score == Session.score(candidate)
 			found_standard = found_standard and session.place(candidate, Vector2i(0, 0)).is_empty()
 			found_standard = found_standard and session.towers[0].definition == rule
+			if found_standard:
+				var tower := session.towers[0]
+				var base_damage := tower.configuration.behaviors[0].parameters.damage
+				session.rack = candidate
+				if not session.upgrade(candidate, tower.cell).is_empty() or not session.rack.is_empty() \
+					or tower.configuration.behaviors[0].parameters.damage <= base_damage:
+					push_error("Dictionary-only word did not provide a generic power upgrade.")
+					quit(1)
+					return
 			break
 	if not found_standard:
 		push_error("Dictionary-only word did not produce a standard tower.")

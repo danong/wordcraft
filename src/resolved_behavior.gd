@@ -3,4 +3,9 @@ extends RefCounted
 
 var behavior: GameplayBehavior
 var parameters: BehaviorParameters
-var secondary: ResolvedBehavior
+var secondaries: Array[ResolvedBehavior] = []
+var effect_parameters: Dictionary[String, BehaviorParameters] = {}
+var control_impact: bool
+
+func parameters_for(effect: String) -> BehaviorParameters:
+	return effect_parameters.get(effect, parameters)

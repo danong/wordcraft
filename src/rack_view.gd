@@ -120,7 +120,7 @@ func refresh() -> void:
 	elif word.is_empty():
 		_feedback.text = "Type or click tiles to spell a word."
 	elif ready:
-		_feedback.text = "%d pts  /  Click an empty cell to place." % Session.score(word)
+		_feedback.text = "%d pts  /  Choose a cell to build or upgrade." % Session.score(word)
 	else:
 		_feedback.text = error
 		if word.length() >= 3:

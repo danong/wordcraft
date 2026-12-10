@@ -12,6 +12,7 @@ var _session: Session
 var _hovered := Vector2i(-1, -1)
 var _selected: TowerInstance
 var _preview_letter := ""
+var _preview_upgrade := false
 var _preview_range := 0.0
 var _preview_words: Array[Dictionary] = []
 var _core_flash := 0.0
@@ -22,11 +23,12 @@ func _init() -> void:
 
 func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 		preview_letter: String, preview_range: float, preview_words: Array[Dictionary],
-		core_flash: float) -> void:
+		preview_upgrade: bool, core_flash: float) -> void:
 	_session = session
 	_hovered = hovered
 	_selected = selected
 	_preview_letter = preview_letter
+	_preview_upgrade = preview_upgrade
 	_preview_range = preview_range
 	_preview_words = preview_words
 	_core_flash = core_flash
@@ -127,7 +129,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
 	var bracket := Rect2(spot - Vector2(20, 20), Vector2(40, 40))
-	if tower == _selected:
+	if tower == _selected or (_preview_upgrade and tower.cell == _hovered):
 		draw_rect(bracket, Palette.ACCENT, false)
 	_glyph(spot, definition.entry.word.left(1), 27, tint)
 	var enchantment_count := 0

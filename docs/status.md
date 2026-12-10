@@ -25,4 +25,12 @@ The version 1 catalog now loads into typed lexical entries and tower definitions
 
 The final Web export passed Chromium gameplay smoke at 1120×810 and 800×600. The checks covered composition, placement, wave clear, rack replenishment, restart, and both catalog and dictionary-only words.
 
-Friendly support abilities, economic effects, and execution from kill and wave-clear records are future mechanics. The current inspector presents the catalog attack.
+Friendly support abilities, economic effects, and execution from kill and wave-clear records are future mechanics.
+
+## Word upgrades
+
+Towers have three upgrade slots. Compose a word and hover over a tower to inspect the prospective mechanics, then select the tower and use an Add or Replace button. Successful upgrades spend rack letters, and replacements discard the previous word. The base initial continues to form board words.
+
+RAPID, CHILLING, EXPLOSIVE, VENOMOUS, and GIANT are the specialized fixtures. Other dictionary words grant a Scrabble-scaled power bonus. The resolver composes installed words with board enchantments in a fixed order. The catalog and semantic classification are unchanged. Numerical values are provisional.
+
+`make test` and `make web` passed with Godot 4.7.1. Automated tests cover atomic spending, dictionary fallback, slot and duplicate restrictions, replacement, board enchantment reconciliation, order-independent resolution, and combat with multiple upgrades. Chromium verified explicit installation and replacement at 1120×810 and 800×600 using `node scripts/browser-smoke.mjs http://127.0.0.1:8060/web/ --upgrades` after `make web` and `make serve`. Phone layouts and detailed balance remain open.

@@ -8,7 +8,7 @@ static func tick(combat: Combat, tower: TowerInstance, dt: float, rng: RandomNum
 			continue
 		tower.cooldowns[index] = maxf(0.0, tower.cooldowns[index] - dt)
 		if tower.cooldowns[index] == 0.0 and _execute_attack(combat, tower, resolved, rng):
-			tower.cooldowns[index] = maxf(0.12, resolved.parameters.interval)
+			tower.cooldowns[index] = maxf(TowerConfiguration.MIN_INTERVAL, resolved.parameters.interval)
 
 static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: ResolvedBehavior,
 		rng: RandomNumberGenerator) -> bool:
@@ -24,17 +24,18 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 	if behavior.effects.has("physical") and parameters.critical > 0.0 and rng.randf() < parameters.critical:
 		damage *= 1.8
 	var was_poisoned := hit.target.status.poison > 0.0
+	var impact := hit.target.position
 	for enemy in hit.targets:
 		combat.events.append(GameplayEvent.new(GameplayEvent.Kind.HIT, combat.wave, tower, enemy))
 		EffectResolution.apply(combat, enemy, resolved, damage, tower, true)
-	if resolved.secondary != null:
-		_execute_secondary(combat, tower, resolved.secondary, hit, was_poisoned)
+	for secondary in resolved.secondaries:
+		_execute_secondary(combat, tower, secondary, hit, was_poisoned, impact)
 	if not hit.targets.is_empty():
 		combat.attacks.append(hit.visual)
 	return true
 
 static func _execute_secondary(combat: Combat, tower: TowerInstance, resolved: ResolvedBehavior,
-		hit: AttackDelivery.Hit, was_poisoned: bool) -> void:
+		hit: AttackDelivery.Hit, was_poisoned: bool, impact: Vector2) -> void:
 	var behavior := resolved.behavior
 	if behavior.trigger != GameplayBehavior.Trigger.ON_HIT or not behavior.delivery.is_empty():
 		return
@@ -52,3 +53,16 @@ static func _execute_secondary(combat: Combat, tower: TowerInstance, resolved: R
 					EffectResolution.apply(combat, enemy, resolved, 0.0, tower)
 			hit.visual.start = hit.target.position
 			hit.visual.radius = radius
+		GameplayBehavior.Targeting.IMPACT_AREA:
+			var parameters := resolved.parameters
+			for enemy in combat.enemies.duplicate():
+				if enemy.position.distance_to(impact) <= parameters.radius:
+					EffectResolution.apply(combat, enemy, resolved, parameters.damage, tower)
+			var visual := Combat.Attack.new()
+			visual.start = impact
+			visual.end = impact
+			visual.radius = parameters.radius
+			visual.delivery = "pulse"
+			visual.effect = behavior.effects[0]
+			visual.ttl = 0.19
+			combat.attacks.append(visual)

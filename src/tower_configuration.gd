@@ -1,6 +1,7 @@
 class_name TowerConfiguration
 extends RefCounted
 
+const MIN_INTERVAL := 0.12
 const TUNING := {
 	"projectile": [1.0, 0.95, 3.0, 0.0],
 	"aura": [0.56, 0.78, 2.15, 0.0],
@@ -10,24 +11,74 @@ const TUNING := {
 
 var behaviors: Array[ResolvedBehavior] = []
 
-static func resolve(definition: TowerDefinition, bonuses: Dictionary) -> TowerConfiguration:
+static func resolve(definition: TowerDefinition, bonuses: Dictionary,
+		upgrades: Array[UpgradeDefinition] = []) -> TowerConfiguration:
+	var ordered: Array[UpgradeDefinition] = []
+	for upgrade in upgrades:
+		if upgrade != null:
+			ordered.append(upgrade)
+	ordered.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool: return a.word < b.word)
+	var power := 1.0
+	var rate := 1.0
+	var area := 1.0
+	for upgrade in ordered:
+		power += upgrade.power_bonus
+		rate += upgrade.attack_rate_bonus
+		area += upgrade.area_bonus
 	var configuration := TowerConfiguration.new()
 	for behavior in definition.behaviors:
 		var resolved := ResolvedBehavior.new()
 		resolved.behavior = behavior
 		resolved.parameters = behavior.overrides
+		resolved.control_impact = not behavior.effects.has("physical") and not behavior.effects.has("poison") and not behavior.effects.has("burn")
 		if TUNING.has(behavior.delivery):
 			resolved.parameters = _attack_parameters(definition.entry.score, behavior, bonuses)
+			resolved.parameters.damage *= power
+			resolved.parameters.intensity *= power
+			resolved.parameters.interval = maxf(MIN_INTERVAL, resolved.parameters.interval / rate)
+			if behavior.delivery == "aura":
+				resolved.parameters.reach *= area
+			elif behavior.delivery == "pulse":
+				resolved.parameters.radius *= area
+			_add_effects(resolved, ordered)
 		if behavior.secondary != null:
-			var secondary := ResolvedBehavior.new()
-			secondary.behavior = behavior.secondary
-			secondary.parameters = BehaviorParameters.new()
-			secondary.parameters.duration = resolved.parameters.duration
-			secondary.parameters.radius = BehaviorParameters.base_value(behavior.secondary.overrides.radius, 0.0)
-			secondary.parameters.intensity = resolved.parameters.intensity * BehaviorParameters.base_value(behavior.secondary.overrides.intensity, 1.0)
-			resolved.secondary = secondary
+			resolved.secondaries.append(_resolve_secondary(behavior.secondary, resolved.parameters, area))
+		if behavior.delivery == "projectile":
+			for upgrade in ordered:
+				if upgrade.projectile_impact != null:
+					resolved.secondaries.append(_resolve_secondary(upgrade.projectile_impact, resolved.parameters, area))
 		configuration.behaviors.append(resolved)
 	return configuration
+
+static func _add_effects(resolved: ResolvedBehavior, upgrades: Array[UpgradeDefinition]) -> void:
+	var effects := resolved.behavior.effects.duplicate()
+	var base := resolved.parameters
+	for upgrade in upgrades:
+		var effect := upgrade.added_effect
+		if effect.is_empty():
+			continue
+		var merged := BehaviorParameters.new()
+		merged.duration = base.duration * upgrade.effect_duration_factor
+		merged.intensity = base.intensity * upgrade.effect_intensity_factor
+		if effects.has(effect):
+			var existing := resolved.parameters_for(effect)
+			merged.duration = maxf(existing.duration, merged.duration)
+			merged.intensity = maxf(existing.intensity, merged.intensity)
+		else:
+			effects.append(effect)
+		resolved.effect_parameters[effect] = merged
+	if effects != resolved.behavior.effects:
+		resolved.behavior = resolved.behavior.with_effects(effects)
+
+static func _resolve_secondary(behavior: GameplayBehavior, parent: BehaviorParameters, area: float) -> ResolvedBehavior:
+	var secondary := ResolvedBehavior.new()
+	secondary.behavior = behavior
+	secondary.parameters = BehaviorParameters.new()
+	secondary.parameters.damage = parent.damage * BehaviorParameters.base_value(behavior.overrides.damage, 0.0)
+	secondary.parameters.duration = parent.duration
+	secondary.parameters.radius = BehaviorParameters.base_value(behavior.overrides.radius, 0.0) * area
+	secondary.parameters.intensity = parent.intensity * BehaviorParameters.base_value(behavior.overrides.intensity, 1.0)
+	return secondary
 
 static func _attack_parameters(score: int, behavior: GameplayBehavior, bonuses: Dictionary) -> BehaviorParameters:
 	var budget := float(score)

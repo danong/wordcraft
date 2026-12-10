@@ -11,6 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const args = process.argv.slice(2);
 const play = args.includes('--play');
 const corpus = args.includes('--corpus');
+const upgrades = args.includes('--upgrades');
 const screenshotPath = args.find((arg) => arg.startsWith('--screenshot='))?.slice('--screenshot='.length);
 const viewportArg = args.find((arg) => arg.startsWith('--viewport='))?.slice('--viewport='.length);
 const [width, height] = (viewportArg ?? '1120x810').split('x').map(Number);
@@ -94,7 +95,9 @@ async function waitForJson(endpoint, child, timeoutMs = 15000) {
 }
 
 async function main() {
-  if (play && corpus) throw new Error('choose either --play or --corpus');
+  if ([play, corpus, upgrades].filter(Boolean).length > 1) {
+    throw new Error('choose one of --play, --corpus, or --upgrades');
+  }
   const cases = corpus ? await corpusCases() : null;
   if (cases) console.log(`corpus cases: classified=${cases.classified}, dictionary-only=${cases.dictionaryOnly}`);
   const chrome = await findChromium();
@@ -234,6 +237,33 @@ async function main() {
       await click(553, 634);
       await waitForLog(`WORDCRAFT_PLACED ${cases.dictionaryOnly} STANDARD`, logIndex);
       console.log(`corpus smoke passed: classified ${cases.classified}; dictionary-only ${cases.dictionaryOnly}`);
+    } else if (upgrades) {
+      let logIndex = gameLogs.length;
+      await typeText('fit');
+      await click(553, 634);
+      await waitForLog('WORDCRAFT_PLACED FIT', logIndex);
+
+      logIndex = gameLogs.length;
+      await typeText('roe');
+      await click(553, 634);
+      await delay(250);
+      if (gameLogs.slice(logIndex).some((line) => line.includes('WORDCRAFT_UPGRADED'))) {
+        throw new Error('clicking the tower applied an upgrade before choosing a slot');
+      }
+      if (screenshotPath) await saveScreenshot();
+      await click(857, 159);
+      await waitForLog('WORDCRAFT_UPGRADED ROE SLOT 1 ADDED', logIndex);
+
+      logIndex = gameLogs.length;
+      await typeText('sin');
+      await click(553, 634);
+      await delay(250);
+      if (gameLogs.slice(logIndex).some((line) => line.includes('WORDCRAFT_UPGRADED'))) {
+        throw new Error('clicking the tower replaced an upgrade before choosing a slot');
+      }
+      await click(857, 159);
+      await waitForLog('WORDCRAFT_UPGRADED SIN SLOT 1 REPLACED', logIndex);
+      console.log('upgrade smoke passed: applied ROE to FIT and explicitly replaced it with SIN');
     } else if (play) {
       await typeText('q');
       await click(46, 732); // Pull F with the mouse.

@@ -26,6 +26,8 @@ var selected: TowerInstance
 var hovered := Vector2i(-1, -1)
 var preview_range := 0.0
 var preview_letter := ""
+var preview_upgrade := false
+var upgrade_slot := -1
 var preview_words: Array[Dictionary] = []
 
 func _ready() -> void:
@@ -77,6 +79,8 @@ func _ready() -> void:
 	inspector = TowerInspector.new()
 	inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sidebar.add_child(inspector)
+	inspector.slot_previewed.connect(_preview_slot)
+	inspector.slot_chosen.connect(_upgrade_slot)
 	sidebar.add_child(HSeparator.new())
 	note = UI.label("", 14, UI.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -162,7 +166,7 @@ func _exchange() -> void:
 	_refresh()
 
 func _composition_changed() -> void:
-	selected = null
+	upgrade_slot = -1
 	note.text = ""
 	_refresh()
 
@@ -182,26 +186,78 @@ func _refresh() -> void:
 	hint_button.disabled = not session.can_build()
 	exchange_button.disabled = not session.can_build() or session.exchanges == 0
 	rack_view.refresh()
-	var definition := session.definition_for(Session.normalize(rack_view.candidate))
-	if selected != null:
-		definition = selected.definition
-	inspector.refresh(definition, selected, session.board_words)
 	_update_hover()
 
 func _update_hover() -> void:
 	preview_range = 0.0
 	preview_letter = ""
+	preview_upgrade = false
 	preview_words.clear()
 	var candidate := rack_view.candidate
-	if selected != null and selected.cell == hovered:
-		preview_range = _primary_reach(selected.configuration)
-	elif session.can_build() and session.buildable(hovered) and session.word_error(candidate).is_empty():
-		var definition := session.definition_for(Session.normalize(candidate))
+	var definition := session.definition_for(Session.normalize(candidate))
+	var tower := session.tower_at(hovered)
+	var placing := session.can_build() and session.buildable(hovered) and session.word_error(candidate).is_empty()
+	var showing := selected
+	if placing:
+		showing = null
 		preview_letter = definition.entry.word.left(1)
 		preview_range = _primary_reach(TowerConfiguration.resolve(definition, {}))
 		preview_words = session.preview_words(candidate, hovered)
+	elif tower != null:
+		showing = tower
+	if showing != null:
+		definition = showing.definition
+	elif not session.can_build():
+		definition = null
+
+	var upgrade_word := candidate if showing != null and session.can_build() else ""
+	var slot_actions := showing != null and showing == selected
+	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions)
 	inspector.set_preview(preview_words)
+	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
+	if tower != null:
+		preview_range = _primary_reach(tower.configuration) if preview_range == 0.0 else preview_range
 	_update_board()
+
+func _show_upgrade(tower: TowerInstance, slot: int) -> void:
+	var word := rack_view.candidate
+	if tower == null or word.is_empty() or not session.can_build():
+		inspector.set_upgrade_preview("", null, null)
+		return
+	if slot == -1:
+		slot = tower.upgrades.find(null)
+		if slot == -1:
+			slot = 0
+	var error := session.upgrade_error(word, tower.cell, slot)
+	if not error.is_empty():
+		inspector.set_upgrade_preview(error, null, null)
+		return
+	var configuration := session.preview_upgrade(word, tower.cell, slot)
+	var title := "%s → SLOT %d" % [word, slot + 1]
+	if tower.upgrades[slot] != null:
+		title = "%s REPLACES %s IN SLOT %d" % [word, tower.upgrades[slot].word, slot + 1]
+	inspector.set_upgrade_preview(title, tower.configuration, configuration)
+	if tower.cell == hovered:
+		preview_upgrade = true
+		preview_range = _primary_reach(configuration)
+
+func _preview_slot(slot: int) -> void:
+	upgrade_slot = slot
+	_show_upgrade(selected, slot)
+	_update_board()
+
+func _upgrade_slot(slot: int) -> void:
+	if selected == null:
+		return
+	var word := rack_view.candidate
+	var replacement := selected.upgrades[slot] != null
+	note.text = session.upgrade(word, selected.cell, slot)
+	if note.text.is_empty():
+		rack_view.clear_draft()
+		upgrade_slot = -1
+		note.text = "%s %s in slot %d." % [word, "replaced the upgrade" if replacement else "added", slot + 1]
+		print("WORDCRAFT_UPGRADED ", word, " SLOT ", slot + 1, " ", "REPLACED" if replacement else "ADDED")
+	_refresh()
 
 func _primary_reach(configuration: TowerConfiguration) -> float:
 	if configuration.behaviors.is_empty():
@@ -209,7 +265,7 @@ func _primary_reach(configuration: TowerConfiguration) -> float:
 	return configuration.behaviors[0].parameters.reach
 
 func _update_board() -> void:
-	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, core_flash)
+	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, preview_upgrade, core_flash)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
@@ -218,6 +274,7 @@ func _input(event: InputEvent) -> void:
 		var next_cell := board.cell_at(board.get_local_mouse_position())
 		if next_cell != hovered:
 			hovered = next_cell
+			upgrade_slot = -1
 			_update_hover()
 
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -230,7 +287,8 @@ func _board_click() -> void:
 	var tower := session.tower_at(cell)
 	if tower != null:
 		selected = tower
-		note.text = ""
+		upgrade_slot = -1
+		note.text = "Choose an upgrade slot in the inspector." if session.can_build() and session.upgrade_error(rack_view.candidate, cell, 0).is_empty() else ""
 	elif not rack_view.candidate.is_empty() and session.can_build():
 		var word := rack_view.candidate
 		note.text = session.place(word, cell)

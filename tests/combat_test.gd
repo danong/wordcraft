@@ -10,6 +10,9 @@ func _initialize() -> void:
 	_test_status_and_loss()
 	_test_composable_tower_effects()
 	_test_spread_and_attribution()
+	_test_upgrade_resolution()
+	_test_upgrade_combat()
+	_test_added_statuses()
 	_test_ten_wave_victory()
 	if failures.is_empty():
 		print("combat_test: all checks passed")
@@ -148,3 +151,91 @@ func _test_spread_and_attribution() -> void:
 		var event := combat.events[0]
 		_check(event.kind == GameplayEvent.Kind.KILL and event.source == tower and event.target == neighbor,
 			"spread poison credits the originating tower")
+
+func _test_upgrade_resolution() -> void:
+	var fire := SemanticCatalog.from_catalog({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
+	var rapid := UpgradeDefinition.for_word("RAPID", 8)
+	var chilling := UpgradeDefinition.for_word("CHILLING", 14)
+	var venomous := UpgradeDefinition.for_word("VENOMOUS", 13)
+	var bonuses := {"damage": 0.12, "duration": 0.12}
+	var base := TowerConfiguration.resolve(fire, bonuses).behaviors[0]
+	var upgraded := TowerConfiguration.resolve(fire, bonuses, [venomous, rapid, chilling]).behaviors[0]
+	var reordered := TowerConfiguration.resolve(fire, bonuses, [chilling, venomous, rapid]).behaviors[0]
+	_check(upgraded.behavior.effects == ["burn", "physical", "slow", "poison"] and fire.behaviors[0].effects == ["burn", "physical"],
+		"status upgrades add ordered effects without mutating the base")
+	_check(upgraded.behavior.effects == reordered.behavior.effects and upgraded.parameters.damage == reordered.parameters.damage
+		and upgraded.parameters.interval == reordered.parameters.interval
+		and upgraded.parameters_for("poison").duration == reordered.parameters_for("poison").duration,
+		"upgrade permutations yield identical mechanics and numerical parameters")
+	_check(is_equal_approx(upgraded.parameters.damage, base.parameters.damage * (1.0 + rapid.power_bonus + chilling.power_bonus + venomous.power_bonus)),
+		"additive upgrade power multiplies the enchanted damage")
+	_check(upgraded.parameters.interval < base.parameters.interval and upgraded.parameters_for("slow").duration > 0.0,
+		"RAPID and CHILLING change cadence and provide a slow")
+	var ordinary := TowerConfiguration.resolve(fire, bonuses, [UpgradeDefinition.for_word("CAT", 5)]).behaviors[0]
+	var stronger := TowerConfiguration.resolve(fire, bonuses, [UpgradeDefinition.for_word("QUIZ", 22)]).behaviors[0]
+	_check(base.parameters.damage < ordinary.parameters.damage and ordinary.parameters.damage < stronger.parameters.damage,
+		"generic upgrades boost power with Scrabble score")
+	var blizzard := SemanticCatalog.from_catalog({"delivery": "aura", "effects": ["slow", "physical"]})
+	var giant := UpgradeDefinition.for_word("GIANT", 6)
+	var enlarged := TowerConfiguration.resolve(blizzard, {}, [giant, chilling]).behaviors[0]
+	var normal := TowerConfiguration.resolve(blizzard, {}).behaviors[0]
+	_check(enlarged.parameters.reach > normal.parameters.reach and enlarged.behavior.effects.count("slow") == 1
+		and enlarged.parameters_for("slow").duration >= normal.parameters.duration,
+		"GIANT widens an aura and repeated slow merges without weakening it")
+
+func _test_upgrade_combat() -> void:
+	var combat := CombatRuntime.new()
+	var path := _straight_path(12)
+	combat.setup([path], 7)
+	combat.start_wave()
+	var definition := SemanticCatalog.from_catalog({"effects": ["poison"], "modifier": "spread"})
+	var tower := TowerInstance.new(Vector2i.ZERO, definition)
+	var explosive := UpgradeDefinition.for_word("EXPLOSIVE", 21)
+	var giant := UpgradeDefinition.for_word("GIANT", 6)
+	var venomous := UpgradeDefinition.for_word("VENOMOUS", 13)
+	tower.upgrades = [venomous, explosive, giant]
+	tower.resolve()
+	var without_giant := TowerConfiguration.resolve(definition, {}, [explosive, venomous])
+	var resolved := tower.configuration.behaviors[0]
+	_check(resolved.secondaries.size() == 2 and resolved.secondaries[1].parameters.radius > without_giant.behaviors[0].secondaries[1].parameters.radius,
+		"spread and a GIANT blast coexist as ordered on-hit behaviors")
+	for offset: float in [0.5, 2.0, 4.0]:
+		combat.enemies.append(_stationary_enemy(path, offset))
+	var primary := combat.enemies[0]
+	var nearby := combat.enemies[1]
+	var distant := combat.enemies[2]
+	combat.step(1.0 / 60.0, [tower])
+	_check(primary.status.poison_stacks.size() == 1 and nearby.status.poison_stacks.is_empty(),
+		"VENOMOUS merges with native poison and Spread still requires pre-hit poison")
+	_check(nearby.hp < 100.0 and distant.hp == 100.0 and combat.events.size() == 1,
+		"the blast damages nearby enemies without emitting recursive hit events")
+	tower.cooldowns[0] = 0.0
+	combat.step(1.0 / 60.0, [tower])
+	_check(nearby.status.poison_stacks.size() == 1 and primary.status.poison_stacks.size() == 2,
+		"the next hit spreads poison alongside the blast, keeping one direct stack per hit")
+
+func _test_added_statuses() -> void:
+	var combat := CombatRuntime.new()
+	var path := _straight_path(12)
+	combat.setup([path], 7)
+	combat.start_wave()
+	var fire := SemanticCatalog.from_catalog({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
+	var tower := TowerInstance.new(Vector2i.ZERO, fire)
+	tower.upgrades = [UpgradeDefinition.for_word("CHILLING", 14), UpgradeDefinition.for_word("VENOMOUS", 13), null]
+	tower.resolve()
+	var enemy := _stationary_enemy(path, 1.0)
+	combat.enemies.append(enemy)
+	combat.step(1.0 / 60.0, [tower])
+	_check(enemy.status.burn > 0.0 and enemy.status.slow > 0.0 and enemy.status.poison_stacks.size() == 1,
+		"CHILLING and VENOMOUS apply slow and poison alongside FIRE's native burn")
+	_check(enemy.hp < 100.0 and combat.events.size() == 1,
+		"the composed attack still deals direct damage as a single hit")
+
+func _stationary_enemy(path: PackedVector2Array, offset: float) -> CombatRuntime.Enemy:
+	var enemy := CombatRuntime.Enemy.new()
+	enemy.route = path
+	enemy.progress = offset
+	enemy.hp = 100.0
+	enemy.speed = 0.0
+	enemy.sync_position()
+	return enemy

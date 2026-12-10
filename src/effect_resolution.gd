@@ -4,9 +4,9 @@ extends RefCounted
 static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavior,
 		damage: float, source: TowerInstance, control_impact: bool = false) -> void:
 	var effects := resolved.behavior.effects
-	var parameters := resolved.parameters
 	var status := enemy.status
 	for effect in effects:
+		var parameters := resolved.parameters_for(effect)
 		match effect:
 			"physical":
 				var impact := damage * 1.30 if status.slow > 0.0 and not effects.has("slow") else damage
@@ -22,5 +22,5 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 			"knockback":
 				enemy.progress = maxf(0.0, enemy.progress - minf(1.15, 0.20 + 0.13 * damage))
 				enemy.sync_position()
-	if control_impact and not effects.has("physical") and not effects.has("poison") and not effects.has("burn"):
+	if control_impact and resolved.control_impact:
 		combat.damage_enemy(enemy, damage * 0.58, source, true)
