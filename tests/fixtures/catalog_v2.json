@@ -1,0 +1,71 @@
+{
+  "version": 2,
+  "fallback_power": [0.08, 0.006],
+  "words": [
+    {
+      "word": "SNIPER", "score": 8, "definitions": ["A marksman who fires from concealment."], "selected_sense": 0,
+      "tower": [
+        {"trigger": "periodic", "targeting": "nearest_enemy", "delivery": "projectile", "effects": ["physical"], "parameters": {"reach": [4, 0.1]}}
+      ],
+      "upgrade": {"power": [0.03, 0.003], "modifiers": {"reach": [0.1, 0.01]}}
+    },
+    {
+      "word": "VOLCANO", "score": 12, "definitions": ["A vent that erupts lava and debris."], "selected_sense": 0,
+      "tower": [
+        {"trigger": "periodic", "targeting": "nearest_enemy", "delivery": "field", "effects": ["burn"]},
+        {"trigger": "periodic", "targeting": "nearest_enemy", "delivery": "projectile", "effects": ["physical"]}
+      ],
+      "upgrade": {
+        "effects": [{"effect": "burn", "parameters": {"intensity": 0.5}}],
+        "behaviors": [
+          {"trigger": "on_hit", "targeting": "impact_area", "effects": ["physical"], "parameters": {"radius": 1.2, "damage": [0.1, 0.01]}}
+        ]
+      }
+    },
+    {
+      "word": "MAGNET", "score": 9, "definitions": ["An object that attracts iron."], "selected_sense": 0,
+      "tower": [
+        {"trigger": "periodic", "targeting": "nearest_enemy", "delivery": "aura", "effects": ["pull"]}
+      ],
+      "upgrade": {
+        "behaviors": [
+          {"trigger": "periodic", "targeting": "nearest_enemy", "delivery": "pulse", "effects": ["pull"], "parameters": {"interval": 3, "reach": 2, "radius": 0.8}}
+        ]
+      }
+    },
+    {
+      "word": "MINT", "score": 6, "definitions": ["A place where coins are made."], "selected_sense": 0,
+      "tower": [
+        {"trigger": "periodic", "targeting": "none", "effects": ["coins"], "parameters": {"interval": 2, "coin_amount": [1, 0.1]}}
+      ],
+      "upgrade": {
+        "behaviors": [
+          {"trigger": "periodic", "targeting": "none", "effects": ["coins"], "parameters": {"interval": 2, "coin_amount": [0.5, 0.05]}}
+        ]
+      }
+    },
+    {
+      "word": "COACH", "score": 12, "definitions": ["Someone who trains a team."], "selected_sense": 0,
+      "tower": [
+        {"trigger": "passive", "targeting": "nearby_allies", "effects": ["damage_boost"], "parameters": {"radius": 3, "intensity": [0.1, 0.01]}}
+      ],
+      "upgrade": {
+        "behaviors": [
+          {"trigger": "passive", "targeting": "nearby_allies", "effects": ["damage_boost"], "parameters": {"radius": 3, "intensity": [0.05, 0.005]}}
+        ]
+      }
+    },
+    {
+      "word": "CART", "score": 6, "definitions": ["A wheeled vehicle."], "selected_sense": 0,
+      "tower": "generic",
+      "upgrade": {"modifiers": {"interval": [0.1, 0.01]}}
+    },
+    {
+      "word": "BANK", "score": 10, "definitions": ["An institution that holds money."], "selected_sense": 0,
+      "tower": [
+        {"trigger": "on_wave_clear", "targeting": "none", "effects": ["coins"], "parameters": {"coin_amount": [2, 0.1]}}
+      ],
+      "upgrade": "generic"
+    }
+  ]
+}

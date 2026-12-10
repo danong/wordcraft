@@ -1,0 +1,10 @@
+[
+  {"field": "score", "value": 9, "error": "score"},
+  {"field": "selected_sense", "value": 0.5, "error": "selected_sense"},
+  {"field": "definitions", "value": [" "], "error": "definitions"},
+  {"field": "tower", "value": [{"trigger": "periodic", "targeting": "nearest_enemy", "delivery": "field", "effects": ["physical"], "parameters": {"radius": [1]}}], "error": "radius"},
+  {"field": "tower", "value": [{"trigger": "passive", "targeting": "nearest_enemy", "effects": ["coins"]}], "error": "tower"},
+  {"field": "tower", "value": [{"trigger": "periodic", "targeting": "nearest_enemy", "delivery": "beam", "effects": ["physical"], "parameters": {"radius": 2}}], "error": "radius"},
+  {"field": "upgrade", "value": {}, "error": "upgrade"},
+  {"field": "upgrade", "value": {"effects": [{"effect": "coins"}]}, "error": "effects"}
+]

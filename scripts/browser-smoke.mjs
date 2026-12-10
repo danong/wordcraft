@@ -190,7 +190,7 @@ async function main() {
       await typeText('irei');
       await pressKey('Backspace', 8);
       await click(553, 634);
-      await waitForLog('WORDCRAFT_PLACED FIRE CATALOG', placeIndex);
+      await waitForLog('WORDCRAFT_PLACED FIRE', placeIndex);
 
       const waveIndex = gameLogs.length;
       await click(1040, 31);

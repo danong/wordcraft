@@ -12,9 +12,9 @@ SEMANTIC_PYTHON ?= tools/semantic/.venv/bin/python
 
 GODOT_LOCAL = bash scripts/godot-local.sh "$(GODOT)"
 BROWSER_ARGS = --scenario=$(SCENARIO) --viewport=$(VIEWPORT) $(if $(SCREENSHOT),--screenshot="$(SCREENSHOT)")
-TEST_SUITES = session_test combat_test board_words_test catalog_test session_smoke scene_test
+TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test
 
-.PHONY: import run test test-game test-catalog web serve browser browser-local verify corpus semantic-sync
+.PHONY: import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync
 import:
 	@$(GODOT_LOCAL) --headless --path . --editor --import
 
@@ -25,6 +25,9 @@ test: test-catalog test-game
 
 test-catalog:
 	@$(PYTHON) tools/semantic/test_generate.py
+	@$(PYTHON) tools/semantic/test_classifier_v2.py
+	@$(PYTHON) tools/semantic/test_vocabulary_v2.py
+	@$(PYTHON) tools/semantic/test_playable_v2.py
 	@$(PYTHON) tools/semantic/generate.py --check
 
 test-game: import
@@ -59,4 +62,10 @@ semantic-sync:
 
 corpus:
 	@test -x "$(SEMANTIC_PYTHON)" || { echo 'Semantic environment missing. Run make semantic-sync.' >&2; exit 1; }
-	@"$(SEMANTIC_PYTHON)" tools/semantic/generate.py --dictionary-size $(DICTIONARY_SIZE) --semantic-words $(SEMANTIC_WORDS) --report tools/semantic/report.json $(CORPUS_FLAGS)
+	@OPENBLAS_NUM_THREADS=1 "$(SEMANTIC_PYTHON)" tools/semantic/generate.py --production-v2 --offline --output .cache/semantic-v2/words.json --report .cache/semantic-v2/production.json
+	@mv .cache/semantic-v2/words.json data/words.json
+
+corpus-v1:
+	@mkdir -p .cache/semantic-v1
+	@test -x "$(SEMANTIC_PYTHON)" || { echo 'Semantic environment missing. Run make semantic-sync.' >&2; exit 1; }
+	@"$(SEMANTIC_PYTHON)" tools/semantic/generate.py --dictionary-size $(DICTIONARY_SIZE) --semantic-words $(SEMANTIC_WORDS) --output .cache/semantic-v1/words.json --dictionary-output .cache/semantic-v1/dictionary.txt --report .cache/semantic-v1/report.json $(CORPUS_FLAGS)

@@ -1,12 +1,13 @@
 extends SceneTree
 
+const Fixture := preload("res://tests/game_fixture.gd")
 const Session := preload("res://src/session.gd")
 
 func _initialize() -> void:
 	var session := Session.new()
 	var words: Dictionary = session.catalog
-	if words.is_empty() or session.dictionary.size() < 10000:
-		push_error("Expected a semantic catalog and a broad playable dictionary.")
+	if not session.corpus_ready or session._catalog_result.version != 2 or session.dictionary.size() != 79758:
+		push_error("Expected the production V2 catalog and all 79,758 playable words.")
 		quit(1)
 		return
 	for everyday: String in ["BAKED", "WALKING", "COLOR", "COLOUR"]:
@@ -18,7 +19,12 @@ func _initialize() -> void:
 		push_error("Invented word accepted.")
 		quit(1)
 		return
-	for playable: String in session.hints():
+	var opening_hints := session.hints()
+	if opening_hints.is_empty():
+		push_error("Opening rack has no hints.")
+		quit(1)
+		return
+	for playable: String in opening_hints:
 		if Session.remainder(session.rack, playable) == "!":
 			push_error("Hint requires unavailable tiles.")
 			quit(1)
@@ -50,16 +56,44 @@ func _initialize() -> void:
 			push_error("Missing representative word " + representative)
 			quit(1)
 			return
-	var fallback := session.definition_for("REALLY").behaviors[0]
+	var legacy := Fixture.catalog_session(Fixture.LEGACY_CATALOG, Fixture.LEGACY_DICTIONARY)
+	if not legacy.corpus_ready or legacy._catalog_result.version != 1:
+		push_error("The authored V1 compatibility fixture could not load.")
+		quit(1)
+		return
+	var fallback := legacy.definition_for("REALLY").behaviors[0]
 	if fallback.effects != ["physical"] or fallback.delivery != "projectile" or not fallback.modifier.is_empty():
 		push_error("REALLY should be an ordinary tower.")
 		quit(1)
 		return
-	if not _check_utility_fixtures(session):
+	if not _check_utility_fixtures(legacy) or not _check_production_specialists(session):
 		quit(1)
 		return
-	print("catalog_test: %d compatible Scrabble-scored entries" % words.size())
+	print("catalog_test: %d V2 semantic entries and V1 compatibility" % words.size())
 	quit()
+
+func _check_production_specialists(session: GameSession) -> bool:
+	# Exercise shipped profiles without locking a word to its current classifier assignment.
+	var cell := Vector2i(1, 0)
+	for word: String in session.catalog:
+		var rule := session.definition_for(word)
+		if word.length() > Session.BASE_RACK_CAPACITY or rule.entry.standard:
+			continue
+		if rule.upgrade.modifiers.is_empty() and rule.upgrade.effect_factors.is_empty() \
+				and rule.upgrade.added_behaviors.is_empty():
+			continue
+		if not Fixture.place(session, word, cell).is_empty():
+			push_error("Production specialized tower could not be placed.")
+			return false
+		Fixture.configure(session, word)
+		var preview := session.preview_upgrade(word, cell, 0)
+		var tower := session.tower_at(cell)
+		if preview == null or not session.upgrade(word, cell, 0).is_empty() or tower.upgrades[0] != rule.upgrade:
+			push_error("Production specialized upgrade could not be previewed and installed.")
+			return false
+		return true
+	push_error("No production word supplies both specialized profiles.")
+	return false
 
 func _check_utility_fixtures(session: GameSession) -> bool:
 	var expected_triggers := {

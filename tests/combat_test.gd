@@ -2,22 +2,24 @@ extends SceneTree
 
 const CombatRuntime = preload("../src/combat.gd")
 const SemanticCatalog = preload("../src/semantic_catalog.gd")
-const Session = preload("../src/session.gd")
 const Fixture := preload("res://tests/game_fixture.gd")
 const FIXED_STEP := 1.0 / 60.0
 var failures: Array[String] = []
 
 func _initialize() -> void:
 	_test_stats()
+	_test_multi_effect_budget()
 	_test_wave_lifecycle()
 	_test_status_and_loss()
 	_test_composable_tower_effects()
 	_test_spread_and_attribution()
 	_test_upgrade_resolution()
 	_test_upgrade_combat()
+	_test_equivalent_hit_attachments()
 	_test_added_statuses()
 	_test_combat_vocabulary()
 	_test_status_interactions()
+	_test_anchors_and_rewind()
 	_test_economy_triggers()
 	_test_friendly_support()
 	_test_support_configuration_changes()
@@ -33,6 +35,15 @@ func _initialize() -> void:
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+func _test_multi_effect_budget() -> void:
+	var base := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical"]}), {})
+	var pair := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical", "slow"]}), {})
+	var trio := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical", "slow", "burn"]}), {})
+	var pair_damage := pair.behaviors[0].parameters.damage
+	_check(pair_damage < base.behaviors[0].parameters.damage
+		and is_equal_approx(trio.behaviors[0].parameters.damage, pair_damage),
+		"adding a third effect does not bypass the shared attack budget")
 
 func _test_stats() -> void:
 	var result := TowerConfiguration.resolve(SemanticCatalog.from_catalog(
@@ -314,6 +325,31 @@ func _test_upgrade_combat() -> void:
 	_check(nearby.status.poison_stacks.size() == 1 and primary.status.poison_stacks.size() == 2,
 		"the next hit spreads poison alongside the blast, keeping one direct stack per hit")
 
+func _test_equivalent_hit_attachments() -> void:
+	var combat := CombatRuntime.new()
+	var path := _straight_path(12)
+	combat.setup([path], 7)
+	combat.start_wave()
+	var definition := SemanticCatalog.from_catalog({"effects": ["physical"]})
+	var tower := TowerInstance.new(Vector2i.ZERO, definition)
+	var venom := UpgradeDefinition.with_power("VENOM", 10, 0.0)
+	var toxic := UpgradeDefinition.with_power("TOXIC", 14, 0.0)
+	for upgrade: UpgradeDefinition in [venom, toxic]:
+		var attachment := GameplayBehavior.new()
+		attachment.trigger = GameplayBehavior.Trigger.ON_HIT
+		attachment.targeting = GameplayBehavior.Targeting.HIT_TARGET
+		attachment.effects = ["poison"]
+		attachment.overrides.intensity = 0.5
+		upgrade.added_behaviors.append(attachment)
+	tower.upgrades = [venom, toxic, null]
+	tower.resolve()
+	var attachments := tower.configuration.behaviors[0].secondaries
+	_check(attachments.size() == 1 and attachments[0].specification == toxic.added_behaviors[0],
+		"equivalent on-hit specifications keep the first in lexical order")
+	var enemy := Fixture.spawn_enemy(combat, path, 1.0)
+	combat.step(FIXED_STEP, [tower])
+	_check(enemy.status.poison_stacks.size() == 1, "equivalent hit attachments execute once")
+
 func _test_added_statuses() -> void:
 	var combat := CombatRuntime.new()
 	var path := _straight_path(12)
@@ -357,7 +393,7 @@ func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
 	return combat
 
 func _test_combat_vocabulary() -> void:
-	var session := Session.new()
+	var session := Fixture.catalog_session(Fixture.LEGACY_CATALOG, Fixture.LEGACY_DICTIONARY)
 	var volcano := _build_fixture(session, Vector2i(0, 1), "VOLCANO", ["MAGNETIC"])
 	var fart := _build_fixture(session, Vector2i(1, 1), "FART", ["CONTAGIOUS"])
 	var arrow := _build_fixture(session, Vector2i(2, 1), "ARROW", ["PIERCING", "ELECTRIC"])
@@ -436,6 +472,7 @@ func _test_warp_blast(tower: TowerInstance) -> void:
 	var path := _fixture_path(tower)
 	var combat := _combat_fixture(path)
 	var primary := _stationary_enemy(path, 5.0)
+	primary.speed = 1.3
 	var nearby := _stationary_enemy(path, 6.15)
 	combat.enemies.assign([primary, nearby])
 	combat.step(FIXED_STEP, [tower])
@@ -513,3 +550,29 @@ func _test_status_interactions() -> void:
 		combat.enemies.append(enemy)
 	combat.step(FIXED_STEP, [])
 	_check(oiled.hp < burning.hp and burning.hp < 100.0, "oil amplifies an otherwise equal burn tick")
+
+func _test_anchors_and_rewind() -> void:
+	var path := _straight_path(8)
+	var combat := _combat_fixture(path)
+	var rooted := _stationary_enemy(path, 3.0)
+	var stunned := _stationary_enemy(path, 3.0)
+	rooted.status.root = 1.0
+	stunned.status.stun = 1.0
+	combat.enemies.assign([rooted, stunned])
+	for effect in ["pull", "knockback"]:
+		var tower := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+			{"delivery": "aura", "effects": [effect], "range": 4.0}))
+		var before := stunned.progress
+		combat.step(FIXED_STEP, [tower])
+		_check(is_equal_approx(rooted.progress, 3.0) and stunned.progress < before,
+			"root anchors against %s while a stunned enemy can be displaced" % effect)
+	rooted.speed = 0.62
+	stunned.speed = 2.0
+	var before := stunned.progress
+	var rewind := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+		{"delivery": "aura", "effects": ["rewind"], "range": 4.0}))
+	combat.step(FIXED_STEP, [rewind])
+	_check(is_equal_approx(rooted.progress, 3.0 - rooted.speed * EffectResolution.REWIND_SECONDS),
+		"rewind ignores the root anchor and uses the enemy's normal speed")
+	_check(is_zero_approx(stunned.progress) and before < stunned.speed * EffectResolution.REWIND_SECONDS,
+		"rewind moves a faster enemy farther and clamps at the entrance")

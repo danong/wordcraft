@@ -2,6 +2,8 @@ extends RefCounted
 
 const Session := preload("res://src/session.gd")
 const CombatRuntime := preload("res://src/combat.gd")
+const LEGACY_CATALOG := "res://tests/fixtures/catalog_v1.json"
+const LEGACY_DICTIONARY := "res://tests/fixtures/dictionary_v1.txt"
 
 const WORDS := [
 	"FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART",
@@ -51,3 +53,6 @@ static func advance(session: Session, ticks := 1) -> bool:
 		if session.step():
 			return true
 	return false
+
+static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
+	return Session.new(42, PackedStringArray(), catalog_path, dictionary_path)

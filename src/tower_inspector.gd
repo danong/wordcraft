@@ -31,7 +31,7 @@ func _ready() -> void:
 	refresh(null, null, [])
 
 func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[Dictionary],
-		upgrade_word: String = "", slot_actions := false) -> void:
+		upgrade_word: String = "", slot_actions := false, upgrade_error := "") -> void:
 	_heading.text = "TOWER INSPECTOR"
 	if not upgrade_word.is_empty():
 		_heading.text = "UPGRADE PREVIEW"
@@ -55,12 +55,17 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 	var score := _label(header, "%d pts" % definition.entry.score, 14, Palette.MUTED)
 	score.autowrap_mode = TextServer.AUTOWRAP_OFF
 	if selected != null:
-		_show_slots(selected, upgrade_word, slot_actions)
+		_show_slots(selected, upgrade_word, slot_actions, upgrade_error)
 		_upgrade = _label(_tower, "", 13, Palette.ACCENT)
 		_upgrade.hide()
 	var configuration := selected.effective_configuration if selected != null else TowerConfiguration.resolve(definition, {})
+	var multiple := configuration.behaviors.size() > 1
 	for resolved in configuration.behaviors:
-		_show_behavior(resolved, definition.entry.standard)
+		if multiple:
+			_tower.add_child(HSeparator.new())
+		var source := _behavior_source(resolved, selected)
+		var standard := definition.entry.standard and definition.behaviors.has(resolved.specification)
+		_show_behavior(resolved, standard, source)
 
 	if selected != null:
 		_show_received_support(selected)
@@ -74,7 +79,7 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 		_tower.add_child(HSeparator.new())
 		_label(_tower, senses[definition.entry.selected_sense], 13, Palette.MUTED)
 
-func _show_slots(tower: TowerInstance, word: String, slot_actions: bool) -> void:
+func _show_slots(tower: TowerInstance, word: String, slot_actions: bool, upgrade_error: String) -> void:
 	_label(_tower, "UPGRADE SLOTS", 13, Palette.MUTED)
 	for index in range(tower.upgrades.size()):
 		var upgrade := tower.upgrades[index]
@@ -85,6 +90,9 @@ func _show_slots(tower: TowerInstance, word: String, slot_actions: bool) -> void
 		var button := Button.new()
 		button.text = current + (" · Replace" if upgrade != null else " · Add")
 		button.tooltip_text = "Replace with %s. Spent letters are not returned." % word if upgrade != null else "Apply %s." % word
+		if not upgrade_error.is_empty():
+			button.disabled = true
+			button.tooltip_text = upgrade_error
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.mouse_entered.connect(slot_previewed.emit.bind(index))
@@ -94,7 +102,8 @@ func _show_slots(tower: TowerInstance, word: String, slot_actions: bool) -> void
 	if not slot_actions and not word.is_empty():
 		_label(_tower, "Click this tower to choose a slot.", 13, Palette.MUTED)
 
-func set_upgrade_preview(title: String, before: TowerConfiguration, after: TowerConfiguration) -> void:
+func set_upgrade_preview(title: String, before: TowerConfiguration, after: TowerConfiguration,
+		interpretation := "") -> void:
 	if _upgrade == null:
 		return
 	_upgrade.visible = not title.is_empty()
@@ -102,64 +111,119 @@ func set_upgrade_preview(title: String, before: TowerConfiguration, after: Tower
 	_upgrade.text = title
 	if after == null:
 		return
-	var previous := _mechanics(before)
-	var prospective := _mechanics(after)
-	for key: String in previous:
-		if not prospective.has(key):
-			_upgrade.text += "\nRemoves " + previous[key]
-	for key: String in prospective:
-		if not previous.has(key):
-			_upgrade.text += "\nAdds " + prospective[key]
-		elif prospective[key] != previous[key]:
-			_upgrade.text += "\n%s → %s" % [previous[key], prospective[key]]
+	var previous := _behaviors_by_specification(before)
+	var prospective := _behaviors_by_specification(after)
+	for specification: GameplayBehavior in previous:
+		if not prospective.has(specification):
+			_upgrade.text += "\nRemoves " + _behavior_title(specification)
+	for specification: GameplayBehavior in prospective:
+		var updated := _mechanics(prospective[specification])
+		var changes := PackedStringArray()
+		var heading := _behavior_title(specification)
+		if not previous.has(specification):
+			heading = "Adds " + heading
+			for description: String in updated.values():
+				changes.append(description)
+		else:
+			var current := _mechanics(previous[specification])
+			for key: Variant in current:
+				if not updated.has(key):
+					changes.append("Removes " + current[key])
+			for key: Variant in updated:
+				if not current.has(key):
+					changes.append("Adds " + updated[key])
+				elif updated[key] != current[key]:
+					changes.append("%s → %s" % [current[key], updated[key]])
+		if not changes.is_empty():
+			_upgrade.text += "\n\n%s\n%s" % [heading, "\n".join(changes)]
 	if _upgrade.text == title:
 		_upgrade.text += "\nNo change in mechanics."
+	if not interpretation.is_empty():
+		_upgrade.text += "\n\n" + interpretation
 
-func _mechanics(configuration: TowerConfiguration) -> Dictionary:
+func _behaviors_by_specification(configuration: TowerConfiguration) -> Dictionary[GameplayBehavior, ResolvedBehavior]:
+	var result: Dictionary[GameplayBehavior, ResolvedBehavior] = {}
+	for resolved in configuration.behaviors:
+		result[resolved.specification] = resolved
+	return result
+
+func _mechanics(resolved: ResolvedBehavior) -> Dictionary:
 	var summary := {}
-	for index in range(configuration.behaviors.size()):
-		var resolved := configuration.behaviors[index]
-		var stats := resolved.parameters
-		var effects := resolved.behavior.effects
-		var prefix := "%d/" % index
-		if resolved.behavior.delivery.is_empty():
-			for effect: String in effects:
-				summary[prefix + effect] = _utility_description(resolved, effect)
-			continue
-		summary[prefix + "range"] = "Range %.2f cells" % stats.reach
-		summary[prefix + "interval"] = "Interval %.2f s" % stats.interval
-		if effects.has("physical"):
-			summary[prefix + "impact"] = "Impact %.2f" % stats.damage
-		elif resolved.control_impact:
-			summary[prefix + "impact"] = "Impact %.2f" % (stats.damage * EffectResolution.CONTROL_DAMAGE_FACTOR)
-		if stats.radius > 0.0:
-			summary[prefix + "radius"] = "%s %.2f cells" % [_radius_label(resolved.behavior.delivery), stats.radius]
-		if resolved.piercing:
-			summary[prefix + "piercing"] = "Pierce · Up to two more enemies along the projectile's path."
+	var stats := resolved.parameters
+	var effects := resolved.behavior.effects
+	if resolved.behavior.delivery.is_empty():
 		for effect: String in effects:
-			if effect != "physical":
-				summary[prefix + effect] = _effect_description(effect, resolved.parameters_for(effect))
-		for secondary in resolved.secondaries:
-			summary[prefix + str(secondary.behavior.targeting)] = _secondary_description(secondary)
+			summary[effect] = _utility_description(resolved, effect)
+		return summary
+	summary["range"] = "Range %.2f cells" % stats.reach
+	summary["interval"] = "Interval %.2f s" % stats.interval
+	if effects.has("physical"):
+		summary["impact"] = "Impact %.2f" % stats.damage
+	elif resolved.control_impact:
+		summary["impact"] = "Impact %.2f" % (stats.damage * EffectResolution.CONTROL_DAMAGE_FACTOR)
+	if stats.radius > 0.0:
+		summary["radius"] = "%s %.2f cells" % [_radius_label(resolved.behavior.delivery), stats.radius]
+	if resolved.piercing:
+		summary["piercing"] = "Pierce · Up to two more enemies along the projectile's path."
+	if effects.has("physical") and stats.critical > 0.0:
+		summary["critical"] = "Crit chance %.0f%%" % (stats.critical * 100.0)
+	for effect: String in effects:
+		if effect != "physical":
+			summary[effect] = _effect_description(effect, resolved.parameters_for(effect))
+	for secondary in resolved.secondaries:
+		summary[secondary.specification] = _secondary_description(secondary)
 	return summary
+
+func _behavior_title(behavior: GameplayBehavior) -> String:
+	if behavior.effects.has("coins"):
+		return "Income"
+	if behavior.targeting == GameplayBehavior.Targeting.NEARBY_ALLIES:
+		return "Support aura"
+	return behavior.delivery.capitalize() + " attack"
+
+func _behavior_source(resolved: ResolvedBehavior, tower: TowerInstance) -> String:
+	if tower != null:
+		for upgrade: UpgradeDefinition in tower.upgrades:
+			if upgrade != null and (upgrade.added_behaviors.has(resolved.specification)
+					or upgrade.added_behavior == resolved.specification):
+				return upgrade.word
+	return ""
 
 func _secondary_description(resolved: ResolvedBehavior) -> String:
 	var stats := resolved.parameters
-	match resolved.behavior.targeting:
+	var behavior := resolved.behavior
+	var conditional := behavior.hit_condition == GameplayBehavior.HitCondition.PRIMARY_ALREADY_POISONED
+	if behavior.targeting == GameplayBehavior.Targeting.IMPACT_AREA and behavior.effects == ["physical"] and not conditional:
+		return "On impact · Explosion deals %.2f physical damage within %.2f cells." % [stats.damage, stats.radius]
+	if behavior.targeting == GameplayBehavior.Targeting.NEARBY_ENEMIES and behavior.effects == ["poison"] and conditional:
+		return "Spread · %.2f poison/s within %.2f cells on hitting a poisoned target." % [stats.intensity, stats.radius]
+	var heading := "On hit · Surviving targets"
+	match behavior.targeting:
 		GameplayBehavior.Targeting.IMPACT_AREA:
-			return "On impact · Explosion deals %.2f physical damage within %.2f cells." % [stats.damage, stats.radius]
+			heading = "On impact · Enemies within %.2f cells" % stats.radius
 		GameplayBehavior.Targeting.NEARBY_ENEMIES:
-			return "Spread · %.2f poison/s within %.2f cells on hitting a poisoned target." % [stats.intensity, stats.radius]
-	return ""
+			heading = "On impact · Other enemies within %.2f cells" % stats.radius
+	if conditional:
+		heading += " when the primary target was already poisoned"
+	var descriptions := PackedStringArray([heading])
+	for effect in behavior.effects:
+		match effect:
+			"physical": descriptions.append("%.2f physical damage." % stats.damage)
+			"lightning": descriptions.append("%.2f lightning damage." % stats.damage)
+			_: descriptions.append(_effect_description(effect, stats))
+	return "\n".join(descriptions)
 
-func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
+func _show_behavior(resolved: ResolvedBehavior, standard: bool, source: String) -> void:
 	var behavior := resolved.behavior
 	var delivery := behavior.delivery
+	var subtype := _behavior_title(behavior)
+	if not source.is_empty():
+		subtype += " · " + source
 	if delivery.is_empty():
+		_label(_tower, subtype, 14, Palette.MUTED)
 		_show_utility(resolved)
 		return
 	var modifier := behavior.modifier
-	var subtype := delivery.capitalize()
 	if standard:
 		subtype += " · Standard"
 	if not modifier.is_empty():
@@ -167,7 +231,6 @@ func _show_behavior(resolved: ResolvedBehavior, standard: bool) -> void:
 	if resolved.piercing and modifier != "pierce":
 		subtype += " · Pierce"
 	_label(_tower, subtype, 14, Palette.MUTED)
-	_tower.add_child(HSeparator.new())
 
 	var stats := resolved.parameters
 	var effects := behavior.effects
@@ -301,10 +364,10 @@ func _effect_description(effect: String, stats: BehaviorParameters) -> String:
 		"oil": return "Oil · Takes %.0f%% more burn damage for %.1f s." % [EnemyStatus.OIL_BURN_BONUS * 100.0, duration]
 		"vulnerability": return "Vulnerability · Takes %.0f%% more damage for %.1f s." % [EnemyStatus.VULNERABILITY_BONUS * 100.0, duration]
 		"sunder": return "Sunder · Removes up to %.0f armor for %.1f s." % [EnemyStatus.SUNDER_ARMOR, duration]
-		"root": return "Root · Stops movement for %.2f s." % minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
+		"root": return "Root · Stops movement and anchors against pull and knockback for %.2f s." % minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
 		"knockback": return "Knockback · Pushes enemies back %.1f cells." % EffectResolution.knockback_distance(stats.damage)
 		"pull": return "Pull · Moves enemies up to %.1f cells along their route toward the attack center." % EffectResolution.PULL_DISTANCE
-		"rewind": return "Warp · Teleports enemies up to %.2f cells backward." % EffectResolution.REWIND_DISTANCE
+		"rewind": return "Rewind · Moves enemies back %.2f s at their normal speed, even when rooted." % EffectResolution.REWIND_SECONDS
 		"contagion": return "Contagion · For %.1f s, poison can jump at %.0f%% strength to an unpoisoned neighbor within %.2f cells every %.1f s." % [
 			duration, EnemyStatus.CONTAGION_INTENSITY_FACTOR * 100.0, EnemyStatus.CONTAGION_RADIUS, EnemyStatus.CONTAGION_INTERVAL]
 		"volatile": return "Volatile · If killed within %.1f s, blasts enemies within %.1f cells for %.1f damage." % [duration, Combat.DEATH_RADIUS, intensity * EffectResolution.VOLATILE_DAMAGE_FACTOR]

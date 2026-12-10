@@ -1,7 +1,7 @@
 class_name UpgradeDefinition
 extends RefCounted
 
-# Provisional fixtures. Every other playable word uses the generic power bonus.
+# V1 and legacy local test fixtures. V2 obtains its upgrades from the catalog.
 const FIXTURE_WORDS := [
 	"RAPID", "CHILLING", "EXPLOSIVE", "VENOMOUS", "GIANT", "MAGNETIC",
 	"CONTAGIOUS", "PIERCING", "ELECTRIC", "WARP", "GOLDEN", "COACH",
@@ -19,12 +19,19 @@ var effect_intensity_factor: float
 var piercing: bool
 var projectile_impact: GameplayBehavior
 var added_behavior: GameplayBehavior
+var modifiers: Dictionary[String, float] = {}
+var effect_factors: Dictionary[String, BehaviorParameters] = {}
+var added_behaviors: Array[GameplayBehavior] = []
 
-static func for_word(spelling: String, scrabble_score: int) -> UpgradeDefinition:
+static func with_power(spelling: String, scrabble_score: int, bonus: float) -> UpgradeDefinition:
 	var upgrade := UpgradeDefinition.new()
 	upgrade.word = spelling
 	upgrade.score = scrabble_score
-	upgrade.power_bonus = 0.08 + 0.006 * scrabble_score
+	upgrade.power_bonus = bonus
+	return upgrade
+
+static func for_word(spelling: String, scrabble_score: int) -> UpgradeDefinition:
+	var upgrade := with_power(spelling, scrabble_score, 0.08 + 0.006 * scrabble_score)
 	if spelling in FIXTURE_WORDS:
 		upgrade.power_bonus = 0.03 + 0.003 * scrabble_score
 	match spelling:

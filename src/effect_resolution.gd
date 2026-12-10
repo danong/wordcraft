@@ -8,7 +8,7 @@ const VOLATILE_DAMAGE_FACTOR := 2.0
 const SLOW_DURATION_FACTOR := 0.85
 const ROOT_DURATION_LIMIT := 0.9
 const PULL_DISTANCE := 0.7
-const REWIND_DISTANCE := 1.65
+const REWIND_SECONDS := 1.25
 
 static func stun_duration(duration: float) -> float:
 	return minf(duration * 0.27, 0.75)
@@ -63,11 +63,13 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 			"volatile":
 				status.apply_volatile(parameters.duration, parameters.intensity * VOLATILE_DAMAGE_FACTOR, source)
 			"pull":
-				_displace(combat, enemy, _pull_progress(enemy, center), effect)
+				if status.root <= 0.0:
+					_displace(combat, enemy, _pull_progress(enemy, center), effect)
 			"rewind":
-				_displace(combat, enemy, maxf(0.0, enemy.progress - REWIND_DISTANCE), effect)
+				_displace(combat, enemy, maxf(0.0, enemy.progress - enemy.speed * REWIND_SECONDS), effect)
 			"knockback":
-				_displace(combat, enemy, maxf(0.0, enemy.progress - knockback_distance(damage)), effect)
+				if status.root <= 0.0:
+					_displace(combat, enemy, maxf(0.0, enemy.progress - knockback_distance(damage)), effect)
 	if control_impact and resolved.control_impact:
 		combat.damage_enemy(enemy, damage * CONTROL_DAMAGE_FACTOR, source, true)
 

@@ -1,0 +1,15 @@
+{"version":1,"words":[
+{"word": "ARROW", "score": 8, "definitions": ["A pointed projectile shot from a bow."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "BANK", "score": 10, "definitions": ["An institution that holds money."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "BOMB", "score": 10, "definitions": ["An explosive device."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "BOUNTY", "score": 11, "definitions": ["A reward paid for a capture."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "FART", "score": 7, "definitions": ["An expulsion of intestinal gas."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "FIRE", "score": 7, "definitions": ["Combustion that produces heat and light."], "effects": ["burn", "physical"], "delivery": "projectile", "modifier": ""},
+{"word": "HARVEST", "score": 13, "definitions": ["The gathering of a crop."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "METRONOME", "score": 13, "definitions": ["A device that marks time at a selected rate."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "MINT", "score": 6, "definitions": ["A place where coins are made."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "STORM", "score": 7, "definitions": ["A disturbance with strong winds or thunder."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "SWARM", "score": 10, "definitions": ["A large group of insects."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "THIEF", "score": 11, "definitions": ["A person who steals."], "effects": ["physical"], "delivery": "projectile", "modifier": ""},
+{"word": "VOLCANO", "score": 12, "definitions": ["A vent that erupts lava and debris."], "effects": ["physical"], "delivery": "projectile", "modifier": ""}
+]}

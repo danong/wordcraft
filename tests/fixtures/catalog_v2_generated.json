@@ -1,0 +1,1601 @@
+{
+  "version": 2,
+  "fallback_power": [
+    0.06,
+    0.008
+  ],
+  "words": [
+    {
+      "word": "ARROW",
+      "score": 8,
+      "zipf": 4.13,
+      "definitions": [
+        "a mark to indicate a direction or relation",
+        "a projectile with a straight thin shaft and an arrowhead on one end and stabilizing vanes on the other; intended to be shot from a bow"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {
+            "reach": [
+              3.7,
+              0.12
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "modifiers": {
+          "reach": [
+            0.05,
+            0.008
+          ]
+        },
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "BANK",
+      "score": 10,
+      "zipf": 5.16,
+      "definitions": [
+        "sloping land (especially the slope beside a body of water)",
+        "a financial institution that accepts deposits and channels the money into lending activities",
+        "a long ridge or pile",
+        "an arrangement of similar objects in a row or in tiers",
+        "a supply or stock held in reserve for future use (especially in emergencies)",
+        "the funds held by a gambling house or the dealer in some gambling games",
+        "a slope in the turn of a road or track; the outside is higher than the inside in order to reduce the effects of centrifugal force",
+        "a container (usually with a slot in the top) for keeping money at home",
+        "a building in which the business of banking transacted",
+        "a flight maneuver; aircraft tips laterally about its longitudinal axis (especially in turning)",
+        "tip laterally",
+        "enclose with a bank",
+        "do business with a bank or keep an account at a bank",
+        "act as the banker in a game or in gambling",
+        "be in the banking business",
+        "put into a bank account",
+        "cover with ashes so to control the rate of burning",
+        "have confidence or faith in"
+      ],
+      "selected_sense": 7,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "none",
+          "effects": [
+            "coins"
+          ],
+          "parameters": {
+            "interval": 2.3,
+            "coin_amount": [
+              0.65,
+              0.09
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "none",
+            "effects": [
+              "coins"
+            ],
+            "parameters": {
+              "interval": 2.3,
+              "coin_amount": [
+                0.25,
+                0.04
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "BLAZE",
+      "score": 16,
+      "zipf": 3.69,
+      "definitions": [
+        "a strong flame that burns brightly",
+        "a cause of difficulty and suffering",
+        "noisy and unrestrained mischief",
+        "a light within the field of vision that is brighter than the brightness to which the eyes are adapted",
+        "a light-colored marking",
+        "shine brightly and intensively",
+        "shoot rapidly and repeatedly",
+        "burn brightly and intensely",
+        "move rapidly and as if blazing",
+        "indicate by marking trees with blazes"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "burn",
+            "oil"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "burn",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "oil",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "BOLT",
+      "score": 6,
+      "zipf": 4.04,
+      "definitions": [
+        "a discharge of lightning accompanied by thunder",
+        "a sliding bar in a breech-loading firearm that ejects an empty cartridge and replaces it and closes the breech",
+        "the part of a lock that is engaged or withdrawn with a key",
+        "the act of moving with great haste",
+        "a roll of cloth or wallpaper of a definite length",
+        "a screw that screws into a nut to form a fastener",
+        "a sudden abandonment (as from a political party)",
+        "move or jump suddenly",
+        "secure or lock with a bolt",
+        "swallow hastily",
+        "run away; usually includes taking something or somebody along",
+        "leave suddenly and as if in a hurry",
+        "eat hastily without proper chewing",
+        "make or roll into bolts",
+        "in a rigid manner",
+        "directly"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "lightning"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "lightning",
+            "parameters": {
+              "damage": [
+                0.16,
+                0.009
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "COACH",
+      "score": 12,
+      "zipf": 4.96,
+      "definitions": [
+        "(sports) someone in charge of training an athlete or a team",
+        "a person who gives private instruction (as in singing, acting, etc.)",
+        "a railcar where passengers ride",
+        "a carriage pulled by four horses with one driver",
+        "a vehicle carrying many passengers; used for public transport",
+        "teach and supervise (someone); act as a trainer or coach (to), as in sports",
+        "drive a coach"
+      ],
+      "selected_sense": 5,
+      "tower": [
+        {
+          "trigger": "passive",
+          "targeting": "nearby_allies",
+          "effects": [
+            "damage_boost"
+          ],
+          "parameters": {
+            "radius": 2.3,
+            "intensity": [
+              0.13,
+              0.008
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "passive",
+            "targeting": "nearby_allies",
+            "effects": [
+              "damage_boost"
+            ],
+            "parameters": {
+              "radius": 2.3,
+              "intensity": [
+                0.055,
+                0.003
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "CONCEPT",
+      "score": 13,
+      "zipf": 4.77,
+      "definitions": [
+        "an abstract or general idea inferred or derived from specific instances"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "contagion",
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "contagion",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "CONTAGIOUS",
+      "score": 13,
+      "zipf": 3.58,
+      "definitions": [
+        "easily diffused or spread as from one person to another",
+        "(of disease) capable of being transmitted by infection"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "contagion",
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "contagion",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "CURRENT",
+      "score": 9,
+      "zipf": 5.27,
+      "definitions": [
+        "a flow of electricity through a conductor",
+        "a steady flow of a fluid (usually from natural causes)",
+        "dominant course (suggestive of running water) of successive events or ideas",
+        "occurring in or belonging to the present time"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "lightning"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "lightning",
+            "parameters": {
+              "damage": [
+                0.16,
+                0.009
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "DETONATION",
+      "score": 11,
+      "zipf": 3.06,
+      "definitions": [
+        "a violent release of energy caused by a chemical or nuclear reaction",
+        "the act of detonating an explosive"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "pulse",
+          "effects": [
+            "stun",
+            "volatile"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "stun",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "volatile",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "pulse",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "DOCUMENT",
+      "score": 13,
+      "zipf": 4.5,
+      "definitions": [
+        "writing that provides information (especially information of an official nature)",
+        "anything serving as a representation of a person's thinking by means of symbolic marks",
+        "a written account of ownership or obligation",
+        "(computer science) a computer file that contains text (and possibly formatting instructions) using seven-bit ASCII characters",
+        "record in detail",
+        "support or supply with references"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "contagion",
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "contagion",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "EXPLOSIVE",
+      "score": 21,
+      "zipf": 3.97,
+      "definitions": [
+        "a chemical substance that undergoes a rapid chemical change (with the production of gas) on being heated or struck",
+        "serving to explode or characterized by explosion or sudden outburst",
+        "liable to lead to sudden change or violence",
+        "sudden and loud"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "pulse",
+          "effects": [
+            "volatile",
+            "stun"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "volatile",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "stun",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "pulse",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "FIRE",
+      "score": 7,
+      "zipf": 5.3,
+      "definitions": [
+        "the event of something burning (often destructive)",
+        "the act of firing weapons or artillery at an enemy",
+        "the process of combustion of inflammable materials producing heat and light and (often) smoke",
+        "a fireplace in which a relatively small fire is burning",
+        "once thought to be one of four elements composing the universe (Empedocles)",
+        "feelings of great warmth and intensity",
+        "fuel that is burning and is used as a means for cooking",
+        "a severe trial",
+        "intense adverse criticism",
+        "start firing a weapon",
+        "cause to go off",
+        "bake in a kiln so as to harden",
+        "terminate the employment of; discharge from an office or position",
+        "go off or discharge",
+        "drive out or away by or as if by fire",
+        "call forth (emotions, feelings, and responses)",
+        "destroy by fire",
+        "provide with fuel"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "pulse",
+          "effects": [
+            "burn",
+            "oil"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "burn",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "oil",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "pulse",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "FROST",
+      "score": 8,
+      "zipf": 3.95,
+      "definitions": [
+        "ice crystals forming a white deposit (especially on objects outside)",
+        "weather cold enough to cause freezing",
+        "the formation of frost or ice on a surface",
+        "decorate with frosting",
+        "provide with a rough or speckled surface or appearance",
+        "cover with frost",
+        "damage by frost"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "chill"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "chill",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "FURNACE",
+      "score": 12,
+      "zipf": 3.62,
+      "definitions": [
+        "an enclosed chamber in which heat is produced to heat buildings, destroy refuse, smelt or refine ores, etc."
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "field",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "field",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.23,
+                0.09
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "GLACIER",
+      "score": 10,
+      "zipf": 3.58,
+      "definitions": [
+        "a slowly moving mass of ice"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "chill"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "chill",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "INFECTIOUS",
+      "score": 15,
+      "zipf": 3.81,
+      "definitions": [
+        "caused by infection or capable of causing infection",
+        "easily spread; - Bertrand Russell",
+        "of or relating to infection"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "contagion",
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "contagion",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "LASER",
+      "score": 5,
+      "zipf": 4.2,
+      "definitions": [
+        "an acronym for light amplification by stimulated emission of radiation; an optical device that produces an intense monochromatic beam of coherent light"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "beam",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "beam",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "LASSO",
+      "score": 5,
+      "zipf": 2.74,
+      "definitions": [
+        "a long noosed rope used to catch animals",
+        "catch with a lasso"
+      ],
+      "selected_sense": 0,
+      "tower": "generic",
+      "upgrade": "generic"
+    },
+    {
+      "word": "LOOKOUT",
+      "score": 11,
+      "zipf": 3.61,
+      "definitions": [
+        "a person employed to keep watch for some anticipated event",
+        "an elevated post affording a wide view",
+        "a structure commanding a wide view of its surroundings",
+        "the act of looking out"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "passive",
+          "targeting": "nearby_allies",
+          "effects": [
+            "range_boost"
+          ],
+          "parameters": {
+            "radius": 2.3,
+            "intensity": [
+              0.13,
+              0.008
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "passive",
+            "targeting": "nearby_allies",
+            "effects": [
+              "range_boost"
+            ],
+            "parameters": {
+              "radius": 2.3,
+              "intensity": [
+                0.055,
+                0.003
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "MAGNET",
+      "score": 9,
+      "zipf": 3.73,
+      "definitions": [
+        "(physics) a device that attracts iron and produces a magnetic field",
+        "a characteristic that provides pleasure and attracts"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "pull"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "projectile",
+            "effects": [
+              "pull"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "MARKSMAN",
+      "score": 16,
+      "zipf": 2.88,
+      "definitions": [
+        "someone skilled in shooting"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {
+            "critical": [
+              0.15,
+              0.009
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "modifiers": {
+          "critical": [
+            0.05,
+            0.008
+          ]
+        },
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "METRONOME",
+      "score": 13,
+      "zipf": 2.62,
+      "definitions": [
+        "clicking pendulum indicates the exact tempo of a piece of music"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "passive",
+          "targeting": "nearby_allies",
+          "effects": [
+            "behavior_rate"
+          ],
+          "parameters": {
+            "radius": 2.3,
+            "intensity": [
+              0.13,
+              0.008
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "passive",
+            "targeting": "nearby_allies",
+            "effects": [
+              "behavior_rate"
+            ],
+            "parameters": {
+              "radius": 2.3,
+              "intensity": [
+                0.055,
+                0.003
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "MINT",
+      "score": 6,
+      "zipf": 3.92,
+      "definitions": [
+        "(often followed by `of') a large number or amount or extent",
+        "any north temperate plant of the genus Mentha with aromatic leaves and small mauve flowers",
+        "any member of the mint family of plants",
+        "the leaves of a mint plant used fresh or candied",
+        "a candy that is flavored with a mint oil",
+        "a plant where money is coined by authority of the government",
+        "form by stamping, punching, or printing",
+        "as if new"
+      ],
+      "selected_sense": 5,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "none",
+          "effects": [
+            "coins"
+          ],
+          "parameters": {
+            "interval": 2.3,
+            "coin_amount": [
+              0.65,
+              0.09
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "none",
+            "effects": [
+              "coins"
+            ],
+            "parameters": {
+              "interval": 2.3,
+              "coin_amount": [
+                0.25,
+                0.04
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "QUICKSAND",
+      "score": 25,
+      "zipf": 2.68,
+      "definitions": [
+        "a treacherous situation that tends to entrap and destroy",
+        "a pit filled with loose wet sand into which objects are sucked down"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "slow"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "slow",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "RAPID",
+      "score": 8,
+      "zipf": 4.38,
+      "definitions": [
+        "a part of a river where the current is very fast",
+        "done or occurring in a brief period of time",
+        "characterized by speed; moving with or capable of moving with high speed"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "slow"
+          ],
+          "parameters": {
+            "interval": [
+              0.48,
+              0.002
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "modifiers": {
+          "interval": [
+            0.05,
+            0.008
+          ]
+        },
+        "effects": [
+          {
+            "effect": "slow",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "REASON",
+      "score": 6,
+      "zipf": 5.32,
+      "definitions": [
+        "a rational motive for a belief or action",
+        "an explanation of the cause of some phenomenon",
+        "the capacity for rational thought or inference or discrimination",
+        "the state of having good sense and sound judgment",
+        "a justification for something existing or happening",
+        "a fact that logically justifies some premise or conclusion",
+        "decide by reasoning; draw or come to a conclusion",
+        "present reasons and arguments",
+        "think logically"
+      ],
+      "selected_sense": 1,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "pulse",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "pulse",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.65,
+                0.24
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "SNIPER",
+      "score": 8,
+      "zipf": 3.73,
+      "definitions": [
+        "a marksman who shoots at people from a concealed place"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {
+            "critical": [
+              0.15,
+              0.009
+            ],
+            "reach": [
+              3.7,
+              0.12
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "modifiers": {
+          "critical": [
+            0.05,
+            0.008
+          ],
+          "reach": [
+            0.05,
+            0.008
+          ]
+        },
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "SWIFT",
+      "score": 11,
+      "zipf": 4.15,
+      "definitions": [
+        "a small bird that resembles a swallow and is noted for its rapid flight",
+        "common western lizard; seen on logs or rocks",
+        "moving very fast"
+      ],
+      "selected_sense": 2,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "slow"
+          ],
+          "parameters": {
+            "interval": [
+              0.48,
+              0.002
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "modifiers": {
+          "interval": [
+            0.05,
+            0.008
+          ]
+        },
+        "effects": [
+          {
+            "effect": "slow",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "THING",
+      "score": 9,
+      "zipf": 5.72,
+      "definitions": [
+        "a special situation",
+        "an action",
+        "a special abstraction",
+        "an artifact",
+        "an event",
+        "a vaguely specified concern",
+        "a statement regarded as an object",
+        "an entity that is not named specifically",
+        "any attribute or quality considered as having its own existence",
+        "a special objective",
+        "a persistent illogical feeling of desire or aversion",
+        "a separate and self-contained entity"
+      ],
+      "selected_sense": 10,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "contagion",
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "contagion",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ]
+            }
+          },
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "TOXIN",
+      "score": 12,
+      "zipf": 3.3,
+      "definitions": [
+        "a poisonous substance produced during the metabolism and growth of certain microorganisms and some higher plant and animal species"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "VENOM",
+      "score": 10,
+      "zipf": 3.57,
+      "definitions": [
+        "toxin secreted by animals; secreted by certain snakes and poisonous insects (e.g., spiders and scorpions)",
+        "feeling a need to see others suffer"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "poison"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "effects": [
+          {
+            "effect": "poison",
+            "parameters": {
+              "duration": [
+                0.3,
+                0.012
+              ],
+              "intensity": [
+                0.3,
+                0.012
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    },
+    {
+      "word": "VOLCANO",
+      "score": 12,
+      "zipf": 3.76,
+      "definitions": [
+        "a fissure in the earth's crust (or in the surface of some other planet) through which molten lava and gases erupt",
+        "a mountain formed by volcanic material"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "field",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {}
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "periodic",
+            "targeting": "nearest_enemy",
+            "delivery": "field",
+            "effects": [
+              "physical"
+            ],
+            "parameters": {
+              "interval": 2.65,
+              "damage": [
+                0.23,
+                0.09
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "word": "WAGES",
+      "score": 9,
+      "zipf": 4.25,
+      "definitions": [
+        "a recompense for worthy acts or retribution for wrongdoing",
+        "carry on (wars, battles, or campaigns)"
+      ],
+      "selected_sense": 0,
+      "tower": [
+        {
+          "trigger": "periodic",
+          "targeting": "nearest_enemy",
+          "delivery": "projectile",
+          "effects": [
+            "physical"
+          ],
+          "parameters": {}
+        },
+        {
+          "trigger": "on_kill",
+          "targeting": "none",
+          "effects": [
+            "coins"
+          ],
+          "parameters": {
+            "coin_amount": [
+              0.65,
+              0.09
+            ]
+          }
+        }
+      ],
+      "upgrade": {
+        "behaviors": [
+          {
+            "trigger": "on_kill",
+            "targeting": "none",
+            "effects": [
+              "coins"
+            ],
+            "parameters": {
+              "coin_amount": [
+                0.25,
+                0.04
+              ]
+            }
+          }
+        ],
+        "power": [
+          0.025,
+          0.003
+        ]
+      }
+    }
+  ]
+}

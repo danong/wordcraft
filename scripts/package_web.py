@@ -1,6 +1,7 @@
-"""Package the Wasm payload so it fits Cloudflare's 25 MiB asset limit."""
+"""Package the Wasm and game data payloads so it fits Cloudflare's 25 MiB asset limit."""
 
 import gzip
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -8,18 +9,14 @@ from pathlib import Path
 BOOTSTRAP = """<script>
 {
   const request = window.fetch.bind(window);
-  const wasmUrl = new URL("index.wasm", document.baseURI).href;
+  const payloads = new Map(Object.entries(%s).map(([name, headers]) =>
+    [new URL(name, document.baseURI).href, headers]));
   window.fetch = async (input, options) => {
-    if (typeof input !== "string" || new URL(input, document.baseURI).href !== wasmUrl) {
-      return request(input, options);
-    }
-    const compressed = await request(wasmUrl + ".payload", options);
-    if (!compressed.ok) throw new Error("Could not load wordcraft WebAssembly");
-    const stream = compressed.body.pipeThrough(new DecompressionStream("gzip"));
-    return new Response(stream, {headers: {
-      "Content-Type": "application/wasm",
-      "Content-Length": "%d"
-    }});
+    const headers = typeof input === "string" && payloads.get(new URL(input, document.baseURI).href);
+    if (!headers) return request(input, options);
+    const compressed = await request(new URL(input, document.baseURI).href + ".payload", options);
+    if (!compressed.ok) throw new Error("Could not load Wordcraft payload");
+    return new Response(compressed.body.pipeThrough(new DecompressionStream("gzip")), {headers});
   };
 }
 </script>
@@ -27,21 +24,24 @@ BOOTSTRAP = """<script>
 
 
 def main(directory: Path) -> None:
-    wasm = directory / "index.wasm"
-    compressed = directory / "index.wasm.payload"
     html = directory / "index.html"
     marker = '<script src="index.js"></script>'
     source = html.read_text(encoding="utf-8")
     if source.count(marker) != 1:
         raise ValueError("Expected Godot's generated index.js loader")
-    size = wasm.stat().st_size
-    with wasm.open("rb") as original, compressed.open("wb") as output:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=output, compresslevel=6, mtime=0) as archive:
-            shutil.copyfileobj(original, archive)
-    if compressed.stat().st_size > 25 * 1024 * 1024:
-        raise ValueError("WebAssembly payload exceeds Cloudflare's 25 MiB asset limit")
-    html.write_text(source.replace(marker, BOOTSTRAP % size + marker), encoding="utf-8")
-    wasm.unlink()
+    payloads = {}
+    for name, content_type in (("index.wasm", "application/wasm"),
+                               ("index.pck", "application/octet-stream")):
+        asset = directory / name
+        payloads[name] = {"Content-Type": content_type, "Content-Length": str(asset.stat().st_size)}
+        with asset.open("rb") as original, (directory / f"{name}.payload").open("wb") as output:
+            with gzip.GzipFile(filename="", mode="wb", fileobj=output, compresslevel=6, mtime=0) as archive:
+                shutil.copyfileobj(original, archive)
+        asset.unlink()
+    html.write_text(source.replace(marker, BOOTSTRAP % json.dumps(payloads) + marker), encoding="utf-8")
+    for asset in directory.rglob("*"):
+        if asset.is_file() and asset.stat().st_size > 25 * 1024 * 1024:
+            raise ValueError(f"{asset} exceeds Cloudflare's 25 MiB asset limit")
 
 
 if __name__ == "__main__":
