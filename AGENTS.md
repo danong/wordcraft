@@ -12,3 +12,6 @@ Godot 4 browser-first word-building tower defense. Use typed GDScript and the Co
 - Review delegated work before integration. Optimize for total model usage rather than wall-clock time.
 - Done means the requested behavior works, appropriate tests and browser checks ran, and known gaps are recorded.
 - Use Jujutsu (`jj`) for version control. Inspect changes with `jj status` and `jj diff`, and commit verified slices with `jj commit -m "..."`.
+- Keep docs/status.md focused on current capabilities, latest verification, known limitations, and next steps. Replace superseded information rather than accumulating milestone history.
+- Use deterministic fixtures to reach specific gameplay states during verification. Avoid searching for playable strategies or replaying multiple waves solely to exercise a feature. Retain reusable test tooling rather than repeatedly creating temporary scripts.
+
