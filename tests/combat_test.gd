@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DefaultLevel := preload("res://src/default_level.gd")
+
 const CombatRuntime = preload("../src/combat.gd")
 const SemanticCatalog = preload("../src/semantic_catalog.gd")
 const Fixture := preload("res://tests/game_fixture.gd")
@@ -65,7 +67,7 @@ func _straight_path(length: int) -> PackedVector2Array:
 func _test_economy_triggers() -> void:
 	var path := _straight_path(30)
 	var combat := CombatRuntime.new()
-	combat.setup([path], 42)
+	combat.setup([path], 42, DefaultLevel.waves(), 20)
 	var mint := TowerInstance.new(Vector2i(10, 0), SemanticCatalog.standard("MINT", 6))
 	combat.step(FIXED_STEP, [mint])
 	_check(combat.coins_earned == 0, "periodic income waits for combat")
@@ -156,7 +158,7 @@ func _test_support_configuration_changes() -> void:
 
 func _test_wave_lifecycle() -> void:
 	var combat := CombatRuntime.new()
-	combat.setup([_straight_path(100)], 44)
+	combat.setup([_straight_path(100)], 44, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	_check(combat.wave == 1, "first wave should start at one")
 	_check(combat.active, "combat should become active")
@@ -173,7 +175,7 @@ func _test_wave_lifecycle() -> void:
 
 func _test_status_and_loss() -> void:
 	var combat := CombatRuntime.new()
-	combat.setup([PackedVector2Array([Vector2(0, 0), Vector2(1, 0)])], 7)
+	combat.setup([PackedVector2Array([Vector2(0, 0), Vector2(1, 0)])], 7, DefaultLevel.waves(), 20)
 	combat.core = 1
 	combat.start_wave()
 	for _i in range(100):
@@ -183,7 +185,7 @@ func _test_status_and_loss() -> void:
 
 func _test_composable_tower_effects() -> void:
 	var combat := CombatRuntime.new()
-	combat.setup([_straight_path(100)], 8)
+	combat.setup([_straight_path(100)], 8, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	var tower := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
 		{"score": 8, "effects": ["poison", "burn"], "delivery": "aura", "interval": 0.12}))
@@ -210,7 +212,7 @@ func _test_composable_tower_effects() -> void:
 
 func _test_ten_wave_victory() -> void:
 	var combat := CombatRuntime.new()
-	combat.setup([_straight_path(50)], 99)
+	combat.setup([_straight_path(50)], 99, DefaultLevel.waves(), 20)
 	var towers: Array[TowerInstance] = [TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
 		{"score": 1000, "range": 10.0, "interval": 0.12}))]
 	var cleared_waves: Array[int] = []
@@ -231,7 +233,7 @@ func _test_ten_wave_victory() -> void:
 func _test_spread_and_attribution() -> void:
 	var combat := CombatRuntime.new()
 	var path := _straight_path(100)
-	combat.setup([path], 8)
+	combat.setup([path], 8, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	var definition := SemanticCatalog.from_catalog({"effects": ["poison"], "modifier": "spread", "interval": 0.12})
 	var second := SemanticCatalog.from_catalog({"effects": ["slow"], "interval": 2.0})
@@ -297,7 +299,7 @@ func _test_upgrade_resolution() -> void:
 func _test_upgrade_combat() -> void:
 	var combat := CombatRuntime.new()
 	var path := _straight_path(12)
-	combat.setup([path], 7)
+	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	var definition := SemanticCatalog.from_catalog({"effects": ["poison"], "modifier": "spread"})
 	var tower := TowerInstance.new(Vector2i.ZERO, definition)
@@ -328,7 +330,7 @@ func _test_upgrade_combat() -> void:
 func _test_equivalent_hit_attachments() -> void:
 	var combat := CombatRuntime.new()
 	var path := _straight_path(12)
-	combat.setup([path], 7)
+	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	var definition := SemanticCatalog.from_catalog({"effects": ["physical"]})
 	var tower := TowerInstance.new(Vector2i.ZERO, definition)
@@ -353,7 +355,7 @@ func _test_equivalent_hit_attachments() -> void:
 func _test_added_statuses() -> void:
 	var combat := CombatRuntime.new()
 	var path := _straight_path(12)
-	combat.setup([path], 7)
+	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	var fire := SemanticCatalog.from_catalog({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
 	var tower := TowerInstance.new(Vector2i.ZERO, fire)
@@ -388,7 +390,7 @@ func _fixture_path(tower: TowerInstance, offset: Vector2 = Vector2.ZERO) -> Pack
 
 func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
 	var combat := CombatRuntime.new()
-	combat.setup([path], 7)
+	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	return combat
 

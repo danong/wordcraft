@@ -4,7 +4,7 @@ A **word** is an ASCII English entry of at least three letters in the playable d
 
 A **behavior** combines a **trigger** (when it executes), **targeting** (who or what it affects), optional **delivery** (how it reaches the target), an ordered list of **effects** (the operations it performs), and numerical **parameters**. An **effect** may apply a **status**, which persists over time. The legacy catalog's **modifier** names still appear in the inspector. Critical adjusts an attack, Pierce extends its delivery, and Spread adds an on-hit poison behavior. The **power budget** comes from standard English Scrabble points.
 
-A **board word** is a maximal uninterrupted horizontal or vertical sequence of tower initials recognized by the catalog. Its **enchantment** boosts each member independently of the tower's underlying word. A **wave** is a scheduled group of enemies. A **game session** alternates placement and waves until ten waves clear or the core falls. Successful placement spends letters atomically.
+A **board word** is a maximal uninterrupted horizontal or vertical sequence of tower initials recognized by the catalog. Its **enchantment** boosts each member independently of the tower's underlying word. A **wave** is a scheduled group of enemies. A **game session** alternates placement and waves until all configured waves clear or the core falls. Successful placement spends letters atomically.
 
 ## Tower upgrades
 
@@ -26,7 +26,7 @@ Each build phase includes one free reroll. Further rerolls cost five coins and c
 
 ## Combat
 
-The two paths meet beside a 20-HP core. Each leak costs one HP. Standard enemies mix with faster runners and armored tanks as waves progress. Towers choose the nearest enemy in reach, breaking ties by spawn order.
+All exits share one core health pool. Each leak costs one HP. The default level has two paths that meet beside a 20-HP core. Standard enemies mix with faster runners and armored tanks as its ten waves progress. Towers choose the nearest enemy in reach, breaking ties by spawn order.
 
 Projectiles hit one target and can pierce up to two additional targets along their line. Piercing reaches behind the first enemy, while a beam hits all enemies close to its line. Aura rewards a tower surrounded by enemies, and pulse hits enemies clustered around a distant target. Fields persist at the chosen target's position and pulse four times, starting immediately and repeating every 0.45 seconds. Swarm hits up to three distinct enemies in reach. Chain reaches up to three distinct enemies, choosing the nearest available target at each jump within the jump radius and potentially reaching outside the tower's initial range.
 
@@ -46,7 +46,7 @@ Each axis grants at most one word bonus per tower. A normal word adds 12% damage
 
 ## Rack draws
 
-The opening rack can spell FIRE and STONE in the same build phase. Later draws retain unused letters. When the rack would have no playable word, the session makes room for a seeded three-letter word. Exchange and every second cleared wave also try to complete a specialist word within the empty spaces.
+The default opening rack can spell FIRE and STONE in the same build phase. Later draws retain unused letters. When the rack would have no playable word, the session makes room for a seeded three-letter word. Exchange and every second cleared wave also try to complete a specialist word within the empty spaces.
 
 Typing during build pulls a matching tile into the word row and reserves that copy. Backspace returns the last tile and Escape returns all of them and clears tower selection. Successful placement or upgrade spends the reserved letters. Starting a wave, exchanging, or restarting clears the draft.
 

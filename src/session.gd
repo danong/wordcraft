@@ -5,9 +5,8 @@ const BoardWords := preload("res://src/board_words.gd")
 const SemanticCatalog := preload("res://src/semantic_catalog.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const BehaviorRuntime := preload("res://src/behavior_execution.gd")
-const WIDTH := 14
-const HEIGHT := 12
-const BASE_RACK_CAPACITY := 10
+const DefaultLevel := preload("res://src/default_level.gd")
+const BASE_RACK_CAPACITY := LevelDefinition.STARTING_RACK_CAPACITY
 const MAX_RACK_CAPACITY := 16
 const FREE_REROLLS_PER_BUILD := 1
 const REROLL_COIN_COST := 5
@@ -17,14 +16,6 @@ const POINTS := {
 	"J": 8, "K": 5, "L": 1, "M": 3, "N": 1, "O": 1, "P": 3, "Q": 10, "R": 1,
 	"S": 1, "T": 1, "U": 1, "V": 4, "W": 4, "X": 8, "Y": 4, "Z": 10,
 }
-const UPPER_PATH: Array[Vector2i] = [
-	Vector2i(0, 2), Vector2i(5, 2), Vector2i(5, 5),
-	Vector2i(9, 5), Vector2i(9, 6), Vector2i(13, 6),
-]
-const LOWER_PATH: Array[Vector2i] = [
-	Vector2i(0, 9), Vector2i(3, 9), Vector2i(3, 7), Vector2i(7, 7),
-	Vector2i(7, 10), Vector2i(11, 10), Vector2i(11, 6), Vector2i(13, 6),
-]
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 
 var catalog: Dictionary[String, TowerDefinition] = {}
@@ -43,19 +34,26 @@ var _coins_collected := 0
 var towers: Array[TowerInstance] = []
 var occupancy: Dictionary[Vector2i, TowerInstance] = {}
 var board_words: Array[Dictionary] = []
-var routes: Array[PackedVector2Array] = []
-var road: Dictionary = {}
+var level: LevelDefinition:
+	get: return _level
+var _level: LevelDefinition
 var exchanges := FREE_REROLLS_PER_BUILD
 var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
-func _init(seed_value: int = 42, local_words := PackedStringArray(),
+func _init(definition: LevelDefinition = null, local_words := PackedStringArray(),
 		catalog_path := "res://data/words.json", dictionary_path := "res://data/dictionary.txt",
 		corpus_source: GameSession = null) -> void:
-	rng.seed = seed_value
-	_add_route(UPPER_PATH)
-	_add_route(LOWER_PATH)
-	combat.setup(routes, seed_value)
+	_level = definition if definition != null else DefaultLevel.create()
+	assert(level.is_valid, "GameSession requires a valid level.")
+	rng.seed = level.seed
+	var routes: Array[PackedVector2Array] = []
+	var waves: Array[LevelDefinition.Wave] = []
+	for index: int in level.route_count:
+		routes.append(level.route_at(index))
+	for index: int in level.wave_count:
+		waves.append(level.wave_at(index))
+	combat.setup(routes, level.seed, waves, level.initial_core)
 	if corpus_source != null and corpus_source.corpus_ready:
 		_catalog_result = corpus_source._catalog_result
 		catalog = corpus_source.catalog
@@ -68,11 +66,11 @@ func _init(seed_value: int = 42, local_words := PackedStringArray(),
 	else:
 		_load_corpus(local_words, catalog_path, dictionary_path)
 	if corpus_ready:
-		rack = "FIRESTONE".left(rack_capacity)
+		rack = level.opening_letters
 		refill()
 
 func restart() -> GameSession:
-	return GameSession.new(rng.seed, PackedStringArray(), "", "", self) if corpus_ready else GameSession.new()
+	return GameSession.new(level, PackedStringArray(), "res://data/words.json", "res://data/dictionary.txt", self)
 
 func _load_corpus(local_words: PackedStringArray, catalog_path: String, dictionary_path: String) -> void:
 	if not local_words.is_empty():
@@ -136,19 +134,6 @@ func _v2_dictionary_error() -> String:
 		if not dictionary.has(word):
 			return "V2 dictionary is missing catalog word %s" % word
 	return ""
-
-func _add_route(corners: Array[Vector2i]) -> void:
-	var points := PackedVector2Array()
-	var cell: Vector2i = corners[0]
-	points.append(Vector2(cell))
-	road[cell] = true
-	for index: int in range(1, corners.size()):
-		var destination: Vector2i = corners[index]
-		while cell != destination:
-			cell += (destination - cell).sign()
-			points.append(Vector2(cell))
-			road[cell] = true
-	routes.append(points)
 
 static func normalize(raw: String) -> String:
 	var word := raw.strip_edges()
@@ -325,7 +310,7 @@ func word_error(raw: String) -> String:
 	return ""
 
 func buildable(cell: Vector2i) -> bool:
-	return Rect2i(0, 0, WIDTH, HEIGHT).has_point(cell) and not road.has(cell) and not occupancy.has(cell)
+	return level.contains(cell) and not level.is_road(cell) and not occupancy.has(cell)
 
 func place(raw: String, cell: Vector2i) -> String:
 	if not can_build():

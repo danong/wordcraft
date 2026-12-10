@@ -43,7 +43,6 @@ const FIELD_LIMIT := 64
 const FIELD_PULSES := 4
 const FIELD_INTERVAL := 0.45
 const DEATH_RADIUS := 1.2
-const WAVE_COUNTS: Array[int] = [5, 7, 9, 11, 13, 15, 18, 21, 24, 28]
 const ENEMY_BASE: Dictionary = {
 	"standard": {"hp": 9.0, "speed": 1.3, "armor": 0.0},
 	"runner": {"hp": 6.0, "speed": 2.0, "armor": 0.0},
@@ -57,18 +56,22 @@ var events: Array[GameplayEvent] = []
 var coins_earned: int = 0
 var _coin_remainders: Dictionary[TowerInstance, float] = {}
 var wave: int = 0
-var core: int = 20
+var core: int = 0
 var active: bool = false
 var outcome: String = ""
-var routes: Array[PackedVector2Array] = []
+var _routes: Array[PackedVector2Array] = []
 var _rng := RandomNumberGenerator.new()
 var _spawn_remaining: int = 0
 var _spawn_clock: float = 0.0
 var _spawn_index: int = 0
-var _spawn_interval: float = 0.8
+var _waves: Array[LevelDefinition.Wave] = []
+var _current_wave: LevelDefinition.Wave
 
-func setup(new_routes: Array[PackedVector2Array], seed_value: int) -> void:
-	routes = new_routes.filter(func(route: PackedVector2Array) -> bool: return route.size() >= 2)
+func setup(new_routes: Array[PackedVector2Array], seed_value: int,
+		waves: Array[LevelDefinition.Wave], initial_core: int) -> void:
+	_routes = new_routes.filter(func(route: PackedVector2Array) -> bool: return route.size() >= 2)
+	_waves.assign(waves)
+	_current_wave = null
 	_rng.seed = seed_value
 	enemies.clear()
 	attacks.clear()
@@ -78,19 +81,19 @@ func setup(new_routes: Array[PackedVector2Array], seed_value: int) -> void:
 	coins_earned = 0
 	_coin_remainders.clear()
 	wave = 0
-	core = 20
+	core = initial_core
 	active = false
 	outcome = ""
 	_spawn_remaining = 0
 
 func start_wave() -> void:
-	if outcome != "" or active or routes.is_empty():
+	if outcome != "" or active or _routes.is_empty() or wave >= _waves.size():
 		return
-	wave = mini(wave + 1, 10)
-	_spawn_remaining = WAVE_COUNTS[wave - 1]
+	_current_wave = _waves[wave]
+	wave += 1
+	_spawn_remaining = _current_wave.count
 	_spawn_index = 0
 	_spawn_clock = 0.0
-	_spawn_interval = maxf(0.28, 0.92 - float(wave - 1) * 0.055)
 	active = true
 
 func step(dt: float, towers: Array[TowerInstance]) -> void:
@@ -103,8 +106,8 @@ func step(dt: float, towers: Array[TowerInstance]) -> void:
 	attacks = attacks.filter(func(a: Attack) -> bool: return a.ttl > 0.0)
 	if active:
 		_spawn_clock += remaining_dt
-		while _spawn_remaining > 0 and _spawn_clock >= _spawn_interval:
-			_spawn_clock -= _spawn_interval
+		while _spawn_remaining > 0 and _spawn_clock >= _current_wave.interval:
+			_spawn_clock -= _current_wave.interval
 			_spawn_enemy()
 		for tower in towers:
 			BehaviorExecution.tick(self, tower, remaining_dt, _rng)
@@ -125,7 +128,7 @@ func step(dt: float, towers: Array[TowerInstance]) -> void:
 		active = false
 		fields.clear()
 		events.append(GameplayEvent.new(GameplayEvent.Kind.WAVE_CLEAR, wave))
-		if wave >= 10:
+		if wave == _waves.size():
 			outcome = "won"
 	for event in events:
 		BehaviorExecution.dispatch_event(self, event, towers)
@@ -144,27 +147,19 @@ func award_coins(source: TowerInstance, amount: float) -> void:
 	attacks.back().ttl = 0.85
 
 func _spawn_enemy() -> void:
-	if routes.is_empty():
-		return
-	var route: PackedVector2Array = routes[_spawn_index % routes.size()]
+	var route := _routes[_spawn_index % _routes.size()]
 	_spawn_index += 1
 	_spawn_remaining -= 1
-	var kind := "standard"
-	if wave >= 2:
-		var roll := _rng.randf()
-		if wave >= 5 and roll < 0.18:
-			kind = "tank"
-		elif roll < minf(0.5, 0.12 + float(wave) * 0.035):
-			kind = "runner"
+	var kind := _current_wave.enemy_kind(_rng)
 	var base: Dictionary = ENEMY_BASE[kind]
 	var enemy := Enemy.new()
 	enemy.kind = kind
 	enemy.route = route
 	enemy.position = route[0]
-	enemy.max_hp = float(base.hp) * (1.0 + float(wave - 1) * 0.23 + 0.32 * maxf(0.0, float(wave - 6)))
+	enemy.max_hp = float(base.hp) * _current_wave.hp_scale
 	enemy.hp = enemy.max_hp
-	enemy.speed = float(base.speed) * (1.0 + float(wave - 1) * 0.025)
-	enemy.armor = float(base.armor) + (1.0 if kind == "tank" and wave >= 8 else 0.0)
+	enemy.speed = float(base.speed) * _current_wave.speed_scale
+	enemy.armor = float(base.armor) + _current_wave.armor_bonus(kind)
 	enemies.append(enemy)
 
 func add_visual(origin: Vector2, endpoint: Vector2, delivery: String, effect: String,

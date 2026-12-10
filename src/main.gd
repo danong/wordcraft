@@ -59,7 +59,8 @@ func _ready() -> void:
 	speed_button = _button(header, "Speed ×1", _toggle_speed)
 	wave_button = _button(header, "Start wave", _start_wave)
 	wave_button.add_theme_color_override("font_color", UI.ACCENT)
-	page.add_child(HSeparator.new())
+	var header_divider := HSeparator.new()
+	page.add_child(header_divider)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -70,14 +71,16 @@ func _ready() -> void:
 	body.add_child(workspace)
 	board = BoardView.new()
 	workspace.add_child(board)
-	workspace.add_child(HSeparator.new())
+	var rack_divider := HSeparator.new()
+	workspace.add_child(rack_divider)
 	rack_view = RackView.new()
 	workspace.add_child(rack_view)
 	rack_view.setup(session)
 	rack_view.composition_changed.connect(_composition_changed)
 	rack_view.unavailable_letter.connect(_unavailable_letter)
 	rack_view.expansion_requested.connect(_expand_rack)
-	body.add_child(VSeparator.new())
+	var sidebar_divider := VSeparator.new()
+	body.add_child(sidebar_divider)
 
 	var sidebar := VBoxContainer.new()
 	sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -99,6 +102,20 @@ func _ready() -> void:
 	hint_button = _button(actions, "Hint", _hint)
 	reroll_button = _button(actions, "Reroll", _reroll)
 	restart_button = _button(actions, "Restart", _restart)
+	var fit_board := func() -> void:
+		var width := page.size.x - sidebar.get_combined_minimum_size().x \
+			- sidebar_divider.get_combined_minimum_size().x - 2 * body.get_theme_constant("separation")
+		var height := page.size.y - header.get_combined_minimum_size().y \
+			- header_divider.get_combined_minimum_size().y - rack_view.get_combined_minimum_size().y \
+			- rack_divider.get_combined_minimum_size().y \
+			- 2 * (page.get_theme_constant("separation") + workspace.get_theme_constant("separation"))
+		workspace.custom_minimum_size.x = clampf(width, 1.0, 700.0)
+		board.fit(session.level.size, Vector2(workspace.custom_minimum_size.x, clampf(height, 1.0, 600.0)))
+	# Fit against the page budget so the board's previous minimum cannot constrain its next size.
+	page.resized.connect(fit_board, CONNECT_DEFERRED)
+	rack_view.minimum_size_changed.connect(fit_board, CONNECT_DEFERRED)
+	sidebar.minimum_size_changed.connect(fit_board, CONNECT_DEFERRED)
+	fit_board.call()
 	_refresh()
 	if not session.corpus_ready:
 		note.text = "The playable corpus failed to load."
@@ -130,6 +147,7 @@ func _restart() -> void:
 	session = session.restart()
 	print("WORDCRAFT_RESTARTED")
 	selected = null
+	upgrade_slot = -1
 	core_flash = 0.0
 	rack_view.setup(session)
 	note.text = ""
@@ -149,7 +167,7 @@ func _physics_process(delta: float) -> void:
 				note.text = ""
 				print("WORDCRAFT_CLEARED ", combat.wave, " RACK ", session.rack.length())
 			elif combat.outcome == "won":
-				note.text = "Victory. Core held for all ten waves."
+				note.text = "Victory. Core held for all %d waves." % session.level.wave_count
 			else:
 				note.text = "Defeat. The core fell."
 			_refresh()
@@ -186,7 +204,8 @@ func _update_phase() -> void:
 	var phase := "DEFEND" if combat.active else "BUILD"
 	if not combat.outcome.is_empty():
 		phase = "VICTORY" if combat.outcome == "won" else "DEFEAT"
-	phase_label.text = "%s  /  WAVE %02d/10  /  CORE %02d/20" % [phase, combat.wave, combat.core]
+	phase_label.text = "%s  /  WAVE %02d/%02d  /  CORE %02d/%02d" % [phase, combat.wave,
+		session.level.wave_count, combat.core, session.level.initial_core]
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else UI.MUTED)
 	coin_label.text = "COINS %d" % session.coins
 
@@ -328,7 +347,7 @@ func _input(event: InputEvent) -> void:
 		_board_click(board.cell_at(board.get_local_mouse_position()))
 
 func _board_click(cell: Vector2i) -> void:
-	if not Rect2i(0, 0, Session.WIDTH, Session.HEIGHT).has_point(cell):
+	if not session.level.contains(cell):
 		return
 	var tower := session.tower_at(cell)
 	if tower != null:

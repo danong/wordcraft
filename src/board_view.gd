@@ -5,7 +5,6 @@ const CombatRuntime := preload("res://src/combat.gd")
 const Palette := preload("res://src/ui_theme.gd")
 const FONT := Palette.FONT
 const CELL := 50.0
-const BOARD_SIZE := Vector2(Session.WIDTH, Session.HEIGHT) * CELL
 const WORD_OFFSET := 14.0
 
 var _session: Session
@@ -16,9 +15,11 @@ var _preview_upgrade := false
 var _preview_range := 0.0
 var _preview_words: Array[Dictionary] = []
 var _core_flash := 0.0
+var _board_size := Vector2.ZERO
+var _display_scale := 1.0
 
 func _init() -> void:
-	custom_minimum_size = BOARD_SIZE
+	size_flags_horizontal = SIZE_SHRINK_BEGIN
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 
@@ -35,8 +36,19 @@ func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 	_core_flash = core_flash
 	queue_redraw()
 
+func fit(board_dimensions: Vector2i, available: Vector2) -> void:
+	_board_size = Vector2(board_dimensions) * CELL
+	_display_scale = minf(1.0, minf(available.x / _board_size.x, available.y / _board_size.y))
+	custom_minimum_size = _board_size * _display_scale
+	queue_redraw()
+
 func cell_at(point: Vector2) -> Vector2i:
-	return Vector2i((point / CELL).floor())
+	if not Rect2(Vector2.ZERO, _board_size * _display_scale).has_point(point):
+		return Vector2i(-1, -1)
+	return Vector2i((point / (_display_scale * CELL)).floor())
+
+func cell_center(cell: Vector2) -> Vector2:
+	return _center(cell) * _display_scale
 
 func _center(cell: Vector2) -> Vector2:
 	return (cell + Vector2(0.5, 0.5)) * CELL
@@ -44,6 +56,7 @@ func _center(cell: Vector2) -> Vector2:
 func _draw() -> void:
 	if _session == null:
 		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _display_scale)
 	_draw_grid()
 	_draw_fields(_session.combat)
 	_draw_tracks()
@@ -58,9 +71,9 @@ func _draw() -> void:
 	_draw_combat(_session.combat)
 
 func _draw_grid() -> void:
-	draw_rect(Rect2(Vector2.ZERO, BOARD_SIZE), Palette.LINE, false)
-	for y: int in range(1, Session.HEIGHT):
-		for x: int in range(1, Session.WIDTH):
+	draw_rect(Rect2(Vector2.ZERO, _board_size), Palette.LINE, false)
+	for y: int in range(1, _session.level.size.y):
+		for x: int in range(1, _session.level.size.x):
 			draw_rect(Rect2(Vector2(x, y) * CELL - Vector2.ONE, Vector2(2, 2)), Palette.GRID)
 	if _session.can_build() and _session.buildable(_hovered):
 		var cell := Rect2(Vector2(_hovered) * CELL + Vector2(2, 2), Vector2.ONE * (CELL - 4))
@@ -70,8 +83,10 @@ func _draw_grid() -> void:
 func _draw_tracks() -> void:
 	var visited_edges: Dictionary = {}
 	var incoming: Dictionary = {}
-	var route_index := 0
-	for route: PackedVector2Array in _session.routes:
+	var exits: Dictionary[Vector2, bool] = {}
+	for route_index: int in _session.level.route_count:
+		var route := _session.level.route_at(route_index)
+		exits[route[-1]] = true
 		for index: int in range(1, route.size()):
 			var before := route[index - 1]
 			var after := route[index]
@@ -86,22 +101,27 @@ func _draw_tracks() -> void:
 			if index % 3 == 2:
 				_arrow(start.lerp(end, 0.60), (end - start).normalized(), Palette.TRACK)
 		var entry := _center(route[0])
-		route_index += 1
 		draw_rect(Rect2(entry - Vector2(8, 8), Vector2(16, 16)), Palette.BG)
 		_arrow(entry, (route[1] - route[0]).normalized(), Palette.ACCENT)
-		_glyph(entry + Vector2(4, -17), "IN %02d" % route_index, 11, Palette.MUTED)
+		_track_label(entry + Vector2(4, -17), "IN %02d" % (route_index + 1), Palette.MUTED)
 	for cell: Vector2 in incoming:
 		if int(incoming[cell]) > 1:
 			draw_circle(_center(cell), 5.0, Palette.TRACK, true, -1.0, true)
 			draw_circle(_center(cell), 2.0, Palette.BG, true, -1.0, true)
-	var first_route: PackedVector2Array = _session.routes[0]
-	var core := _center(first_route[-1])
 	var tint := Palette.DANGER if _core_flash > 0.0 else Palette.ACCENT
-	var outline := Rect2(core - Vector2(16, 16), Vector2(32, 32))
-	draw_rect(outline, Palette.BG)
-	draw_rect(outline, tint, false)
-	_glyph(core, "@", 23, tint)
-	_glyph(core + Vector2(0, 24), "CORE", 11, tint)
+	for exit: Vector2 in exits:
+		var core := _center(exit)
+		var outline := Rect2(core - Vector2(16, 16), Vector2(32, 32))
+		draw_rect(outline, Palette.BG)
+		draw_rect(outline, tint, false)
+		_glyph(core, "@", 23, tint)
+		var label_offset := -23.0 if exit.y == _session.level.size.y - 1 else 24.0
+		_track_label(core + Vector2(0, label_offset), "CORE", tint)
+
+func _track_label(spot: Vector2, caption: String, tint: Color) -> void:
+	var half_width := FONT.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x * 0.5
+	spot.x = clampf(spot.x, half_width, maxf(half_width, _board_size.x - half_width))
+	_glyph(spot, caption, 11, tint)
 
 func _arrow(spot: Vector2, direction: Vector2, tint: Color) -> void:
 	var side := direction.orthogonal() * 4.0
@@ -262,5 +282,5 @@ func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:
 	var count := maxi(8, roundi(TAU * radius / 12.0))
 	for index: int in count:
 		var point := spot + Vector2.from_angle(float(index) * TAU / count) * radius
-		if Rect2(Vector2.ZERO, BOARD_SIZE).has_point(point):
+		if Rect2(Vector2.ZERO, _board_size).has_point(point):
 			draw_circle(point, 1.0, tint)

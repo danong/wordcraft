@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	await _check_alternate_level()
 	var game := MAIN_SCENE.instantiate() as Main
 	game.session = Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
 		"res://tests/fixtures/dictionary_v2.txt")
@@ -94,6 +95,48 @@ func _run() -> void:
 
 	game.free()
 	quit(1 if failures > 0 else 0)
+
+func _check_alternate_level() -> void:
+	var game := MAIN_SCENE.instantiate() as Main
+	game.session = Fixture.alternate_session()
+	root.add_child(game)
+	game.set_physics_process(false)
+	_check(game.session.level.size == Vector2i(8, 13) and game.phase_label.text.contains("WAVE 00/02")
+		and game.phase_label.text.contains("CORE 09/09"), "Alternate header uses configured wave and core values")
+	await process_frame
+	_check(game.board.custom_minimum_size.y < 650.0, "The tall alternate board scales in the scene layout")
+	var center := game.board.cell_center(Vector2(2, 5))
+	_check(game.board.cell_at(center) == Vector2i(2, 5), "Scaled board cell centers convert back to their coordinates")
+	_check(game.board.cell_at(Vector2(-1, 20)) == Vector2i(-1, -1)
+		and game.board.cell_at(Vector2(400, 700)) == Vector2i(-1, -1), "Board conversion rejects points outside scaled bounds")
+	_check(game.session.buildable(Vector2i(1, 2)) and not game.session.buildable(Vector2i(0, 1)),
+		"Alternate placement accepts open cells and rejects route occupancy")
+	_type_word(game, "TEA")
+	game._board_click(Vector2i(8, 0))
+	_check(game.session.towers.is_empty() and game.rack_view.candidate == "TEA",
+		"Clicks outside alternate board bounds cannot place towers or spend the draft")
+	game.rack_view.clear_draft()
+	game._refresh()
+	var screenshot := OS.get_environment("WORDCRAFT_ALT_SCREENSHOT")
+	if not screenshot.is_empty():
+		await RenderingServer.frame_post_draw
+		var image := game.get_viewport().get_texture().get_image()
+		_check(image.save_png(screenshot) == OK, "Alternate screenshot saved")
+	for wave: int in range(1, 3):
+		_check(not game.wave_button.disabled, "Wave button enables between waves")
+		game.wave_button.pressed.emit()
+		_check(game.phase_label.text.begins_with("DEFEND") and game.phase_label.text.contains("WAVE %02d/02" % wave),
+			"Scene displays the active configured wave")
+		for tick: int in 2500:
+			game._physics_process(1.0 / 60.0)
+			if not game.combat.active:
+				break
+	_check(game.phase_label.text == "VICTORY  /  WAVE 02/02  /  CORE 02/09"
+		and game.note.text == "Victory. Core held for all 2 waves.", "Scene displays configured victory and remaining core")
+	game.restart_button.pressed.emit()
+	_check(game.phase_label.text == "BUILD  /  WAVE 00/02  /  CORE 09/09"
+		and game.session.rack.begins_with("TEARAT"), "Restart restores alternate header and opening rack")
+	game.free()
 
 func _check_board_enchantments() -> void:
 	var game := MAIN_SCENE.instantiate() as Main

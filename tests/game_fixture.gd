@@ -2,6 +2,7 @@ extends RefCounted
 
 const Session := preload("res://src/session.gd")
 const CombatRuntime := preload("res://src/combat.gd")
+const Level := preload("res://src/level_definition.gd")
 const LEGACY_CATALOG := "res://tests/fixtures/catalog_v1.json"
 const LEGACY_DICTIONARY := "res://tests/fixtures/dictionary_v1.txt"
 
@@ -13,7 +14,23 @@ const WORDS := [
 ]
 
 static func opening_session() -> Session:
-	return Session.new(42, PackedStringArray(WORDS))
+	return Session.new(null, PackedStringArray(WORDS))
+
+static func alternate_level() -> Level:
+	var waves: Array[Level.Wave] = [
+		Level.Wave.new(3, 0.4, PackedStringArray(["runner"]), PackedFloat64Array([1.0]), 0.8, 1.2),
+		Level.Wave.new(4, 0.4, PackedStringArray(["tank", "standard"]), PackedFloat64Array([0.5, 1.0]),
+			1.0, 1.0, {"tank": 2.0}),
+	]
+	var routes: Array[Array] = [
+		[Vector2i(0, 1), Vector2i(3, 1), Vector2i(3, 4)],
+		[Vector2i(0, 6), Vector2i(4, 6), Vector2i(4, 3)],
+		[Vector2i(7, 12), Vector2i(7, 8)],
+	]
+	return Level.create(Vector2i(8, 13), routes, waves, 9, "TEARAT", 73)
+
+static func alternate_session() -> Session:
+	return Session.new(alternate_level(), PackedStringArray(WORDS))
 
 static func create_session(letters := "", coins := 0) -> Session:
 	var session := opening_session()
@@ -55,4 +72,4 @@ static func advance(session: Session, ticks := 1) -> bool:
 	return false
 
 static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
-	return Session.new(42, PackedStringArray(), catalog_path, dictionary_path)
+	return Session.new(null, PackedStringArray(), catalog_path, dictionary_path)

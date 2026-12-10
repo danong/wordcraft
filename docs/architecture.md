@@ -31,6 +31,10 @@ Combat removes an enemy before recording its kill. Killing a volatile enemy queu
 
 ## Session and presentation
 
+An authored `LevelDefinition` supplies board dimensions, routes, wave specifications, initial core health, opening letters, and the seed. Use `LevelDefinition.create()` for authored or generated data. It returns null for invalid input. Routes require at least two in-bounds waypoints with nonzero orthogonal segments. Waves require positive counts, finite positive intervals and HP and speed multipliers, and an ordered mix of supported archetypes with strictly increasing cumulative cutoffs ending at 1. Armor bonuses are finite and nonnegative. Opening letters are uppercase A–Z and fit the starting rack capacity. Level construction does not consult the corpus.
+
+The definition expands route waypoints into ordered cells and derives road occupancy from those cells. The board draws entrances and distinct exits from route endpoints and applies a uniform display transform to the grid, combat, and pointer input. `Combat` assigns spawns to routes in authored order, uses each wave's mix and stat adjustments, and charges every leak against one core health pool. Enemy actors, spawn clocks, and wave progression belong to `Combat`. Restart keeps the definition and starts both gameplay RNGs again from its seed.
+
 `Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The rack view owns display order and draft reservations. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. Restart reuses the validated lexicon and rack indexes with a fresh combat and run state.
 
 `main.gd` coordinates layout and session commands. `board_view.gd` draws the board and combat, `rack_view.gd` handles display order and draft reservations, and `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. See the [UI conventions](ui.md).
@@ -39,6 +43,7 @@ Combat removes an enemy before recording its kill. Killing a volatile enemy queu
 
 | Change | Start here |
 | --- | --- |
+| Level authoring and validation | `src/default_level.gd`, `src/level_definition.gd` |
 | Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd` |
 | Tower and upgrade parameters | `src/tower_configuration.gd`, `src/upgrade_definition.gd` |
 | Ticks, targeting, effects and statuses | `src/combat.gd`, `src/behavior_execution.gd`, `src/attack_delivery.gd`, `src/effect_resolution.gd`, `src/enemy_status.gd` |
