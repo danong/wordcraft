@@ -21,7 +21,7 @@ Run `make run` for the desktop game. For the Web build, run `make web`, then `ma
 
 ## Application lifecycle
 
-Standard launch opens a panel-free main menu with a spaced wordmark and Scrabble letter scores, a prominent New run action, and a separate Settings group. Daily Challenge, Dictionary, and Statistics appear as disabled entries. Continue retains the in-memory campaign during the same launch. After a reload, Continue opens the last build checkpoint and rewinds an in-progress wave. New run opens seed selection and confirms replacement on Begin. Restart confirms before resetting an unfinished campaign to the same level. Victory and defeat offer replay and navigation. The shared corpus loads once. Default speed and reduced motion persist independently of campaigns. Active defense pauses on browser focus loss or when the tab becomes hidden.
+Standard launch opens a panel-free main menu with a spaced wordmark and Scrabble letter scores, a prominent New run action, and a separate Settings group. Daily Challenge, Dictionary, and Statistics open dedicated screens. Continue retains the in-memory campaign during the same launch. After a reload, Continue opens the last build checkpoint and rewinds an in-progress wave. New run opens seed selection and confirms replacement on Begin. Restart confirms before resetting an unfinished campaign to the same level. Victory and defeat offer replay and navigation. The shared corpus loads once. Default speed and reduced motion persist independently of campaigns. Active defense pauses on browser focus loss or when the tab becomes hidden.
 
 ## Word-seeded generation
 
@@ -98,3 +98,6 @@ Checkpoint v2 includes a stable attempt ID. The v1 reader preserves the original
 ## Known limitations
 
 The floor favors discovery, so some associations will feel loose. The fixed rack sample measures opportunities for specialization. Campaign balance with generated mechanics and phone layouts still need playtesting.
+
+
+Daily Challenge uses the UTC date, a fixed playable seed pool, and ruleset 1. Official starts require a saved checkpoint and profile registration, with an IndexedDB readback on the web. A later reload can still rewind unsynced gameplay or campaign replacement. Campaign completion shares the result and daily identity through the clipboard or selectable text. Chromium exercises official start, reload, resume, completion, and practice using the same exported application as ordinary campaign verification.

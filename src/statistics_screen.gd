@@ -28,7 +28,10 @@ func populate(profile: PlayerProfile, back: Callable, reset: Callable) -> void:
 		for record: Dictionary in recent.slice(0, 10):
 			var date := Time.get_date_string_from_unix_time(int(record.at))
 			rows.add_child(UI.label("%s  ·  %s  ·  %s" % [date, record.seed, "Victory" if record.result == "won" else "Defeat"], 14))
-			rows.add_child(UI.label("%d / %d waves  ·  %d / %d core" % [record.cleared, record.length, record.core, record.initial], 13, UI.MUTED))
+			var daily: Dictionary = record.get("daily", {})
+			var mode := "" if daily.is_empty() else "  ·  Daily %s" % ResultShare.designation(daily).to_lower()
+			rows.add_child(UI.label("%d / %d waves  ·  %d / %d core%s" % [
+				record.cleared, record.length, record.core, record.initial, mode], 13, UI.MUTED))
 	if reset.is_valid():
 		UI.button(menu, "Reset profile…", reset)
 	UI.button(menu, "Back", back).grab_focus()

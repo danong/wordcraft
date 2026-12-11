@@ -25,7 +25,47 @@ BOOTSTRAP = """<script>
 
 # Godot reports asynchronous IndexedDB errors through its export's error callback.
 ENGINE_START = "const engine = new Engine(GODOT_CONFIG);"
-STORAGE_FEEDBACK = """GODOT_CONFIG.onPrintError = (...args) => {
+STORAGE_FEEDBACK = """// Read back the official start from the same IDBFS store used by Godot.
+window.wordcraftOfficialSaved = async (directory, date, id) => {
+  const check = () => new Promise((resolve) => {
+    const open = indexedDB.open('/userfs');
+    open.onerror = () => resolve(false);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction('FILE_DATA', 'readonly');
+        const store = tx.objectStore('FILE_DATA');
+        const campaign = store.get(directory + '/campaign.json');
+        const profile = store.get(directory + '/profile.json');
+        tx.onabort = () => resolve(false);
+        tx.oncomplete = () => {
+          try {
+            const read = (request) => JSON.parse(new TextDecoder().decode(request.result.contents)).data;
+            const checkpoint = read(campaign);
+            const registration = read(profile).official[date];
+            resolve(checkpoint.attempt === id && checkpoint.daily.official === true &&
+              checkpoint.daily.date === date && registration.id === id &&
+              registration.ruleset === checkpoint.daily.ruleset);
+          } catch {
+            resolve(false);
+          }
+        };
+      } catch {
+        resolve(false);
+      } finally {
+        db.close();
+      }
+    };
+  });
+  const deadline = performance.now() + 5000;
+  do {
+    const confirmed = await Promise.race([check(), new Promise((resolve) => setTimeout(resolve, 250, false))]);
+    if (confirmed) return true;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  } while (performance.now() < deadline);
+  return false;
+};
+GODOT_CONFIG.onPrintError = (...args) => {
   console.error(...args);
   if (String(args[0]).startsWith('Failed to save IDB file system:')) {
     window.dispatchEvent(new Event('wordcraft-storage-failed'));

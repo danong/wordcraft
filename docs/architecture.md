@@ -59,8 +59,8 @@ The application handles initialization, pre-wave and post-wave checkpoints, camp
 | Record | Payload |
 | --- | --- |
 | `settings.json` | `speed` (0 for ×1, 1 for ×2) and `reduced_motion` (boolean). Missing keys default to ×1 and false. Additional preference fields have their own validation and defaults. |
-| `profile.json` v1 | Spelling and role with first-discovery UTC time and attempt ID, and completed results keyed by attempt ID. |
-| `campaign.json` v2 | Attempt ID and the existing build payload. Version 1 restores the same build payload and derives a stable ID from its canonical JSON. |
+| `profile.json` v2 | Discoveries, completed results keyed by attempt ID, and official registrations keyed by UTC date with attempt ID and ruleset. Version 1 starts with empty registrations and retains discoveries and results. |
+| `campaign.json` v3 | Attempt ID, optional daily context, and the existing build payload. Version 2 retains its attempt ID and restores as ordinary. Version 1 restores as ordinary and derives a stable ID from its canonical build JSON. |
 | Campaign build | `level`, `rack`, `capacity`, `coins`, `exchanges`, rack `rng`, ordered `towers`, and `combat`. |
 | Campaign `level` | Board dimensions, ordered routes as expanded cells, blocked and enhanced terrain, ordered wave specifications with enemy mixes and armor bonuses, initial core HP, opening letters, seed word, and level/rack/combat seeds. Roads come from the routes. |
 | Campaign `towers` | Cell, base word, three nullable upgrade slots, and cooldowns in resolved behavior order. Tower ordering determines combat iteration and associates fractional income with its producer. |
@@ -73,6 +73,16 @@ The saved level remains the source of route, wave, and terrain data when the gen
 Each completed attempt writes a separate `completion-<attempt>.json` recovery record, then writes the result to the profile. The native path clears normal recovery files after the profile write. The browser keeps recovery files until a later launch reads the corresponding result from IndexedDB. This lets the next campaign write its own checkpoint independently of the previous completion. Startup reconciles receipts by attempt ID and suppresses Continue for completed attempts. Failed completion writes remain pending in memory. When both result and recovery writes fail, checkpoint replacement waits for a later save boundary to retry.
 
 Browser storage sync is asynchronous across these files. Closing or reloading before either the receipt or the profile result reaches IndexedDB can restore the earlier build checkpoint, and recent discoveries can likewise be lost before sync. Once either the result or its receipt is durable, startup can recover the completion and deduplicate it. Invalid profiles remain on disk with progression writes disabled until the player confirms Reset profile in Statistics. The reset changes only the profile. Unresolved campaign completion receipts can still be recovered.
+## Daily challenge and result sharing
+
+`DailyChallenge` hashes the UTC date and ruleset version using the generator's stable spelling hash, then takes the index modulo a fixed ordered pool of playable seeds. `LevelGenerator` builds the campaign from that seed. Update the daily ruleset when changing the pool, selection, generator, or gameplay rules that affect comparable results. Checkpoints store the generated level and use the same gameplay compatibility rules as ordinary campaigns. History and share text retain the original date and version even when older rules can no longer be played.
+
+The application creates the starting checkpoint before registering the official attempt in the profile. A checkpoint alone can resume registration after interruption, and a failed checkpoint write leaves participation unchanged. The profile stores the date, ruleset and attempt ID for one official attempt per day. Completed results use the shared completion and receipt flow. An official completion receipt can recover a result and establish participation when the profile write was interrupted. A registration with neither a matching resumable checkpoint nor a result is shown as abandoned. A conflicting official checkpoint cannot claim an already registered date.
+
+Web official gameplay waits for readback of the matching checkpoint and registration from Godot's IndexedDB store. A timeout leaves the checkpoint available for retry and offers practice. This check confirms the start's persisted state at that moment. Later checkpoint updates, abandonment by replacement, and completion still use asynchronous storage. A reload before replacement commits can restore the older checkpoint. A reload before completion or its receipt commits can restore the pre-wave checkpoint. Clearing site data or resetting a damaged profile can remove participation history. Integrity is local to the browser origin or native save directory. Concurrent tabs, storage edits, and changes to the system clock are outside the supported guarantees.
+
+`DailyScreen` reads the profile and current attempt for its status and history. `ResultShare` formats public text from the existing result record. `ResultCopy` handles clipboard success and selectable text fallback. Gameplay code receives the same level and session inputs for every mode.
+
 
 ## Word-seeded levels
 

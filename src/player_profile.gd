@@ -8,6 +8,18 @@ const LIMIT := 2147483647
 
 var discoveries: Dictionary = {}
 var campaigns: Dictionary = {}
+# One official registration per UTC date. Results live in campaigns.
+var official: Dictionary = {}
+
+func official_id(date: String) -> String:
+	if official.has(date):
+		return official[date].id
+	# Completion recovery can outlive the profile file.
+	for id: String in campaigns:
+		var daily: Dictionary = campaigns[id].get("daily", {})
+		if daily.get("official", false) and daily.date == date:
+			return id
+	return ""
 
 static func valid_id(id: Variant) -> bool:
 	return id is String and id.length() == 64 and id.is_valid_hex_number(false) and id == id.to_lower()
@@ -66,7 +78,8 @@ func statistics() -> Dictionary:
 	return result
 
 static func valid_result(record: Variant) -> bool:
-	if not record is Dictionary or not Values.letters(record.get("seed"), 10):
+	if not record is Dictionary or not CampaignAttempt.valid_daily(record.get("daily", {})) \
+		or not Values.letters(record.get("seed"), 10):
 		return false
 	if not Values.integer(record.get("score"), 0, 100) or record.score != Rules.score(record.seed):
 		return false
@@ -98,9 +111,18 @@ func restore(data: Dictionary) -> bool:
 	for id: Variant in data.campaigns:
 		if not valid_id(id) or not valid_result(data.campaigns[id]):
 			return false
+	var participation: Variant = data.get("official", {})
+	if not participation is Dictionary:
+		return false
+	for date: Variant in participation:
+		var entry: Variant = participation[date]
+		if not DailyChallenge.valid_date(date) or not entry is Dictionary or not valid_id(entry.get("id")) \
+			or not Values.integer(entry.get("ruleset"), 1, LIMIT):
+			return false
 	discoveries = data.words
 	campaigns = data.campaigns
+	official = participation
 	return true
 
 func snapshot() -> Dictionary:
-	return {"words": discoveries, "campaigns": campaigns}
+	return {"words": discoveries, "campaigns": campaigns, "official": official}

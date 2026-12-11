@@ -146,8 +146,15 @@ func _check_application() -> void:
 		var button := child as Button
 		if button.disabled and button.focus_mode == Control.FOCUS_NONE:
 			unavailable.append(button.text)
-	_check(unavailable == ["Continue", "Daily Challenge"],
+	_check(unavailable == ["Continue"],
 		"Unavailable menu entries are visible and skipped during keyboard navigation")
+	_press(app, "Daily Challenge")
+	_check(app.screen == Main.Screen.DAILY, "Daily Challenge opens from the menu")
+	_escape(app)
+	_check(app.screen == Main.Screen.MENU, "Escape closes Daily Challenge")
+	_press(app, "Daily Challenge")
+	_press(app, "Back")
+	_check(app.screen == Main.Screen.MENU, "Back closes Daily Challenge")
 	_press(app, "Dictionary")
 	_check(app.screen == Main.Screen.DICTIONARY and app.dictionary_screen._rows.item_count == 0
 		and app.dictionary_screen._details.text.contains("fill your Dictionary"), "Dictionary opens with an empty collection")

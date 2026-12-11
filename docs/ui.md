@@ -25,7 +25,7 @@ Preserve the established typography, palette, spacing, and interaction conventio
 
 ## Campaign navigation
 
-Launch at a centered main menu with a spaced wordmark and subscript letter scores, a prominent New run action, and Continue beneath it. Place Daily Challenge below Continue. Group Dictionary, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Show Daily Challenge as disabled and skip it during keyboard navigation. Dictionary and Statistics open dedicated screens with Back and Escape. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.
+Launch at a centered main menu with a spaced wordmark and subscript letter scores, a prominent New run action, and Continue beneath it. Place Daily Challenge below Continue. Group Dictionary, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Daily Challenge, Dictionary, and Statistics open dedicated screens with Back and Escape. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.
 
 New run opens seed selection. Show validation and a valid word's length, Scrabble score and wave count. Random word fills the input for editing. Enter or Begin starts a valid campaign. Back or Escape returns to the menu and keeps the earlier run available. Confirm abandonment on Begin if a run is unfinished. Put the seed beside the game title during play.
 
@@ -61,3 +61,10 @@ Keep enhancement identities visible in the top band of buildable cells. Use the 
 ## Dictionary and Statistics
 
 Dictionary opens on search and shows collection counts above the filters. Use a paged word list beside a scrollable detail pane. Show mechanics for each discovered role and use the inspector’s behavior terminology and stat labels. Statistics shows campaign totals and winning records above the recent history. Offer Reset profile when a saved profile cannot be loaded, with Cancel focused in the confirmation.
+
+
+## Daily Challenge and sharing
+
+Show the UTC date and ruleset above the seed, Scrabble score, and wave count. Follow with official availability, unfinished status, abandonment, or the recorded outcome. Keep recent daily results and their designations below the actions. Label Continue with the date and designation of the active daily run. On replacement, tell players when they are abandoning an official attempt. Use the shared Cancel-focused confirmation for the official start and for destructive replacement.
+
+In the outcome overlay, show the daily identity and official or practice designation above Copy result. Briefly change the copy button label when copying succeeds. When clipboard access fails, reveal selectable text inside the overlay. The replay action for daily results starts practice.

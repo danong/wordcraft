@@ -8,7 +8,7 @@ const SeedSelection := preload("res://src/seed_selection.gd")
 const UI := preload("res://src/ui_theme.gd")
 const WordRules := preload("res://src/word_rules.gd")
 
-enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS }
+enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY }
 
 var corpus: PlayableCorpus
 var persistence: WordcraftPersistence
@@ -25,6 +25,9 @@ var settings_screen: SettingsScreen
 var continue_button: Button
 var dialog: ConfirmationDialog
 
+var _daily_date := ""
+var _official_start_failed := false
+var _confirming_official := false
 var _saved_run: Session
 var _storage_notice: Label
 var _overlay: Control
@@ -134,7 +137,7 @@ func _pause_active_combat() -> void:
 		_show_pause()
 
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed("pause"):
+	if _confirming_official or not event.is_action_pressed("pause"):
 		return
 	if is_instance_valid(dialog) and dialog.visible:
 		_cancel_confirmation()
@@ -147,7 +150,7 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	match screen:
-		Screen.SEED, Screen.COMPLETION, Screen.DICTIONARY, Screen.STATISTICS:
+		Screen.SEED, Screen.COMPLETION, Screen.DICTIONARY, Screen.STATISTICS, Screen.DAILY:
 			_show_menu()
 		Screen.SETTINGS:
 			_close_settings()
@@ -229,7 +232,7 @@ func _show_menu() -> void:
 	continue_button.focus_mode = Control.FOCUS_NONE if continue_button.disabled else Control.FOCUS_ALL
 	if continue_button.disabled:
 		continue_button.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	UI.command_button(menu, "Daily Challenge")
+	UI.command_button(menu, "Daily Challenge", _show_daily)
 	var divider := HSeparator.new()
 	divider.custom_minimum_size.y = 34
 	menu.add_child(divider)
@@ -279,12 +282,32 @@ func _discard_campaign() -> void:
 		campaign = null
 	session = null
 
-func _begin_campaign(run: Session) -> void:
-	if not run.can_build():
+func _begin_campaign(run: Session, context: CampaignAttempt = null) -> void:
+	if _confirming_official or not run.can_build():
+		return
+	var identity := context if context != null else CampaignAttempt.new()
+	# Preserve a resumable official attempt if its replacement cannot be saved.
+	var previous := _active_attempt()
+	var must_save := identity.is_official() or (previous != null and previous.is_official()
+		and profile.official_id(previous.daily.date) == previous.id)
+	if must_save and persistence != null:
+		persistence.retry_profile(profile)
+	if must_save and (persistence == null or not persistence.save_campaign(run, identity)):
+		if identity.is_official():
+			_official_start_failed = true
+			_show_daily()
+		return
+	if identity.is_official():
+		_discard_campaign()
+		_saved_run = run
+		_saved_attempt = identity
+		_resume(false)
 		return
 	_saved_run = null
-	_open_campaign(run)
-	_checkpoint_campaign()
+	_saved_attempt = null
+	_open_campaign(run, identity)
+	if not must_save:
+		_checkpoint_campaign()
 
 func _checkpoint_campaign() -> void:
 	if persistence != null:
@@ -318,14 +341,28 @@ func _open_campaign(run: Session, context: CampaignAttempt = null) -> void:
 func _resumable() -> bool:
 	return session != null and session.combat.outcome.is_empty()
 
-func _resume() -> void:
+func _resume(restoring := true) -> void:
+	if _confirming_official:
+		return
 	if _saved_run != null:
+		if _saved_attempt.is_official():
+			if not persistence.register_official(profile, _saved_attempt):
+				_show_daily()
+				return
+			_confirming_official = true
+			_show_daily()
+			var confirmed := await persistence.confirm_official(_saved_attempt)
+			_confirming_official = false
+			if not confirmed:
+				_show_daily()
+				return
 		var restored := _saved_run
 		_saved_run = null
 		_open_campaign(restored, _saved_attempt)
 		_saved_attempt = null
-		print("WORDCRAFT_RESTORED WAVE ", restored.combat.wave, " TOWERS ", restored.towers.size(),
-			" RACK ", restored.rack, " COINS ", restored.coins)
+		if restoring:
+			print("WORDCRAFT_RESTORED WAVE ", restored.combat.wave, " TOWERS ", restored.towers.size(),
+				" RACK ", restored.rack, " COINS ", restored.coins)
 	elif _resumable():
 		_transition(Screen.CAMPAIGN)
 		print("WORDCRAFT_RESUMED")
@@ -384,21 +421,31 @@ func _show_completion() -> void:
 		scroll.custom_minimum_size.y = mini(discoveries.size(), 4) * 24
 		menu.add_child(scroll)
 		scroll.add_child(UI.label("\n".join(discoveries), 14, UI.MUTED))
-	UI.button(menu, "Replay seed", _restart).grab_focus()
+	if not attempt.daily.is_empty():
+		menu.add_child(UI.label("%s  ·  %s" % [attempt.daily_key(), ResultShare.designation(attempt.daily)], 14, UI.MUTED))
+	var share := ResultCopy.new()
+	menu.add_child(share)
+	share.setup(result)
+	UI.button(menu, "Replay seed" if attempt.daily.is_empty() else "Replay as practice", _restart).grab_focus()
 	UI.button(menu, "New run", _show_seed.bind(session.level.seed_word))
 	UI.button(menu, "Main menu", _show_menu)
 
 func _restart() -> void:
-	_confirm_replacement("Restart this run?", "Restart run", func() -> void:
-		_begin_campaign(session.restart())
-		print("WORDCRAFT_RESTARTED")
-	)
+	var action := func() -> void:
+		var previous := attempt
+		_begin_campaign(session.restart(), attempt.practice())
+		if previous != attempt:
+			print("WORDCRAFT_RESTARTED")
+	if _resumable() and attempt.is_official():
+		_confirm("Restart as practice?", _replacement_message(), "Restart as practice", action)
+	else:
+		_confirm_replacement("Restart this run?", "Restart run", action)
 
 func _confirm_replacement(title: String, caption: String, action: Callable) -> void:
 	if not _resumable() and _saved_run == null:
 		action.call()
 		return
-	_confirm(title, "Progress in this campaign will be lost.", caption, action)
+	_confirm(title, _replacement_message(), caption, action)
 
 func _confirm(title: String, message: String, caption: String, action: Callable) -> void:
 	_confirmation_focus = get_viewport().gui_get_focus_owner()
@@ -465,3 +512,49 @@ func _confirm_profile_reset() -> void:
 			persistence.retry_profile(profile)
 			_show_statistics()
 	)
+
+func _active_attempt() -> CampaignAttempt:
+	return _saved_attempt if _saved_run != null else (attempt if _resumable() else null)
+
+func _replacement_message() -> String:
+	var previous := _active_attempt()
+	if previous != null and previous.is_official():
+		return "Progress will be lost. The official attempt for %s UTC cannot be replayed." % previous.daily.date
+	return "Progress in this campaign will be lost."
+
+func _process(_delta: float) -> void:
+	if screen == Screen.DAILY and not _confirming_official and _daily_date != DailyChallenge.utc_date() and dialog == null:
+		_show_daily()
+
+func _show_daily() -> void:
+	_transition(Screen.DAILY)
+	_daily_date = DailyChallenge.utc_date()
+	var content := DailyScreen.new()
+	_mount(content)
+	content.populate(DailyChallenge.new(_daily_date), profile, _active_attempt(),
+		not _official_start_failed and persistence != null and persistence.can_register_official(),
+		_choose_daily, _resume, _show_menu, _confirming_official)
+
+func _choose_daily(challenge: DailyChallenge, official: bool) -> void:
+	var begin := func() -> void:
+		if challenge.date != DailyChallenge.utc_date():
+			_show_daily()
+			return
+		if official and (_official_start_failed or persistence == null or not persistence.can_register_official()
+			or not profile.official_id(challenge.date).is_empty()):
+			_show_daily()
+			return
+		var generated := LevelGenerator.generate(challenge.seed)
+		if generated == null:
+			return
+		var context := CampaignAttempt.new()
+		context.daily = {"date": challenge.date, "ruleset": DailyChallenge.RULESET, "official": official}
+		_begin_campaign(Session.new(generated.level, PackedStringArray(), "", "", corpus), context)
+	if official:
+		var message := "Starting uses your one official attempt for %s UTC. You can resume from the menu." % challenge.date
+		if _active_attempt() != null:
+			message += "
+" + _replacement_message()
+		_confirm("Start official attempt?", message, "Start official attempt", begin)
+	else:
+		_confirm_replacement("Start practice?", "Start practice", begin)

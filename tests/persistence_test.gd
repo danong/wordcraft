@@ -21,6 +21,7 @@ func _run() -> void:
 	_check_isolation()
 	_check_profile()
 	_check_completion_retry()
+	_check_daily()
 	_remove_tree(_directory)
 	quit(1 if _failed else 0)
 
@@ -62,7 +63,7 @@ func _check_records() -> void:
 		and _contents("campaign") == broken and _store.settings_feedback.is_empty(),
 		"Corrupt checkpoint is preserved and settings load independently")
 	var snapshot := Fixture.opening_session().build_snapshot()
-	records.write_record("campaign", 3, snapshot)
+	records.write_record("campaign", 4, snapshot)
 	var newer := _contents("campaign")
 	_check(_store.load_campaign(_corpus) == null and _store.campaign_feedback.contains("version")
 		and _contents("campaign") == newer, "Unknown campaign version is preserved")
@@ -408,3 +409,109 @@ func _check_completion_retry() -> void:
 	persistence.record_completion(profile, attempt, result)
 	_check(persistence.load_campaign(_corpus, profile) != null and persistence.loaded_attempt.id == replacement.id,
 		"Replaying a completion cannot clear an unrelated checkpoint")
+
+
+func _check_daily() -> void:
+	var directory := _directory.path_join("daily")
+	var records := Records.new(directory)
+	var store := WordcraftPersistence.new(directory)
+	var profile := PlayerProfile.new()
+	var corpus := PlayableCorpus.new()
+	for seed: String in DailyChallenge.SEEDS:
+		_check(corpus.seed_word(seed) == seed, "Curated seed is playable: %s" % seed)
+	var dates := ["2023-12-31", "2024-01-01", "2024-02-29", "2024-03-01", "2026-12-10"]
+	var seeds := ["QUARTZ", "ORCHID", "QUARTZ", "ORCHID", "HONEYCOMB"]
+	for i: int in dates.size():
+		var challenge := DailyChallenge.new(dates[i])
+		_check(DailyChallenge.valid_date(challenge.date) and challenge.seed == seeds[i]
+			and challenge.length == Generator.generate(challenge.seed).level.wave_count,
+			"Date selects a stable, generated challenge")
+	_check(not DailyChallenge.valid_date("2100-02-29") and DailyChallenge.valid_date("2000-02-29")
+		and not DailyChallenge.valid_date("2026-04-31") and not DailyChallenge.valid_date("2026/04/01"),
+		"Calendar validation includes Gregorian leap years")
+	var midnight := Time.get_unix_time_from_datetime_string("2024-02-29T00:00:00")
+	_check(Time.get_date_string_from_unix_time(int(midnight) - 1) == "2024-02-28"
+		and Time.get_date_string_from_unix_time(int(midnight)) == "2024-02-29",
+		"UTC date changes at midnight")
+
+	var run := Fixture.opening_session()
+	var legacy := CampaignAttempt.new()
+	records.write_record("campaign", 2, {"attempt": legacy.id, "build": run.build_snapshot()})
+	_check(store.load_campaign(_corpus) != null and store.loaded_attempt.id == legacy.id
+		and store.loaded_attempt.daily.is_empty(), "Version 2 checkpoints retain ordinary identity")
+	profile.discover("TEA", "tower", legacy.id, 1)
+	var old_profile := profile.snapshot()
+	old_profile.erase("official")
+	records.write_record("profile", 1, old_profile)
+	profile = PlayerProfile.new()
+	store.load_profile(profile)
+	_check(not store.profile_locked and profile.discoveries.has("TEA") and profile.official.is_empty(),
+		"Version 1 profile retains discoveries and starts without participation")
+
+	var official := CampaignAttempt.new()
+	official.daily = {"date": "2024-02-29", "ruleset": 1, "official": true}
+	var checkpoint_staging := directory.path_join("campaign.json.tmp")
+	DirAccess.make_dir_absolute(checkpoint_staging)
+	_check(not store.save_campaign(run, official) and profile.official.is_empty()
+		and store.load_campaign(_corpus) != null and store.loaded_attempt.id == legacy.id,
+		"Failed initialization preserves the previous checkpoint and official eligibility")
+	DirAccess.remove_absolute(checkpoint_staging)
+	_check(store.save_campaign(run, official), "Official initialization stages a restorable checkpoint")
+	var staging := directory.path_join("profile.json.tmp")
+	DirAccess.make_dir_absolute(staging)
+	_check(not store.register_official(profile, official) and profile.official.is_empty(),
+		"Failed profile registration leaves no consumed opportunity")
+	DirAccess.remove_absolute(staging)
+	var app := MAIN_SCENE.instantiate() as Main
+	app.corpus = _corpus
+	app.persistence = WordcraftPersistence.new(directory)
+	root.add_child(app)
+	app._show_daily()
+	_check(app._active_attempt().id == official.id, "Older daily remains available on today's screen")
+	app._resume()
+	_check(app.attempt.id == official.id and app.attempt.daily == official.daily
+		and app.profile.official_id("2024-02-29") == official.id, "Interrupted start recovers across UTC dates")
+	var duplicate := CampaignAttempt.new()
+	duplicate.daily = official.daily
+	_check(not app.persistence.register_official(app.profile, duplicate), "One official attempt per date")
+	app._restart()
+	_check(app.dialog.dialog_text.contains("official attempt"), "Restart confirms official abandonment")
+	app.dialog.confirmed.emit()
+	_check(app.attempt.id != official.id and not app.attempt.is_official() and app.attempt.daily.date == "2024-02-29"
+		and app.profile.official_id("2024-02-29") == official.id and app.profile.campaigns.is_empty(),
+		"Restart abandons the official attempt and starts practice with a fresh ID")
+	_check(store.load_campaign(_corpus, app.profile) != null and store.loaded_attempt.id == app.attempt.id
+		and not store.loaded_attempt.is_official(), "Practice replacement survives reload")
+	var screen := DailyScreen.new()
+	app.add_child(screen)
+	screen.populate(DailyChallenge.new("2024-02-29"), app.profile, app.attempt, true,
+		Callable(), Callable(), Callable(), false)
+	var texts := PackedStringArray()
+	for child: Node in screen.find_children("*", "Label", true, false):
+		texts.append((child as Label).text)
+	_check(texts.has("Official attempt abandoned"), "Daily screen displays abandonment after a practice restart")
+	app.free()
+
+	# Recover an official result with only its receipt and old checkpoint on disk.
+	official = CampaignAttempt.new()
+	official.daily = {"date": "2024-03-01", "ruleset": 1, "official": true}
+	store.save_campaign(run, official)
+	run.start_wave()
+	run.combat.core = 0
+	run.step()
+	var result := official.complete(run)
+	records.write_record("completion-" + official.id, 1, result)
+	profile = PlayerProfile.new()
+	store.load_profile(profile)
+	_check(store.load_campaign(_corpus, profile) == null and profile.official_id("2024-03-01") == official.id
+		and profile.statistics().defeats == 1 and profile.discoveries.has("TEA"),
+		"Completion receipt recovers official history and suppresses stale Continue")
+	store.load_profile(profile)
+	_check(profile.statistics().completed == 1, "Reload deduplicates the official completion")
+	var share := ResultShare.format(result)
+	_check(share.begins_with("WORDCRAFT DAILY · 2024-03-01 / v1 · Official\n")
+		and share.contains("Defeat · 0/") and share.contains("Core: 0/") and not share.contains(official.id),
+		"Share text identifies challenge, result and designation without attempt ID")
+	_check(ResultShare.format(legacy.complete(run)).begins_with("WORDCRAFT CAMPAIGN\n")
+		and ResultShare.format(official.practice().complete(run)).contains("· Practice\n"),
+		"Share text covers ordinary campaigns and practice")

@@ -232,15 +232,14 @@ async function main() {
 
     await capture('main-menu.png');
     const reviewProfile = async (words, campaigns, label) => {
-      await pressKey('Tab', 9);
+      for (let tab = 0; tab < 2; tab++) await pressKey('Tab', 9);
       const dictionary = gameLogs.length;
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_DICTIONARY ${words}`, dictionary);
       await capture(`dictionary-${label}.png`);
       await pressKey('Escape', 27);
       const statistics = gameLogs.length;
-      await pressKey('Tab', 9);
-      await pressKey('Tab', 9);
+      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_STATISTICS ${campaigns}`, statistics);
       await capture(`statistics-${label}.png`);
@@ -319,7 +318,7 @@ async function main() {
       const restoredMarker = `WORDCRAFT_RESTORED WAVE 0 TOWERS 1 RACK ${checkpoint.build.rack} COINS ${checkpoint.build.coins}`;
       await reload();
       const settingsIndex = gameLogs.length;
-      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
+      for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SETTINGS 1 MOTION true', settingsIndex);
       await pressKey('Escape', 27);
@@ -368,7 +367,7 @@ async function main() {
       await reload();
       const replacementIndex = gameLogs.length;
       // Continue is focused on startup. Move backward to New Run.
-      for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
+      for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SEED_SELECTION', replacementIndex);
       await typeText('stone');
@@ -402,6 +401,54 @@ async function main() {
           Object.values(data.campaigns).length === 1 && Object.values(data.campaigns)[0].seed === 'STONE');
         await reload();
         await reviewProfile(3, 1, 'populated');
+        let dailyIndex = gameLogs.length;
+        await pressKey('Tab', 9);
+        await pressKey('Enter', 13);
+        await waitForLog('WORDCRAFT_DAILY Official attempt available', dailyIndex);
+        await capture('daily-available.png');
+        await pressKey('Enter', 13);
+        await nextFrame();
+        await pressKey('Tab', 9);
+        await pressKey('Enter', 13);
+        await waitForLog('WORDCRAFT_READY', dailyIndex, 12000);
+        const official = await durableRecord('campaign', (data) => data.daily?.official);
+        const date = official.daily.date;
+        await durableRecord('profile', (data) => data.official?.[date]?.id === official.attempt);
+
+        await reload();
+        dailyIndex = gameLogs.length;
+        await pressKey('Tab', 9); // Continue is focused.
+        await pressKey('Enter', 13);
+        await waitForLog('WORDCRAFT_DAILY Official attempt unfinished', dailyIndex);
+        await capture('daily-unfinished.png');
+        await pressKey('Enter', 13);
+        await waitForLog('WORDCRAFT_RESTORED', dailyIndex, 12000);
+        for (let wave = 1; wave <= official.build.level.waves.length; wave++) {
+          const index = gameLogs.length;
+          await click(984, 31);
+          await waitForLog(`WORDCRAFT_WAVE ${wave}`, index);
+          await waitForLogAny(['WORDCRAFT_CLEARED', 'WORDCRAFT_COMPLETION'], index, 90000);
+          if (gameLogs.slice(index).some((line) => line.includes('WORDCRAFT_COMPLETION'))) break;
+        }
+        await waitForLog('WORDCRAFT_COMPLETION', dailyIndex);
+        await capture('daily-outcome.png');
+        const shareIndex = gameLogs.length;
+        // Exercise the selectable fallback under a denied clipboard write.
+        await evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Clipboard denied')) } })");
+        await click(560, 405);
+        await waitForLog('WORDCRAFT_SHARE SELECTED', shareIndex);
+        await capture('daily-share.png');
+        await durableRecord('profile', (data) => data.campaigns?.[official.attempt]?.daily?.date === date &&
+          Object.values(data.campaigns).filter((record) => record.daily?.official).length === 1);
+        await reload();
+        dailyIndex = gameLogs.length;
+        await pressKey('Tab', 9);
+        await pressKey('Enter', 13);
+        await waitForLog('WORDCRAFT_DAILY Official result', dailyIndex);
+        await capture('daily-completed.png');
+        await pressKey('Enter', 13);
+        const practice = await durableRecord('campaign', (data) => data.daily?.date === date && !data.daily.official);
+        if (practice.attempt === official.attempt) throw new Error('practice reused the official attempt ID');
       }
 
 

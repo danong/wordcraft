@@ -86,3 +86,8 @@ Clicking a rack tile reserves it, and clicking a draft tile returns it. Shuffle 
 ## Player progression
 
 A committed tower, upgrade or board enchantment discovers the word in that role. The same word can have three independent discoveries. Previews, seed selection and hints leave the collection untouched. Discoveries survive campaign replacement, and the Dictionary shows the mechanics for roles you have discovered. Statistics totals completed attempts and shows recent results. The outcome screen lists the word roles first discovered in that attempt.
+
+
+## Daily challenge
+
+One official attempt is available for each UTC date. Confirming the start uses that opportunity once the initial checkpoint and participation can be saved. Return to the menu to keep the run available. Continue after midnight to finish it under its original date and ruleset. Restarting an unfinished official run abandons it and starts practice on the same level. Replacing it with another run also abandons it. Practice is unlimited after the official run ends or is abandoned, and is available when official storage fails. Daily and practice campaigns discover words and count toward personal campaign statistics.
