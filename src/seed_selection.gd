@@ -1,6 +1,7 @@
 extends CenterContainer
 
 signal seed_chosen(word: String)
+signal back_requested
 
 const UI := preload("res://src/ui_theme.gd")
 const LevelGenerator := preload("res://src/level_generator.gd")
@@ -11,23 +12,9 @@ var _entry: LineEdit
 var _details: Label
 var _begin: Button
 
-func setup(corpus: PlayableCorpus, previous: String, feedback: String) -> void:
+func setup(corpus: PlayableCorpus, previous: String) -> void:
 	_corpus = corpus
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	var style := UI.style(UI.SURFACE, UI.LINE)
-	style.content_margin_left = 24
-	style.content_margin_right = 24
-	style.content_margin_top = 20
-	style.content_margin_bottom = 20
-	panel.add_theme_stylebox_override("panel", style)
-	add_child(panel)
-	var content := VBoxContainer.new()
-	content.custom_minimum_size.x = 384
-	content.add_theme_constant_override("separation", 12)
-	panel.add_child(content)
-	content.add_child(UI.label("wordcraft", 32))
-	content.add_child(HSeparator.new())
+	var content := UI.menu_panel(self, "wordcraft", 384)
 	content.add_child(UI.label("Campaign seed", 15, UI.MUTED))
 	_entry = LineEdit.new()
 	_entry.placeholder_text = "Enter a word"
@@ -53,12 +40,10 @@ func setup(corpus: PlayableCorpus, previous: String, feedback: String) -> void:
 	_begin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(_begin)
 	_begin.pressed.connect(_submit)
+	UI.button(content, "Back", back_requested.emit)
 	_entry.text_changed.connect(_validate)
 	_entry.text_submitted.connect(func(_value: String) -> void: _submit())
 	_validate(_entry.text)
-	if not feedback.is_empty():
-		_details.text = feedback
-		_details.add_theme_color_override("font_color", UI.DANGER)
 	_entry.grab_focus()
 	_entry.select_all()
 
@@ -89,3 +74,7 @@ func _submit() -> void:
 	var word := _corpus.seed_word(_entry.text)
 	if not word.is_empty():
 		seed_chosen.emit(word)
+
+func show_error(message: String) -> void:
+	_details.text = message
+	_details.add_theme_color_override("font_color", UI.DANGER)

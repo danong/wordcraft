@@ -25,7 +25,11 @@ Preserve the established typography, palette, spacing, and interaction conventio
 
 ## Campaign navigation
 
-The launch screen shows the seed input, validation and a valid word's length, Scrabble score and wave count. Random word fills the input for editing. Enter or Begin starts a valid campaign and reveals the board. The seed sits beside the game title. Restart replays the current seed. New run opens a compact confirmation dialog for unfinished campaigns. Cancel keeps the selection, draft and current simulation tick. Confirm returns to seed selection with the previous seed filled in. Victory and defeat skip the dialog.
+Launch at a centered main menu with a spaced wordmark and subscript letter scores, a prominent New run action, and Continue beneath it. Place Daily Challenge below Continue. Group Dictionary, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Show Daily Challenge, Dictionary, and Statistics as disabled entries that keyboard navigation skips. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.
+
+New run opens seed selection. Show validation and a valid word's length, Scrabble score and wave count. Random word fills the input for editing. Enter or Begin starts a valid campaign. Back or Escape returns to the menu and keeps the earlier run available. Confirm abandonment on Begin if a run is unfinished. Put the seed beside the game title during play.
+
+Use a dimmed board behind the pause and outcome overlays. Focus Resume on pause. Restart run opens a confirmation with Cancel focused. Victory and defeat offer Replay seed, New run, and Main menu. Settings uses the shared palette, panel, controls, and focus indicators. Back returns to the screen that opened it. Reduced motion suppresses core flashes and floating coin glyphs, simplifies splash rings, and uses stationary impact glyphs while preserving health, status, and attack feedback.
 
 ## Inspector and previews
 

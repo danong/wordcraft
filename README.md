@@ -6,10 +6,11 @@ Spell words from a ten-letter starting rack to build towers. English Scrabble po
 
 Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `project.godot` in the editor.
 
+- Choose **New run** to pick a campaign seed. **Continue** resumes the unfinished run from this application session.
 - Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. The inspector shows its mechanics and range. **Hint** offers suggestions from your current rack.
 - Hover over an open cell to preview the range and any new board words. Click to build. Click an occupied cell to inspect the tower.
 - **Reroll** is free once per build phase. Economy towers produce coins for extra rerolls or rack expansion. **Start wave** sends enemies down both lanes. Speed can be doubled during combat.
-- Spend letters between waves. A cleared wave replenishes the rack. Hold the core for ten waves to win, or use **Restart** to replay the same seed.
+- Spend letters between waves. A cleared wave replenishes the rack. Hold the core through every wave to win. Use **Pause** or Escape after clearing the draft and selection to open the pause menu. **Restart run** replays the same seed.
 
 The playable dictionary covers everyday English. Unclassified words use standard towers, and figurative or ambiguous senses can yield surprising specialized towers. The UI targets desktop browsers with a keyboard and mouse.
 
@@ -26,7 +27,7 @@ Install Python 3 and the matching Godot 4.7.1 Web export template. Browser check
 | `make browser-local SCENARIO=upgrades VIEWPORT=800x600 SCREENSHOT=build/upgrades.png` | Check the existing Web export and optionally save the final frame. |
 | `make serve` then `make browser` | Use a persistent local HTTP server at `http://127.0.0.1:8060/web/`. |
 
-Browser targets accept `SCENARIO=boot` for rendering the seed screen, `SCENARIO=play` (default) for seed selection, enhanced placement, an upgrade, wave start, restart and New run, or `SCENARIO=upgrades` for the shorter placement and upgrade flow. Use `VIEWPORT=WIDTHxHEIGHT` and `SCREENSHOT=path.png` to capture rendered frames. The campaign scenarios also save review captures of seed selection, the generated board, placement, upgrade additions, a stat tooltip, the installed upgrade, and New run confirmation.
+Browser targets accept `SCENARIO=boot` for rendering the main menu, `SCENARIO=play` (default) for seed selection, enhanced placement, an upgrade, pause, settings, Continue, and visibility-triggered pause during a wave, or `SCENARIO=upgrades` for the same flow through Continue. Use `VIEWPORT=WIDTHxHEIGHT` and `SCREENSHOT=path.png` to capture rendered frames. The campaign scenarios also save review captures of the main menu, seed selection, the generated board, placement and upgrade feedback, the pause overlay, and settings.
 
 The Make targets put Godot logs and settings under `build/xdg/` and link the matching Web template from the existing Godot data directory. Both the local HTTP server and Chromium debugging require loopback sockets. In a restricted environment, use an approved run with socket access for `make browser-local` or `make verify`.
 

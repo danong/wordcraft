@@ -40,7 +40,15 @@ The definition expands route waypoints into ordered cells and stores roads, bloc
 
 `Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The session fills vacancies from its seeded bag before checking for rescue. On eligible refills, specialists can replace fresh draws within the original vacancy budget. Rescue prioritizes words that reuse retained letters and replaces unused fresh tiles first. Both insertions select positions with the rack RNG. The rack view owns display order, draft reservations, and a separate shuffle RNG. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. `PlayableCorpus` owns the validated catalog and dictionary, rack indexes, seed choices and cached fallback definitions. The application loads it once and shares it with each fresh session.
 
-`main.gd` coordinates layout and session commands. `seed_selection.gd` validates and displays seed choices. Begin generates a definition and replaces the selection page with run controls. Restart rebuilds the run controls around a fresh session for the same definition. New run confirms abandonment during an unfinished campaign and holds simulation ticks while the dialog is visible. Confirming detaches the prior controls and returns to seed selection. `board_view.gd` draws the board and combat, `rack_view.gd` handles display order and draft reservations, and `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. It matches behaviors by a stable identifier derived from their original specification and matches stat rows by effect or parameter key. See the [UI conventions](ui.md).
+## Application lifecycle
+
+`main.gd` owns the shared `PlayableCorpus`, typed `ApplicationSettings`, navigation, and the current campaign. A campaign pairs its immutable `LevelDefinition` with a mutable `GameSession`. The session and `Combat` run in headless tests independently of the application. The coordinator mounts menu screens for each visit and uses signals from the seed, settings, and campaign views to navigate.
+
+`campaign_view.gd` translates gameplay input into session commands, drives fixed ticks, and owns presentation state such as tower selection and the rack draft. `board_view.gd` draws the board and combat. `rack_view.gd` handles display order and reservations. `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. It matches behaviors by a stable identifier derived from their original specification and matches stat rows by effect or parameter key.
+
+The pause and completion overlays leave the board visible and disable gameplay processing. The main menu, seed screen, and settings detach the board. Continue reattaches the same campaign view and session. Starting a replacement and restarting require confirmation for an unfinished run. Restart calls the session's restart operation to build fresh mutable state from the same definition and corpus. Completion disables Continue and offers a replay, seed selection, and the main menu. Browser visibility and focus loss route active defense to the pause overlay.
+
+Settings are application-scoped and shared with the reusable settings screen. Default speed initializes each new run and updates a retained campaign when changed. The campaign header can override speed for that run. Reduced motion changes drawing only. The settings model is the boundary for adding local preferences storage later. Dictionary is reserved for the player-facing discovery collection. The internal playable dictionary and semantic corpus supply validation and mechanics.
 
 ## Word-seeded levels
 
@@ -69,18 +77,18 @@ The opening wave contains only standard enemies. Later waves fill the remaining 
 | --- | --- |
 | Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
 | Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |
-| Seed selection and campaign transitions | `src/seed_selection.gd`, `src/main.gd` |
+| Application navigation and settings | `src/main.gd`, `src/application_settings.gd`, `src/settings_screen.gd`, `src/seed_selection.gd` |
 | Shared corpus and indexes | `src/playable_corpus.gd` |
 | Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd` |
 | Tower and upgrade parameters | `src/tower_configuration.gd`, `src/upgrade_definition.gd` |
 | Ticks, targeting, effects and statuses | `src/combat.gd`, `src/behavior_execution.gd`, `src/attack_delivery.gd`, `src/effect_resolution.gd`, `src/enemy_status.gd` |
-| Input, draft, board drawing and inspector | `src/main.gd`, `src/rack_view.gd`, `src/board_view.gd`, `src/tower_inspector.gd` |
+| Input, draft, board drawing and inspector | `src/campaign_view.gd`, `src/rack_view.gd`, `src/board_view.gd`, `src/tower_inspector.gd` |
 | Catalog loading and generation | `src/semantic_catalog.gd`, `tools/semantic/` |
 
 ## Testing
 
 Use `tests/game_fixture.gd` for explicit rack letters, balances, placement, upgrades, stationary enemies and bounded fixed ticks. Set up only the state needed for the assertion, then call the public session command or run the simulation. Use the seeded opening and replay tests for draw and campaign determinism.
 
-For UI behavior, follow `tests/scene_test.gd`. Instantiate `scenes/main.tscn` with a fixture session before adding it to the tree. Disable automatic physics and drive the scene's callbacks and button signals, checking that controls are enabled before simulating a press. Assert observable state and feedback, and exit nonzero on failure. Browser smoke covers the exported application and real browser input.
+For UI behavior, follow `tests/scene_test.gd`. Instantiate `scenes/main.tscn` with a fixture corpus for menu tests or a fixture session for direct campaign tests before adding it to the tree. Disable automatic physics and drive the scene's callbacks and button signals, checking that controls are enabled before simulating a press. Assert observable state and feedback, and exit nonzero on failure. Browser smoke covers the exported application and real browser input.
 
 Run `make generation-report` for the 512-word sweep, a compact summary, and a 12-map PNG contact sheet. `make generation-screenshot SEED_WORD=GIZMO` captures the real main scene on a graphical desktop through its development seed argument. Both write to `build/`.

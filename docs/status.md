@@ -19,9 +19,13 @@ Tower names now appear on the board, completed word connections are subdued, and
 
 Run `make run` for the desktop game. For the Web build, run `make web`, then `make serve` and open `http://127.0.0.1:8060/web/`. Run `make verify` for headless tests, export, and Chromium with a temporary server. Run `make corpus` to regenerate the catalog with cached offline resources.
 
+## Application lifecycle
+
+Standard launch opens a panel-free main menu with a spaced wordmark and Scrabble letter scores, a prominent New run action, and a separate Settings group. Daily Challenge, Dictionary, and Statistics appear as disabled entries. Continue retains one unfinished campaign, including its draft, selection, and combat state. New run opens seed selection and confirms replacement on Begin. Restart confirms before resetting an unfinished campaign to the same level. Victory and defeat offer replay and navigation. The shared corpus loads once. Default speed and reduced motion live in application settings for the current launch. Active defense pauses on browser focus loss or when the tab becomes hidden.
+
 ## Word-seeded generation
 
-The standard launch is seed selection for deterministic 3–10 letter campaigns. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles apply permanent cell bonuses. Placement and upgrade previews show the configuration after terrain, board words and incoming support. Restart replays the level. New run confirms abandonment during an unfinished campaign and returns to the seed input. Both reuse the loaded corpus. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
+The seed screen generates deterministic 3–10 letter campaigns. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles apply permanent cell bonuses. Placement and upgrade previews show the configuration after terrain, board words and incoming support. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
 
 ## Production corpus
 
@@ -38,7 +42,7 @@ The standard launch is seed selection for deterministic 3–10 letter campaigns.
 - Authored fixtures cover catalog validation, V1 compatibility, generic and specialized upgrades, multi-behavior combat, income, support, purchases, previews, and restart. Production coverage exercises catalog loading, placement, upgrades, rack rescue, and seeded replay. The ten-wave victory replay uses the authored opening.
 - Upgrade previews group changes by behavior and show the selected interpretation. Restart resets progression, coins, and rack capacity using the loaded catalog and dictionary.
 
-The campaign browser smoke accepts a seed, builds on a generated reach tile, upgrades the tower, starts a wave, restarts and returns to selection. Use `make verify SCREENSHOT=build/campaign-review/final.png` to also capture the seed screen, generated board, placement preview and upgraded tower. Focused terrain fixtures cover modifier compatibility, status caps, inherited effects, stable descriptor rows and prospective equivalence. Scene fixtures cover validation, ten-letter openings, restart and successive campaigns.
+The campaign browser smoke covers the main menu, seed entry, placement, upgrade, pause, settings, and Continue. The default scenario starts a wave, switches Chromium tabs to hide the game, and checks that returning still requires explicit resumption. The main menu, pause overlay, and settings captures were reviewed at 1120×810. Use `make verify SCREENSHOT=build/lifecycle-review/final.png` to capture these screens. The scene suite checks phase and navigation separately, including fixed ticks, confirmation, and retention across repeated transitions.
 
 ### Milestone 9b generation report
 

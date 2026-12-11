@@ -77,8 +77,6 @@ func compose(event: InputEventKey) -> void:
 		KEY_BACKSPACE:
 			if not _pulled.is_empty():
 				_pulled.pop_back()
-		KEY_ESCAPE:
-			_pulled.clear()
 		_:
 			var code := event.unicode
 			if not ((code >= 65 and code <= 90) or (code >= 97 and code <= 122)):

@@ -148,3 +148,49 @@ static func create() -> Theme:
 	terminal.set_constant("separation", "HSeparator", 1)
 	terminal.set_constant("separation", "VSeparator", 1)
 	return terminal
+
+static func button(parent: Container, caption: String, callback: Callable) -> Button:
+	var control := Button.new()
+	control.text = caption
+	control.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if callback.is_valid():
+		control.pressed.connect(callback)
+	parent.add_child(control)
+	return control
+
+static func menu_panel(screen: Control, title: String, width: float = 320.0) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	var box := style(SURFACE, LINE)
+	box.content_margin_left = 24
+	box.content_margin_right = 24
+	box.content_margin_top = 20
+	box.content_margin_bottom = 20
+	panel.add_theme_stylebox_override("panel", box)
+	screen.add_child(panel)
+	var content := VBoxContainer.new()
+	content.custom_minimum_size.x = width
+	content.add_theme_constant_override("separation", 10)
+	panel.add_child(content)
+	content.add_child(label(title, 32))
+	content.add_child(HSeparator.new())
+	return content
+
+static func command_button(parent: Container, caption: String, callback := Callable(), primary := false) -> Button:
+	var control := button(parent, caption, callback)
+	if not callback.is_valid():
+		control.disabled = true
+		control.focus_mode = Control.FOCUS_NONE
+		control.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	control.custom_minimum_size.y = 56 if primary else 46
+	control.add_theme_font_size_override("font_size", 22 if primary else 17)
+	control.add_theme_color_override("font_color", ACCENT if primary else INK)
+	control.add_theme_color_override("font_disabled_color", TRACK)
+	control.add_theme_stylebox_override("normal", style(SURFACE, LINE) if primary else StyleBoxEmpty.new())
+	control.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
+	control.add_theme_stylebox_override("hover", style(SURFACE, LINE))
+	var focus := style(Color("#20352d"), ACCENT)
+	focus.set_border_width_all(0)
+	focus.border_width_left = 3
+	focus.border_width_right = 3
+	control.add_theme_stylebox_override("focus", focus)
+	return control

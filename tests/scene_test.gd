@@ -4,6 +4,7 @@ const Fixture := preload("res://tests/game_fixture.gd")
 const Session := preload("res://src/session.gd")
 const UI := preload("res://src/ui_theme.gd")
 const Main := preload("res://src/main.gd")
+const CampaignView := preload("res://src/campaign_view.gd")
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 
 var failures := 0
@@ -13,13 +14,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await _check_alternate_level()
-	await _check_generated_selection()
-	var game := MAIN_SCENE.instantiate() as Main
-	game.session = Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
-		"res://tests/fixtures/dictionary_v2.txt")
+	await _check_application()
+	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
+		"res://tests/fixtures/dictionary_v2.txt"))
+	var game := app.campaign
 	Fixture.configure(game.session, "SNIPERCART")
-	root.add_child(game)
-	game.set_physics_process(false)
+	game._refresh()
 
 	var cell := Vector2i.ZERO
 	_type_word(game, "SNIPER")
@@ -89,116 +89,197 @@ func _run() -> void:
 	_check_purchases(game)
 	_type_word(game, "BANK")
 	_check(game.rack_view.candidate == "BANK", "Restart fixture has a reserved draft")
-	game.restart_button.pressed.emit()
+	game.pause_button.pressed.emit()
+	_press(app, "Restart run")
+	app.dialog.get_ok_button().pressed.emit()
+	game = app.campaign
 	_check(game.session.coins == 0 and game.session.towers.is_empty()
 		and game.session.rack_capacity == Session.BASE_RACK_CAPACITY
 		and game.session.reroll_cost() == 0 and game.rack_view.candidate.is_empty()
 		and game.selected == null and game.coin_label.text == "COINS 0",
 		"Restart resets the session, draft, selection and displayed balance")
 
-	game.free()
+	app.free()
 	quit(1 if failures > 0 else 0)
 
-func _check_generated_selection() -> void:
-	var game := MAIN_SCENE.instantiate() as Main
-	game.session = GameSession.new(null, PackedStringArray(Fixture.WORDS + ["FIRESTORMS"]))
-	root.add_child(game)
-	var authored := game.session.level
-	_check(not game._select_seed("ZZZ").is_empty() and game.session.level == authored,
-		"Run selection rejects non-dictionary ASCII seeds and keeps the authored session")
-	_check(game._select_seed("  fire ").is_empty() and game.session.level.seed_word == "FIRE",
-		"Run selection normalizes and launches a dictionary seed")
+func _application(run: GameSession) -> Main:
+	var app := MAIN_SCENE.instantiate() as Main
+	app.session = run
+	root.add_child(app)
+	app.campaign.set_physics_process(false)
+	return app
+
+func _press(app: Main, caption: String) -> void:
+	if app._overlay == null:
+		_check(false, "Screen has no menu for " + caption)
+		return
+	for child: Node in app._overlay.find_children("*", "Button", true, false):
+		var button := child as Button
+		if button.text.nocasecmp_to(caption) == 0 and not button.disabled:
+			button.pressed.emit()
+			return
+	_check(false, "Enabled button exists for " + caption)
+
+func _escape(app: Main) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ESCAPE
+	event.pressed = true
+	app._input(event)
+
+func _enter_seed(app: Main, word: String) -> void:
+	app.seed_selection._entry.text = word
+	app.seed_selection._validate(word)
+	app.seed_selection._begin.pressed.emit()
+
+func _check_application() -> void:
+	var app := MAIN_SCENE.instantiate() as Main
+	var corpus := PlayableCorpus.new(PackedStringArray(Fixture.WORDS + ["FIRESTORMS"]))
+	app.corpus = corpus
+	root.add_child(app)
+	_check(app.screen == Main.Screen.MENU and app.continue_button.disabled and app.session == null,
+		"Launch opens the menu without a resumable campaign")
+	var initial_focus := root.gui_get_focus_owner() as Button
+	_check(initial_focus != null and initial_focus.text == "New Run"
+		and app.continue_button.focus_mode == Control.FOCUS_NONE, "New run owns focus at launch")
+	var unavailable: Array[String] = []
+	for child: Node in app._overlay.find_children("*", "Button", true, false):
+		var button := child as Button
+		if button.disabled and button.focus_mode == Control.FOCUS_NONE:
+			unavailable.append(button.text)
+	_check(unavailable == ["Continue", "Daily Challenge", "Dictionary", "Statistics"],
+		"Unavailable menu entries are visible and skipped during keyboard navigation")
+	_press(app, "Settings")
+	var options := app.settings_screen.speed
+	_check(options.selected == 0 and not app.settings_screen.motion.button_pressed, "Settings use the initial defaults")
+	options.select(1)
+	options.item_selected.emit(1)
+	app.settings_screen.motion.button_pressed = true
+	_escape(app)
+	_press(app, "New run")
+	_check(app.screen == Main.Screen.SEED, "New run opens seed selection")
+	var selection := app.seed_selection
+	for invalid: String in ["FIRESTORMSX", "F1RE", "ZZZ"]:
+		selection._validate(invalid)
+		_check(selection._begin.disabled, "Invalid seed cannot begin a run: " + invalid)
+	for attempt in 12:
+		selection._randomize()
+		_check(not selection._begin.disabled and corpus.seed_word(selection._entry.text) == selection._entry.text
+			and app.session == null, "Random word fills a valid seed without generating a level")
+	_enter_seed(app, "  fire ")
+	var game := app.campaign
 	game.set_physics_process(false)
-	await process_frame
-	var level := game.session.level
-	var opening := game.session.rack
-	_check(game.phase_label.text.contains("WAVE 00/04"), "Seeded scene uses generated wave count")
-	_check(not game.wave_button.disabled, "Generated run can start")
-	game.wave_button.pressed.emit()
-	_check(game.session.combat.active, "Scene starts the generated wave")
-	_check(not game.restart_button.disabled, "Generated run can restart")
-	game.restart_button.pressed.emit()
-	_check(game.session.level == level and game.session.rack == opening and not game.session.combat.active,
-		"Scene restart keeps the generated level and deterministic rack")
-	var corpus := game.corpus
-	var initial_rng_state := game.session.rng.state
+	var run := app.session
+	var level := run.level
+	var opening := run.rack
+	var initial_rng := run.rng.state
+	_check(run.corpus == corpus and level.seed_word == "FIRE" and game.phase_label.text.contains("WAVE 00/04"),
+		"Seed selection normalizes the seed and creates a campaign with the shared corpus")
+	_check(game.fast and game.board.reduced_motion, "New runs apply both settings")
 	_type_word(game, "FIRE")
-	_check(game.rack_view.candidate == "FIRE", "Replayed opening letters can be reserved")
-	var old_board := game.board
-	var current := game.session
+	_escape(app)
+	_check(game.rack_view.candidate.is_empty() and app.screen == Main.Screen.CAMPAIGN,
+		"Escape clears the draft before pausing")
+	_type_word(game, "FIRE")
 	for y: int in level.size.y:
 		for x: int in level.size.x:
 			var cell := Vector2i(x, y)
 			if game.selected == null and level.is_buildable(cell):
 				game._board_click(cell)
-	Fixture.configure(current, "FIRE")
+	Fixture.configure(run, "FIRE")
 	game._refresh()
 	_type_word(game, "FIRE")
 	var selected := game.selected
-	var rng_state := current.rng.state
-	game.new_run_button.pressed.emit()
-	_check(game._confirming_new_run() and game.session == current and selected != null,
-		"New run opens a modal while an unfinished campaign remains attached")
-	var escape := InputEventKey.new()
-	escape.keycode = KEY_ESCAPE
-	escape.pressed = true
-	game._input(escape)
-	game.new_run_dialog.get_cancel_button().pressed.emit()
-	await process_frame
-	_check(not game._confirming_new_run() and game.selected == selected
-		and game.rack_view.candidate == "FIRE" and current.rng.state == rng_state,
-		"Cancelling preserves selection, draft, and run RNG")
+	game.pause_button.pressed.emit()
+	var build_rng := run.rng.state
 	game.wave_button.pressed.emit()
-	game.new_run_button.pressed.emit()
-	var clock := current.combat._spawn_clock
+	game.reroll_button.pressed.emit()
+	game._board_click(selected.cell)
+	_check(not run.combat.active and run.rack == "FIRE" and run.rng.state == build_rng
+		and game.rack_view.candidate == "FIRE", "Paused build rejects gameplay commands")
+	_press(app, "Restart run")
+	_check(app.dialog != null and app.dialog.visible, "Restart requires confirmation")
+	_escape(app)
+	_check(app.dialog == null and app.screen == Main.Screen.PAUSE, "Escape dismisses the modal first")
+	_press(app, "Settings")
+	_check(app.settings_screen.speed.selected == 1 and app.settings_screen.motion.button_pressed,
+		"Settings survive navigation between entry points")
+	app.settings_screen.speed.select(0)
+	app.settings_screen.speed.item_selected.emit(0)
+	app.settings_screen.motion.button_pressed = false
+	_escape(app)
+	_check(app.screen == Main.Screen.PAUSE and not game.fast and not game.board.reduced_motion,
+		"Settings updates the retained campaign and returns to the pause overlay")
+	_press(app, "Settings")
+	app.settings_screen.speed.select(1)
+	app.settings_screen.speed.item_selected.emit(1)
+	app.settings_screen.motion.button_pressed = true
+	_press(app, "Back")
+	_press(app, "Main menu")
+	_press(app, "New run")
+	_escape(app)
+	_press(app, "Continue")
+	_check(app.campaign == game and app.session == run and game.selected == selected and selected != null
+		and game.rack_view.candidate == "FIRE", "Continuing preserves the session, tower selection and draft")
+	_escape(app)
+	_check(game.selected == null and app.screen == Main.Screen.CAMPAIGN,
+		"Escape clears a retained draft and selection without pausing")
+	game.wave_button.pressed.emit()
+	_check(run.combat.active and game.wave_button.disabled, "Scene starts the generated wave")
+	for tick: int in 30:
+		game._physics_process(1.0 / 60.0)
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(app.screen == Main.Screen.PAUSE, "Focus loss pauses active defense")
+	var spawn_clock := run.combat._spawn_clock
+	var rng := run.rng.state
+	var combat_rng := run.combat._rng.state
+	var enemy_position := run.combat.enemies[0].position
+	for iteration in 3:
+		_press(app, "Main menu")
+		_check(not game.is_inside_tree(), "Retained campaign is detached from the menu")
+		game._physics_process(1.0 / 60.0)
+		await physics_frame
+		_press(app, "Continue")
+		_escape(app)
+		game._physics_process(1.0 / 60.0)
+		game.reroll_button.pressed.emit()
+		_type_word(game, "FIRE")
+	_check(app.screen == Main.Screen.PAUSE and run.combat._spawn_clock == spawn_clock
+		and run.rng.state == rng and run.combat._rng.state == combat_rng
+		and run.combat.enemies[0].position == enemy_position and game.rack_view.candidate.is_empty()
+		and game.pause_requested.get_connections().size() == 1,
+		"Repeated transitions suspend ticks and commands with a single campaign connection")
+	_escape(app)
 	game._physics_process(1.0 / 60.0)
-	_check(current.combat.active and current.combat._spawn_clock == clock,
-		"Confirmation holds the defending simulation at its current tick")
-	game.new_run_dialog.get_cancel_button().pressed.emit()
-	await process_frame
-	game._physics_process(1.0 / 60.0)
-	_check(current.combat.active and current.combat._spawn_clock != clock,
-		"Cancellation resumes the same defending wave")
-	_confirm_new_run(game)
-	_check(game.session == null and game.seed_selection != null and not old_board.is_inside_tree(),
-		"New run returns to seed selection and detaches the old controls")
-	var selection := game.seed_selection
-	selection._validate("FIRESTORMSX")
-	_check(selection._begin.disabled, "Eleven letters cannot begin a run")
-	selection._validate("F1RE")
-	_check(selection._begin.disabled, "Non-ASCII-letter spellings cannot begin a run")
-	for attempt in 12:
-		selection._randomize()
-		_check(not selection._begin.disabled and corpus.seed_word(selection._entry.text) == selection._entry.text
-			and game.session == null, "Random word fills a valid seed without generating a level")
-	selection._entry.text = "  firestorms "
-	selection._validate(selection._entry.text)
-	_check(selection._details.text == "10 letters  /  15 pts  /  10 waves", "Seed selection lists length, score and campaign length")
-	selection._begin.pressed.emit()
-	_check(game.session != null and game.session.corpus == corpus and game.session.level.seed_word == "FIRESTORMS"
-		and game.session.rack == "FIRESTORMS" and game.session.combat.wave == 0
-		and game.session.towers.is_empty() and game.rack_view.candidate.is_empty() and game.selected == null,
-		"Ten-letter campaigns reuse the corpus and start with fresh scene and run state")
-	_confirm_new_run(game)
-	selection = game.seed_selection
-	selection._entry.text = "RAT"
-	selection._validate(selection._entry.text)
-	selection._begin.pressed.emit()
-	_check(game.session != null and game.session.rack.begins_with("RAT"), "Short seed retains its opening")
-	_confirm_new_run(game)
-	selection = game.seed_selection
-	selection._entry.text = "FIRE"
-	selection._validate(selection._entry.text)
-	selection._begin.pressed.emit()
-	_check(game.session.rack == opening and game.session.rng.state == initial_rng_state,
-		"Selecting a previously played seed reproduces its rack and RNG after successive campaigns")
-	game.free()
+	_check(is_equal_approx(run.combat._spawn_clock - spawn_clock, 2.0 / 60.0),
+		"Explicit resume advances two fixed ticks at ×2")
+	game.pause_button.pressed.emit()
+	_press(app, "Restart run")
+	app.dialog.get_ok_button().pressed.emit()
+	game = app.campaign
+	game.set_physics_process(false)
+	_check(app.session != run and app.session.level == level and app.session.rack == opening
+		and app.session.rng.state == initial_rng and not app.session.combat.active,
+		"Confirmed restart deterministically replays the same generated level")
+	_escape(app)
+	_press(app, "Main menu")
+	_press(app, "New run")
+	var retained := app.session
+	app.seed_selection._validate("FIRESTORMS")
+	_check(app.seed_selection._details.text == "10 letters  /  15 pts  /  10 waves",
+		"Seed selection lists length, score and campaign length")
+	_enter_seed(app, "firestorms")
+	_escape(app)
+	_check(app.screen == Main.Screen.SEED and app.session == retained, "Cancelling Begin retains the unfinished run")
+	_enter_seed(app, "firestorms")
+	app.dialog.get_ok_button().pressed.emit()
+	_check(app.session != retained and app.session.corpus == corpus and app.session.level.seed_word == "FIRESTORMS"
+		and app.session.rack == "FIRESTORMS" and app.campaign.fast and app.campaign.board.reduced_motion,
+		"A confirmed replacement gets a fresh session and reuses the corpus and settings")
+	app.free()
 
 func _check_alternate_level() -> void:
-	var game := MAIN_SCENE.instantiate() as Main
-	game.session = Fixture.alternate_session()
-	root.add_child(game)
-	game.set_physics_process(false)
+	var app := _application(Fixture.alternate_session())
+	var game := app.campaign
 	_check(game.session.level.size == Vector2i(8, 13) and game.phase_label.text.contains("WAVE 00/02")
 		and game.phase_label.text.contains("CORE 09/09"), "Alternate header uses configured wave and core values")
 	await process_frame
@@ -231,40 +312,41 @@ func _check_alternate_level() -> void:
 				break
 	_check(game.phase_label.text == "VICTORY  /  WAVE 02/02  /  CORE 02/09"
 		and game.note.text == "Victory. Core held for all 2 waves.", "Scene displays configured victory and remaining core")
-	game.new_run_button.pressed.emit()
-	_check(game.session == null and game.seed_selection != null, "Victory skips New run confirmation")
-	game._show_run(Fixture.alternate_session())
-	game.restart_button.pressed.emit()
-	_check(game.phase_label.text == "BUILD  /  WAVE 00/02  /  CORE 09/09"
-		and game.session.rack.begins_with("TEARAT"), "Restart restores alternate header and opening rack")
+	_check(app.screen == Main.Screen.COMPLETION, "Victory opens campaign completion")
+	_press(app, "Replay seed")
+	game = app.campaign
+	game.set_physics_process(false)
+	_check(app.dialog == null and game.phase_label.text == "BUILD  /  WAVE 00/02  /  CORE 09/09"
+		and game.session.rack.begins_with("TEARAT"), "Replay restores the alternate level without confirmation")
 	game.combat.core = 1
 	game.wave_button.pressed.emit()
 	for tick: int in 2500:
 		game._physics_process(1.0 / 60.0)
 		if not game.combat.active:
 			break
-	_check(game.phase_label.text.begins_with("DEFEAT") and not game.restart_button.disabled
-		and not game.new_run_button.disabled, "Defeat leaves both campaign actions available")
-	game.new_run_button.pressed.emit()
-	_check(game.session == null and game.seed_selection != null, "New run works after defeat")
-	game.free()
+	_check(app.screen == Main.Screen.COMPLETION and game.phase_label.text.begins_with("DEFEAT"),
+		"Defeat opens campaign completion")
+	_press(app, "New run")
+	_check(app.screen == Main.Screen.SEED and app.dialog == null, "New run skips confirmation after defeat")
+	_escape(app)
+	_check(app.screen == Main.Screen.MENU and app.continue_button.disabled, "Completed campaigns cannot continue")
+	app.free()
 
 func _check_board_enchantments() -> void:
-	var game := MAIN_SCENE.instantiate() as Main
-	game.session = Fixture.opening_session()
+	var run := Fixture.opening_session()
 	for placement in [["FIRE", 0], ["ART", 1], ["RAT", 2], ["TEA", 3]]:
-		_check(Fixture.place(game.session, placement[0], Vector2i(placement[1], 0)).is_empty(), "Board-word fixture places a tower")
-	root.add_child(game)
-	game.set_physics_process(false)
+		_check(Fixture.place(run, placement[0], Vector2i(placement[1], 0)).is_empty(), "Board-word fixture places a tower")
+	var app := _application(run)
+	var game := app.campaign
 	game._board_click(Vector2i.ZERO)
 	_check(game.session.board_words.size() == 1, "The fixture forms FART")
 	var summary := preload("res://src/board_words.gd").describe(game.session.board_words[0])
 	_check(_has_label(game, "Word · " + summary) and summary.contains("FART") and summary.contains("%"), "Inspector identifies the word and its bonus")
 	game._board_click(Vector2i(4, 0))
 	_check(not _has_label(game, "Word · " + summary), "Deselecting clears the tower's enchantment details")
-	game.free()
+	app.free()
 
-func _check_selection_and_auto_upgrade(game: Main) -> void:
+func _check_selection_and_auto_upgrade(game: CampaignView) -> void:
 	var session := game.session
 	var cell := Vector2i(3, 0)
 	_check(Fixture.place(session, "VOLCANO", cell).is_empty(), "Auto-upgrade fixture places a tower")
@@ -273,7 +355,7 @@ func _check_selection_and_auto_upgrade(game: Main) -> void:
 	var escape := InputEventKey.new()
 	escape.pressed = true
 	escape.keycode = KEY_ESCAPE
-	game._input(escape)
+	(game.get_parent() as Main)._input(escape)
 	_check(game.selected == null, "Escape clears selection")
 	game._board_click(cell)
 	game._board_click(Vector2i(4, 0))
@@ -298,16 +380,10 @@ func _check_selection_and_auto_upgrade(game: Main) -> void:
 	_check(tower.upgrades[0].word == "BANK", "A full tower supports explicit replacement")
 	game.selected = null
 
-func _confirm_new_run(game: Main) -> void:
-	game.new_run_button.pressed.emit()
-	game.new_run_dialog.get_ok_button().pressed.emit()
-
 func _check_preview_additions() -> void:
-	var game := MAIN_SCENE.instantiate() as Main
-	game.session = Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
-		"res://tests/fixtures/dictionary_v2.txt")
-	root.add_child(game)
-	game.set_physics_process(false)
+	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
+		"res://tests/fixtures/dictionary_v2.txt"))
+	var game := app.campaign
 	var cell := Vector2i.ZERO
 	_check(Fixture.place(game.session, "SNIPER", cell).is_empty(), "Preview fixture places a physical tower")
 	game._board_click(cell)
@@ -337,9 +413,9 @@ func _check_preview_additions() -> void:
 	game.rack_view._shuffle_button.pressed.emit()
 	_check(game.session.rack == rack and game.session.rng.state == rng_state
 		and game.rack_view.candidate == "MAGNET", "Display shuffle preserves the rack, draft, and gameplay RNG")
-	game.free()
+	app.free()
 
-func _check_preview_replacement(game: Main) -> void:
+func _check_preview_replacement(game: CampaignView) -> void:
 	var session := game.session
 	var cell := Vector2i(2, 0)
 	_check(Fixture.place(session, "VOLCANO", cell).is_empty(), "Preview fixture places a multi-behavior tower")
@@ -358,7 +434,7 @@ func _check_preview_replacement(game: Main) -> void:
 	game.rack_view.clear_draft()
 	game.selected = null
 
-func _check_purchases(game: Main) -> void:
+func _check_purchases(game: CampaignView) -> void:
 	var session := game.session
 	var expansion := game.rack_view._expand_button
 	_check(expansion.disabled and not game.reroll_button.disabled,
@@ -396,26 +472,26 @@ func _check_purchases(game: Main) -> void:
 	Fixture.configure(session, "BANK", session.coins)
 	game._refresh()
 
-func _type_word(game: Main, word: String) -> void:
+func _type_word(game: CampaignView, word: String) -> void:
 	for index in word.length():
 		var key := InputEventKey.new()
 		key.pressed = true
 		key.unicode = word.unicode_at(index)
 		game._input(key)
 
-func _slot_button(game: Main, index: int) -> Button:
+func _slot_button(game: CampaignView, index: int) -> Button:
 	var button := game.inspector._slots.get_child(index) as Button
 	_check(button != null and not button.disabled, "Slot button is enabled for the draft")
 	return button
 
-func _has_label(game: Main, caption: String) -> bool:
+func _has_label(game: CampaignView, caption: String) -> bool:
 	return _stat_label(game, caption) != null
 
-func _label_color(game: Main, caption: String) -> Color:
+func _label_color(game: CampaignView, caption: String) -> Color:
 	var label := _stat_label(game, caption)
 	return label.get_theme_color("font_color") if label != null else Color.TRANSPARENT
 
-func _stat_label(game: Main, caption: String) -> Label:
+func _stat_label(game: CampaignView, caption: String) -> Label:
 	for child: Node in game.inspector._tower.find_children("*", "Label", true, false):
 		if child is Label and child.text.strip_edges() == caption:
 			return child

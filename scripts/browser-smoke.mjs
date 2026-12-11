@@ -184,7 +184,7 @@ async function main() {
       width, height, deviceScaleFactor: 1, mobile: false,
     });
     await send('Page.navigate', { url });
-    await waitForLog('WORDCRAFT_SEED_SELECTION', 0, 45000);
+    await waitForLog('WORDCRAFT_MENU', 0, 45000);
     const { result } = await evaluate(`(() => {
       const canvas = document.querySelector('canvas');
       return { title: document.title, crossOriginIsolated, size: [canvas?.width, canvas?.height] };
@@ -195,19 +195,24 @@ async function main() {
       throw new Error(`unexpected page or canvas state: ${JSON.stringify(pageState)}`);
     }
 
+    await capture('main-menu.png');
     let finalShot;
     if (scenario !== 'boot') {
+      const seedIndex = gameLogs.length;
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_SEED_SELECTION', seedIndex);
       await typeText('zzz');
       await pressKey('Enter', 13);
       await nextFrame();
       if (gameLogs.some((line) => line.includes('WORDCRAFT_READY'))) {
         throw new Error('an invalid seed started a run');
       }
-      await click(420, 490); // Random word selects the populated input so it can be replaced.
+      await pressKey('Escape', 27);
+      await pressKey('Enter', 13);
       await typeText('firestorms');
       await capture('campaign-start.png');
       const beginIndex = gameLogs.length;
-      await click(618, 490);
+      await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
 
@@ -235,25 +240,48 @@ async function main() {
       await nextFrame();
       finalShot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
 
+      await pressKey('Escape', 27); // Clear tower selection.
+      const pauseIndex = gameLogs.length;
+      await pressKey('Escape', 27);
+      await waitForLog('WORDCRAFT_PAUSED', pauseIndex);
+      await capture('pause-menu.png');
+      await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await capture('settings.png');
+      await pressKey('Escape', 27);
+      const menuIndex = gameLogs.length;
+      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_MENU', menuIndex);
+      const continueIndex = gameLogs.length;
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_RESUMED', continueIndex);
+
       if (scenario === 'play') {
         const waveIndex = gameLogs.length;
-        await click(1040, 31);
+        await click(984, 31);
         await waitForLog('WORDCRAFT_WAVE 1', waveIndex);
-        const restartIndex = gameLogs.length;
-        await click(969, 782);
-        await waitForLog('WORDCRAFT_RESTARTED', restartIndex);
+        await evaluate(`document.addEventListener('visibilitychange', () => {
+          if (document.hidden) window.wordcraftSmokeHidden = true;
+        })`);
+        const hiddenIndex = gameLogs.length;
+        const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+        await send('Target.activateTarget', { targetId });
+        await waitForLog('WORDCRAFT_PAUSED', hiddenIndex);
+        const hidden = await evaluate('document.hidden && window.wordcraftSmokeHidden === true');
+        if (hidden.result?.value !== true) throw new Error('switching tabs did not hide the gameplay page');
+        const shownIndex = gameLogs.length;
+        await send('Target.closeTarget', { targetId });
+        await send('Page.bringToFront');
+        await nextFrame();
+        const visible = await evaluate('!document.hidden');
+        if (visible.result?.value !== true) throw new Error('gameplay page did not become visible again');
+        if (gameLogs.slice(shownIndex).some((line) => line.includes('WORDCRAFT_RESUMED'))) {
+          throw new Error('visibility restoration unexpectedly resumed combat');
+        }
+        await pressKey('Enter', 13);
+        await waitForLog('WORDCRAFT_RESUMED', shownIndex);
       }
-      const newRunIndex = gameLogs.length;
-      await click(1054, 782);
-      await capture('campaign-new-run-confirmation.png');
-      await pressKey('Escape', 27);
-      await nextFrame();
-      if (gameLogs.slice(newRunIndex).some((line) => line.includes('WORDCRAFT_SEED_SELECTION'))) {
-        throw new Error('cancelling New run abandoned the campaign');
-      }
-      await click(1054, 782);
-      await click(628, 440);
-      await waitForLog('WORDCRAFT_SEED_SELECTION', newRunIndex);
     }
 
     await nextFrame();

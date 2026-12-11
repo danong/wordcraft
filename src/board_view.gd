@@ -16,6 +16,7 @@ var _preview_upgrade := false
 var _preview_range := 0.0
 var _preview_words: Array[Dictionary] = []
 var _core_flash := 0.0
+var reduced_motion := false
 var _board_size := Vector2.ZERO
 var _display_scale := 1.0
 
@@ -223,7 +224,7 @@ func _draw_fields(combat: CombatRuntime) -> void:
 func _draw_combat(combat: CombatRuntime) -> void:
 	for attack: CombatRuntime.Attack in combat.attacks:
 		if attack.delivery == "coins":
-			if not combat.active:
+			if not combat.active or reduced_motion:
 				continue
 			var coin_tint := Palette.WORD
 			coin_tint.a = clampf(attack.ttl * 3.0, 0.0, 1.0)
@@ -237,7 +238,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 		if attack.radius > 0.0:
 			var radius := CELL * attack.radius
 			_draw_ring(start, radius, tint)
-			if attack.delivery == "splash":
+			if attack.delivery == "splash" and not reduced_motion:
 				_draw_ring(start, radius * 0.76, tint)
 		elif attack.delivery == "beam":
 			draw_line(start, finish, tint, 1.5, true)
@@ -250,7 +251,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 			draw_dashed_line(start, finish, tint, 1.5, 4.0, true, true)
 			_arrow(start.lerp(finish, 0.55), start.direction_to(finish), tint)
 		else:
-			var progress := clampf(1.0 - attack.ttl / 0.19, 0.0, 1.0)
+			var progress := 1.0 if reduced_motion else clampf(1.0 - attack.ttl / 0.19, 0.0, 1.0)
 			var glyph := ":" if attack.delivery == "swarm" else "*"
 			_glyph(start.lerp(finish, progress), glyph, 17, tint)
 	for enemy: CombatRuntime.Enemy in combat.enemies:
