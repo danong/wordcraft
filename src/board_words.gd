@@ -67,6 +67,9 @@ static func bonus_description(key: String) -> String:
 		return "+%d pp crit chance" % roundi(CRITICAL * 100.0)
 	return "+%d%% %s" % [roundi(FRACTION * 100.0), key]
 
-static func describe(word: Dictionary) -> String:
+static func describe(word: Dictionary, include_bonus := true) -> String:
 	var direction := "→" if word["axis"] == Vector2i.RIGHT else "↓"
-	return "%s %s  %s" % [direction, word["text"], bonus_description(word["key"])]
+	var caption := "%s %s" % [direction, word["text"]]
+	if include_bonus:
+		caption += "  " + bonus_description(word["key"])
+	return caption

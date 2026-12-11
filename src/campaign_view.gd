@@ -10,6 +10,7 @@ const TowerInspector := preload("res://src/tower_inspector.gd")
 signal pause_requested
 
 var session: Session
+var knowledge: WordKnowledge
 var accepting_input := false
 var reduced_motion := false
 var combat: CombatRuntime:
@@ -265,27 +266,36 @@ func _update_hover() -> void:
 	var definition: TowerDefinition
 	var tower := session.tower_at(hovered)
 	var placement := session.preview_placement(candidate, hovered)
+	var prospective: TowerConfiguration
 	var showing := selected
 	if placement != null:
 		showing = null
 		definition = placement.definition
 		preview_letter = definition.entry.word.left(1)
-		preview_range = _tower_reach(placement.configuration)
 		preview_words = placement.words
+		prospective = knowledge.placement_configuration(candidate, placement.configuration, preview_words)
+		if prospective != null:
+			preview_range = _tower_reach(prospective)
 	elif tower != null:
 		showing = tower
 	if showing != null:
 		definition = showing.definition
 	elif definition == null and session.can_build():
 		definition = session.definition_for(Session.normalize(candidate), false)
+		if definition != null and knowledge.knows(candidate, WordKnowledge.Role.TOWER):
+			prospective = TowerConfiguration.resolve(definition, {})
 
 	var upgrade_word := candidate if showing != null and session.can_build() else ""
 	var slot_actions := showing != null and showing == selected
 	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""
 	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error,
-		placement.configuration if placement != null else null, session.level.terrain_at(hovered))
+		prospective, session.level.terrain_at(hovered) if placement != null else LevelDefinition.Terrain.ORDINARY,
+		knowledge.knows(candidate, WordKnowledge.Role.TOWER))
 	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
-	inspector.set_preview(preview_words)
+	var captions := PackedStringArray()
+	for word: Dictionary in preview_words:
+		captions.append(knowledge.board_word_caption(word))
+	inspector.set_preview(captions, knowledge.has_unknown_enchantment(preview_words))
 	if tower != null:
 		if preview_range == 0.0:
 			preview_range = _tower_reach(tower.effective_configuration)
@@ -300,19 +310,24 @@ func _show_upgrade(tower: TowerInstance, slot: int) -> void:
 		if slot == -1:
 			slot = 0
 	var error := session.upgrade_error(word, tower.cell, slot)
-	if not error.is_empty():
-		inspector.set_upgrade_preview(error, null, null)
-		return
-	var configuration := session.preview_upgrade(word, tower.cell, slot)
-	var title := "%s → SLOT %d" % [word, slot + 1]
-	if tower.upgrades[slot] != null:
-		title = "%s REPLACES %s IN SLOT %d" % [word, tower.upgrades[slot].word, slot + 1]
-	var entry := session.definition_for(word, false).entry
-	var interpretation := entry.senses[entry.selected_sense] if not entry.senses.is_empty() else ""
-	inspector.set_upgrade_preview(title, tower.effective_configuration, configuration, interpretation)
+	var title := "%s · %d pts" % [word, Session.score(word)]
+	var configuration: TowerConfiguration
+	if error.is_empty():
+		var destination := "Install in slot %d" % (slot + 1)
+		if tower.upgrades[slot] != null:
+			destination = "Replace %s in slot %d" % [tower.upgrades[slot].word, slot + 1]
+		title += "\n" + destination
+		if knowledge.knows(word, WordKnowledge.Role.UPGRADE):
+			configuration = session.preview_upgrade(word, tower.cell, slot)
+		else:
+			title += "\nUndiscovered upgrade"
+	else:
+		title += "\n" + error
+	inspector.set_upgrade_preview(title, configuration)
 	if tower.cell == hovered:
-		preview_upgrade = true
-		preview_range = _tower_reach(configuration)
+		preview_upgrade = error.is_empty()
+		var visible_configuration := configuration if configuration != null else tower.effective_configuration
+		preview_range = _tower_reach(visible_configuration)
 
 func _preview_slot(slot: int) -> void:
 	if selected == null:
@@ -332,7 +347,7 @@ func _exit_slot(slot: int) -> void:
 		return
 	upgrade_slot = -1
 	if rack_view.candidate.is_empty():
-		inspector.set_upgrade_preview("", null, null)
+		inspector.set_upgrade_preview("", null)
 	else:
 		_show_upgrade(selected, -1)
 	_update_board()

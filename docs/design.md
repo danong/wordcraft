@@ -85,7 +85,9 @@ Clicking a rack tile reserves it, and clicking a draft tile returns it. Shuffle 
 
 ## Player progression
 
-A committed tower, upgrade or board enchantment discovers the word in that role. The same word can have three independent discoveries. Previews, seed selection and hints leave the collection untouched. Discoveries survive campaign replacement, and the Dictionary shows the mechanics for roles you have discovered. Statistics totals completed attempts and shows recent results. The outcome screen lists the word roles first discovered in that attempt.
+Experiment with unfamiliar words during build to learn their mechanics. Construction discovers the tower and newly formed board enchantments. Installation discovers the upgrade, including when it replaces an installed word. Each role is independent. Before discovery, previews show spelling, score and eligibility. A new board word shows its spelling, and an upgrade identifies its destination slot and any word it replaces. Resolved prospective configuration and coverage appear once the contributing roles are known. The same actions and rules apply at every stage of discovery.
+
+Previews, seed selection and hints leave the collection untouched. Discoveries survive campaign replacement, restart and reload through the player profile. Ordinary, official daily and practice attempts share the Dictionary. It shows the mechanics for roles you have discovered. Learn how effects combine by observing combat. Statistics totals completed attempts and shows recent results. The outcome screen lists the word roles first discovered in that attempt.
 
 
 ## Daily challenge

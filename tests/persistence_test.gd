@@ -346,6 +346,12 @@ func _check_profile() -> void:
 	_check(not app.dictionary_screen._details.text.contains("\nUpgrade")
 		and not app.dictionary_screen._details.text.contains("\nBoard word"),
 		"Discovered tower details do not reveal other roles")
+	var entry := LexicalEntry.new()
+	entry.word = "ZEPHYR"
+	entry.senses = ["A selected interpretation"]
+	app.profile.discover(entry.word, "board", id, 1)
+	_check(app.dictionary_screen._knowledge.lexical_definitions(entry).is_empty(),
+		"Board discovery does not identify a sole classifier-selected definition")
 	app._restart()
 	app.dialog.confirmed.emit()
 	_check(app.attempt.id != id and app.profile.campaigns.size() == base_count, "Restart creates a new unfinished attempt")

@@ -11,8 +11,9 @@ var _scroll: ScrollContainer
 var _tower: VBoxContainer
 var _slots: HBoxContainer
 var _preview: Label
+var _upgrade_preview: Label
 var _definition: TowerDefinition
-var _selected: TowerInstance
+var _definition_known := false
 var _current: TowerConfiguration
 var _draft := ""
 var _terrain := LevelDefinition.Terrain.ORDINARY
@@ -28,7 +29,6 @@ func _ready() -> void:
 	_tower.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tower.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_tower)
-	_preview = _label(_tower, "", 13, Palette.WORD)
 	_slots = HBoxContainer.new()
 	_slots.add_theme_constant_override("separation", 6)
 	add_child(_slots)
@@ -36,16 +36,14 @@ func _ready() -> void:
 
 func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[Dictionary],
 		upgrade_word: String = "", slot_actions := false, upgrade_error := "", prospective: TowerConfiguration = null,
-		tile := LevelDefinition.Terrain.ORDINARY) -> void:
+		tile := LevelDefinition.Terrain.ORDINARY, definition_known := false) -> void:
 	_definition = definition
-	_selected = selected
+	_definition_known = definition_known
 	_enchantments = words.filter(func(item: Dictionary) -> bool:
 		return selected != null and item["members"].has(selected.cell))
-	_terrain = selected.terrain if selected != null else (tile if prospective != null else LevelDefinition.Terrain.ORDINARY)
+	_terrain = selected.terrain if selected != null else tile
 	_draft = upgrade_word
 	_current = selected.effective_configuration if selected != null else prospective
-	if _current == null and definition != null:
-		_current = TowerConfiguration.resolve(definition, {})
 	for child in _slots.get_children():
 		_slots.remove_child(child)
 		child.queue_free()
@@ -72,15 +70,17 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 			_slots.add_child(button)
 	_render(_current, null, false)
 
-func set_preview(words: Array[Dictionary]) -> void:
-	_preview.visible = not words.is_empty()
-	_preview.text = "FORMS\n" + _word_summaries(words)
+func set_preview(captions: PackedStringArray, undiscovered: bool) -> void:
+	_preview.visible = not captions.is_empty()
+	_preview.text = "FORMS\n" + "\n".join(captions)
+	if undiscovered:
+		var prompt := "Construct to discover the enchantment." if _definition_known else "Undiscovered enchantment"
+		_preview.text += "\n" + prompt
 
-func set_upgrade_preview(_title: String, before: TowerConfiguration, after: TowerConfiguration, _interpretation := "") -> void:
-	if after != null:
-		_render(after, before, false)
-	else:
-		_render(_current, null, false)
+func set_upgrade_preview(title: String, after: TowerConfiguration) -> void:
+	_render(after if after != null else _current, _current if after != null else null, false)
+	_upgrade_preview.text = title
+	_upgrade_preview.visible = not title.is_empty()
 
 func highlight_upgrade(without: TowerConfiguration) -> void:
 	if _draft.is_empty() and _current != null:
@@ -92,18 +92,29 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		child.queue_free()
 	_preview = _label(_tower, "", 13, Palette.WORD)
 	_preview.hide()
-	if configuration == null or _definition == null:
+	if _definition == null:
 		_label(_tower, "Select a tower or compose a word.", 15, Palette.MUTED)
 		return
 	var header := HBoxContainer.new()
 	_tower.add_child(header)
-	var title := _label(header, _definition.entry.word, 23, Palette.tower_color(_definition))
+	var tint := Palette.tower_color(_definition) if configuration != null else Palette.INK
+	var title := _label(header, _definition.entry.word, 23, tint)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if not _definition.entry.senses.is_empty():
+	if configuration != null and not _definition.entry.senses.is_empty():
 		title.mouse_filter = Control.MOUSE_FILTER_PASS
 		title.tooltip_text = _definition.entry.senses[_definition.entry.selected_sense]
 	_label(header, "%d pts" % _definition.entry.score, 14, Palette.MUTED)
 	_tower.add_child(HSeparator.new())
+	_tower.move_child(_preview, -1)
+	_upgrade_preview = _label(_tower, "", 13, Palette.WORD)
+	_upgrade_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_upgrade_preview.hide()
+	if configuration == null:
+		if _terrain in LevelDefinition.ENHANCEMENTS:
+			_label(_tower, "Terrain · " + LevelDefinition.terrain_label(_terrain), 13, Palette.MUTED)
+		if not _definition_known:
+			_label(_tower, "Undiscovered tower\nConstruct to discover.", 14, Palette.MUTED)
+		return
 	if _terrain in LevelDefinition.ENHANCEMENTS:
 		var caption := LevelDefinition.terrain_label(_terrain)
 		var suffix := "" if configuration.terrain_applied else " · no stat change"
@@ -150,8 +161,6 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 	var title := ("+ " if added_behavior else "") + MechanicPresentation.behavior_title(resolved)
 	var heading := _label(_tower, title, 16, _addition_color(effect) if added_behavior else Palette.INK)
 	var delivery_tip := MechanicPresentation.delivery_description(resolved.behavior.delivery)
-	if resolved.behavior.hit_condition == GameplayBehavior.HitCondition.PRIMARY_ALREADY_POISONED:
-		delivery_tip = "Triggers if the primary target was already poisoned."
 	Palette.stat_tooltip(heading, delivery_tip)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -215,9 +224,3 @@ func _label(parent: Container, value: String, font_size: int, tint: Color) -> La
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	parent.add_child(label)
 	return label
-
-func _word_summaries(words: Array[Dictionary]) -> String:
-	var summaries: PackedStringArray = []
-	for item: Dictionary in words:
-		summaries.append(BoardWords.describe(item))
-	return "\n".join(summaries)

@@ -168,28 +168,23 @@ static func effect_description(effect: String, stats: BehaviorParameters, displa
 	var duration: float = stats.duration
 	var intensity: float = stats.intensity
 	match effect:
-		"physical": return "Armor reduces physical impact. Frozen enemies take ×%.1f physical impact." % (1.0 + EnemyStatus.FREEZE_DAMAGE_BONUS)
-		"lightning": return "Lightning · %.1f damage. Wet enemies conduct up to %d jumps of %.0f%% damage, %.1f cells each." % [
-			stats.damage, BehaviorExecution.CONDUCTION_HOPS, BehaviorExecution.CONDUCTION_DAMAGE_FACTOR * 100.0,
-			BehaviorExecution.CONDUCTION_RANGE]
+		"physical": return "Armor reduces physical impact."
+		"lightning": return "Lightning · %.1f damage." % stats.damage
 		"poison": return "Poison · %.1f/s for %.1f s. Stacks up to %d times." % [intensity, duration, EnemyStatus.POISON_LIMIT]
-		"burn": return "Burn · %.1f/s for %.1f s. Poison adds %.0f%% burn damage. Oil adds %.0f%%." % [
-			intensity * EffectResolution.BURN_RATE_FACTOR, duration, EnemyStatus.POISON_BURN_BONUS * 100.0,
-			EnemyStatus.OIL_BURN_BONUS * 100.0]
+		"burn": return "Burn · %.1f/s for %.1f s." % [intensity * EffectResolution.BURN_RATE_FACTOR, duration]
 		"bleed": return "Bleed · %.1f/s for %.1f s. Keeps the strongest rate." % [intensity * EffectResolution.BLEED_RATE_FACTOR, duration]
 		"slow": return "Slow · %.0f%% less speed for %.1f s." % [EnemyStatus.SLOW_SPEED_PENALTY * 100.0, duration * EffectResolution.SLOW_DURATION_FACTOR]
 		"chill": return "Chill · %.0f%% less speed for %.1f s. A second chill freezes for %.2f s." % [EnemyStatus.SLOW_SPEED_PENALTY * 100.0, duration, EnemyStatus.freeze_duration(duration)]
 		"stun": return "Stun · Stops movement for %.2f s." % EffectResolution.stun_duration(duration)
-		"wet": return "Wet · Conducts lightning for %.1f s." % duration
-		"oil": return "Oil · Takes %.0f%% more burn damage for %.1f s." % [EnemyStatus.OIL_BURN_BONUS * 100.0, duration]
+		"wet": return "Wet · Soaks enemies for %.1f s." % duration
+		"oil": return "Oil · Coats enemies for %.1f s." % duration
 		"vulnerability": return "Vulnerability · Takes %.0f%% more damage for %.1f s." % [EnemyStatus.VULNERABILITY_BONUS * 100.0, duration]
 		"sunder": return "Sunder · Removes up to %.0f armor for %.1f s." % [EnemyStatus.SUNDER_ARMOR, duration]
-		"root": return "Root · Stops movement and anchors against pull and knockback for %.2f s." % minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
+		"root": return "Root · Stops movement for %.2f s." % minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
 		"knockback": return "Knockback · Pushes enemies back %.1f cells." % EffectResolution.knockback_distance(displacement_damage)
 		"pull": return "Pull · Moves enemies up to %.1f cells along their route toward the attack center." % EffectResolution.PULL_DISTANCE
-		"rewind": return "Rewind · Moves enemies back %.2f s at their normal speed, even when rooted." % EffectResolution.REWIND_SECONDS
-		"contagion": return "Contagion · For %.1f s, poison can jump at %.0f%% strength to an unpoisoned neighbor within %.2f cells every %.1f s." % [
-			duration, EnemyStatus.CONTAGION_INTENSITY_FACTOR * 100.0, EnemyStatus.CONTAGION_RADIUS, EnemyStatus.CONTAGION_INTERVAL]
+		"rewind": return "Rewind · Moves enemies back %.2f s at their normal speed." % EffectResolution.REWIND_SECONDS
+		"contagion": return "Contagion · Marks enemies for %.1f s." % duration
 		"volatile": return "Volatile · If killed within %.1f s, blasts enemies within %.1f cells for %.1f damage." % [duration, Combat.DEATH_RADIUS, intensity * EffectResolution.VOLATILE_DAMAGE_FACTOR]
 	return effect.capitalize()
 static func behavior_effect(behavior: GameplayBehavior) -> String:

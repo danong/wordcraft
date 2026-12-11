@@ -6,6 +6,7 @@ const BoardWords := preload("res://src/board_words.gd")
 const PAGE_SIZE := 24
 
 var _profile: PlayerProfile
+var _knowledge: WordKnowledge
 var _corpus: PlayableCorpus
 var _search := LineEdit.new()
 var _role := OptionButton.new()
@@ -22,6 +23,7 @@ var _tags: Dictionary = {}
 
 func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) -> void:
 	_profile = profile
+	_knowledge = WordKnowledge.new(profile)
 	_corpus = corpus
 	var menu := UI.menu_panel(self, "Dictionary", minf(710, get_viewport_rect().size.x - 70))
 	var counts := profile.counts()
@@ -82,13 +84,12 @@ func _effect_tags(word: String) -> Dictionary:
 	var definition := _corpus.definition_for(word, false)
 	if definition == null:
 		return tags
-	var roles: Dictionary = _profile.discoveries[word]
-	if roles.has("tower"):
+	if _knowledge.knows(word, WordKnowledge.Role.TOWER):
 		var tower := PackedStringArray()
 		for behavior: GameplayBehavior in definition.behaviors:
 			_add_tags(tower, behavior)
 		tags.tower = tower
-	if roles.has("upgrade"):
+	if _knowledge.knows(word, WordKnowledge.Role.UPGRADE):
 		var upgrade := _corpus.upgrade_for(word, false)
 		var effects := PackedStringArray(upgrade.added_effects)
 		for effect: String in upgrade.effect_factors:
@@ -102,7 +103,7 @@ func _effect_tags(word: String) -> Dictionary:
 		if upgrade.area_bonus != 0: effects.append("radius")
 		if upgrade.piercing: effects.append("pierce")
 		tags.upgrade = effects
-	if roles.has("board"):
+	if _knowledge.knows(word, WordKnowledge.Role.BOARD):
 		tags.board = PackedStringArray([BoardWords.bonus_key(definition)])
 	return tags
 
@@ -158,27 +159,24 @@ func _show_page() -> void:
 
 func _select(index: int) -> void:
 	var word := _matches[_page * PAGE_SIZE + index]
-	var roles: Dictionary = _profile.discoveries[word]
 	var definition := _corpus.definition_for(word, false)
 	var lines := PackedStringArray(["%s  ·  %d pts" % [word, GameSession.score(word)]])
 	var labels := PackedStringArray()
-	for role: String in PlayerProfile.ROLES:
-		if roles.has(role):
-			labels.append(PlayerProfile.ROLES[role])
+	for role: WordKnowledge.Role in WordKnowledge.Role.values():
+		if _knowledge.knows(word, role):
+			labels.append(PlayerProfile.ROLES[WordKnowledge.ROLE_KEYS[role]])
 	lines.append(" · ".join(labels))
 	if definition != null:
-		var entry := definition.entry
-		if entry.selected_sense >= 0 and entry.selected_sense < entry.senses.size():
-			lines.append(entry.senses[entry.selected_sense])
-		if roles.has("tower"):
+		lines.append_array(_knowledge.lexical_definitions(definition.entry))
+		if _knowledge.knows(word, WordKnowledge.Role.TOWER):
 			lines.append("\nTower")
 			var configuration := TowerConfiguration.resolve(definition, {})
 			for behavior: ResolvedBehavior in configuration.behaviors:
 				_append_behavior(lines, behavior)
-		if roles.has("upgrade"):
+		if _knowledge.knows(word, WordKnowledge.Role.UPGRADE):
 			lines.append("\nUpgrade")
 			lines.append_array(MechanicPresentation.upgrade_lines(_corpus.upgrade_for(word, false)))
-		if roles.has("board"):
+		if _knowledge.knows(word, WordKnowledge.Role.BOARD):
 			lines.append("\nBoard word")
 			lines.append(BoardWords.bonus_description(BoardWords.bonus_key(definition)))
 	_details.text = "\n".join(lines)

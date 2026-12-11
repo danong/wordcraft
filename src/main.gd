@@ -328,6 +328,7 @@ func _open_campaign(run: Session, context: CampaignAttempt = null) -> void:
 	session = run
 	campaign = CampaignView.new()
 	campaign.session = session
+	campaign.knowledge = WordKnowledge.new(profile)
 	campaign.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	campaign.pause_requested.connect(_show_pause)
 	session.finished.connect(_complete_campaign)

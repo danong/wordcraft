@@ -5,7 +5,8 @@ The Godot scene translates input into session commands and draws state. The sess
 ```text
 versioned catalog → SemanticCatalog → LexicalEntry + TowerDefinition + UpgradeDefinition
 definition + upgrades + board enchantments + terrain → TowerConfiguration
-base configurations → incoming support → effective configuration → combat and inspector
+base configurations → incoming support → effective configuration → combat
+effective configuration + PlayerProfile → WordKnowledge → inspector and board previews
 fixed tick → spawn → BehaviorExecution → AttackDelivery → EffectResolution
            → status damage and movement → core and wave outcome
 ```
@@ -105,6 +106,12 @@ For a campaign of length `L`, let `p = wave_index / (L − 1)` for the zero-base
 
 The opening wave contains only standard enemies. Later waves fill the remaining share with standard enemies. Archetype armor uses its base value.
 
+## Discovery and presentation
+
+`PlayerProfile` records discovery independently for tower, upgrade and board-word roles. The application connects successful session commands to the existing profile write before checkpointing. `WordKnowledge` reads the live profile for previews and Dictionary role details. All attempt modes use the same view and profile. Gameplay definitions, configuration resolution, validation, combat and level generation have no profile dependency.
+
+The campaign view obtains the authoritative placement result from the session. If any formed board role is unknown, the view withholds the whole prospective configuration, including incoming support and coverage. An enchantment can affect an existing tower that supplies prospective support. Board preview lines use the word’s geometry, and the inspector shows its spelling. An unknown tower role also withholds that configuration. An unknown upgrade role leaves the current configuration visible and allows only slot, spelling, score and eligibility details for the proposed change. The shared mechanic descriptors explain direct mechanics, while combat feedback conveys interactions.
+
 ## Source map
 
 | Change | Start here |
@@ -118,6 +125,7 @@ The opening wave contains only standard enemies. Later waves fill the remaining 
 | Tower and upgrade parameters | `src/tower_configuration.gd`, `src/upgrade_definition.gd` |
 | Ticks, targeting, effects and statuses | `src/combat.gd`, `src/behavior_execution.gd`, `src/attack_delivery.gd`, `src/effect_resolution.gd`, `src/enemy_status.gd` |
 | Input, draft, board drawing and inspector | `src/campaign_view.gd`, `src/rack_view.gd`, `src/board_view.gd`, `src/tower_inspector.gd` |
+| Discovery policy and shared mechanic text | `src/word_knowledge.gd`, `src/player_profile.gd`, `src/mechanic_presentation.gd` |
 | Catalog loading and generation | `src/semantic_catalog.gd`, `tools/semantic/` |
 
 ## Testing

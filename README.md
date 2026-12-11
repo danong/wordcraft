@@ -7,8 +7,8 @@ Spell words from a ten-letter starting rack to build towers. English Scrabble po
 Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `project.godot` in the editor.
 
 - Choose **New run** to pick a campaign seed. **Continue** resumes the unfinished run from this application session.
-- Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. The inspector shows its mechanics and range. **Hint** offers suggestions from your current rack.
-- Hover over an open cell to preview the range and any new board words. Click to build. Click an occupied cell to inspect the tower.
+- Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. **Hint** offers suggestions from your current rack.
+- Hover over an open cell to see which board words would form. Click to build, or click an occupied cell to inspect the tower and install an eligible draft. Construction and installation reveal mechanics and add the corresponding role to your persistent **Dictionary**. Known drafts show prospective stats and range when their enchantments are also known.
 - **Reroll** is free once per build phase. Economy towers produce coins for extra rerolls or rack expansion. **Start wave** sends enemies down both lanes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core through every wave to win. Use **Pause** or Escape after clearing the draft and selection to open the pause menu. **Restart run** replays the same seed.
 

@@ -268,7 +268,9 @@ async function main() {
 
       const enhanced = [531, 132]; // FIRESTORMS places a reach tile at (11, 1).
       const placeIndex = gameLogs.length;
+      await move(735, 100);
       await typeText('fire');
+      await capture('campaign-composition.png');
       await move(...enhanced);
       await capture('campaign-placement.png');
       await click(...enhanced);
@@ -370,18 +372,46 @@ async function main() {
       for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SEED_SELECTION', replacementIndex);
-      await typeText('stone');
+      const replacementSeed = scenario === 'upgrades' ? 'AFTERIMAGE' : 'STONE';
+      await typeText(replacementSeed.toLowerCase());
       await pressKey('Enter', 13);
       await nextFrame();
       await pressKey('Tab', 9);
       await pressKey('Enter', 13);
-      await waitForLog('WORDCRAFT_READY STONE', replacementIndex);
-      await durableRecord('campaign', (data) => data.build.level.seed_word === 'STONE' && data.build.towers.length === 0);
+      await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementIndex);
+      await durableRecord('campaign', (data) => data.build.level.seed_word === replacementSeed && data.build.towers.length === 0);
       await durableRecord('settings', (data) => data.speed === 1 && data.reduced_motion === true);
       await reload();
       const replacementRestore = gameLogs.length;
       await pressKey('Enter', 13);
-      await waitForLog('WORDCRAFT_READY STONE', replacementRestore);
+      await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementRestore);
+      if (scenario === 'upgrades') {
+        // AFTERIMAGE opens with AGE, FIRE and TAM. The first three cells can form AFT.
+        const age = [50, 86];
+        const fire = [94, 86];
+        const tam = [138, 86];
+        await typeText('fire');
+        await move(...fire);
+        await capture('campaign-known-placement.png');
+        await pressKey('Escape', 27);
+        let index = gameLogs.length;
+        await typeText('age');
+        await click(...age);
+        await waitForLog('WORDCRAFT_PLACED AGE', index);
+        index = gameLogs.length;
+        await typeText('tam');
+        await click(...tam);
+        await waitForLog('WORDCRAFT_PLACED TAM', index);
+        await typeText('fire');
+        await move(...fire);
+        await capture('campaign-unknown-board-word.png');
+        await durableRecord('profile', (data) => data.words.FIRE?.tower && data.words.STORM?.upgrade);
+        index = gameLogs.length;
+        await click(...fire);
+        await waitForLog('WORDCRAFT_PLACED FIRE', index);
+        await durableRecord('profile', (data) => data.words.AFT?.board && !data.words.AFT?.tower && !data.words.AFT?.upgrade);
+        await capture('campaign-discovered-board-word.png');
+      }
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;
         await typeText('stone');

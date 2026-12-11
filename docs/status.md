@@ -10,7 +10,7 @@ The alternate fixture covers an 8×13 board with three distinct exits and a two-
 
 ## UI refinement
 
-The inspector shows current and prospective values inline and lists each selected tower’s board-word bonuses. Clicking a tower applies a valid draft to its first open slot; selection can be cleared with Escape or by clicking the board. Fixture screenshots cover selection, upgrade previews, occupancy, and enchantments.
+The inspector shows current values and compares fully discovered configurations inline. It lists each selected tower’s board-word bonuses. Clicking a tower applies a valid draft to its first open slot; selection can be cleared with Escape or by clicking the board. Fixture screenshots cover selection, upgrade previews, occupancy, and enchantments.
 
 
 Tower names now appear on the board, completed word connections are subdued, and the inspector presents compact stats and upgrade slots with contextual mechanic details. Further playtesting should assess dense multi-behavior configurations and long tower names.
@@ -25,7 +25,7 @@ Standard launch opens a panel-free main menu with a spaced wordmark and Scrabble
 
 ## Word-seeded generation
 
-The seed screen generates deterministic 3–10 letter campaigns. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles apply permanent cell bonuses. Placement and upgrade previews show the configuration after terrain, board words and incoming support. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
+The seed screen generates deterministic 3–10 letter campaigns. Seeded routes, terrain, waves, rack draws, and combat each have their own stream. Enhanced tiles apply permanent cell bonuses. Known placement and upgrade previews show the configuration after terrain, board words and incoming support. See the [gameplay rules](design.md#word-seeded-campaigns) and [generation formulas](architecture.md#word-seeded-levels).
 
 ## Production corpus
 
@@ -42,7 +42,7 @@ The seed screen generates deterministic 3–10 letter campaigns. Seeded routes, 
 - `make verify SCENARIO=upgrades` passed all headless suites and the Chromium startup, placement, and upgrade scenario at 1120×810. The largest Web asset is 9.7 MiB, within the 25 MiB limit. [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/#file-size)
 
 - Authored fixtures cover catalog validation, V1 compatibility, generic and specialized upgrades, multi-behavior combat, income, support, purchases, previews, and restart. Production coverage exercises catalog loading, placement, upgrades, rack rescue, and seeded replay. The ten-wave victory replay uses the authored opening.
-- Upgrade previews group changes by behavior and show the selected interpretation. Restart resets progression, coins, and rack capacity using the loaded catalog and dictionary.
+- Known upgrade previews group changes by behavior. Restart resets the campaign, coins, and rack capacity and retains profile discoveries.
 
 The campaign browser smoke covers the main menu, seed entry, placement, upgrade, pause, settings, and Continue. Chromium checks the committed IndexedDB files, reloads the same origin to restore a tower with an upgrade and both settings, reloads during defense to recover the pre-wave build, and verifies that a confirmed replacement persists. The default scenario also switches tabs during defense and checks that returning requires explicit resumption. The main menu, pause overlay, and settings captures were reviewed at 1120×810. Use `make verify SCREENSHOT=build/lifecycle-review/final.png` to capture these screens. The scene suite checks phase and navigation separately, including fixed ticks, confirmation, and retention across repeated transitions.
 
@@ -89,7 +89,9 @@ The focused tests cover spacing within and between routes, protected build sites
 
 ## Player profile and progression
 
-Committed gameplay actions discover tower, upgrade and board-word roles independently. Dictionary shows discovered roles and catalog mechanics with search, filters and paging. Statistics derives campaign totals and recent results from the profile. The campaign outcome screen shows newly discovered roles for the attempt.
+Committed gameplay actions discover tower, upgrade and board-word roles independently. Undiscovered drafts retain eligibility cues and withhold mechanics. Unknown board enchantments suppress the prospective configuration and range while keeping the formation visible. Installation and construction immediately reveal the effective configuration. Dictionary shows discovered roles and their mechanics with search, filters and paging. Tooltip text explains direct effects and leaves cross-effect interactions to combat observation. Statistics derives campaign totals and recent results from the profile. The campaign outcome screen shows newly discovered roles for the attempt.
+
+The scene and persistence suites cover withheld terrain, support and range, slot replacement, role isolation, immediate reveal, and identical fixed-tick outcomes and RNG across knowledge states. Chromium discovery captures show unknown composition and placement, known placement after reload, upgrade preview and installation, and an undiscovered board-word formation. Regenerate them with `make verify SCENARIO=upgrades SCREENSHOT=build/discovery-review/final.png`.
 
 Checkpoint v2 includes a stable attempt ID. The v1 reader preserves the original build payload. Independent completion recovery files protect staged results when a later campaign replaces the active checkpoint. Web recovery still depends on asynchronous IndexedDB sync. Statistics offers a confirmed reset for an unreadable or unsupported profile.
 

@@ -31,12 +31,21 @@ func _run() -> void:
 		and game.rack_view.candidate.is_empty(), "Placement spends SNIPER, selects the tower and clears the draft")
 
 	if tower != null:
+		app.profile.discover("CART", "tower", app.attempt.id, 1)
+		app.profile.discover("CART", "board", app.attempt.id, 1)
+		game.hovered = cell
 		_type_word(game, "CART")
 		var base_interval := tower.configuration.behaviors[0].parameters.interval
 		var add := _slot_button(game, 1)
 		if add != null:
 			var slot_row := game.inspector._slots
 			var prior_slot := add
+			add.mouse_entered.emit()
+			_check(game.inspector._upgrade_preview.text == "CART · 6 pts\nInstall in slot 2\nUndiscovered upgrade"
+				and _has_label(game, "%.1fs" % base_interval)
+				and game.board._preview_range == game._tower_reach(tower.effective_configuration)
+				and not _inspector_text(game).contains(" → "), "Unknown upgrade renders current stats and coverage")
+			app.profile.discover("CART", "upgrade", app.attempt.id, 1)
 			add.mouse_entered.emit()
 			_check(game.inspector._slots == slot_row and game.inspector._slots.get_child(1) == prior_slot,
 				"Preview keeps the slot controls in place")
@@ -76,13 +85,21 @@ func _run() -> void:
 		_type_word(game, "RAPID")
 		var replace := _slot_button(game, 1)
 		if replace != null:
+			replace.mouse_entered.emit()
+			_check(game.inspector._upgrade_preview.text.contains("Replace CART in slot 2\nUndiscovered upgrade")
+				and not _inspector_text(game).contains(" → ") and not app.profile.discoveries.has("RAPID"),
+				"Replacement identifies only the destination and existing upgrade")
 			replace.pressed.emit()
+			_check(app.profile.discoveries.RAPID.has("upgrade") and not game.inspector._upgrade_preview.visible
+				and _has_label(game, "%.1fs" % base_interval), "Installation immediately reveals and discovers the result")
 			_check(tower.upgrades[1] != null and tower.upgrades[1].word == "RAPID"
 				and game.session.rack.is_empty()
 				and is_equal_approx(tower.configuration.behaviors[0].parameters.interval, base_interval),
 				"Dictionary-only RAPID replaces CART without applying the legacy interval bonus")
 
 	_check_board_enchantments()
+	_check_discovery_modes()
+	_check_mechanic_text()
 	_check_selection_and_auto_upgrade(game)
 	_check_preview_replacement(game)
 	_check_preview_additions()
@@ -349,20 +366,124 @@ func _check_alternate_level() -> void:
 	app.free()
 
 func _check_board_enchantments() -> void:
-	var run := Fixture.opening_session()
-	for placement in [["FIRE", 0], ["ART", 1], ["RAT", 2], ["TEA", 3]]:
-		_check(Fixture.place(run, placement[0], Vector2i(placement[1], 0)).is_empty(), "Board-word fixture places a tower")
+	var level := LevelDefinition.create(Vector2i(8, 6),
+		[[Vector2i(0, 5), Vector2i(7, 5)]], preload("res://src/default_level.gd").waves(), 20, "FIRESTONE", 42,
+		{Vector2i(3, 0): LevelDefinition.Terrain.DMG})
+	var run := Session.new(level, PackedStringArray(Fixture.WORDS))
 	var app := _application(run)
 	var game := app.campaign
-	game._board_click(Vector2i.ZERO)
-	_check(game.session.board_words.size() == 1, "The fixture forms FART")
-	var summary := preload("res://src/board_words.gd").describe(game.session.board_words[0])
-	_check(_has_label(game, "Word · " + summary) and summary.contains("FART") and summary.contains("%"), "Inspector identifies the word and its bonus")
+	var cell := Vector2i(3, 0)
+	Fixture.place(run, "AIM", Vector2i(1, 0))
+	Fixture.place(run, "COACH", Vector2i(2, 1))
+	Fixture.configure(run, "TEA")
+	game.hovered = cell
+	game._refresh()
+	_type_word(game, "TEA")
+	_check(game.board._preview_range == 0.0 and game.board._preview_letter == "T"
+		and game.inspector._current == null and _label_color(game, "TEA") == UI.INK
+		and _stat_label(game, "TEA").tooltip_text.is_empty() and _has_label(game, "Terrain · DMG ×2")
+		and not _has_label(game, "Range") and not _has_label(game, "Incoming support"),
+		"An unknown tower renders neutral identity and terrain with no mechanics or coverage")
+	game._hint()
+	game._board_click(Vector2i(3, 5))
+	_escape(app)
+	_check(not app.profile.discoveries.has("TEA"), "Drafts, hints, rejected placements and Escape discover nothing")
+	Fixture.place(run, "TEA", Vector2i(7, 0))
+	Fixture.place(run, "ART", Vector2i(7, 2))
+	Fixture.upgrade(run, "ART", Vector2i(7, 0))
+	Fixture.configure(run, "TEA")
+	game._refresh()
+	_type_word(game, "TEA")
+	_check(game.board._preview_range > 0.0 and _has_label(game, "Incoming support")
+		and not _stat_label(game, "Terrain · DMG ×2").tooltip_text.is_empty(),
+		"A known tower shows resolved terrain, support and board reach")
+	game.rack_view.clear_draft()
+	Fixture.place(run, "RAT", Vector2i(2, 0))
+	Fixture.configure(run, "TEA")
+	game._refresh()
+	_type_word(game, "TEA")
+	var preview := run.preview_placement("TEA", cell)
+	_check(preview.words.size() == 1 and not preview.support.is_empty()
+		and game.board._preview_words.size() == 1 and game.board._preview_range == 0.0
+		and game.inspector._preview.text == "FORMS\n→ ART\nConstruct to discover the enchantment."
+		and not _has_label(game, "Incoming support") and not _has_label(game, "Range")
+		and not _has_label(game, "Undiscovered tower\nConstruct to discover."),
+		"Unknown board role withholds supported placement configuration even when both other roles are known")
+	game._board_click(cell)
+	var summary := preload("res://src/board_words.gd").describe(run.board_words[0])
+	_check(app.profile.discoveries.ART.size() == 3 and _has_label(game, "Word · " + summary)
+		and _has_label(game, "Incoming support") and game.board._preview_range > 0.0,
+		"Placement immediately reveals and discovers the board bonus and effective tower")
+	game.hovered = Vector2i(4, 0)
 	game._board_click(Vector2i(4, 0))
 	_check(not _has_label(game, "Word · " + summary), "Deselecting clears the tower's enchantment details")
+
+	var next := Session.new(level, PackedStringArray(Fixture.WORDS))
+	app._open_campaign(next)
+	game = app.campaign
+	game.set_physics_process(false)
+	Fixture.place(next, "AIM", Vector2i(1, 0))
+	Fixture.place(next, "RAT", Vector2i(2, 0))
+	Fixture.place(next, "COACH", Vector2i(2, 1))
+	Fixture.configure(next, "TEA")
+	game.hovered = cell
+	game._refresh()
+	_type_word(game, "TEA")
+	_check(game.inspector._preview.text == "FORMS\n" + summary
+		and game.board._preview_range > 0.0 and _has_label(game, "Incoming support"),
+		"A later campaign previews a known board word with its full supported configuration")
 	app.free()
 
+func _check_discovery_modes() -> void:
+	var app := _application(Fixture.opening_session())
+	var official := CampaignAttempt.new()
+	official.daily = {"date": "2024-02-29", "ruleset": 1, "official": true}
+	var reference: Dictionary
+	for context: CampaignAttempt in [CampaignAttempt.new(), official, official.practice()]:
+		app.profile.discoveries.clear()
+		if context == official:
+			app.profile.discover("FIRE", "tower", context.id, 1)
+		var run := Fixture.create_session("FIRE")
+		app._open_campaign(run, context)
+		var game := app.campaign
+		game.set_physics_process(false)
+		game.hovered = Vector2i.ZERO
+		_type_word(game, "FIRE")
+		_check((game.board._preview_range > 0.0) == (context == official),
+			"All attempt modes use profile knowledge to decide coverage")
+		game._board_click(Vector2i.ZERO)
+		_check(app.profile.discoveries.FIRE.has("tower") and _has_label(game, "Range"),
+			"All attempt modes reveal and record a successfully constructed tower")
+		game.wave_button.pressed.emit()
+		var trace: Array = []
+		for tick: int in 2000:
+			game._physics_process(1.0 / 60.0)
+			var enemies: Array = []
+			for enemy: Combat.Enemy in run.combat.enemies:
+				enemies.append([enemy.hp, enemy.position, enemy.status.burn])
+			trace.append([enemies, run.coins, run.combat.core, run.combat._rng.state, run.rng.state])
+			if not run.combat.active:
+				break
+		var result := {"build": run.build_snapshot(), "trace": trace}
+		if reference.is_empty():
+			reference = result
+		else:
+			_check(result == reference, "Discovery and attempt mode preserve gameplay and per-tick RNG")
+	app.free()
+
+func _check_mechanic_text() -> void:
+	var interactions := {
+		"physical": ["frozen", "slowed"], "lightning": ["wet", "conduct"],
+		"burn": ["poison", "oil"], "wet": ["lightning"], "oil": ["burn"],
+		"root": ["pull", "knockback"], "rewind": ["root"], "contagion": ["poison"],
+	}
+	for effect: String in interactions:
+		var description := MechanicPresentation.effect_description(effect, BehaviorParameters.new()).to_lower()
+		for clue: String in interactions[effect]:
+			_check(not description.contains(clue), "%s tooltip does not document %s synergy" % [effect, clue])
+
 func _check_selection_and_auto_upgrade(game: CampaignView) -> void:
+	game.hovered = Vector2i(-1, -1)
 	var session := game.session
 	var cell := Vector2i(3, 0)
 	_check(Fixture.place(session, "VOLCANO", cell).is_empty(), "Auto-upgrade fixture places a tower")
@@ -400,6 +521,8 @@ func _check_preview_additions() -> void:
 	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
 		"res://tests/fixtures/dictionary_v2.txt"))
 	var game := app.campaign
+	app.profile.discover("VOLCANO", "upgrade", app.attempt.id, 1)
+	app.profile.discover("MAGNET", "upgrade", app.attempt.id, 1)
 	var cell := Vector2i.ZERO
 	_check(Fixture.place(game.session, "SNIPER", cell).is_empty(), "Preview fixture places a physical tower")
 	game._board_click(cell)
@@ -499,6 +622,13 @@ func _slot_button(game: CampaignView, index: int) -> Button:
 	var button := game.inspector._slots.get_child(index) as Button
 	_check(button != null and not button.disabled, "Slot button is enabled for the draft")
 	return button
+
+func _inspector_text(game: CampaignView) -> String:
+	var lines := PackedStringArray()
+	for label: Label in game.inspector._tower.find_children("*", "Label", true, false):
+		if label.visible:
+			lines.append(label.text)
+	return "\n".join(lines)
 
 func _has_label(game: CampaignView, caption: String) -> bool:
 	return _stat_label(game, caption) != null
