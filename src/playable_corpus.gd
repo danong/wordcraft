@@ -106,3 +106,8 @@ func seed_word(raw: String) -> String:
 
 func random_seed_word() -> String:
 	return "" if _seed_words.is_empty() else _seed_words[randi_range(0, _seed_words.size() - 1)]
+
+func upgrade_for(word: String, remember := true) -> UpgradeDefinition:
+	if uses_v2():
+		return definition_for(word, remember).upgrade
+	return UpgradeDefinition.for_word(word, WordRules.score(word))

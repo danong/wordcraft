@@ -62,9 +62,11 @@ static func reconcile(occupancy: Dictionary[Vector2i, TowerInstance], words: Arr
 		tower.bonuses = bonuses.get(tower.cell, {})
 		tower.resolve()
 
+static func bonus_description(key: String) -> String:
+	if key == "critical":
+		return "+%d pp crit chance" % roundi(CRITICAL * 100.0)
+	return "+%d%% %s" % [roundi(FRACTION * 100.0), key]
+
 static func describe(word: Dictionary) -> String:
 	var direction := "→" if word["axis"] == Vector2i.RIGHT else "↓"
-	var amount := roundi(float(word["amount"]) * 100)
-	if word["key"] == "critical":
-		return "%s %s  +%d pp crit chance" % [direction, word["text"], amount]
-	return "%s %s  +%d%% %s" % [direction, word["text"], amount, word["key"]]
+	return "%s %s  %s" % [direction, word["text"], bonus_description(word["key"])]

@@ -4,13 +4,21 @@ extends RefCounted
 const Records := preload("res://src/local_records.gd")
 const Values := preload("res://src/snapshot_values.gd")
 const SETTINGS_VERSION := 1
-const CAMPAIGN_VERSION := 1
+const CAMPAIGN_VERSION := 2
+const PROFILE_VERSION := 1
+const COMPLETION_PREFIX := "completion-"
 
 signal feedback_changed
 
 var settings_feedback := ""
 var campaign_feedback := ""
 var browser_feedback := ""
+var profile_feedback := ""
+var profile_locked := false
+var loaded_attempt: CampaignAttempt
+var _pending: Dictionary[String, Dictionary] = {}
+var _recovery_unstaged: Dictionary[String, bool] = {}
+var _profile_dirty := false
 var _records: Records
 
 func _init(directory := "user://records") -> void:
@@ -37,24 +45,109 @@ func save_settings(settings: ApplicationSettings) -> void:
 	settings_feedback = "" if result == OK else "Settings could not be saved. Check local storage permissions."
 	feedback_changed.emit()
 
-func load_campaign(corpus: PlayableCorpus) -> GameSession:
+func load_profile(profile: PlayerProfile) -> void:
+	var read := _records.read_record("profile", PROFILE_VERSION)
+	profile_locked = read.has("error") or (read.has("data") and not profile.restore(read.data))
+	profile_feedback = "Player profile could not be loaded. Reset it in Statistics to enable saving." if profile_locked else ""
+	for name: String in _records.names_with_prefix(COMPLETION_PREFIX):
+		var id := name.trim_prefix(COMPLETION_PREFIX)
+		var pending := _records.read_record(name, PROFILE_VERSION)
+		if not PlayerProfile.valid_id(id) or not PlayerProfile.valid_result(pending.get("data")):
+			profile_feedback = "A campaign completion recovery record could not be read."
+			continue
+		if profile.campaigns.has(id):
+			_records.clear_record(name)
+		else:
+			_pending[id] = pending.data
+	retry_profile(profile)
+
+func reset_profile(profile: PlayerProfile) -> bool:
+	var empty := PlayerProfile.new()
+	if _records.write_record("profile", PROFILE_VERSION, empty.snapshot()) != OK:
+		profile_feedback = "Player profile could not be reset."
+		feedback_changed.emit()
+		return false
+	profile_locked = false
+	profile_feedback = ""
+	profile.discoveries.clear()
+	profile.campaigns.clear()
+	_profile_dirty = false
+	feedback_changed.emit()
+	return true
+
+func retry_profile(profile: PlayerProfile, changed := false) -> void:
+	_profile_dirty = _profile_dirty or changed
+	for id: String in _recovery_unstaged.keys():
+		if _records.write_record(COMPLETION_PREFIX + id, PROFILE_VERSION, _pending[id]) == OK:
+			_recovery_unstaged.erase(id)
+	for id: String in _pending:
+		if not profile.campaigns.has(id):
+			profile.campaigns[id] = _pending[id]
+			_profile_dirty = true
+	if profile_locked or not _profile_dirty:
+		return
+	if _records.write_record("profile", PROFILE_VERSION, profile.snapshot()) != OK:
+		profile_feedback = "Player profile could not be saved. Recent discoveries and results are pending."
+	else:
+		_profile_dirty = false
+		profile_feedback = ""
+		_recovery_unstaged.clear()
+		for id: String in _pending:
+			if not OS.has_feature("web"):
+				_records.clear_record(COMPLETION_PREFIX + id)
+		_pending.clear()
+	feedback_changed.emit()
+
+func record_completion(profile: PlayerProfile, attempt: CampaignAttempt, result: Dictionary) -> void:
+	if not profile.campaigns.has(attempt.id):
+		_pending[attempt.id] = result
+		if _records.write_record(COMPLETION_PREFIX + attempt.id, PROFILE_VERSION, result) != OK:
+			_recovery_unstaged[attempt.id] = true
+	retry_profile(profile)
+	# On Web, leave the recovery file independently of the next campaign checkpoint.
+	if not OS.has_feature("web") and not _pending.has(attempt.id):
+		var checkpoint := _records.read_record("campaign", CAMPAIGN_VERSION, 1)
+		if checkpoint.has("data") and _checkpoint_id(checkpoint) == attempt.id:
+			clear_campaign()
+
+func _checkpoint_id(record: Dictionary) -> Variant:
+	return JSON.stringify(record.data, "", true, true).sha256_text() if record.version == 1 else record.data.get("attempt")
+
+func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> GameSession:
 	campaign_feedback = ""
-	var result := _records.read_record("campaign", CAMPAIGN_VERSION)
+	loaded_attempt = null
+	var result := _records.read_record("campaign", CAMPAIGN_VERSION, 1)
 	if result.has("error"):
 		campaign_feedback = "Campaign save is %s. Start a new run to create a checkpoint." % result.error
 		return null
 	if not result.has("data"):
 		return null
-	var run := GameSession.from_build_snapshot(result.data, corpus)
+	var data: Dictionary = result.data
+	var snapshot: Variant = data if result.version == 1 else data.get("build")
+	var id: Variant = _checkpoint_id(result)
+	if not snapshot is Dictionary or not PlayerProfile.valid_id(id):
+		campaign_feedback = "Campaign metadata is invalid."
+		return null
+	if profile != null and (profile.campaigns.has(id) or _pending.has(id)):
+		clear_campaign()
+		return null
+	var run := GameSession.from_build_snapshot(snapshot, corpus)
 	if run == null:
 		campaign_feedback = "Campaign could not be restored. Start a new run to create a checkpoint."
+	else:
+		loaded_attempt = CampaignAttempt.new(id)
 	return run
 
-func save_campaign(run: GameSession) -> void:
+func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> void:
+	if not _recovery_unstaged.is_empty():
+		campaign_feedback = "Campaign checkpointing is suspended until the completed result can be saved."
+		feedback_changed.emit()
+		return
 	var snapshot := run.build_snapshot()
 	if snapshot.is_empty():
 		return
-	var result := _records.write_record("campaign", CAMPAIGN_VERSION, snapshot)
+	var identity := attempt if attempt != null else CampaignAttempt.new()
+	var result := _records.write_record("campaign", CAMPAIGN_VERSION, {"attempt": identity.id, "build": snapshot})
 	campaign_feedback = "" if result == OK else "Progress could not be saved. Check local storage permissions."
 	feedback_changed.emit()
 

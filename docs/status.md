@@ -87,6 +87,14 @@ The rack probe used the production corpus with FIRE, GIZMO, FIRESTORMS, TRAMPOLI
 
 The focused tests cover spacing within and between routes, protected build sites, natural refill before rescue, specialist placement, preview additions and removals, and confirmation in build, defense, victory, and defeat. The authored replay wins with 18 core HP after the refill change. `make verify SCREENSHOT=build/campaign-review/final.png` passed the headless suites, single-thread Web export, and Chromium campaign flow. The map contact sheet and rendered upgrade preview, range tooltip, and confirmation dialog were reviewed.
 
+## Player profile and progression
+
+Committed gameplay actions discover tower, upgrade and board-word roles independently. Dictionary shows discovered roles and catalog mechanics with search, filters and paging. Statistics derives campaign totals and recent results from the profile. The campaign outcome screen shows newly discovered roles for the attempt.
+
+Checkpoint v2 includes a stable attempt ID. The v1 reader preserves the original build payload. Independent completion recovery files protect staged results when a later campaign replaces the active checkpoint. Web recovery still depends on asynchronous IndexedDB sync. Statistics offers a confirmed reset for an unreadable or unsupported profile.
+
+`make verify SCREENSHOT=build/profile-review/final.png` passed. Chromium placed towers, installed an upgrade, completed a campaign, and checked the persisted collection and history after reload. The empty and populated Dictionary and Statistics screens and the outcome overlay were reviewed.
+
 ## Known limitations
 
 The floor favors discovery, so some associations will feel loose. The fixed rack sample measures opportunities for specialization. Campaign balance with generated mechanics and phone layouts still need playtesting.

@@ -3,6 +3,7 @@ extends RefCounted
 
 signal checkpoint_requested
 signal finished
+signal words_committed(tower_word: String, upgrade_word: String, enchanted_words: PackedStringArray)
 
 const Values := preload("res://src/snapshot_values.gd")
 const BoardWords := preload("res://src/board_words.gd")
@@ -269,6 +270,11 @@ func place(raw: String, cell: Vector2i) -> String:
 	board_words = _words_after_placement(occupancy, cell)
 	BoardWords.reconcile(occupancy, board_words)
 	TowerConfiguration.refresh_support(towers)
+	var enchanted := PackedStringArray()
+	for item: Dictionary in board_words:
+		if item.members.has(cell):
+			enchanted.append(item.text)
+	words_committed.emit(word, "", enchanted)
 	checkpoint_requested.emit()
 	return ""
 
@@ -350,20 +356,16 @@ func upgrade(raw: String, cell: Vector2i, slot: int = -1) -> String:
 	tower.resolve()
 	TowerConfiguration.refresh_support(towers)
 	rack = remainder(rack, word)
+	words_committed.emit("", word, PackedStringArray())
 	checkpoint_requested.emit()
 	return ""
 
 func _proposed_upgrades(tower: TowerInstance, word: String, slot: int, remember := true) -> Array[UpgradeDefinition]:
 	var upgrades := tower.upgrades.duplicate()
 	var index := upgrades.find(null) if slot == -1 else slot
-	upgrades[index] = _upgrade_definition(word, remember)
+	upgrades[index] = corpus.upgrade_for(word, remember)
 	return upgrades
 
-
-func _upgrade_definition(word: String, remember: bool) -> UpgradeDefinition:
-	if corpus.uses_v2():
-		return definition_for(word, remember).upgrade
-	return UpgradeDefinition.for_word(word, score(word))
 
 func build_snapshot() -> Dictionary:
 	if not can_build() or combat.wave >= level.wave_count:
@@ -432,7 +434,7 @@ func _restore_tower(data: Variant) -> bool:
 			continue
 		if not _valid_saved_word(upgrade) or installed.has(upgrade):
 			return false
-		tower.upgrades[index] = _upgrade_definition(upgrade, false)
+		tower.upgrades[index] = corpus.upgrade_for(upgrade, false)
 		if tower.upgrades[index] == null:
 			return false
 		installed[upgrade] = true

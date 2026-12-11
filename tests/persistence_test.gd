@@ -19,6 +19,8 @@ func _run() -> void:
 	_check_trace()
 	_check_lifecycle()
 	_check_isolation()
+	_check_profile()
+	_check_completion_retry()
 	_remove_tree(_directory)
 	quit(1 if _failed else 0)
 
@@ -60,7 +62,7 @@ func _check_records() -> void:
 		and _contents("campaign") == broken and _store.settings_feedback.is_empty(),
 		"Corrupt checkpoint is preserved and settings load independently")
 	var snapshot := Fixture.opening_session().build_snapshot()
-	records.write_record("campaign", 2, snapshot)
+	records.write_record("campaign", 3, snapshot)
 	var newer := _contents("campaign")
 	_check(_store.load_campaign(_corpus) == null and _store.campaign_feedback.contains("version")
 		and _contents("campaign") == newer, "Unknown campaign version is preserved")
@@ -82,6 +84,8 @@ func _check_records() -> void:
 	records.write_record("campaign", 1, snapshot)
 	_write("campaign.json.tmp", "{unfinished")
 	_check(_store.load_campaign(_corpus) != null, "Interrupted staging write leaves the prior checkpoint intact")
+	var legacy_id := _store.loaded_attempt.id
+	_check(_store.load_campaign(_corpus) != null and _store.loaded_attempt.id == legacy_id, "Legacy identity is stable")
 	var previous := _contents("campaign")
 	DirAccess.remove_absolute(_directory.path_join("campaign.json.tmp"))
 	DirAccess.make_dir_absolute(_directory.path_join("campaign.json.tmp"))
@@ -295,3 +299,112 @@ func _check_isolation() -> void:
 	var after := FileAccess.get_sha256("user://records/campaign.json") if FileAccess.file_exists("user://records/campaign.json") else ""
 	_check(after == normal_save, "Fixture actions did not touch player progress")
 	app.free()
+
+func _check_profile() -> void:
+	var app := _launch()
+	app._begin_campaign(Fixture.alternate_session())
+	var run := app.session
+	var id := app.attempt.id
+	var base_count := app.profile.campaigns.size()
+	var first := Vector2i(0, 0)
+	Fixture.configure(run, "TEA")
+	run.hints()
+	run.preview_placement("TEA", first)
+	run.place("TEA", Vector2i(-1, -1))
+	_check(not app.profile.discoveries.has("TEA"), "Hints, previews and rejected commands do not discover")
+	Fixture.place(run, "TEA", first)
+	Fixture.place(run, "EAT", Vector2i(1, 0))
+	Fixture.place(run, "ART", Vector2i(2, 0))
+	Fixture.upgrade(run, "TEA", first)
+	Fixture.place(run, "TEA", Vector2i(5, 0))
+	_check(app.profile.discoveries["TEA"].size() == 3 and app.profile.discovered_in(id).size() == 3,
+		"Tower, enchantment and upgrade roles are discovered independently and only once")
+	var saved := _contents("profile")
+	app.free()
+	app = _launch()
+	app._resume()
+	_check(app.attempt.id == id and _contents("profile") == saved,
+		"Continue restores identity and does not re-register discovery")
+	app._show_dictionary()
+	_check(app.dictionary_screen._matches.has("TEA"), "Dictionary displays discovered entries")
+	app.dictionary_screen._search.text = "ea"
+	app.dictionary_screen._search.text_changed.emit("ea")
+	app.dictionary_screen._role.select(3)
+	app.dictionary_screen._role.item_selected.emit(3)
+	_check(app.dictionary_screen._matches == ["TEA"], "Search and role filters combine")
+	app.dictionary_screen._search.text = ""
+	app.dictionary_screen._search.text_changed.emit("")
+	app.dictionary_screen._role.select(0)
+	app.dictionary_screen._role.item_selected.emit(0)
+	app.dictionary_screen._sort.select(1)
+	app.dictionary_screen._sort.item_selected.emit(1)
+	var matches := app.dictionary_screen._matches
+	_check(matches.find("ART") < matches.find("EAT") and matches.find("EAT") < matches.find("TEA"),
+		"Equal scores sort by spelling")
+	app.dictionary_screen._select(matches.find("ART"))
+	_check(not app.dictionary_screen._details.text.contains("\nUpgrade")
+		and not app.dictionary_screen._details.text.contains("\nBoard word"),
+		"Discovered tower details do not reveal other roles")
+	app._restart()
+	app.dialog.confirmed.emit()
+	_check(app.attempt.id != id and app.profile.campaigns.size() == base_count, "Restart creates a new unfinished attempt")
+	run = app.session
+	run.start_wave()
+	run.combat.core = 0
+	run.step()
+	_check(app.profile.statistics().completed == base_count + 1, "Defeat adds one completion")
+	var ended := app.attempt
+	var result: Dictionary = app.profile.campaigns[ended.id]
+	app.free()
+	var records := Records.new(_directory)
+	records.write_record("completion-" + ended.id, 1, result)
+	_store.save_campaign(Fixture.opening_session(), ended)
+	app = _launch()
+	_check(app.continue_button.disabled and app.profile.campaigns.size() == base_count + 1,
+		"Durable result deduplicates a recovery receipt and suppresses stale Continue")
+	app.free()
+	records.write_record("completion-" + ended.id, 1, result)
+	records.write_record("profile", 9, {})
+	var broken := _contents("profile")
+	var settings := _contents("settings")
+	app = _launch()
+	_check(app.persistence.profile_locked and _contents("profile") == broken
+		and app.profile.campaigns.has(ended.id), "Unsupported profile is preserved while the pending result is recovered in memory")
+	_check(app.persistence.reset_profile(app.profile) and _contents("settings") == settings,
+		"Explicit profile reset preserves settings")
+	app.persistence.retry_profile(app.profile)
+	_check(not app.persistence.profile_locked and app.profile.campaigns.has(ended.id),
+		"Pending completion saves after reset")
+	app.free()
+
+
+func _check_completion_retry() -> void:
+	var records := Records.new(_directory)
+	var profile := PlayerProfile.new()
+	var persistence := WordcraftPersistence.new(_directory)
+	persistence.load_profile(profile)
+	var attempt := CampaignAttempt.new()
+	var run := Fixture.alternate_session()
+	persistence.save_campaign(run, attempt)
+	var checkpoint := _contents("campaign")
+	run.start_wave()
+	run.combat.core = 0
+	run.step()
+	var result := attempt.complete(run)
+	var staging := _directory.path_join("profile.json.tmp")
+	DirAccess.make_dir_absolute(staging)
+	persistence.record_completion(profile, attempt, result)
+	_check(_contents("campaign") == checkpoint and not persistence.profile_feedback.is_empty()
+		and records.read_record("completion-" + attempt.id, 1).has("data"),
+		"A failed profile write preserves the checkpoint and a recoverable result")
+	var replacement := CampaignAttempt.new()
+	persistence.save_campaign(Fixture.opening_session(), replacement)
+	DirAccess.remove_absolute(staging)
+	profile = PlayerProfile.new()
+	persistence = WordcraftPersistence.new(_directory)
+	persistence.load_profile(profile)
+	_check(profile.campaigns.has(attempt.id) and persistence.load_campaign(_corpus, profile) != null
+		and persistence.loaded_attempt.id == replacement.id, "Recovery preserves a newer campaign checkpoint")
+	persistence.record_completion(profile, attempt, result)
+	_check(persistence.load_campaign(_corpus, profile) != null and persistence.loaded_attempt.id == replacement.id,
+		"Replaying a completion cannot clear an unrelated checkpoint")

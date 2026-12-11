@@ -12,7 +12,7 @@ func _init(directory: String) -> void:
 func available() -> bool:
 	return not OS.has_feature("web") or OS.is_userfs_persistent()
 
-func read_record(name: String, version: int) -> Dictionary:
+func read_record(name: String, version: int, legacy := 0) -> Dictionary:
 	if not available():
 		return {"error": "unavailable"}
 	if FileAccess.file_exists(_directory):
@@ -30,11 +30,11 @@ func read_record(name: String, version: int) -> Dictionary:
 	var record: Dictionary = parser.data
 	if record.get("kind") != name or not Values.integer(record.get("version"), 1, 2147483647):
 		return {"error": "damaged"}
-	if record.version != version:
+	if record.version != version and record.version != legacy:
 		return {"error": "from another version"}
 	if not record.get("data") is Dictionary:
 		return {"error": "damaged"}
-	return {"data": record.data}
+	return {"data": record.data, "version": int(record.version)}
 
 func write_record(name: String, version: int, data: Dictionary) -> Error:
 	if not available():
@@ -78,3 +78,14 @@ func _path(name: String) -> String:
 func _sync() -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.force_fs_sync()
+
+
+func names_with_prefix(prefix: String) -> PackedStringArray:
+	var names := PackedStringArray()
+	var directory := DirAccess.open(_directory)
+	if directory == null:
+		return names
+	for file: String in directory.get_files():
+		if file.begins_with(prefix) and file.ends_with(".json"):
+			names.append(file.trim_suffix(".json"))
+	return names

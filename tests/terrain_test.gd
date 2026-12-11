@@ -3,7 +3,6 @@ extends SceneTree
 const Fixture := preload("res://tests/game_fixture.gd")
 const Catalog := preload("res://src/semantic_catalog.gd")
 const DefaultLevel := preload("res://src/default_level.gd")
-const Inspector := preload("res://src/tower_inspector.gd")
 const Tile := LevelDefinition.Terrain
 
 var failures := 0
@@ -71,14 +70,12 @@ func _check_tile_parameters() -> void:
 	_close(amplified.behaviors[0].parameters.interval, 0.125, "Speed multiplies incoming tempo")
 	var capped := tempo.with_support({"behavior_rate": 2.0})
 	_close(capped.behaviors[0].parameters.interval, TowerConfiguration.MIN_INTERVAL, "Support respects the enhanced speed cap")
-	var inspector := Inspector.new()
-	var rows := inspector._rows(ordinary[2])
+	var rows := MechanicPresentation.rows(ordinary[2])
 	_check(rows.has("damage_boost") and rows.has("range_boost") and rows.size() == 3,
 		"Both support effects retain their own comparison rows")
-	rows = inspector._rows(ordinary[0])
+	rows = MechanicPresentation.rows(ordinary[0])
 	_check(rows.has("physical") and rows.has("lightning") and rows.has("burn") and rows.has("poison"),
 		"Attack effects have distinct comparison identifiers")
-	inspector.free()
 
 func _check_status_execution() -> void:
 	var defense := Catalog.from_catalog({"effects": ["poison", "burn", "stun", "root", "oil"], "duration": 8.0})

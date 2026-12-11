@@ -10,7 +10,7 @@ A **board word** is a maximal uninterrupted horizontal or vertical sequence of t
 
 Continue resumes the exact paused state while the game remains open. After a reload it opens the last durable build checkpoint. During defense, that checkpoint is the moment before the current wave started. The wave can be started again with the same towers, resources, cooldowns, and seeded draws. Drafts and selection start fresh after a reload.
 
-New and restarted runs save after initialization. Placing a tower, installing or replacing an upgrade, expanding or rerolling the rack, starting a wave, and clearing a wave all save automatically. Wave-clear checkpoints include payouts and replenished letters. Leaving for the main menu and cancelling a replacement preserve progress. Victory and defeat clear Continue. If the browser cannot save or a checkpoint cannot be recovered, the game reports the problem and remains playable.
+New and restarted runs save after initialization. Placing a tower, installing or replacing an upgrade, expanding or rerolling the rack, starting a wave, and clearing a wave all save automatically. Wave-clear checkpoints include payouts and replenished letters. Leaving for the main menu and cancelling a replacement preserve progress. Victory and defeat remove Continue and add one history entry for the attempt. Restart starts a new attempt. Resuming a checkpoint keeps its identity. Abandoned attempts are omitted from history. If the browser cannot save or a checkpoint cannot be recovered, the game reports the problem and remains playable.
 
 ## Word-seeded campaigns
 
@@ -81,3 +81,8 @@ The authored opening rack can spell FIRE and STONE in the same build phase. Late
 Typing during build pulls a matching tile into the word row and reserves that copy. Backspace returns the last tile and Escape returns all of them and clears tower selection. Successful placement or upgrade spends the reserved letters. Starting a wave, exchanging, or restarting clears the draft.
 
 Clicking a rack tile reserves it, and clicking a draft tile returns it. Shuffle reorders the available tiles on screen without spending letters, changing the draft, or advancing session randomness.
+
+
+## Player progression
+
+A committed tower, upgrade or board enchantment discovers the word in that role. The same word can have three independent discoveries. Previews, seed selection and hints leave the collection untouched. Discoveries survive campaign replacement, and the Dictionary shows the mechanics for roles you have discovered. Statistics totals completed attempts and shows recent results. The outcome screen lists the word roles first discovered in that attempt.

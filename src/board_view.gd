@@ -211,7 +211,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 
 func _draw_fields(combat: CombatRuntime) -> void:
 	for field: CombatRuntime.GroundField in combat.fields:
-		var effect := Palette.behavior_effect(field.resolved.behavior)
+		var effect := MechanicPresentation.behavior_effect(field.resolved.behavior)
 		var spot := _center(field.position)
 		var radius := CELL * field.resolved.parameters.radius
 		var tint := Palette.effect_color(effect)

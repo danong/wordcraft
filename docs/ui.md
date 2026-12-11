@@ -25,11 +25,11 @@ Preserve the established typography, palette, spacing, and interaction conventio
 
 ## Campaign navigation
 
-Launch at a centered main menu with a spaced wordmark and subscript letter scores, a prominent New run action, and Continue beneath it. Place Daily Challenge below Continue. Group Dictionary, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Show Daily Challenge, Dictionary, and Statistics as disabled entries that keyboard navigation skips. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.
+Launch at a centered main menu with a spaced wordmark and subscript letter scores, a prominent New run action, and Continue beneath it. Place Daily Challenge below Continue. Group Dictionary, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Show Daily Challenge as disabled and skip it during keyboard navigation. Dictionary and Statistics open dedicated screens with Back and Escape. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.
 
 New run opens seed selection. Show validation and a valid word's length, Scrabble score and wave count. Random word fills the input for editing. Enter or Begin starts a valid campaign. Back or Escape returns to the menu and keeps the earlier run available. Confirm abandonment on Begin if a run is unfinished. Put the seed beside the game title during play.
 
-Use a dimmed board behind the pause and outcome overlays. Focus Resume on pause. Restart run opens a confirmation with Cancel focused. Victory and defeat offer Replay seed, New run, and Main menu. Settings uses the shared palette, panel, controls, and focus indicators. Back returns to the screen that opened it. Reduced motion suppresses core flashes and floating coin glyphs, simplifies splash rings, and uses stationary impact glyphs while preserving health, status, and attack feedback.
+Use a dimmed board behind the pause and outcome overlays. Focus Resume on pause. Restart run opens a confirmation with Cancel focused. Victory and defeat show waves cleared, core health, and a bounded list of new discoveries, followed by Replay seed, New run, and Main menu. Settings uses the shared palette, panel, controls, and focus indicators. Back returns to the screen that opened it. Reduced motion suppresses core flashes and floating coin glyphs, simplifies splash rings, and uses stationary impact glyphs while preserving health, status, and attack feedback.
 
 ## Inspector and previews
 
@@ -56,3 +56,8 @@ Physical aura
 Selected towers use light side brackets that leave labels and occupancy marks clear. Highlight connected board words on selection or hover, and list each selected tower’s active word and bonus in the inspector.
 
 Keep enhancement identities visible in the top band of buildable cells. Use the middle for the tower initial and selection brackets, and the bottom for slot marks and the tower name. Placement preview uses the supported prospective configuration and draws any newly formed board words. The inspector identifies the terrain and indicates when it provides no stat change. List board-word enchantments and incoming support separately, with support amounts and mechanic descriptions in tooltips. Compare effect rows by semantic identifiers and group them under headings that reflect delivery and triggers.
+
+
+## Dictionary and Statistics
+
+Dictionary opens on search and shows collection counts above the filters. Use a paged word list beside a scrollable detail pane. Show mechanics for each discovered role and use the inspector’s behavior terminology and stat labels. Statistics shows campaign totals and winning records above the recent history. Offer Reset profile when a saved profile cannot be loaded, with Cancel focused in the confirmation.

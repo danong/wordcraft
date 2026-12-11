@@ -61,17 +61,11 @@ static func status_glyph(effect: String) -> String:
 		"pull": return ">"
 		_: return ""
 
-static func behavior_effect(behavior: GameplayBehavior) -> String:
-	for effect: String in behavior.effects:
-		if effect != "physical":
-			return effect
-	return "physical"
-
 static func tower_color(definition: TowerDefinition) -> Color:
 	if definition.behaviors.is_empty():
 		return INK
 	var behavior := definition.behaviors[0]
-	var effect := behavior_effect(behavior)
+	var effect := MechanicPresentation.behavior_effect(behavior)
 	if effect != "physical":
 		return effect_color(effect)
 	match behavior.delivery:

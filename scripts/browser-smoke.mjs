@@ -168,16 +168,17 @@ async function main() {
       await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
     };
-    const waitForLog = async (marker, startIndex, timeoutMs = 5000) => {
+    const waitForLogAny = async (markers, startIndex, timeoutMs = 5000) => {
       const deadline = Date.now() + timeoutMs;
       while (Date.now() < deadline) {
         if (errors.length) throw new Error(errors.join('\n'));
         if (socket.readyState !== WebSocket.OPEN) throw new Error('Chromium debugging connection closed');
-        if (gameLogs.slice(startIndex).some((line) => line.includes(marker))) return;
+        if (gameLogs.slice(startIndex).some((line) => markers.some((marker) => line.includes(marker)))) return;
         await delay(50);
       }
-      throw new Error(`timed out waiting for ${marker}`);
+      throw new Error(`timed out waiting for ${markers.join(" or ")}`);
     };
+    const waitForLog = (marker, index, timeout) => waitForLogAny([marker], index, timeout);
     // Inspect the committed IDBFS files so reload waits for durable writes.
     const durableRecord = async (name, predicate) => {
       const deadline = Date.now() + 8000;
@@ -230,8 +231,24 @@ async function main() {
     }
 
     await capture('main-menu.png');
+    const reviewProfile = async (words, campaigns, label) => {
+      await pressKey('Tab', 9);
+      const dictionary = gameLogs.length;
+      await pressKey('Enter', 13);
+      await waitForLog(`WORDCRAFT_DICTIONARY ${words}`, dictionary);
+      await capture(`dictionary-${label}.png`);
+      await pressKey('Escape', 27);
+      const statistics = gameLogs.length;
+      await pressKey('Tab', 9);
+      await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await waitForLog(`WORDCRAFT_STATISTICS ${campaigns}`, statistics);
+      await capture(`statistics-${label}.png`);
+      await pressKey('Escape', 27);
+    };
     let finalShot;
     if (scenario !== 'boot') {
+      await reviewProfile(0, 0, 'empty');
       const seedIndex = gameLogs.length;
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SEED_SELECTION', seedIndex);
@@ -298,11 +315,11 @@ async function main() {
       await waitForLog('WORDCRAFT_RESUMED', continueIndex);
 
       const checkpoint = await durableRecord('campaign', (data) =>
-        data.level.seed_word === 'FIRESTORMS' && data.towers[0]?.upgrades[0] === 'STORM');
-      const restoredMarker = `WORDCRAFT_RESTORED WAVE 0 TOWERS 1 RACK ${checkpoint.rack} COINS ${checkpoint.coins}`;
+        data.build.level.seed_word === 'FIRESTORMS' && data.build.towers[0]?.upgrades[0] === 'STORM');
+      const restoredMarker = `WORDCRAFT_RESTORED WAVE 0 TOWERS 1 RACK ${checkpoint.build.rack} COINS ${checkpoint.build.coins}`;
       await reload();
       const settingsIndex = gameLogs.length;
-      await pressKey('Tab', 9);
+      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SETTINGS 1 MOTION true', settingsIndex);
       await pressKey('Escape', 27);
@@ -339,7 +356,7 @@ async function main() {
         const rewindIndex = gameLogs.length;
         await pressKey('Enter', 13);
         await waitForLog(restoredMarker, rewindIndex);
-        const preWave = await durableRecord('campaign', (data) => data.combat.wave === 0);
+        const preWave = await durableRecord('campaign', (data) => data.build.combat.wave === 0);
         if (JSON.stringify(checkpoint) !== JSON.stringify(preWave)) {
           throw new Error('combat changed the pre-wave checkpoint');
         }
@@ -350,9 +367,8 @@ async function main() {
 
       await reload();
       const replacementIndex = gameLogs.length;
-      // Continue is focused on startup. Cycle through Settings to New Run.
-      await pressKey('Tab', 9);
-      await pressKey('Tab', 9);
+      // Continue is focused on startup. Move backward to New Run.
+      for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SEED_SELECTION', replacementIndex);
       await typeText('stone');
@@ -361,12 +377,33 @@ async function main() {
       await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_READY STONE', replacementIndex);
-      await durableRecord('campaign', (data) => data.level.seed_word === 'STONE' && data.towers.length === 0);
+      await durableRecord('campaign', (data) => data.build.level.seed_word === 'STONE' && data.build.towers.length === 0);
       await durableRecord('settings', (data) => data.speed === 1 && data.reduced_motion === true);
       await reload();
       const replacementRestore = gameLogs.length;
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_READY STONE', replacementRestore);
+      if (scenario === 'play') {
+        const stoneIndex = gameLogs.length;
+        await typeText('stone');
+        await click(53, 93); // STONE cell (0, 0).
+        await waitForLog('WORDCRAFT_PLACED STONE', stoneIndex);
+        const completionIndex = gameLogs.length;
+        for (let wave = 1; wave <= 5; wave++) {
+          const index = gameLogs.length;
+          await click(984, 31);
+          await waitForLog(`WORDCRAFT_WAVE ${wave}`, index);
+          await waitForLogAny(['WORDCRAFT_CLEARED', 'WORDCRAFT_COMPLETION'], index, 90000);
+          if (gameLogs.slice(completionIndex).some((line) => line.includes('WORDCRAFT_COMPLETION'))) break;
+        }
+        await waitForLog('WORDCRAFT_COMPLETION', completionIndex);
+        await capture('campaign-completion.png');
+        await durableRecord('profile', (data) => data.words.FIRE?.tower && data.words.STORM?.upgrade && data.words.STONE?.tower &&
+          Object.values(data.campaigns).length === 1 && Object.values(data.campaigns)[0].seed === 'STONE');
+        await reload();
+        await reviewProfile(3, 1, 'populated');
+      }
+
 
     }
 

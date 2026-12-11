@@ -8,15 +8,19 @@ const SeedSelection := preload("res://src/seed_selection.gd")
 const UI := preload("res://src/ui_theme.gd")
 const WordRules := preload("res://src/word_rules.gd")
 
-enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION }
+enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS }
 
 var corpus: PlayableCorpus
 var persistence: WordcraftPersistence
+var profile := PlayerProfile.new()
+var attempt: CampaignAttempt
+var _saved_attempt: CampaignAttempt
 var settings := ApplicationSettings.new()
 var session: Session
 var campaign: CampaignView
 var screen := Screen.MENU
 var seed_selection: SeedSelection
+var dictionary_screen: DictionaryScreen
 var settings_screen: SettingsScreen
 var continue_button: Button
 var dialog: ConfirmationDialog
@@ -55,7 +59,9 @@ func _ready() -> void:
 		persistence = WordcraftPersistence.new()
 	if persistence != null:
 		persistence.load_settings(settings)
-		_saved_run = persistence.load_campaign(corpus)
+		persistence.load_profile(profile)
+		_saved_run = persistence.load_campaign(corpus, profile)
+		_saved_attempt = persistence.loaded_attempt
 		_create_storage_notice()
 	_show_menu()
 
@@ -84,7 +90,7 @@ func _browser_storage_failed(_arguments: Array) -> void:
 
 func _update_storage_notice() -> void:
 	var messages := PackedStringArray()
-	for message: String in [persistence.campaign_feedback, persistence.settings_feedback, persistence.browser_feedback]:
+	for message: String in [persistence.campaign_feedback, persistence.settings_feedback, persistence.profile_feedback, persistence.browser_feedback]:
 		if not message.is_empty():
 			messages.append(message)
 	_storage_notice.text = "\n".join(messages)
@@ -134,12 +140,14 @@ func _input(event: InputEvent) -> void:
 		_cancel_confirmation()
 		get_viewport().set_input_as_handled()
 		return
+	if screen == Screen.DICTIONARY and dictionary_screen.popup_visible():
+		return
 	if screen == Screen.SETTINGS and settings_screen.speed.get_popup().visible:
 		# The embedded popup handles its own cancel before returning focus.
 		return
 	get_viewport().set_input_as_handled()
 	match screen:
-		Screen.SEED, Screen.COMPLETION:
+		Screen.SEED, Screen.COMPLETION, Screen.DICTIONARY, Screen.STATISTICS:
 			_show_menu()
 		Screen.SETTINGS:
 			_close_settings()
@@ -156,6 +164,7 @@ func _transition(destination: Screen) -> void:
 		_overlay = null
 	seed_selection = null
 	settings_screen = null
+	dictionary_screen = null
 	continue_button = null
 	screen = destination
 	if campaign == null:
@@ -224,8 +233,8 @@ func _show_menu() -> void:
 	var divider := HSeparator.new()
 	divider.custom_minimum_size.y = 34
 	menu.add_child(divider)
-	UI.command_button(menu, "Dictionary")
-	UI.command_button(menu, "Statistics")
+	UI.command_button(menu, "Dictionary", _show_dictionary)
+	UI.command_button(menu, "Statistics", _show_statistics)
 	UI.command_button(menu, "Settings", _show_settings)
 	if continue_button.disabled:
 		new_run.grab_focus()
@@ -261,6 +270,7 @@ func _discard_campaign() -> void:
 	if session != null and session.finished.is_connected(_complete_campaign):
 		session.finished.disconnect(_complete_campaign)
 		session.checkpoint_requested.disconnect(_checkpoint_campaign)
+		session.words_committed.disconnect(_record_words)
 	if campaign != null:
 		campaign.set_interactive(false)
 		if campaign.get_parent() == self:
@@ -278,16 +288,20 @@ func _begin_campaign(run: Session) -> void:
 
 func _checkpoint_campaign() -> void:
 	if persistence != null:
-		persistence.save_campaign(session)
+		persistence.retry_profile(profile)
+		persistence.save_campaign(session, attempt)
 
 func _complete_campaign() -> void:
 	_saved_run = null
 	if persistence != null:
-		persistence.clear_campaign()
+		persistence.record_completion(profile, attempt, attempt.complete(session))
+	elif not profile.campaigns.has(attempt.id):
+		profile.campaigns[attempt.id] = attempt.complete(session)
 	_show_completion()
 
-func _open_campaign(run: Session) -> void:
+func _open_campaign(run: Session, context: CampaignAttempt = null) -> void:
 	_discard_campaign()
+	attempt = context if context != null else CampaignAttempt.new()
 	session = run
 	campaign = CampaignView.new()
 	campaign.session = session
@@ -295,6 +309,7 @@ func _open_campaign(run: Session) -> void:
 	campaign.pause_requested.connect(_show_pause)
 	session.finished.connect(_complete_campaign)
 	session.checkpoint_requested.connect(_checkpoint_campaign)
+	session.words_committed.connect(_record_words)
 	_transition(Screen.CAMPAIGN)
 	campaign.apply_settings(settings)
 	if not session.combat.outcome.is_empty():
@@ -307,7 +322,8 @@ func _resume() -> void:
 	if _saved_run != null:
 		var restored := _saved_run
 		_saved_run = null
-		_open_campaign(restored)
+		_open_campaign(restored, _saved_attempt)
+		_saved_attempt = null
 		print("WORDCRAFT_RESTORED WAVE ", restored.combat.wave, " TOWERS ", restored.towers.size(),
 			" RACK ", restored.rack, " COINS ", restored.coins)
 	elif _resumable():
@@ -353,11 +369,21 @@ func _close_settings() -> void:
 
 func _show_completion() -> void:
 	_transition(Screen.COMPLETION)
+	print("WORDCRAFT_COMPLETION ", session.combat.outcome)
 	var content := CenterContainer.new()
 	_mount(content, true)
 	var won := session.combat.outcome == "won"
 	var menu := UI.menu_panel(content, "VICTORY" if won else "DEFEAT")
-	menu.add_child(UI.label("Core held for all %d waves." % session.level.wave_count if won else "The core fell.", 14, UI.MUTED))
+	var result := attempt.complete(session)
+	menu.add_child(UI.label("%d / %d waves  ·  %d / %d core" % [
+		result.cleared, result.length, result.core, result.initial], 14, UI.MUTED))
+	var discoveries := profile.discovered_in(attempt.id)
+	if not discoveries.is_empty():
+		menu.add_child(UI.label("Discovered this attempt", 16))
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size.y = mini(discoveries.size(), 4) * 24
+		menu.add_child(scroll)
+		scroll.add_child(UI.label("\n".join(discoveries), 14, UI.MUTED))
 	UI.button(menu, "Replay seed", _restart).grab_focus()
 	UI.button(menu, "New run", _show_seed.bind(session.level.seed_word))
 	UI.button(menu, "Main menu", _show_menu)
@@ -372,10 +398,13 @@ func _confirm_replacement(title: String, caption: String, action: Callable) -> v
 	if not _resumable() and _saved_run == null:
 		action.call()
 		return
+	_confirm(title, "Progress in this campaign will be lost.", caption, action)
+
+func _confirm(title: String, message: String, caption: String, action: Callable) -> void:
 	_confirmation_focus = get_viewport().gui_get_focus_owner()
 	dialog = ConfirmationDialog.new()
 	dialog.title = title
-	dialog.dialog_text = "Progress in this campaign will be lost."
+	dialog.dialog_text = message
 	dialog.ok_button_text = caption
 	dialog.unresizable = true
 	dialog.transient = true
@@ -399,3 +428,40 @@ func _cancel_confirmation() -> void:
 	if is_instance_valid(_confirmation_focus):
 		_confirmation_focus.grab_focus()
 	_confirmation_focus = null
+
+
+func _record_words(tower: String, upgrade: String, board: PackedStringArray) -> void:
+	var changed := false
+	var timestamp := PlayerProfile.now()
+	if not tower.is_empty():
+		changed = profile.discover(tower, "tower", attempt.id, timestamp)
+	if not upgrade.is_empty():
+		changed = profile.discover(upgrade, "upgrade", attempt.id, timestamp) or changed
+	for word: String in board:
+		changed = profile.discover(word, "board", attempt.id, timestamp) or changed
+	if persistence != null:
+		persistence.retry_profile(profile, changed)
+
+func _show_dictionary() -> void:
+	_transition(Screen.DICTIONARY)
+	dictionary_screen = DictionaryScreen.new()
+	_mount(dictionary_screen)
+	dictionary_screen.populate(profile, corpus, _show_menu)
+	print("WORDCRAFT_DICTIONARY ", profile.discoveries.size())
+
+func _show_statistics() -> void:
+	_transition(Screen.STATISTICS)
+	var content := StatisticsScreen.new()
+	_mount(content)
+	var reset := Callable()
+	if persistence != null and persistence.profile_locked:
+		reset = _confirm_profile_reset
+	content.populate(profile, _show_menu, reset)
+	print("WORDCRAFT_STATISTICS ", profile.campaigns.size())
+
+func _confirm_profile_reset() -> void:
+	_confirm("Reset player profile?", "Delete saved discoveries and history?", "Reset profile", func() -> void:
+		if persistence.reset_profile(profile):
+			persistence.retry_profile(profile)
+			_show_statistics()
+	)
