@@ -314,12 +314,15 @@ func _check_profile() -> void:
 	run.place("TEA", Vector2i(-1, -1))
 	_check(not app.profile.discoveries.has("TEA"), "Hints, previews and rejected commands do not discover")
 	Fixture.place(run, "TEA", first)
+	_check(app.profile.discoveries["TEA"].has("upgrade")
+		and app.profile.discovered_in(id) == PackedStringArray(["TEA  ·  Tower, Upgrade"]),
+		"First construction records both roles before installation")
 	Fixture.place(run, "EAT", Vector2i(1, 0))
 	Fixture.place(run, "ART", Vector2i(2, 0))
 	Fixture.upgrade(run, "TEA", first)
 	Fixture.place(run, "TEA", Vector2i(5, 0))
 	_check(app.profile.discoveries["TEA"].size() == 3 and app.profile.discovered_in(id).size() == 3,
-		"Tower, enchantment and upgrade roles are discovered independently and only once")
+		"Construction, installation and enchantment record each role once")
 	var saved := _contents("profile")
 	app.free()
 	app = _launch()
@@ -343,9 +346,9 @@ func _check_profile() -> void:
 	_check(matches.find("ART") < matches.find("EAT") and matches.find("EAT") < matches.find("TEA"),
 		"Equal scores sort by spelling")
 	app.dictionary_screen._select(matches.find("ART"))
-	_check(not app.dictionary_screen._details.text.contains("\nUpgrade")
+	_check(app.dictionary_screen._details.text.contains("\nUpgrade")
 		and not app.dictionary_screen._details.text.contains("\nBoard word"),
-		"Discovered tower details do not reveal other roles")
+		"Construction reveals upgrade details while board discovery stays independent")
 	var entry := LexicalEntry.new()
 	entry.word = "ZEPHYR"
 	entry.senses = ["A selected interpretation"]

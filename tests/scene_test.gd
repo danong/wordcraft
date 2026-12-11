@@ -31,7 +31,6 @@ func _run() -> void:
 		and game.rack_view.candidate.is_empty(), "Placement spends SNIPER, selects the tower and clears the draft")
 
 	if tower != null:
-		app.profile.discover("CART", "tower", app.attempt.id, 1)
 		app.profile.discover("CART", "board", app.attempt.id, 1)
 		game.hovered = cell
 		_type_word(game, "CART")
@@ -45,7 +44,7 @@ func _run() -> void:
 				and _has_label(game, "%.1fs" % base_interval)
 				and game.board._preview_range == game._tower_reach(tower.effective_configuration)
 				and not _inspector_text(game).contains(" → "), "Unknown upgrade renders current stats and coverage")
-			app.profile.discover("CART", "upgrade", app.attempt.id, 1)
+			app._record_words("CART", "", PackedStringArray())
 			add.mouse_entered.emit()
 			_check(game.inspector._slots == slot_row and game.inspector._slots.get_child(1) == prior_slot,
 				"Preview keeps the slot controls in place")

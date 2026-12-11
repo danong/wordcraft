@@ -182,9 +182,8 @@ func _test_generated_catalog() -> void:
 		return
 	var base_income := 0.0
 	var added_income := 0.0
-	var income_indexes: Array[int] = []
-	for index in income.configuration.behaviors.size():
-		var resolved := income.configuration.behaviors[index]
+	var legacy := TowerConfiguration.resolve(income.definition, income.bonuses, income.upgrades, income.terrain, false)
+	for resolved in legacy.behaviors:
 		if not _is_periodic_income(resolved.behavior):
 			continue
 		var payout_rate := resolved.parameters.coin_amount / resolved.parameters.interval
@@ -192,8 +191,16 @@ func _test_generated_catalog() -> void:
 			added_income += payout_rate
 		else:
 			base_income += payout_rate
-		income_indexes.append(index)
-	_check(added_income > 0.0 and added_income < base_income, "generated upgrade adds weaker periodic income")
+	var income_indexes: Array[int] = []
+	var combined_income := 0.0
+	for index in income.configuration.behaviors.size():
+		var resolved := income.configuration.behaviors[index]
+		if _is_periodic_income(resolved.behavior):
+			income_indexes.append(index)
+			combined_income += resolved.parameters.coin_amount / resolved.parameters.interval
+	_check(income_indexes.size() == 1 and added_income > 0.0 and added_income < base_income
+		and is_equal_approx(combined_income, base_income + added_income),
+		"generated self-upgrade combines periodic income at the same payout rate")
 	var area_slot := 0 if area_word == income_word else 1
 	if area_slot == 1:
 		var area_error := Fixture.upgrade(session, area_word, income_cell, area_slot)
@@ -219,7 +226,7 @@ func _test_generated_catalog() -> void:
 			return event.kind == GameplayEvent.Kind.HIT and event.source == income and event.target == target),
 			"generated area attack hits enemies around the income tower's target")
 	_check(income_indexes.all(func(index: int) -> bool: return income.cooldowns[index] > 0.0),
-		"generated periodic income executes for the base and upgrade")
+		"generated stacked periodic income executes in combat")
 
 func _is_periodic_income(behavior: GameplayBehavior) -> bool:
 	return behavior.trigger == GameplayBehavior.Trigger.PERIODIC and behavior.effects.has("coins")

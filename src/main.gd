@@ -483,6 +483,7 @@ func _record_words(tower: String, upgrade: String, board: PackedStringArray) -> 
 	var timestamp := PlayerProfile.now()
 	if not tower.is_empty():
 		changed = profile.discover(tower, "tower", attempt.id, timestamp)
+		changed = profile.discover(tower, "upgrade", attempt.id, timestamp) or changed
 	if not upgrade.is_empty():
 		changed = profile.discover(upgrade, "upgrade", attempt.id, timestamp) or changed
 	for word: String in board:

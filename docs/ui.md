@@ -59,7 +59,7 @@ Keep enhancement identities visible in the top band of buildable cells. Use the 
 
 An undiscovered tower shows neutral spelling, score, and a short construction prompt. Keep legal placement markers and terrain identities visible. A placement forming an undiscovered board word shows its spelling and a construction prompt. Withhold all proposed stats, terrain compatibility, incoming support and coverage until the required roles are discovered.
 
-For an undiscovered upgrade, keep the live tower’s configuration and hover coverage. Show the proposed word, score, eligibility and destination, including the installed word a replacement would remove. After installation, show the effective configuration. Keep invalid drafts distinct through their validation feedback.
+Construction reveals the word’s upgrade preview and Dictionary mechanics. For an undiscovered upgrade, keep the live tower’s configuration and hover coverage. Show the proposed word, score, eligibility and destination, including the installed word a replacement would remove. After installation, show the effective configuration. Keep invalid drafts distinct through their validation feedback.
 
 
 ## Dictionary and Statistics

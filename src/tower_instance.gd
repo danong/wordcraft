@@ -4,6 +4,7 @@ extends RefCounted
 const UPGRADE_SLOTS := 3
 
 var cell: Vector2i
+var stack_self_upgrades := true
 var terrain: LevelDefinition.Terrain
 var definition: TowerDefinition
 var upgrades: Array[UpgradeDefinition] = [null, null, null]
@@ -13,10 +14,12 @@ var effective_configuration: TowerConfiguration
 var cooldowns: Array[float] = []
 var support_bonuses: Dictionary[String, float] = {}
 
-func _init(board_cell: Vector2i, base: TowerDefinition, tile := LevelDefinition.Terrain.ORDINARY) -> void:
+func _init(board_cell: Vector2i, base: TowerDefinition, tile := LevelDefinition.Terrain.ORDINARY,
+		stack := true) -> void:
 	cell = board_cell
 	definition = base
 	terrain = tile
+	stack_self_upgrades = stack
 	resolve()
 
 func resolve() -> void:
@@ -32,4 +35,4 @@ func resolve() -> void:
 
 
 func configuration_for(word_bonuses: Dictionary, installed: Array[UpgradeDefinition]) -> TowerConfiguration:
-	return TowerConfiguration.resolve(definition, word_bonuses, installed, terrain)
+	return TowerConfiguration.resolve(definition, word_bonuses, installed, terrain, stack_self_upgrades)

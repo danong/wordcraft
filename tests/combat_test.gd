@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_spread_and_attribution()
 	_test_upgrade_resolution()
 	_test_upgrade_combat()
+	_test_self_upgrade()
 	_test_equivalent_hit_attachments()
 	_test_added_statuses()
 	_test_combat_vocabulary()
@@ -578,3 +579,55 @@ func _test_anchors_and_rewind() -> void:
 		"rewind ignores the root anchor and uses the enemy's normal speed")
 	_check(is_zero_approx(stunned.progress) and before < stunned.speed * EffectResolution.REWIND_SECONDS,
 		"rewind moves a faster enemy farther and clamps at the entrance")
+
+func _test_self_upgrade() -> void:
+	var run := GameSession.new()
+	run.stack_self_upgrades = false
+	var cell := Vector2i(1, 0)
+	var placement := Fixture.place(run, "AIR", cell)
+	_check(placement.is_empty(), "place production AIR: " + placement)
+	_check(Fixture.upgrade(run, "AIR", cell).is_empty(), "install AIR on AIR")
+	var legacy := run.tower_at(cell)
+	if legacy == null or legacy.configuration.behaviors.size() != 2:
+		_check(false, "legacy AIR retains both auras")
+		return
+	var base := legacy.configuration.behaviors[0].parameters
+	var extra := legacy.configuration.behaviors[1].parameters
+	legacy.cooldowns.assign([0.25, 0.5])
+	var snapshot := run.build_snapshot()
+	var restored := GameSession.from_build_snapshot(snapshot, run.corpus)
+	var old_rules := GameSession.from_build_snapshot(snapshot, run.corpus, false)
+	_check(old_rules != null and old_rules.tower_at(cell).cooldowns == [0.25, 0.5],
+		"legacy rules preserve both cooldowns")
+	if restored == null:
+		_check(false, "legacy checkpoint restores under stacking rules")
+		return
+	var tower := restored.tower_at(cell)
+	_check(tower.configuration.behaviors.size() == 1 and tower.cooldowns == [0.25],
+		"stacked AIR preserves the base cooldown")
+	var stats := tower.configuration.behaviors[0].parameters
+	_check(is_equal_approx(stats.damage, base.damage + extra.damage * base.interval / extra.interval)
+		and stats.interval == base.interval, "AIR adds damage at the original cadence")
+	var enemy := Fixture.spawn_enemy(restored.combat, PackedVector2Array([cell, cell + Vector2i.RIGHT]), 0.5)
+	tower.cooldowns[0] = 0.0
+	BehaviorExecution.tick(restored.combat, tower, FIXED_STEP, restored.rng)
+	_check(is_equal_approx(enemy.hp, 100.0 - stats.damage), "combat deals the single stacked aura hit")
+
+	for word: String in ["MINT", "COACH"]:
+		var utility_cell := cell + Vector2i.RIGHT * (1 if word == "MINT" else 3)
+		_check(Fixture.place(restored, word, utility_cell).is_empty(), "place " + word)
+		var utility := restored.tower_at(utility_cell)
+		Fixture.configure(restored, word)
+		var preview := restored.preview_upgrade(word, utility_cell)
+		_check(preview != null and utility != null
+			and preview.behaviors.size() == utility.configuration.behaviors.size(), word + " previews one utility")
+		if utility == null or preview == null:
+			continue
+		var before := utility.configuration.behaviors.back().parameters as BehaviorParameters
+		_check(restored.upgrade(word, utility_cell).is_empty(), "install " + word)
+		var after := utility.configuration.behaviors.back().parameters as BehaviorParameters
+		_check(preview.behaviors.size() == utility.configuration.behaviors.size()
+			and is_equal_approx(preview.behaviors.back().parameters.intensity, after.intensity)
+			and is_equal_approx(preview.behaviors.back().parameters.coin_amount, after.coin_amount)
+			and (after.intensity > before.intensity or after.coin_amount > before.coin_amount),
+			word + " strengthens the installed utility by the previewed amount")

@@ -30,7 +30,8 @@ static func has_projectile_specialization(score: int, behavior: GameplayBehavior
 		or actual.critical > 0.0
 
 static func resolve(definition: TowerDefinition, bonuses: Dictionary,
-		upgrades: Array[UpgradeDefinition] = [], terrain := LevelDefinition.Terrain.ORDINARY) -> TowerConfiguration:
+		upgrades: Array[UpgradeDefinition] = [], terrain := LevelDefinition.Terrain.ORDINARY,
+		stack_self_upgrades := true) -> TowerConfiguration:
 	var ordered: Array[UpgradeDefinition] = []
 	for upgrade in upgrades:
 		if upgrade != null:
@@ -68,6 +69,7 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 				behaviors.append(added)
 				sources[added] = upgrade.word
 				behavior_scores[added] = upgrade.score
+	var base_behaviors: Array[ResolvedBehavior] = []
 	var occurrences: Dictionary[String, int] = {}
 	for behavior in behaviors:
 		var resolved := ResolvedBehavior.new()
@@ -107,8 +109,41 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 				_attach_secondary(resolved, attachment, area * radius_bonus)
 		if terrain in LevelDefinition.ENHANCEMENTS and _apply_terrain(resolved, terrain):
 			configuration.terrain_applied = true
+		var source: String = sources.get(behavior, "")
+		if stack_self_upgrades and not source.is_empty() and definition.entry != null \
+				and source == definition.entry.word and _stack_behavior(base_behaviors, resolved):
+			continue
 		configuration.behaviors.append(resolved)
+		if source.is_empty():
+			base_behaviors.append(resolved)
 	return configuration
+
+static func _stack_behavior(bases: Array[ResolvedBehavior], added: ResolvedBehavior) -> bool:
+	var extra := added.parameters
+	var effects := added.behavior.effects
+	for base in bases:
+		if base.specification.semantic_id() != added.specification.semantic_id() \
+				or base.behavior.effects != effects or not base.secondaries.is_empty() \
+				or not added.secondaries.is_empty() or base.piercing != added.piercing:
+			continue
+		var stats := base.parameters
+		if not is_equal_approx(stats.radius, extra.radius):
+			continue
+		if effects == ["physical"] and added.behavior.delivery != "field" \
+				and is_equal_approx(stats.reach, extra.reach) \
+				and is_equal_approx(stats.critical, extra.critical):
+			stats.damage += extra.damage * stats.interval / extra.interval
+			return true
+		if effects == ["coins"]:
+			var multiplier := 1.0
+			if added.behavior.trigger == GameplayBehavior.Trigger.PERIODIC:
+				multiplier = stats.interval / extra.interval
+			stats.coin_amount += extra.coin_amount * multiplier
+			return true
+		if _is_support(base):
+			stats.intensity += extra.intensity
+			return true
+	return false
 
 func with_support(bonuses: Dictionary[String, float]) -> TowerConfiguration:
 	if bonuses.is_empty():

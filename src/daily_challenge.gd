@@ -3,7 +3,8 @@ extends RefCounted
 
 const Generator := preload("res://src/level_generator.gd")
 const WordRules := preload("res://src/word_rules.gd")
-const RULESET := 1
+const RULESET := 2
+const SEED_SCHEDULE_VERSION := 1
 const SEEDS := ["OWL", "FOX", "MINT", "WAVE", "STONE", "QUARTZ", "ORCHID",
 	"VOLCANO", "UMBRELLA", "HONEYCOMB", "FIRESTORMS"]
 
@@ -14,7 +15,7 @@ var length: int
 
 func _init(utc_date: String) -> void:
 	date = utc_date
-	seed = SEEDS[Generator.spelling_seed(identifier(date, RULESET)) % SEEDS.size()]
+	seed = SEEDS[Generator.spelling_seed(identifier(date, SEED_SCHEDULE_VERSION)) % SEEDS.size()]
 	score = WordRules.score(seed)
 	length = Generator.wave_count(seed)
 

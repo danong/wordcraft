@@ -108,9 +108,11 @@ The opening wave contains only standard enemies. Later waves fill the remaining 
 
 ## Discovery and presentation
 
-`PlayerProfile` records discovery independently for tower, upgrade and board-word roles. The application connects successful session commands to the existing profile write before checkpointing. `WordKnowledge` reads the live profile for previews and Dictionary role details. All attempt modes use the same view and profile. Gameplay definitions, configuration resolution, validation, combat and level generation have no profile dependency.
+`PlayerProfile` stores one discovery record per tower, upgrade and board-word role. Construction records the tower and upgrade roles together. Loading an older profile fills missing upgrade records using the tower discovery’s provenance. The application connects successful session commands to the existing profile write before checkpointing. `WordKnowledge` reads the live profile for previews and Dictionary role details. All attempt modes use the same view and profile. Gameplay definitions, configuration resolution, validation, combat and level generation have no profile dependency.
 
 The campaign view obtains the authoritative placement result from the session. If any formed board role is unknown, the view withholds the whole prospective configuration, including incoming support and coverage. An enchantment can affect an existing tower that supplies prospective support. Board preview lines use the word’s geometry, and the inspector shows its spelling. An unknown tower role also withholds that configuration. An unknown upgrade role leaves the current configuration visible and allows only slot, spelling, score and eligibility details for the proposed change. The shared mechanic descriptors explain direct mechanics, while combat feedback conveys interactions.
+
+Compatible self-upgrades merge in configuration resolution and keep the base behavior’s identity for comparisons and cooldown restoration. Daily ruleset 1 keeps its original resolution for resumed runs and practice replays.
 
 ## Source map
 

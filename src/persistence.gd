@@ -63,7 +63,12 @@ func load_profile(profile: PlayerProfile) -> void:
 			_records.clear_record(name)
 		else:
 			_pending[id] = pending.data
-	retry_profile(profile)
+	var expanded := false
+	for word: String in profile.discoveries:
+		var roles: Dictionary = profile.discoveries[word]
+		if roles.has("tower"):
+			expanded = profile.discover(word, "upgrade", roles.tower.attempt, int(roles.tower.at)) or expanded
+	retry_profile(profile, expanded)
 
 func reset_profile(profile: PlayerProfile) -> bool:
 	var empty := PlayerProfile.new()
@@ -178,7 +183,8 @@ func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> Gam
 		if not registered.is_empty() and registered != id:
 			clear_campaign()
 			return null
-	var run := GameSession.from_build_snapshot(snapshot, corpus)
+	var run := GameSession.from_build_snapshot(snapshot, corpus,
+		daily.is_empty() or int(daily.ruleset) >= 2)
 	if run == null:
 		campaign_feedback = "Campaign could not be restored. Start a new run to create a checkpoint."
 	else:
