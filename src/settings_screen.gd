@@ -1,6 +1,7 @@
 extends CenterContainer
 
 signal back_requested
+signal changed
 
 const UI := preload("res://src/ui_theme.gd")
 
@@ -17,12 +18,16 @@ func setup(settings: ApplicationSettings) -> void:
 	speed.select(speed.get_item_index(settings.speed))
 	speed.item_selected.connect(func(index: int) -> void:
 		settings.speed = speed.get_item_id(index) as ApplicationSettings.Speed
+		changed.emit()
 	)
 	content.add_child(speed)
 	motion = CheckButton.new()
 	motion.text = "Reduced motion"
 	motion.button_pressed = settings.reduced_motion
-	motion.toggled.connect(func(enabled: bool) -> void: settings.reduced_motion = enabled)
+	motion.toggled.connect(func(enabled: bool) -> void:
+		settings.reduced_motion = enabled
+		changed.emit()
+	)
 	content.add_child(motion)
 	UI.button(content, "Back", back_requested.emit)
 	speed.grab_focus()

@@ -42,13 +42,33 @@ The definition expands route waypoints into ordered cells and stores roads, bloc
 
 ## Application lifecycle
 
-`main.gd` owns the shared `PlayableCorpus`, typed `ApplicationSettings`, navigation, and the current campaign. A campaign pairs its immutable `LevelDefinition` with a mutable `GameSession`. The session and `Combat` run in headless tests independently of the application. The coordinator mounts menu screens for each visit and uses signals from the seed, settings, and campaign views to navigate.
+`main.gd` owns the shared `PlayableCorpus`, typed `ApplicationSettings`, `WordcraftPersistence`, navigation, and the current campaign. A campaign pairs its immutable `LevelDefinition` with a mutable `GameSession`. The session and `Combat` run in headless tests independently of the application. The coordinator mounts menu screens for each visit and uses signals from the seed, settings, and campaign views to navigate.
 
 `campaign_view.gd` translates gameplay input into session commands, drives fixed ticks, and owns presentation state such as tower selection and the rack draft. `board_view.gd` draws the board and combat. `rack_view.gd` handles display order and reservations. `tower_inspector.gd` shows resolved attacks, upgrade slots and prospective changes. It matches behaviors by a stable identifier derived from their original specification and matches stat rows by effect or parameter key.
 
-The pause and completion overlays leave the board visible and disable gameplay processing. The main menu, seed screen, and settings detach the board. Continue reattaches the same campaign view and session. Starting a replacement and restarting require confirmation for an unfinished run. Restart calls the session's restart operation to build fresh mutable state from the same definition and corpus. Completion disables Continue and offers a replay, seed selection, and the main menu. Browser visibility and focus loss route active defense to the pause overlay.
+The pause and completion overlays leave the board visible and disable gameplay processing. The main menu, seed screen, and settings detach the board. Continue reattaches the retained campaign view and session during the same launch. Startup validates the durable checkpoint with the shared corpus and holds the recovered session until Continue constructs its view. Starting a replacement and restarting require confirmation for an unfinished run. Restart calls the session's restart operation to build fresh mutable state from the same definition and corpus. Completion disables Continue and offers a replay, seed selection, and the main menu. Browser visibility and focus loss route active defense to the pause overlay.
 
-Settings are application-scoped and shared with the reusable settings screen. Default speed initializes each new run and updates a retained campaign when changed. The campaign header can override speed for that run. Reduced motion changes drawing only. The settings model is the boundary for adding local preferences storage later. Dictionary is reserved for the player-facing discovery collection. The internal playable dictionary and semantic corpus supply validation and mechanics.
+Settings are application-scoped and shared with the reusable settings screen. Default speed initializes each new run and updates a retained campaign when changed. The campaign header can override speed for that run. Reduced motion changes drawing only. Dictionary is reserved for the player-facing discovery collection. The internal playable dictionary and semantic corpus supply validation and mechanics.
+
+## Local persistence
+
+The application handles initialization, pre-wave and post-wave checkpoints, campaign replacement, and completion. `GameSession` signals successful build commands and checkpoint boundaries. Completion clears the campaign record after the final step applies its rewards. The settings screen reports committed control changes to the application. The board and settings consumers work with the session and settings models directly.
+
+`WordcraftPersistence` owns record versions, preference validation, and recovery feedback. `LocalRecords` reads and atomically replaces independent files under `user://records/`. Each JSON record has a `kind`, an integer `version`, and a `data` object. Files are limited to 2 MiB. A sibling staging file is flushed and closed before rename. Startup reads the committed file, so a staging file left by an interruption cannot shadow it. Godot syncs Web files to origin-local IndexedDB asynchronously. The Web package reports sync errors in the UI. Closing a tab before the browser commits a write can leave the previous durable checkpoint.
+
+| Record | Version 1 payload |
+| --- | --- |
+| `settings.json` | `speed` (0 for ×1, 1 for ×2) and `reduced_motion` (boolean). Missing keys default to ×1 and false. Additional preference fields have their own validation and defaults. |
+| `campaign.json` | `level`, `rack`, `capacity`, `coins`, `exchanges`, rack `rng`, ordered `towers`, and `combat`. |
+| Campaign `level` | Board dimensions, ordered routes as expanded cells, blocked and enhanced terrain, ordered wave specifications with enemy mixes and armor bonuses, initial core HP, opening letters, seed word, and level/rack/combat seeds. Roads come from the routes. |
+| Campaign `towers` | Cell, base word, three nullable upgrade slots, and cooldowns in resolved behavior order. Tower ordering determines combat iteration and associates fractional income with its producer. |
+| Campaign `combat` | Completed wave count, current core HP, total coins earned, fractional income per tower, and combat RNG state. Transient enemies, status effects, fields, timers, and visual effects stay in live combat. |
+
+Seeds and RNG states use canonical signed decimal strings to retain 64 bits. Simulation floats use sixteen lowercase hex digits representing the eight little-endian bytes of each double. This preserves exact values through Godot's JSON parser. Restoration validates bounded geometry, waves and resources, dictionary references, unique buildable positions, upgrade slots, and cooldown counts before publishing a session. It rebuilds occupancy, board words, terrain modifiers, tower configurations and incoming support using gameplay rules. It does not run purchases, rewards or random draws. The session credits changes to combat earnings within each fixed step.
+
+The saved level remains the source of route, wave, and terrain data when the generator changes. Checkpoints depend on the installed corpus and gameplay rules to interpret tower words, upgrades, and behavior ordering. Missing words and incompatible layouts fail validation. A release that changes checkpoint interpretation must explicitly bump the affected version or introduce a version-specific conversion with fixture coverage. Unknown, corrupt, and invalid records stay on disk until the player starts a new campaign or changes preferences. Development launches with an authored level or explicit seed and injected fixtures bypass player storage. Headless runs use storage only when a test supplies a directory.
+
+Future profiles and daily challenge records can use the application-owned record storage with separate schemas and lifecycle hooks. Campaign completion and replacement are separate application entry points.
 
 ## Word-seeded levels
 
@@ -77,6 +97,7 @@ The opening wave contains only standard enemies. Later waves fill the remaining 
 | --- | --- |
 | Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
 | Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |
+| Local persistence | `src/persistence.gd`, `src/local_records.gd`, `src/snapshot_values.gd` |
 | Application navigation and settings | `src/main.gd`, `src/application_settings.gd`, `src/settings_screen.gd`, `src/seed_selection.gd` |
 | Shared corpus and indexes | `src/playable_corpus.gd` |
 | Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd` |

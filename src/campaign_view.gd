@@ -8,7 +8,6 @@ const RackView := preload("res://src/rack_view.gd")
 const TowerInspector := preload("res://src/tower_inspector.gd")
 
 signal pause_requested
-signal completed
 
 var session: Session
 var accepting_input := false
@@ -201,8 +200,6 @@ func _physics_process(delta: float) -> void:
 		core_flash = 0.42
 	_update_phase()
 	_update_board()
-	if not combat.outcome.is_empty():
-		completed.emit()
 
 func _hint() -> void:
 	if not accepting_input:

@@ -178,6 +178,40 @@ async function main() {
       }
       throw new Error(`timed out waiting for ${marker}`);
     };
+    // Inspect the committed IDBFS files so reload waits for durable writes.
+    const durableRecord = async (name, predicate) => {
+      const deadline = Date.now() + 8000;
+      while (Date.now() < deadline) {
+        const { result } = await evaluate(`new Promise((resolve, reject) => {
+          const open = indexedDB.open('/userfs');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const store = db.transaction('FILE_DATA').objectStore('FILE_DATA');
+            const request = store.openCursor();
+            request.onerror = () => { db.close(); reject(request.error); };
+            request.onsuccess = () => {
+              const cursor = request.result;
+              if (cursor && !cursor.key.endsWith('/records/' + ${JSON.stringify(name)} + '.json')) {
+                cursor.continue();
+                return;
+              }
+              db.close();
+              resolve(cursor ? JSON.parse(new TextDecoder().decode(cursor.value.contents)).data : null);
+            };
+          };
+        })`);
+        if (result?.value && predicate(result.value)) return result.value;
+        if (errors.length) throw new Error(errors.join('\n'));
+        await delay(50);
+      }
+      throw new Error(`IndexedDB did not commit the expected ${name} record`);
+    };
+    const reload = async () => {
+      const index = gameLogs.length;
+      await send('Page.reload');
+      await waitForLog('WORDCRAFT_MENU', index, 45000);
+    };
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', {
@@ -248,6 +282,12 @@ async function main() {
       await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await capture('settings.png');
+      await pressKey('Enter', 13);
+      await pressKey('ArrowDown', 40);
+      await pressKey('Enter', 13);
+      await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await durableRecord('settings', (data) => data.speed === 1 && data.reduced_motion === true);
       await pressKey('Escape', 27);
       const menuIndex = gameLogs.length;
       for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
@@ -257,10 +297,24 @@ async function main() {
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_RESUMED', continueIndex);
 
+      const checkpoint = await durableRecord('campaign', (data) =>
+        data.level.seed_word === 'FIRESTORMS' && data.towers[0]?.upgrades[0] === 'STORM');
+      const restoredMarker = `WORDCRAFT_RESTORED WAVE 0 TOWERS 1 RACK ${checkpoint.rack} COINS ${checkpoint.coins}`;
+      await reload();
+      const settingsIndex = gameLogs.length;
+      await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_SETTINGS 1 MOTION true', settingsIndex);
+      await pressKey('Escape', 27);
+      const restoredIndex = gameLogs.length;
+      await pressKey('Enter', 13);
+      await waitForLog(restoredMarker, restoredIndex);
+
       if (scenario === 'play') {
         const waveIndex = gameLogs.length;
         await click(984, 31);
         await waitForLog('WORDCRAFT_WAVE 1', waveIndex);
+        await delay(1200); // Let the first enemies spawn before hiding and reloading the page.
         await evaluate(`document.addEventListener('visibilitychange', () => {
           if (document.hidden) window.wordcraftSmokeHidden = true;
         })`);
@@ -281,7 +335,39 @@ async function main() {
         }
         await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_RESUMED', shownIndex);
+        await reload();
+        const rewindIndex = gameLogs.length;
+        await pressKey('Enter', 13);
+        await waitForLog(restoredMarker, rewindIndex);
+        const preWave = await durableRecord('campaign', (data) => data.combat.wave === 0);
+        if (JSON.stringify(checkpoint) !== JSON.stringify(preWave)) {
+          throw new Error('combat changed the pre-wave checkpoint');
+        }
+        const restartedWave = gameLogs.length;
+        await click(984, 31);
+        await waitForLog('WORDCRAFT_WAVE 1', restartedWave);
       }
+
+      await reload();
+      const replacementIndex = gameLogs.length;
+      // Continue is focused on startup. Cycle through Settings to New Run.
+      await pressKey('Tab', 9);
+      await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_SEED_SELECTION', replacementIndex);
+      await typeText('stone');
+      await pressKey('Enter', 13);
+      await nextFrame();
+      await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_READY STONE', replacementIndex);
+      await durableRecord('campaign', (data) => data.level.seed_word === 'STONE' && data.towers.length === 0);
+      await durableRecord('settings', (data) => data.speed === 1 && data.reduced_motion === true);
+      await reload();
+      const replacementRestore = gameLogs.length;
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_READY STONE', replacementRestore);
+
     }
 
     await nextFrame();

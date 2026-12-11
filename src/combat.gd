@@ -39,6 +39,8 @@ class DeathBlast:
 	var source: TowerInstance
 	var damage: float
 
+const Values := preload("res://src/snapshot_values.gd")
+
 const FIELD_LIMIT := 64
 const FIELD_PULSES := 4
 const FIELD_INTERVAL := 0.45
@@ -269,3 +271,32 @@ func _tick_enemy(enemy: Enemy, dt: float) -> void:
 		core = maxi(0, core - 1)
 	else:
 		enemy.sync_position()
+
+func build_snapshot(towers: Array[TowerInstance]) -> Dictionary:
+	var remainders: Array[String] = []
+	for tower: TowerInstance in towers:
+		remainders.append(Values.encode_float(_coin_remainders.get(tower, 0.0)))
+	return {"wave": wave, "core": core, "earned": coins_earned,
+		"rng": str(_rng.state), "remainders": remainders}
+
+func restore_build(data: Variant, towers: Array[TowerInstance]) -> bool:
+	if not data is Dictionary or not Values.integer(data.get("wave"), 0, _waves.size() - 1) \
+			or not Values.integer(data.get("core"), 1, core) \
+			or not Values.integer(data.get("earned"), 0, 9007199254740991) \
+			or not Values.int64_string(data.get("rng")):
+		return false
+	var remainders: Variant = data.get("remainders")
+	if not remainders is Array or remainders.size() != towers.size():
+		return false
+	var decoded: Array = remainders.map(Values.decode_float)
+	for remainder: float in decoded:
+		if not Values.number(remainder, 0.0, 1.0) or remainder >= 1.0:
+			return false
+	for index: int in towers.size():
+		if decoded[index] > 0.0:
+			_coin_remainders[towers[index]] = decoded[index]
+	wave = int(data.wave)
+	core = int(data.core)
+	coins_earned = int(data.earned)
+	_rng.state = data.rng.to_int()
+	return true

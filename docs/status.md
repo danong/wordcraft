@@ -21,7 +21,7 @@ Run `make run` for the desktop game. For the Web build, run `make web`, then `ma
 
 ## Application lifecycle
 
-Standard launch opens a panel-free main menu with a spaced wordmark and Scrabble letter scores, a prominent New run action, and a separate Settings group. Daily Challenge, Dictionary, and Statistics appear as disabled entries. Continue retains one unfinished campaign, including its draft, selection, and combat state. New run opens seed selection and confirms replacement on Begin. Restart confirms before resetting an unfinished campaign to the same level. Victory and defeat offer replay and navigation. The shared corpus loads once. Default speed and reduced motion live in application settings for the current launch. Active defense pauses on browser focus loss or when the tab becomes hidden.
+Standard launch opens a panel-free main menu with a spaced wordmark and Scrabble letter scores, a prominent New run action, and a separate Settings group. Daily Challenge, Dictionary, and Statistics appear as disabled entries. Continue retains the in-memory campaign during the same launch. After a reload, Continue opens the last build checkpoint and rewinds an in-progress wave. New run opens seed selection and confirms replacement on Begin. Restart confirms before resetting an unfinished campaign to the same level. Victory and defeat offer replay and navigation. The shared corpus loads once. Default speed and reduced motion persist independently of campaigns. Active defense pauses on browser focus loss or when the tab becomes hidden.
 
 ## Word-seeded generation
 
@@ -35,6 +35,8 @@ The seed screen generates deterministic 3–10 letter campaigns. Seeded routes, 
 
 ## Verification
 
+- Local persistence passed `make test-game TEST=persistence_test` and `make verify` on Godot 4.7.1. The focused suite compares resumed and uninterrupted fixed-tick traces and covers recovery, autosave boundaries, settings independence, and fixture isolation. Chromium verifies durable records and campaign recovery on the single-thread Web export.
+
 - `make verify` passed all headless suites, the Web export, and Chromium startup, placement, and wave start at 1120×810. The alternate desktop capture showed all entrances and exits and fit above the rack.
 
 - `make verify SCENARIO=upgrades` passed all headless suites and the Chromium startup, placement, and upgrade scenario at 1120×810. The largest Web asset is 9.7 MiB, within the 25 MiB limit. [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/#file-size)
@@ -42,7 +44,7 @@ The seed screen generates deterministic 3–10 letter campaigns. Seeded routes, 
 - Authored fixtures cover catalog validation, V1 compatibility, generic and specialized upgrades, multi-behavior combat, income, support, purchases, previews, and restart. Production coverage exercises catalog loading, placement, upgrades, rack rescue, and seeded replay. The ten-wave victory replay uses the authored opening.
 - Upgrade previews group changes by behavior and show the selected interpretation. Restart resets progression, coins, and rack capacity using the loaded catalog and dictionary.
 
-The campaign browser smoke covers the main menu, seed entry, placement, upgrade, pause, settings, and Continue. The default scenario starts a wave, switches Chromium tabs to hide the game, and checks that returning still requires explicit resumption. The main menu, pause overlay, and settings captures were reviewed at 1120×810. Use `make verify SCREENSHOT=build/lifecycle-review/final.png` to capture these screens. The scene suite checks phase and navigation separately, including fixed ticks, confirmation, and retention across repeated transitions.
+The campaign browser smoke covers the main menu, seed entry, placement, upgrade, pause, settings, and Continue. Chromium checks the committed IndexedDB files, reloads the same origin to restore a tower with an upgrade and both settings, reloads during defense to recover the pre-wave build, and verifies that a confirmed replacement persists. The default scenario also switches tabs during defense and checks that returning requires explicit resumption. The main menu, pause overlay, and settings captures were reviewed at 1120×810. Use `make verify SCREENSHOT=build/lifecycle-review/final.png` to capture these screens. The scene suite checks phase and navigation separately, including fixed ticks, confirmation, and retention across repeated transitions.
 
 ### Milestone 9b generation report
 

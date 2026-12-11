@@ -11,6 +11,7 @@ const WordRules := preload("res://src/word_rules.gd")
 enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION }
 
 var corpus: PlayableCorpus
+var persistence: WordcraftPersistence
 var settings := ApplicationSettings.new()
 var session: Session
 var campaign: CampaignView
@@ -20,11 +21,14 @@ var settings_screen: SettingsScreen
 var continue_button: Button
 var dialog: ConfirmationDialog
 
+var _saved_run: Session
+var _storage_notice: Label
 var _overlay: Control
 var _settings_parent: Screen
 var _previous_speed: ApplicationSettings.Speed
 var _visibility_callback: JavaScriptObject
 var _blur_callback: JavaScriptObject
+var _storage_failure_callback: JavaScriptObject
 var _confirmation_focus: Control
 
 func _ready() -> void:
@@ -33,20 +37,63 @@ func _ready() -> void:
 		corpus = session.corpus if session != null else PlayableCorpus.new()
 	_watch_visibility()
 	if session != null:
+		persistence = null
 		_open_campaign(session)
 		return
 	for argument: String in OS.get_cmdline_user_args():
 		if argument == "--authored":
+			persistence = null
 			_open_campaign(Session.new(null, PackedStringArray(), "", "", corpus))
 			return
 		if argument.begins_with("--seed-word="):
+			persistence = null
 			var raw := argument.trim_prefix("--seed-word=")
 			_show_seed(raw)
 			_choose_seed(raw)
 			return
+	if persistence == null and DisplayServer.get_name() != "headless":
+		persistence = WordcraftPersistence.new()
+	if persistence != null:
+		persistence.load_settings(settings)
+		_saved_run = persistence.load_campaign(corpus)
+		_create_storage_notice()
 	_show_menu()
 
+func _create_storage_notice() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_storage_notice = UI.label("", 14, UI.INK)
+	layer.add_child(_storage_notice)
+	_storage_notice.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_storage_notice.offset_top = -55
+	_storage_notice.offset_bottom = -8
+	_storage_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_storage_notice.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_storage_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_storage_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_storage_notice.add_theme_color_override("font_outline_color", Color.BLACK)
+	_storage_notice.add_theme_constant_override("outline_size", 6)
+	if OS.has_feature("web"):
+		_storage_failure_callback = JavaScriptBridge.create_callback(_browser_storage_failed)
+		JavaScriptBridge.get_interface("window").addEventListener("wordcraft-storage-failed", _storage_failure_callback)
+	persistence.feedback_changed.connect(_update_storage_notice)
+	_update_storage_notice()
+
+func _browser_storage_failed(_arguments: Array) -> void:
+	persistence.browser_sync_failed()
+
+func _update_storage_notice() -> void:
+	var messages := PackedStringArray()
+	for message: String in [persistence.campaign_feedback, persistence.settings_feedback, persistence.browser_feedback]:
+		if not message.is_empty():
+			messages.append(message)
+	_storage_notice.text = "\n".join(messages)
+	_storage_notice.visible = not messages.is_empty()
+
 func _exit_tree() -> void:
+	if _storage_failure_callback != null:
+		JavaScriptBridge.get_interface("window").removeEventListener("wordcraft-storage-failed", _storage_failure_callback)
+		_storage_failure_callback = null
 	if _visibility_callback != null:
 		JavaScriptBridge.get_interface("document").removeEventListener("visibilitychange", _visibility_callback)
 		_visibility_callback = null
@@ -169,7 +216,7 @@ func _show_menu() -> void:
 	layout.add_child(menu)
 	var new_run := UI.command_button(menu, "New Run", _show_seed, true)
 	continue_button = UI.command_button(menu, "Continue", _resume)
-	continue_button.disabled = not _resumable()
+	continue_button.disabled = not _resumable() and _saved_run == null
 	continue_button.focus_mode = Control.FOCUS_NONE if continue_button.disabled else Control.FOCUS_ALL
 	if continue_button.disabled:
 		continue_button.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -207,10 +254,13 @@ func _choose_seed(raw: String) -> void:
 		seed_selection.show_error("Level generation failed.")
 		return
 	_confirm_replacement("Start a new run?", "New run", func() -> void:
-		_open_campaign(Session.new(generated.level, PackedStringArray(), "", "", corpus))
+		_begin_campaign(Session.new(generated.level, PackedStringArray(), "", "", corpus))
 	)
 
 func _discard_campaign() -> void:
+	if session != null and session.finished.is_connected(_complete_campaign):
+		session.finished.disconnect(_complete_campaign)
+		session.checkpoint_requested.disconnect(_checkpoint_campaign)
 	if campaign != null:
 		campaign.set_interactive(false)
 		if campaign.get_parent() == self:
@@ -219,6 +269,23 @@ func _discard_campaign() -> void:
 		campaign = null
 	session = null
 
+func _begin_campaign(run: Session) -> void:
+	if not run.can_build():
+		return
+	_saved_run = null
+	_open_campaign(run)
+	_checkpoint_campaign()
+
+func _checkpoint_campaign() -> void:
+	if persistence != null:
+		persistence.save_campaign(session)
+
+func _complete_campaign() -> void:
+	_saved_run = null
+	if persistence != null:
+		persistence.clear_campaign()
+	_show_completion()
+
 func _open_campaign(run: Session) -> void:
 	_discard_campaign()
 	session = run
@@ -226,7 +293,8 @@ func _open_campaign(run: Session) -> void:
 	campaign.session = session
 	campaign.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	campaign.pause_requested.connect(_show_pause)
-	campaign.completed.connect(_show_completion)
+	session.finished.connect(_complete_campaign)
+	session.checkpoint_requested.connect(_checkpoint_campaign)
 	_transition(Screen.CAMPAIGN)
 	campaign.apply_settings(settings)
 	if not session.combat.outcome.is_empty():
@@ -236,7 +304,13 @@ func _resumable() -> bool:
 	return session != null and session.combat.outcome.is_empty()
 
 func _resume() -> void:
-	if _resumable():
+	if _saved_run != null:
+		var restored := _saved_run
+		_saved_run = null
+		_open_campaign(restored)
+		print("WORDCRAFT_RESTORED WAVE ", restored.combat.wave, " TOWERS ", restored.towers.size(),
+			" RACK ", restored.rack, " COINS ", restored.coins)
+	elif _resumable():
 		_transition(Screen.CAMPAIGN)
 		print("WORDCRAFT_RESUMED")
 
@@ -263,7 +337,10 @@ func _show_settings() -> void:
 	settings_screen = SettingsScreen.new()
 	_mount(settings_screen)
 	settings_screen.back_requested.connect(_close_settings)
+	if persistence != null:
+		settings_screen.changed.connect(persistence.save_settings.bind(settings))
 	settings_screen.setup(settings)
+	print("WORDCRAFT_SETTINGS ", settings.speed, " MOTION ", settings.reduced_motion)
 
 func _close_settings() -> void:
 	if _resumable():
@@ -287,12 +364,12 @@ func _show_completion() -> void:
 
 func _restart() -> void:
 	_confirm_replacement("Restart this run?", "Restart run", func() -> void:
-		_open_campaign(session.restart())
+		_begin_campaign(session.restart())
 		print("WORDCRAFT_RESTARTED")
 	)
 
 func _confirm_replacement(title: String, caption: String, action: Callable) -> void:
-	if not _resumable():
+	if not _resumable() and _saved_run == null:
 		action.call()
 		return
 	_confirmation_focus = get_viewport().gui_get_focus_owner()

@@ -23,11 +23,22 @@ BOOTSTRAP = """<script>
 """
 
 
+# Godot reports asynchronous IndexedDB errors through its export's error callback.
+ENGINE_START = "const engine = new Engine(GODOT_CONFIG);"
+STORAGE_FEEDBACK = """GODOT_CONFIG.onPrintError = (...args) => {
+  console.error(...args);
+  if (String(args[0]).startsWith('Failed to save IDB file system:')) {
+    window.dispatchEvent(new Event('wordcraft-storage-failed'));
+  }
+};
+"""
+
+
 def main(directory: Path) -> None:
     html = directory / "index.html"
     marker = '<script src="index.js"></script>'
     source = html.read_text(encoding="utf-8")
-    if source.count(marker) != 1:
+    if source.count(marker) != 1 or source.count(ENGINE_START) != 1:
         raise ValueError("Expected Godot's generated index.js loader")
     payloads = {}
     for name, content_type in (("index.wasm", "application/wasm"),
@@ -38,6 +49,7 @@ def main(directory: Path) -> None:
             with gzip.GzipFile(filename="", mode="wb", fileobj=output, compresslevel=6, mtime=0) as archive:
                 shutil.copyfileobj(original, archive)
         asset.unlink()
+    source = source.replace(ENGINE_START, STORAGE_FEEDBACK + ENGINE_START)
     html.write_text(source.replace(marker, BOOTSTRAP % json.dumps(payloads) + marker), encoding="utf-8")
     for asset in directory.rglob("*"):
         if asset.is_file() and asset.stat().st_size > 25 * 1024 * 1024:

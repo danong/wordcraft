@@ -1,6 +1,8 @@
 class_name LevelDefinition
 extends RefCounted
 
+const Values := preload("res://src/snapshot_values.gd")
+
 const STARTING_RACK_CAPACITY := 10
 const ENEMY_KINDS := ["standard", "runner", "tank"]
 
@@ -60,6 +62,47 @@ class Wave:
 			if kind not in ENEMY_KINDS or not (bonus is int or bonus is float) or not is_finite(float(bonus)) or bonus < 0:
 				return false
 		return true
+
+	func snapshot() -> Dictionary:
+		var armor := {}
+		for kind: String in _armor_bonus:
+			armor[kind] = Values.encode_float(_armor_bonus[kind])
+		return {
+			"count": _count, "interval": Values.encode_float(_interval), "kinds": Array(_kinds),
+			"cutoffs": Array(_cutoffs).map(Values.encode_float),
+			"hp_scale": Values.encode_float(_hp_scale), "speed_scale": Values.encode_float(_speed_scale),
+			"armor_bonus": armor,
+		}
+
+	static func from_snapshot(data: Variant) -> Wave:
+		if not data is Dictionary or not Values.integer(data.get("count"), 1, 10000):
+			return null
+		var interval := Values.decode_float(data.get("interval"))
+		var hp_scale := Values.decode_float(data.get("hp_scale"))
+		var speed_scale := Values.decode_float(data.get("speed_scale"))
+		for value: float in [interval, hp_scale, speed_scale]:
+			if not Values.number(value, 0.0001, 10000):
+				return null
+		var kinds: Variant = data.get("kinds")
+		var cutoffs: Variant = data.get("cutoffs")
+		var armor: Variant = data.get("armor_bonus")
+		if not kinds is Array or not cutoffs is Array or not armor is Dictionary:
+			return null
+		if kinds.size() > ENEMY_KINDS.size() or cutoffs.size() != kinds.size():
+			return null
+		for kind: Variant in kinds:
+			if kind not in ENEMY_KINDS:
+				return null
+		var decoded_cutoffs := PackedFloat64Array(cutoffs.map(Values.decode_float))
+		var decoded_armor := {}
+		for kind: Variant in armor:
+			var bonus := Values.decode_float(armor[kind])
+			if kind not in ENEMY_KINDS or not Values.number(bonus, 0.0, 10000.0):
+				return null
+			decoded_armor[kind] = bonus
+		var wave := Wave.new(int(data.count), interval, PackedStringArray(kinds),
+			decoded_cutoffs, hp_scale, speed_scale, decoded_armor)
+		return wave if wave.is_valid() else null
 
 	func enemy_kind(rng: RandomNumberGenerator) -> String:
 		if _kinds.size() > 1:
@@ -190,3 +233,77 @@ func wave_at(index: int) -> Wave:
 
 static func terrain_label(tile: Terrain) -> String:
 	return "%s ×2" % Terrain.find_key(tile) if tile in ENHANCEMENTS else ""
+
+
+func snapshot() -> Dictionary:
+	var routes: Array[Array] = []
+	for route: PackedVector2Array in _routes:
+		var points: Array = []
+		for point: Vector2 in route:
+			points.append([int(point.x), int(point.y)])
+		routes.append(points)
+	var terrain: Array = []
+	for cell: Vector2i in _terrain:
+		if _terrain[cell] != Terrain.ROAD:
+			terrain.append([[cell.x, cell.y], _terrain[cell]])
+	var waves: Array = []
+	for wave: Wave in _waves:
+		waves.append(wave.snapshot())
+	return {
+		"size": [size.x, size.y], "routes": routes, "terrain": terrain, "waves": waves,
+		"core": initial_core, "opening_letters": opening_letters, "seed_word": seed_word,
+		"seed": str(seed), "rack_seed": str(rack_seed), "combat_seed": str(combat_seed),
+	}
+
+static func from_snapshot(data: Variant) -> LevelDefinition:
+	if not data is Dictionary:
+		return null
+	var dimensions: Variant = data.get("size")
+	if not Values.cell(dimensions, Vector2i(65, 65)) or dimensions[0] < 1 or dimensions[1] < 1:
+		return null
+	var board_size := Vector2i(int(dimensions[0]), int(dimensions[1]))
+	if not Values.integer(data.get("core"), 1, 10000) or not Values.letters(data.get("opening_letters"), STARTING_RACK_CAPACITY):
+		return null
+	if not Values.letters(data.get("seed_word"), STARTING_RACK_CAPACITY) 			or (not data.seed_word.is_empty() and data.seed_word.length() < 3):
+		return null
+	for key: String in ["seed", "rack_seed", "combat_seed"]:
+		if not Values.int64_string(data.get(key)):
+			return null
+	var routes: Array[Array] = []
+	var raw_routes: Variant = data.get("routes")
+	if not raw_routes is Array or raw_routes.is_empty() or raw_routes.size() > 16:
+		return null
+	for raw: Variant in raw_routes:
+		if not raw is Array or raw.size() < 2 or raw.size() > board_size.x * board_size.y:
+			return null
+		var route: Array[Vector2i] = []
+		for point: Variant in raw:
+			if not Values.cell(point, board_size):
+				return null
+			var cell := Vector2i(int(point[0]), int(point[1]))
+			if not route.is_empty() and (cell - route.back()).length_squared() != 1:
+				return null
+			route.append(cell)
+		routes.append(route)
+	var terrain: Dictionary[Vector2i, Terrain] = {}
+	var raw_terrain: Variant = data.get("terrain")
+	if not raw_terrain is Array or raw_terrain.size() > board_size.x * board_size.y:
+		return null
+	for tile: Variant in raw_terrain:
+		if not tile is Array or tile.size() != 2 or not Values.cell(tile[0], board_size) 				or not Values.integer(tile[1], Terrain.BLOCKED, Terrain.GOLD):
+			return null
+		var cell := Vector2i(int(tile[0][0]), int(tile[0][1]))
+		if terrain.has(cell):
+			return null
+		terrain[cell] = int(tile[1]) as Terrain
+	var waves: Array[Wave] = []
+	var raw_waves: Variant = data.get("waves")
+	if not raw_waves is Array or raw_waves.is_empty() or raw_waves.size() > 100:
+		return null
+	for raw: Variant in raw_waves:
+		var wave := Wave.from_snapshot(raw)
+		if wave == null:
+			return null
+		waves.append(wave)
+	return create(board_size, routes, waves, int(data.core), data.opening_letters,
+		data.seed.to_int(), terrain, data.rack_seed.to_int(), data.combat_seed.to_int(), data.seed_word)

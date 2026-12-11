@@ -1,0 +1,297 @@
+extends SceneTree
+
+const Fixture := preload("res://tests/game_fixture.gd")
+const Generator := preload("res://src/level_generator.gd")
+const Main := preload("res://src/main.gd")
+const Records := preload("res://src/local_records.gd")
+const MAIN_SCENE := preload("res://scenes/main.tscn")
+
+var _directory := "user://test-persistence-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+var _store := WordcraftPersistence.new(_directory)
+var _corpus := PlayableCorpus.new(PackedStringArray(Fixture.WORDS))
+var _failed := 0
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	_check_records()
+	_check_trace()
+	_check_lifecycle()
+	_check_isolation()
+	_remove_tree(_directory)
+	quit(1 if _failed else 0)
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failed += 1
+		push_error(message)
+
+func _remove_tree(path: String) -> void:
+	for name: String in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(name))
+	for name: String in DirAccess.get_directories_at(path):
+		_remove_tree(path.path_join(name))
+	DirAccess.remove_absolute(path)
+
+func _encode(data: Variant) -> String:
+	return JSON.stringify(data, "", true, true)
+
+func _write(path: String, value: String) -> void:
+	var file := FileAccess.open(_directory.path_join(path), FileAccess.WRITE)
+	file.store_string(value)
+	file.close()
+
+func _check_records() -> void:
+	var settings := ApplicationSettings.new()
+	_store.load_settings(settings)
+	_check(_store.load_campaign(_corpus) == null and _store.campaign_feedback.is_empty()
+		and settings.speed == ApplicationSettings.Speed.NORMAL and not settings.reduced_motion,
+		"Missing records use defaults and offer no Continue")
+	var records := Records.new(_directory)
+	_check(records.write_record("settings", 1, {"reduced_motion": true, "future_field": "ignored"}) == OK,
+		"Settings accept extensions")
+	_store.load_settings(settings)
+	_check(settings.speed == ApplicationSettings.Speed.NORMAL and settings.reduced_motion,
+		"Missing preferences default independently")
+	_write("campaign.json", "{truncated")
+	var broken := _contents("campaign")
+	_check(_store.load_campaign(_corpus) == null and not _store.campaign_feedback.is_empty()
+		and _contents("campaign") == broken and _store.settings_feedback.is_empty(),
+		"Corrupt checkpoint is preserved and settings load independently")
+	var snapshot := Fixture.opening_session().build_snapshot()
+	records.write_record("campaign", 2, snapshot)
+	var newer := _contents("campaign")
+	_check(_store.load_campaign(_corpus) == null and _store.campaign_feedback.contains("version")
+		and _contents("campaign") == newer, "Unknown campaign version is preserved")
+	records.write_record("settings", 1, {"speed": 4})
+	var invalid_settings := ApplicationSettings.new()
+	_store.load_settings(invalid_settings)
+	_check(invalid_settings.speed == ApplicationSettings.Speed.NORMAL and not _store.settings_feedback.is_empty(),
+		"Invalid speed uses defaults and reports the problem")
+	records.write_record("settings", 2, {})
+	var newer_settings := _contents("settings")
+	_store.load_settings(invalid_settings)
+	_check(_store.settings_feedback.contains("version") and _contents("settings") == newer_settings,
+		"Unknown settings version is preserved on load")
+	_store.clear_campaign()
+	_store.save_settings(settings)
+	_check(not FileAccess.file_exists(_directory.path_join("campaign.json")) and _contents("settings") != newer_settings,
+		"Explicit settings changes replace an unsupported record without creating a campaign")
+
+	records.write_record("campaign", 1, snapshot)
+	_write("campaign.json.tmp", "{unfinished")
+	_check(_store.load_campaign(_corpus) != null, "Interrupted staging write leaves the prior checkpoint intact")
+	var previous := _contents("campaign")
+	DirAccess.remove_absolute(_directory.path_join("campaign.json.tmp"))
+	DirAccess.make_dir_absolute(_directory.path_join("campaign.json.tmp"))
+	_store.save_campaign(Fixture.opening_session())
+	_check(not _store.campaign_feedback.is_empty() and _contents("campaign") == previous,
+		"Failed write preserves the prior checkpoint and reports the problem")
+	DirAccess.remove_absolute(_directory.path_join("campaign.json.tmp"))
+	_write("blocked", "file instead of directory")
+	var unavailable := WordcraftPersistence.new(_directory.path_join("blocked"))
+	unavailable.save_settings(settings)
+	_check(not unavailable.settings_feedback.is_empty(), "Unavailable settings storage reports failure")
+	_store.clear_campaign()
+
+func _check_trace() -> void:
+	var generated := Generator.generate("FIRESTORMS").level
+	var generated_snapshot := _encode(generated.snapshot())
+	var generated_copy := LevelDefinition.from_snapshot(JSON.parse_string(generated_snapshot))
+	_check(generated_copy != null and _encode(generated_copy.snapshot()) == generated_snapshot,
+		"Generated wave parameters retain their exact floating-point representation")
+	var fixture := Fixture.alternate_level()
+	var level := LevelDefinition.create(fixture.size,
+		[[Vector2i(0, 1), Vector2i(3, 1), Vector2i(3, 4)],
+		[Vector2i(7, 12), Vector2i(7, 8)]],
+		[fixture.wave_at(1), fixture.wave_at(1), fixture.wave_at(0)],
+		20, "FIRESTONE", -9223372036854775807,
+		{Vector2i(3, 0): LevelDefinition.Terrain.DMG, Vector2i(4, 0): LevelDefinition.Terrain.BLOCKED},
+		9223372036854775807, -9223372036854775808, "FIRE")
+	var level_copy := LevelDefinition.from_snapshot(JSON.parse_string(_encode(level.snapshot())))
+	_check(level_copy != null and _encode(level_copy.snapshot()) == _encode(level.snapshot()),
+		"Complete level round trip preserves route order, terrain, mixes, armor and signed seeds")
+	var run := GameSession.new(level, PackedStringArray(), "", "", _corpus)
+	for placement: Array in [["AIM", 1, 0], ["RAT", 2, 0], ["TEA", 3, 0], ["COACH", 2, 2], ["MINT", 4, 1]]:
+		_check(Fixture.place(run, placement[0], Vector2i(placement[1], placement[2])).is_empty(), "Fixture places tower")
+	var site := Vector2i(3, 0)
+	_check(Fixture.upgrade(run, "STONE", site, 2).is_empty(), "Fixture installs upgrade in slot 3")
+	run.start_wave()
+	Fixture.advance(run, 2000)
+	_check(run.can_build() and run.combat.wave == 1, "Fixture reaches a real wave boundary")
+	run.combat.award_coins(run.towers.back(), 0.375)
+	run.towers[2].cooldowns[0] = 0.12345678901234567
+	run.rng.state = -9223372036854775808
+	_store.save_campaign(run)
+	var restored := _store.load_campaign(_corpus)
+	_check(restored != null, "Restore validated checkpoint")
+	if restored == null:
+		return
+	_check(_encode(restored.build_snapshot()) == _encode(run.build_snapshot()) and restored.corpus == _corpus,
+		"Round trip retains resources, progression, full RNG integers, cooldowns and income remainders")
+	var tower := restored.tower_at(site)
+	_check(tower.terrain == LevelDefinition.Terrain.DMG and not restored.level.is_buildable(Vector2i(4, 0))
+		and tower.cooldowns[0] == run.towers[2].cooldowns[0]
+		and tower.upgrades[2].word == "STONE" and restored.board_words[0].text == "ART"
+		and not tower.support_bonuses.is_empty() and tower.bonuses == run.towers[2].bonuses,
+		"Restore derives terrain, board-word enchantments, upgrades and incoming support")
+	_check(run.exchange() and restored.exchange() and run.rack == restored.rack, "Subsequent reroll draws identical letters")
+	for wave: int in range(1, level.wave_count):
+		_check(_trace(run) == _trace(restored), "Wave %d spawns, events, damage, core, payouts and rack agree per tick" % (wave + 1))
+	_store.clear_campaign()
+
+	var valid := Fixture.opening_session()
+	Fixture.place(valid, "FIRE", Vector2i.ZERO)
+	for invalid: String in ["rack", "capacity", "rng", "wave", "coins", "word", "cell", "upgrades", "cooldowns", "route"]:
+		var data := valid.build_snapshot()
+		match invalid:
+			"rack": data.rack = "BAD!"
+			"capacity": data.capacity = 9
+			"rng": data.rng = "99999999999999999999"
+			"wave": data.combat.wave = valid.level.wave_count
+			"coins": data.coins = -1
+			"word": data.towers[0].word = "ZZZZZZ"
+			"cell": data.towers[0].cell = data.level.routes[0][0]
+			"upgrades": data.towers[0].upgrades = ["FIRE", "FIRE", null]
+			"cooldowns": data.towers[0].cooldowns = []
+			"route": data.level.routes[0][1] = data.level.routes[0][0]
+		_check(GameSession.from_build_snapshot(data, _corpus) == null, "Reject invalid %s" % invalid)
+
+func _trace(run: GameSession) -> Array:
+	var trace: Array = []
+	run.start_wave()
+	for tick: int in 2000:
+		run.step()
+		var enemies: Array = []
+		for enemy: Combat.Enemy in run.combat.enemies:
+			enemies.append([enemy.kind, enemy.route[0], enemy.hp, enemy.position, enemy.armor])
+		var events: Array = []
+		for event: GameplayEvent in run.combat.events:
+			events.append([event.kind, event.source.cell if event.source != null else null,
+				event.target.kind if event.target != null else null])
+		trace.append([enemies, events, run.coins, run.combat.core])
+		if not run.combat.active:
+			break
+	trace.append([run.combat.outcome, run.rack, run.rng.state, run.combat.build_snapshot(run.towers)])
+	return trace
+
+func _contents(name: String) -> String:
+	return FileAccess.get_file_as_string(_directory.path_join(name + ".json"))
+
+func _launch() -> Main:
+	var app := MAIN_SCENE.instantiate() as Main
+	app.corpus = _corpus
+	app.persistence = WordcraftPersistence.new(_directory)
+	root.add_child(app)
+	return app
+
+func _check_lifecycle() -> void:
+	var app := _launch()
+	app._show_settings()
+	app.settings_screen.speed.select(1)
+	app.settings_screen.speed.item_selected.emit(1)
+	app.settings_screen.motion.button_pressed = true
+	var saved_settings := _contents("settings")
+	app._close_settings()
+	app._show_seed()
+	app._choose_seed("FIRE")
+	var run := app.session
+	var fresh := _contents("campaign")
+	_check(not fresh.is_empty(), "New campaign saves immediately")
+	var site := Vector2i.ZERO
+	for y: int in run.level.size.y:
+		for x: int in run.level.size.x:
+			if run.buildable(Vector2i(x, y)):
+				site = Vector2i(x, y)
+				break
+		if run.buildable(site):
+			break
+	Fixture.configure(run, "FIRE", 30)
+	_check(run.preview_placement("FIRE", site) != null and not run.place("BAD", site).is_empty()
+		and _contents("campaign") == fresh, "Preview and failed command leave the file untouched")
+	_check(Fixture.place(run, "FIRE", site).is_empty() and _contents("campaign") != fresh,
+		"Successful placement checkpoints")
+	var previous := _contents("campaign")
+	_check(Fixture.upgrade(run, "STONE", site, 1).is_empty() and _contents("campaign") != previous,
+		"Upgrade installation checkpoints")
+	previous = _contents("campaign")
+	_check(Fixture.upgrade(run, "RAT", site, 1).is_empty() and _contents("campaign") != previous,
+		"Upgrade replacement checkpoints")
+	previous = _contents("campaign")
+	Fixture.configure(run, "FIRE", 30)
+	_check(run.expand_rack() and _contents("campaign") != previous, "Rack expansion checkpoints")
+	previous = _contents("campaign")
+	_check(run.exchange() and _contents("campaign") != previous, "Reroll checkpoints")
+	run.coins += 1
+	app.campaign.wave_button.pressed.emit()
+	var pre_wave := _contents("campaign")
+	_check(pre_wave != previous and run.combat.active, "Wave starts after its updated build checkpoint")
+	Fixture.advance(run, 60)
+	_check(run.combat.active and not run.exchange() and _contents("campaign") == pre_wave,
+		"Combat ticks and failed combat commands preserve pre-wave checkpoint")
+	app._show_pause()
+	app._show_menu()
+	app._show_seed()
+	app._choose_seed("STONE")
+	_check(app.dialog != null, "Replacement requires confirmation")
+	app._cancel_confirmation()
+	app._show_menu()
+	app._resume()
+	_check(app.session == run and app.session.combat.active and _contents("campaign") == pre_wave,
+		"Cancel and navigation preserve the on-disk checkpoint and in-memory defense")
+	app.free()
+	app = _launch()
+	_check(not app.continue_button.disabled and app.settings.speed == ApplicationSettings.Speed.DOUBLE
+		and app.settings.reduced_motion, "Fresh application loads settings and enables Continue")
+	app._show_seed()
+	app._choose_seed("STONE")
+	_check(app.dialog != null, "Disk-only continuation also requires replacement confirmation")
+	app._cancel_confirmation()
+	app._show_menu()
+	app.continue_button.pressed.emit()
+	run = app.session
+	_check(run.can_build() and run.combat.wave == 0 and run.tower_at(site).upgrades[1].word == "RAT"
+		and _contents("campaign") == pre_wave, "Reload restores the exact pre-wave build")
+	run.start_wave()
+	run.combat.core = 0
+	run.step()
+	_check(app.screen == Main.Screen.COMPLETION and run.combat.outcome == "lost"
+		and _store.load_campaign(_corpus) == null, "Defeat clears Continue")
+	app._restart()
+	_check(_store.load_campaign(_corpus) != null, "Restart initializes a new checkpoint")
+	app._show_pause()
+	app._show_menu()
+	app._show_seed()
+	app._choose_seed("STONE")
+	app.dialog.confirmed.emit()
+	_check(_store.load_campaign(_corpus).level.seed_word == "STONE" and _contents("settings") == saved_settings,
+		"Confirmed new run replaces just the campaign")
+	var alternate := GameSession.new(Fixture.alternate_level(), PackedStringArray(), "", "", _corpus)
+	app._begin_campaign(alternate)
+	alternate.start_wave()
+	Fixture.advance(alternate, 3000)
+	_check(alternate.combat.wave == 1 and _store.load_campaign(_corpus).combat.wave == 1
+		and alternate.rack == _store.load_campaign(_corpus).rack, "Wave clear checkpoints after replenishment")
+	alternate.start_wave()
+	Fixture.advance(alternate, 3000)
+	_check(alternate.combat.outcome == "won" and _store.load_campaign(_corpus) == null
+		and _contents("settings") == saved_settings, "Victory clears just the campaign")
+	app.free()
+
+func _check_isolation() -> void:
+	var normal_save := FileAccess.get_sha256("user://records/campaign.json") if FileAccess.file_exists("user://records/campaign.json") else ""
+	var app := MAIN_SCENE.instantiate() as Main
+	app.session = Fixture.alternate_session()
+	root.add_child(app)
+	app._restart()
+	app.dialog.confirmed.emit()
+	_check(app.persistence == null, "Authored session has no application persistence")
+	app.free()
+	app = MAIN_SCENE.instantiate() as Main
+	app.corpus = _corpus
+	root.add_child(app)
+	_check(app.persistence == null, "Headless launch does not attach player storage")
+	var after := FileAccess.get_sha256("user://records/campaign.json") if FileAccess.file_exists("user://records/campaign.json") else ""
+	_check(after == normal_save, "Fixture actions did not touch player progress")
+	app.free()
