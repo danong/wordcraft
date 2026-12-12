@@ -23,9 +23,12 @@ static func rows(resolved: ResolvedBehavior) -> Dictionary:
 	var behavior := resolved.behavior
 	var p := resolved.parameters
 	var effects := behavior.effects
-	if effects.has("physical") or resolved.control_impact:
-		var damage: float = p.damage * (EffectResolution.CONTROL_DAMAGE_FACTOR if resolved.control_impact and not effects.has("physical") else 1.0)
-		rows["physical"] = ["%.1f" % damage, [damage], "physical", "Damage"]
+	if effects.has("physical"):
+		rows["physical"] = ["%.1f" % p.damage, [p.damage], "physical", "Damage"]
+	if resolved.control_impact:
+		var damage := EffectResolution.control_impact_damage(p.damage)
+		var caption := "Control impact" if effects.has("physical") else "Damage"
+		rows["control_impact"] = ["%.1f" % damage, [damage], "physical", caption]
 	for effect: String in effects:
 		if effect == "physical":
 			continue

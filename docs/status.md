@@ -123,3 +123,5 @@ The desktop inspector was reviewed at 1120×810. AIR on AIR showed one damage ch
 The audit is a mechanical regression probe. It samples signatures and compares effects and parameters. It does not estimate campaign win rate, damage over intermittent target windows, the impact of more concentrated damage on armor and overkill, or how often control-duration caps flatten upgrades. Those remain balance questions. A cache-only production rebuild emitted a byte-identical catalog with the existing vocabulary, classifier thresholds and semantic associations.
 
 `make verify SCREENSHOT=build/composition-review/final.png` passed the headless suites, Web export and Chromium campaign flow, including durable build recovery, replacement, completion and official daily participation.
+
+Physical attachments on control attacks now show both the direct hit and retained control impact in the inspector. The focused combat test verifies both values against an armored target.

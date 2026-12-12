@@ -10,6 +10,9 @@ const ROOT_DURATION_LIMIT := 0.9
 const PULL_DISTANCE := 0.7
 const REWIND_SECONDS := 1.25
 
+static func control_impact_damage(attack_damage: float) -> float:
+	return attack_damage * CONTROL_DAMAGE_FACTOR
+
 static func stun_duration(duration: float) -> float:
 	return minf(duration * 0.27, 0.75)
 
@@ -71,7 +74,7 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 				if status.root <= 0.0:
 					_displace(combat, enemy, maxf(0.0, enemy.progress - knockback_distance(damage * resolved.displacement_damage_scale)), effect)
 	if control_impact and resolved.control_impact:
-		combat.damage_enemy(enemy, damage * CONTROL_DAMAGE_FACTOR, source, true)
+		combat.damage_enemy(enemy, control_impact_damage(damage), source, true)
 
 static func _pull_progress(enemy: Combat.Enemy, center: Vector2) -> float:
 	if enemy.route.size() < 2:

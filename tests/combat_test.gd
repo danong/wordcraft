@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_spread_and_attribution()
 	_test_upgrade_resolution()
 	_test_upgrade_combat()
+	_test_physical_attachment_on_control()
 	_test_self_upgrade()
 	_test_equivalent_hit_attachments()
 	_test_added_statuses()
@@ -324,6 +325,31 @@ func _test_upgrade_combat() -> void:
 	combat.step(1.0 / 60.0, [tower])
 	_check(nearby.status.poison_stacks.size() == 1 and primary.status.poison_stacks.size() == 2,
 		"the next hit spreads poison alongside the blast, keeping one direct stack per hit")
+
+func _test_physical_attachment_on_control() -> void:
+	var definition := Fixture.attack_definition({"effects": ["slow"], "damage": 10.0})
+	var tower := TowerInstance.new(Vector2i.ZERO, definition)
+	var before := MechanicPresentation.rows(tower.configuration.behaviors[0])
+	var upgrade := UpgradeDefinition.with_power("IMPACT", 12, 0.0)
+	upgrade.effect_factors["physical"] = BehaviorParameters.new()
+	tower.upgrades[0] = upgrade
+	tower.resolve()
+	var attack := tower.configuration.behaviors[0]
+	var rows := MechanicPresentation.rows(attack)
+	if not before.has("control_impact") or not rows.has("physical") or not rows.has("control_impact"):
+		_check(false, "physical attachment presents both the direct hit and the retained control impact")
+		return
+	var physical: float = rows.physical[1][0]
+	var control: float = rows.control_impact[1][0]
+	_check(rows.control_impact[3] == "Control impact" and control == before.control_impact[1][0],
+		"retained impact keeps its damage and has a distinct caption")
+	var path := _straight_path(12)
+	var combat := _combat_fixture(path)
+	var enemy := Fixture.spawn_enemy(combat, path, 1.0)
+	enemy.armor = 2.0
+	BehaviorExecution.tick(combat, tower, FIXED_STEP, RandomNumberGenerator.new())
+	_check(is_equal_approx(100.0 - enemy.hp, (physical - enemy.armor) + (control - enemy.armor))
+		and enemy.status.slow > 0.0, "launch applies both displayed impacts with armor on each")
 
 func _test_equivalent_hit_attachments() -> void:
 	var combat := CombatRuntime.new()
