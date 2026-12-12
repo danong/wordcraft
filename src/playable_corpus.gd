@@ -16,10 +16,9 @@ var _rescue_words := PackedStringArray()
 var _specialists := PackedStringArray()
 var _seed_words := PackedStringArray()
 
-func _init(local_words := PackedStringArray(), catalog_path := "res://data/words.json", dictionary_path := "res://data/dictionary.txt") -> void:
-	if not local_words.is_empty():
-		for word: String in local_words:
-			catalog[word] = SemanticCatalog.standard(word, WordRules.score(word), false)
+func _init(local_definitions: Dictionary[String, TowerDefinition] = {}, catalog_path := "res://data/words.json", dictionary_path := "res://data/dictionary.txt") -> void:
+	if not local_definitions.is_empty():
+		catalog = local_definitions.duplicate()
 	else:
 		_catalog_result = SemanticCatalog.read_catalog(catalog_path, WordRules.normalize, WordRules.score)
 		if not _catalog_result.error.is_empty():
@@ -29,20 +28,19 @@ func _init(local_words := PackedStringArray(), catalog_path := "res://data/words
 		var source := FileAccess.get_file_as_string(dictionary_path)
 		for entry: String in source.split("\n", false):
 			dictionary[entry] = true
-		if _catalog_result.version == 2:
-			var error := _v2_dictionary_error()
-			if not error.is_empty():
-				catalog.clear()
-				dictionary.clear()
-				push_error(error)
-				return
-	corpus_ready = not catalog.is_empty() and (not local_words.is_empty() or not dictionary.is_empty())
+		var error := _dictionary_error()
+		if not error.is_empty():
+			catalog.clear()
+			dictionary.clear()
+			push_error(error)
+			return
+	corpus_ready = not catalog.is_empty() and (not local_definitions.is_empty() or not dictionary.is_empty())
 	for word: String in catalog:
 		dictionary[word] = true
 	for word: String in dictionary:
 		if word.length() <= LevelDefinition.STARTING_RACK_CAPACITY and WordRules.normalize(word) == word:
 			_seed_words.append(word)
-		if word.length() == 3 and (uses_v2() or catalog.has(word)):
+		if word.length() == 3:
 			_rescue_words.append(word)
 		if word.length() <= MAX_INDEX_LENGTH:
 			var letters := word.split("")
@@ -63,19 +61,16 @@ func _init(local_words := PackedStringArray(), catalog_path := "res://data/words
 	_rack_index.make_read_only()
 	_rack_signatures.make_read_only()
 
-func uses_v2() -> bool:
-	return _catalog_result != null and _catalog_result.version == 2
-
 func _offers_specialist(definition: TowerDefinition) -> bool:
 	if definition.behaviors.size() != 1:
 		return true
 	var behavior := definition.behaviors[0]
-	if behavior.effects != ["physical"] or behavior.delivery != "projectile" or not behavior.modifier.is_empty():
+	if behavior.effects != ["physical"] or behavior.delivery != "projectile" or behavior.piercing:
 		return true
-	return uses_v2() and not definition.entry.standard and TowerConfiguration.has_projectile_specialization(
+	return not definition.entry.standard and TowerConfiguration.has_projectile_specialization(
 		definition.entry.score, behavior)
 
-func _v2_dictionary_error() -> String:
+func _dictionary_error() -> String:
 	for word: String in dictionary:
 		if WordRules.normalize(word) != word:
 			return "V2 dictionary contains an invalid spelling: %s" % word
@@ -94,8 +89,7 @@ func definition_for(word: String, remember := true) -> TowerDefinition:
 	if _standard_definitions.has(word):
 		return _standard_definitions[word]
 	var points := WordRules.score(word)
-	var definition := SemanticCatalog.standard_v2(word, points, _catalog_result.generic_power_for(points)) \
-		if uses_v2() else SemanticCatalog.standard(word, points)
+	var definition := SemanticCatalog.standard(word, points, _catalog_result.generic_power_for(points))
 	if remember:
 		_standard_definitions[word] = definition
 	return definition
@@ -108,6 +102,5 @@ func random_seed_word() -> String:
 	return "" if _seed_words.is_empty() else _seed_words[randi_range(0, _seed_words.size() - 1)]
 
 func upgrade_for(word: String, remember := true) -> UpgradeDefinition:
-	if uses_v2():
-		return definition_for(word, remember).upgrade
-	return UpgradeDefinition.for_word(word, WordRules.score(word))
+	var definition := definition_for(word, remember)
+	return definition.upgrade if definition != null else null

@@ -229,7 +229,7 @@ func _behavior(raw: Variant, path: String, allow_hit: bool, require_hit: bool = 
 				_fail(path + ".pierce", "expected a boolean on a projectile")
 				return null
 			if raw["pierce"]:
-				behavior.modifier = "pierce"
+				behavior.piercing = true
 		if raw.has("on_hit"):
 			if delivery != "projectile":
 				_fail(path + ".on_hit", "requires projectile delivery")

@@ -13,6 +13,10 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	await _check_production_previews()
+	if not OS.get_environment("WORDCRAFT_COMPOSITION_SCREENSHOTS").is_empty():
+		quit(failures)
+		return
 	await _check_alternate_level()
 	await _check_application()
 	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
@@ -149,7 +153,7 @@ func _enter_seed(app: Main, word: String) -> void:
 
 func _check_application() -> void:
 	var app := MAIN_SCENE.instantiate() as Main
-	var corpus := PlayableCorpus.new(PackedStringArray(Fixture.WORDS + ["FIRESTORMS"]))
+	var corpus := Fixture.local_corpus(Fixture.WORDS + ["FIRESTORMS"])
 	app.corpus = corpus
 	root.add_child(app)
 	_check(app.screen == Main.Screen.MENU and app.continue_button.disabled and app.session == null,
@@ -368,7 +372,7 @@ func _check_board_enchantments() -> void:
 	var level := LevelDefinition.create(Vector2i(8, 6),
 		[[Vector2i(0, 5), Vector2i(7, 5)]], preload("res://src/default_level.gd").waves(), 20, "FIRESTONE", 42,
 		{Vector2i(3, 0): LevelDefinition.Terrain.DMG})
-	var run := Session.new(level, PackedStringArray(Fixture.WORDS))
+	var run := Session.new(level, Fixture.local_corpus())
 	var app := _application(run)
 	var game := app.campaign
 	var cell := Vector2i(3, 0)
@@ -417,7 +421,7 @@ func _check_board_enchantments() -> void:
 	game._board_click(Vector2i(4, 0))
 	_check(not _has_label(game, "Word · " + summary), "Deselecting clears the tower's enchantment details")
 
-	var next := Session.new(level, PackedStringArray(Fixture.WORDS))
+	var next := Session.new(level, Fixture.local_corpus())
 	app._open_campaign(next)
 	game = app.campaign
 	game.set_physics_process(false)
@@ -609,6 +613,43 @@ func _check_purchases(game: CampaignView) -> void:
 		"Wave-clear payout updates the scene message and balance")
 	Fixture.configure(session, "BANK", session.coins)
 	game._refresh()
+
+func _check_production_previews() -> void:
+	var app := _application(Session.new())
+	var game := app.campaign
+	var cell := Vector2i(1, 0)
+	Fixture.configure(game.session, "AIR")
+	game._refresh()
+	_type_word(game, "AIR")
+	game._board_click(cell)
+	_check(game.selected != null, "Production AIR is selected after construction")
+	if game.selected == null:
+		app.free()
+		return
+	var capture_directory := OS.get_environment("WORDCRAFT_COMPOSITION_SCREENSHOTS")
+	for word: String in ["AIR", "STONE"]:
+		app._record_words("", word, PackedStringArray())
+		Fixture.configure(game.session, word)
+		game._refresh()
+		_type_word(game, word)
+		game._preview_slot(0)
+		var captions := _inspector_text(game)
+		if word == "AIR":
+			_check(captions.count("Physical aura") == 1 and captions.count(" → ") == 1,
+				"Compatible AIR previews a damage increase on its original aura")
+		else:
+			_check(captions.contains("Physical aura") and captions.contains("+ Physical field"),
+				"An independent field previews alongside the original aura")
+		if not capture_directory.is_empty():
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var frame := root.get_texture().get_image()
+			_check(frame.save_png(capture_directory.path_join(word.to_lower() + "-preview.png")) == OK,
+				"Capture production " + word + " upgrade preview")
+			await process_frame
+		game.rack_view.clear_draft()
+		game._refresh()
+	app.free()
 
 func _type_word(game: CampaignView, word: String) -> void:
 	for index in word.length():

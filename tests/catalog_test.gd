@@ -6,7 +6,7 @@ const Session := preload("res://src/session.gd")
 func _initialize() -> void:
 	var session := Session.new()
 	var words: Dictionary = session.catalog
-	if not session.corpus_ready or session.corpus._catalog_result.version != 2 or session.dictionary.size() != 79758:
+	if not session.corpus_ready or session.dictionary.size() != 79758:
 		push_error("Expected the production V2 catalog and all 79,758 playable words.")
 		quit(1)
 		return
@@ -56,20 +56,20 @@ func _initialize() -> void:
 			push_error("Missing representative word " + representative)
 			quit(1)
 			return
-	var legacy := Fixture.catalog_session(Fixture.LEGACY_CATALOG, Fixture.LEGACY_DICTIONARY)
-	if not legacy.corpus_ready or legacy.corpus._catalog_result.version != 1:
-		push_error("The authored V1 compatibility fixture could not load.")
+	var legacy := GameSession.new(null, Fixture.mechanics_corpus())
+	if not legacy.corpus_ready:
+		push_error("The authored mechanics fixture could not load.")
 		quit(1)
 		return
 	var fallback := legacy.definition_for("REALLY").behaviors[0]
-	if fallback.effects != ["physical"] or fallback.delivery != "projectile" or not fallback.modifier.is_empty():
+	if fallback.effects != ["physical"] or fallback.delivery != "projectile" or fallback.piercing:
 		push_error("REALLY should be an ordinary tower.")
 		quit(1)
 		return
 	if not _check_utility_fixtures(legacy) or not _check_production_specialists(session):
 		quit(1)
 		return
-	print("catalog_test: %d V2 semantic entries and V1 compatibility" % words.size())
+	print("catalog_test: %d V2 semantic entries and canonical authored fixtures" % words.size())
 	quit()
 
 func _check_production_specialists(session: GameSession) -> bool:
@@ -121,10 +121,10 @@ func _check_utility_fixtures(session: GameSession) -> bool:
 		push_error("RAPID should shorten MINT's coin interval.")
 		return false
 	session.rack = "GOLDEN"
-	if not session.upgrade("GOLDEN", cell, 1).is_empty() or tower.configuration.behaviors.size() != 2:
-		push_error("GOLDEN should attach a second money-generating behavior to MINT.")
+	if not session.upgrade("GOLDEN", cell, 1).is_empty() or tower.configuration.behaviors.size() != 1:
+		push_error("GOLDEN should reinforce the periodic income on MINT.")
 		return false
-	var golden := tower.configuration.behaviors[1]
+	var golden := tower.configuration.behaviors[0]
 	if golden.behavior.trigger != GameplayBehavior.Trigger.PERIODIC or golden.behavior.effects != ["coins"]:
 		push_error("GOLDEN should attach periodic coin generation.")
 		return false

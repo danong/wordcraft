@@ -15,7 +15,7 @@ func absolute_directory() -> String:
 func available() -> bool:
 	return not OS.has_feature("web") or OS.is_userfs_persistent()
 
-func read_record(name: String, version: int, legacy := 0, older := 0) -> Dictionary:
+func read_record(name: String, version: int, legacy: Array[int] = []) -> Dictionary:
 	if not available():
 		return {"error": "unavailable"}
 	if FileAccess.file_exists(_directory):
@@ -33,7 +33,7 @@ func read_record(name: String, version: int, legacy := 0, older := 0) -> Diction
 	var record: Dictionary = parser.data
 	if record.get("kind") != name or not Values.integer(record.get("version"), 1, 2147483647):
 		return {"error": "damaged"}
-	if record.version != version and record.version != legacy and record.version != older:
+	if record.version != version and int(record.version) not in legacy:
 		return {"error": "from another version"}
 	if not record.get("data") is Dictionary:
 		return {"error": "damaged"}

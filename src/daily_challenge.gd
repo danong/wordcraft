@@ -3,7 +3,7 @@ extends RefCounted
 
 const Generator := preload("res://src/level_generator.gd")
 const WordRules := preload("res://src/word_rules.gd")
-const RULESET := 2
+const RULESET := GameSession.RULESET
 const SEED_SCHEDULE_VERSION := 1
 const SEEDS := ["OWL", "FOX", "MINT", "WAVE", "STONE", "QUARTZ", "ORCHID",
 	"VOLCANO", "UMBRELLA", "HONEYCOMB", "FIRESTORMS"]

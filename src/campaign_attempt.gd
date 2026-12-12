@@ -10,16 +10,13 @@ static func valid_daily(data: Variant) -> bool:
 	return data is Dictionary and (data.is_empty() or (DailyChallenge.valid_date(data.get("date"))
 		and Values.integer(data.get("ruleset"), 1, 2147483647) and data.get("official") is bool))
 
-func daily_key() -> String:
-	return DailyChallenge.identifier(daily.date, int(daily.ruleset))
-
 func is_official() -> bool:
 	return daily.get("official", false)
 
 func practice() -> CampaignAttempt:
 	var next := CampaignAttempt.new()
 	if not daily.is_empty():
-		next.daily = daily.merged({"official": false}, true)
+		next.daily = daily.merged({"official": false, "ruleset": DailyChallenge.RULESET}, true)
 	return next
 
 func _init(identity := "") -> void:

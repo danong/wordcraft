@@ -134,26 +134,27 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		for effect in configuration.support_bonuses:
 			details.append("+%.0f%% %s" % [100.0 * configuration.support_bonuses[effect], MechanicPresentation.support_capability(effect)])
 		Palette.stat_tooltip(support, "\n".join(details))
-	var previous := _behaviors_by_id(baseline)
-	var present := _behaviors_by_id(configuration)
-	for resolved: ResolvedBehavior in configuration.behaviors:
-		var prior: ResolvedBehavior = previous.get(resolved.semantic_id)
-		_show_behavior(resolved, prior, baseline != null, attribution)
-	if baseline != null and not attribution:
-		for spec: String in previous:
-			if not present.has(spec):
-				_label(_tower, "− " + MechanicPresentation.behavior_title(previous[spec]), 13, Palette.DANGER)
+	var previous: Array[ResolvedBehavior] = []
+	if baseline != null:
+		previous = baseline.behaviors
+	_show_behaviors(configuration.behaviors, previous, baseline != null, attribution)
 	if not _enchantments.is_empty():
 		_tower.add_child(HSeparator.new())
 		for word: Dictionary in _enchantments:
 			_label(_tower, "Word · " + BoardWords.describe(word), 13, Palette.WORD)
 
-func _behaviors_by_id(configuration: TowerConfiguration) -> Dictionary:
-	var result := {}
-	if configuration != null:
-		for resolved: ResolvedBehavior in configuration.behaviors:
-			result[resolved.semantic_id] = resolved
-	return result
+func _show_behaviors(current: Array[ResolvedBehavior], previous: Array[ResolvedBehavior],
+		comparing: bool, attribution: bool) -> void:
+	var retained: Array[int] = []
+	for resolved in current:
+		var index := resolved.retained_from(previous)
+		if index >= 0:
+			retained.append(index)
+		_show_behavior(resolved, previous[index] if index >= 0 else null, comparing, attribution)
+	if comparing and not attribution:
+		for index in previous.size():
+			if index not in retained:
+				_label(_tower, "− " + MechanicPresentation.behavior_title(previous[index]), 13, Palette.DANGER)
 
 func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, comparing: bool, attribution: bool) -> void:
 	var effect := MechanicPresentation.behavior_effect(resolved.behavior)
@@ -201,18 +202,10 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 			if not rows.has(id):
 				_label(grid, "  − " + old[id][3], 13, Palette.DANGER)
 				_label(grid, "Removed", 13, Palette.DANGER)
-	var old_secondaries := {}
+	var old_secondaries: Array[ResolvedBehavior] = []
 	if prior != null:
-		for secondary: ResolvedBehavior in prior.secondaries:
-			old_secondaries[secondary.semantic_id] = secondary
-	var new_secondaries := {}
-	for secondary: ResolvedBehavior in resolved.secondaries:
-		new_secondaries[secondary.semantic_id] = secondary
-		_show_behavior(secondary, old_secondaries.get(secondary.semantic_id), comparing, attribution)
-	if comparing and not attribution:
-		for spec: String in old_secondaries:
-			if not new_secondaries.has(spec):
-				_label(_tower, "− " + MechanicPresentation.behavior_title(old_secondaries[spec]), 13, Palette.DANGER)
+		old_secondaries = prior.secondaries
+	_show_behaviors(resolved.secondaries, old_secondaries, comparing, attribution)
 
 
 func _addition_color(effect: String) -> Color:

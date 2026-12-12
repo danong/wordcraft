@@ -35,7 +35,7 @@ func _initialize() -> void:
 		for word: String in session.catalog:
 			playable = playable or session.word_error(word).is_empty()
 		check(playable and session.rack.length() == 10, "Refill guarantees playable ten-letter rack")
-	var spelling := Fixture.catalog_session(Fixture.LEGACY_CATALOG, Fixture.LEGACY_DICTIONARY)
+	var spelling := Fixture.catalog_session(Fixture.MECHANICS_CATALOG, Fixture.MECHANICS_DICTIONARY)
 	Fixture.configure(spelling, "RAFTAIMTEA")
 	check(spelling.place("RAFT", Vector2i(0, 0)) == "", "First board-word member")
 	check(spelling.place("AIM", Vector2i(1, 0)) == "", "Second board-word member")

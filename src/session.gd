@@ -1,6 +1,8 @@
 class_name GameSession
 extends RefCounted
 
+const RULESET := 3
+
 signal checkpoint_requested
 signal finished
 signal words_committed(tower_word: String, upgrade_word: String, enchanted_words: PackedStringArray)
@@ -18,7 +20,6 @@ const REROLL_COIN_COST := 5
 const EXPANSION_COIN_COST := 12
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 
-var stack_self_upgrades := true
 var corpus: PlayableCorpus
 var catalog: Dictionary[String, TowerDefinition]:
 	get: return corpus.catalog
@@ -39,9 +40,8 @@ var exchanges := FREE_REROLLS_PER_BUILD
 var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
-func _init(definition: LevelDefinition = null, local_words := PackedStringArray(),
-		catalog_path := "res://data/words.json", dictionary_path := "res://data/dictionary.txt",
-		shared_corpus: PlayableCorpus = null, initialize_rack := true) -> void:
+func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = null,
+		initialize_rack := true) -> void:
 	_level = definition if definition != null else DefaultLevel.create()
 	assert(level.is_valid, "GameSession requires a valid level.")
 	rng.seed = level.rack_seed
@@ -52,14 +52,13 @@ func _init(definition: LevelDefinition = null, local_words := PackedStringArray(
 	for index: int in level.wave_count:
 		waves.append(level.wave_at(index))
 	combat.setup(routes, level.combat_seed, waves, level.initial_core)
-	corpus = shared_corpus if shared_corpus != null else PlayableCorpus.new(local_words, catalog_path, dictionary_path)
+	corpus = shared_corpus if shared_corpus != null else PlayableCorpus.new()
 	if corpus_ready and initialize_rack:
 		rack = level.opening_letters
 		refill(false, not level.seed_word.is_empty())
 
 func restart() -> GameSession:
-	var run := GameSession.new(level, PackedStringArray(), "", "", corpus)
-	run.stack_self_upgrades = stack_self_upgrades
+	var run := GameSession.new(level, corpus)
 	return run
 
 static func normalize(raw: String) -> String:
@@ -288,7 +287,7 @@ class PlacementPreview:
 	var support: Dictionary[String, float]
 
 func _placement_tower(raw: String, cell: Vector2i, remember := true) -> TowerInstance:
-	return TowerInstance.new(cell, definition_for(normalize(raw), remember), level.terrain_at(cell), stack_self_upgrades)
+	return TowerInstance.new(cell, definition_for(normalize(raw), remember), level.terrain_at(cell))
 
 func _words_after_placement(cells: Dictionary[Vector2i, TowerInstance], cell: Vector2i, remember := true) -> Array[Dictionary]:
 	var words := board_words.filter(func(existing: Dictionary) -> bool:
@@ -379,13 +378,12 @@ func build_snapshot() -> Dictionary:
 		for upgrade: UpgradeDefinition in tower.upgrades:
 			slots.append(null if upgrade == null else upgrade.word)
 		placed.append({"cell": [tower.cell.x, tower.cell.y], "word": tower.definition.entry.word,
-			"upgrades": slots, "cooldowns": tower.cooldowns.map(Values.encode_float)})
+			"upgrades": slots, "cooldowns": tower.cooldown_snapshot()})
 	return {"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
 		"coins": coins, "exchanges": exchanges, "rng": str(rng.state),
 		"towers": placed, "combat": combat.build_snapshot(towers)}
 
-static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus,
-		stack := true) -> GameSession:
+static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, legacy_save := false) -> GameSession:
 	if not data is Dictionary or not shared_corpus.corpus_ready:
 		return null
 	var definition := LevelDefinition.from_snapshot(data.get("level"))
@@ -396,8 +394,7 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus,
 	var placed: Variant = data.get("towers")
 	if not placed is Array or placed.size() > definition.size.x * definition.size.y:
 		return null
-	var run := GameSession.new(definition, PackedStringArray(), "", "", shared_corpus, false)
-	run.stack_self_upgrades = stack
+	var run := GameSession.new(definition, shared_corpus, false)
 	for record: Variant in placed:
 		if not run._restore_tower(record):
 			return null
@@ -406,27 +403,8 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus,
 	TowerConfiguration.refresh_support(run.towers)
 	for index: int in placed.size():
 		var tower := run.towers[index]
-		var cooldowns: Variant = placed[index].get("cooldowns")
-		if not cooldowns is Array:
+		if not tower.restore_cooldowns(placed[index].get("cooldowns"), legacy_save):
 			return null
-		var decoded: Array = cooldowns.map(Values.decode_float)
-		for cooldown: float in decoded:
-			if not Values.number(cooldown, 0.0, INF):
-				return null
-		if decoded.size() != tower.cooldowns.size():
-			if not stack:
-				return null
-			var legacy := TowerConfiguration.resolve(tower.definition, tower.bonuses,
-				tower.upgrades, tower.terrain, false)
-			if decoded.size() != legacy.behaviors.size():
-				return null
-			var previous: Dictionary[String, float] = {}
-			for slot in legacy.behaviors.size():
-				previous[legacy.behaviors[slot].semantic_id] = decoded[slot]
-			decoded.clear()
-			for behavior in tower.configuration.behaviors:
-				decoded.append(previous[behavior.semantic_id])
-		tower.cooldowns.assign(decoded)
 	if not run.combat.restore_build(data.get("combat"), run.towers):
 		return null
 	run.rack = data.rack

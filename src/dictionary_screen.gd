@@ -91,16 +91,14 @@ func _effect_tags(word: String) -> Dictionary:
 		tags.tower = tower
 	if _knowledge.knows(word, WordKnowledge.Role.UPGRADE):
 		var upgrade := _corpus.upgrade_for(word, false)
-		var effects := PackedStringArray(upgrade.added_effects)
+		var effects := PackedStringArray()
 		for effect: String in upgrade.effect_factors:
 			effects.append(effect)
-		for behavior: GameplayBehavior in upgrade.added_behaviors + [upgrade.added_behavior, upgrade.projectile_impact]:
+		for behavior: GameplayBehavior in upgrade.added_behaviors:
 			_add_tags(effects, behavior)
 		for key: String in upgrade.modifiers:
 			effects.append(key)
 		if upgrade.power_bonus != 0: effects.append("power")
-		if upgrade.behavior_rate_bonus != 0: effects.append("interval")
-		if upgrade.area_bonus != 0: effects.append("radius")
 		if upgrade.piercing: effects.append("pierce")
 		tags.upgrade = effects
 	if _knowledge.knows(word, WordKnowledge.Role.BOARD):
@@ -111,8 +109,10 @@ func _add_tags(tags: PackedStringArray, behavior: GameplayBehavior) -> void:
 	if behavior == null:
 		return
 	tags.append_array(PackedStringArray(behavior.effects))
-	if behavior.modifier != "":
-		tags.append(behavior.modifier)
+	if behavior.piercing:
+		tags.append("pierce")
+	if behavior.overrides.critical > 0.0:
+		tags.append("critical")
 	if behavior.overrides.critical > 0.0:
 		tags.append("critical")
 	_add_tags(tags, behavior.secondary)

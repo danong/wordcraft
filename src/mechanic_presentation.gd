@@ -196,22 +196,51 @@ static func behavior_effect(behavior: GameplayBehavior) -> String:
 
 static func upgrade_lines(upgrade: UpgradeDefinition) -> PackedStringArray:
 	var lines := PackedStringArray()
-	for item: Array in [
-		["Power", upgrade.power_bonus], ["Tempo", upgrade.behavior_rate_bonus], ["Area", upgrade.area_bonus]
-	]:
-		if item[1] != 0.0:
-			lines.append("%s  %+.1f%%" % [item[0], item[1] * 100.0])
+	if upgrade.power_bonus != 0.0:
+		lines.append("Power  %+.1f%%" % (upgrade.power_bonus * 100.0))
 	for key: String in upgrade.modifiers:
-		lines.append("%s  %+.1f%%" % [key.capitalize(), upgrade.modifiers[key] * 100.0])
+		var bonus := upgrade.modifiers[key] * 100.0
+		match key:
+			"interval": lines.append("Activation rate  %+.1f%%" % bonus)
+			"critical": lines.append("Critical chance  %+.1f pp" % bonus)
+			_: lines.append("%s  %+.1f%%" % [key.capitalize(), bonus])
 	if upgrade.piercing:
-		lines.append("Pierce  +2 targets")
-	for effect: String in upgrade.added_effects:
-		lines.append("%s attachment" % effect.capitalize())
+		lines.append("Projectiles  +2 targets")
 	for effect: String in upgrade.effect_factors:
-		lines.append("%s attachment" % effect.capitalize())
-	for behavior: GameplayBehavior in upgrade.added_behaviors + [upgrade.added_behavior, upgrade.projectile_impact]:
-		if behavior != null:
-			var described := ResolvedBehavior.new()
-			described.behavior = behavior
-			lines.append(behavior_title(described))
+		var factors := upgrade.effect_factors[effect]
+		var details := PackedStringArray()
+		for parameter: String in ["damage", "duration", "intensity"]:
+			var factor: float = factors.get(parameter)
+			if not is_nan(factor):
+				details.append("%.0f%% of attack %s" % [factor * 100.0, parameter])
+		lines.append("Attach %s to attacks%s" % [effect.capitalize(),
+			"" if details.is_empty() else "  ·  " + ", ".join(details)])
+	for behavior: GameplayBehavior in upgrade.added_behaviors:
+		var described := ResolvedBehavior.new()
+		described.behavior = behavior
+		var title := behavior_title(described)
+		var details := PackedStringArray()
+		if behavior.trigger == GameplayBehavior.Trigger.ON_HIT:
+			lines.append(title + "  ·  on projectile impact")
+			for parameter: String in ["damage", "duration", "intensity"]:
+				var factor: float = behavior.overrides.get(parameter)
+				if not is_nan(factor):
+					details.append("%.0f%% of attack %s" % [factor * 100.0, parameter])
+			if not is_nan(behavior.overrides.radius):
+				details.append("%.2f cell radius" % behavior.overrides.radius)
+			if behavior.hit_condition == GameplayBehavior.HitCondition.PRIMARY_ALREADY_POISONED:
+				details.append("requires a poisoned target before impact")
+		else:
+			described.parameters = behavior.overrides
+			lines.append(title + "  ·  reinforces a match or activates separately")
+			if behavior.effects.has("coins") or behavior.trigger == GameplayBehavior.Trigger.PASSIVE:
+				for row: Array in rows(described).values():
+					details.append("%s %s" % [row[3], row[0]])
+			else:
+				for parameter: String in ["damage", "interval", "reach", "radius", "duration", "intensity"]:
+					var value: float = behavior.overrides.get(parameter)
+					if not is_nan(value):
+						details.append("%s %s" % [parameter.capitalize(), String.num(value, 2)])
+		if not details.is_empty():
+			lines.append("Base contribution  ·  " + ", ".join(details))
 	return lines

@@ -304,6 +304,8 @@ def main():
                         help="number of Zipf-ranked ESDB semantic entries, plus curated words")
     parser.add_argument("--report", type=Path, help="write summary to a JSON file")
     parser.add_argument("--offline", action="store_true", help="load the pinned model only from cache")
+    parser.add_argument("--cached-embeddings-only", action="store_true",
+                        help="regenerate production with cached vectors and fail on a cache miss")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--check", action="store_true", help="validate the catalog without model inference")
     action.add_argument("--inspect", metavar="WORD", help="explain a word in the existing catalog")
@@ -320,6 +322,8 @@ def main():
     parser.add_argument("--v2-config", type=Path, default=CONFIG_PATH.with_name("config_v2.json"))
     args = parser.parse_args()
 
+    if args.cached_embeddings_only and not args.production_v2:
+        parser.error("--cached-embeddings-only requires --production-v2")
     if (args.production_v2 or args.generate_v2 or args.inspect_v2 is not None or args.evaluate_v2
             or args.sweep_v2 or args.sweep_playable_v2):
         from pipeline_v2 import run

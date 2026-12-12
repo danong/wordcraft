@@ -35,7 +35,7 @@ Use a dimmed board behind the pause and outcome overlays. Focus Resume on pause.
 
 Lead with the tower name and score, followed by compact behavior groups with mechanical names and aligned statistics. Keep essential effect values visible. A dotted underline marks stat labels with contextual tooltips for mechanics, stacking, or targeting. Keep three equal upgrade slots anchored below the scrolling behavior content, showing installed words or `+` with long words truncated and available in tooltips.
 
-Use the same layout for current and fully discovered prospective configurations. Show changed values as current → prospective. Color numerical increases green and decreases coral, and leave unchanged values neutral. Prefix new behavior headings and new rows of existing behaviors with `+`. Tint new stat labels and values by effect. Use a coral minus for removals. Hovering an installed upgrade highlights its contributions; an active draft takes precedence with an installation or replacement preview.
+Use the same layout for current and fully discovered prospective configurations. Show changed values as current → prospective. Color numerical increases green and decreases coral, and leave unchanged values neutral. Show reinforcement as changed values in the existing behavior group. Prefix independent behavior headings and new rows of existing behaviors with `+`. Tint new stat labels and values by effect. Use a coral minus for removals. Hovering an installed upgrade highlights its contributions; an active draft takes precedence with an installation or replacement preview.
 
 ```text
 BAR                             5 pts
@@ -64,7 +64,7 @@ Construction reveals the word’s upgrade preview and Dictionary mechanics. For 
 
 ## Dictionary and Statistics
 
-Dictionary opens on search and shows collection counts above the filters. Use a paged word list beside a scrollable detail pane. Show mechanics for each discovered role and use the inspector’s behavior terminology and stat labels. Present ordinary lexical definitions alphabetically. If the catalog contains only the selected interpretation, reveal it after tower or upgrade discovery. Statistics shows campaign totals and winning records above the recent history. Offer Reset profile when a saved profile cannot be loaded, with Cancel focused in the confirmation.
+Dictionary opens on search and shows collection counts above the filters. Use a paged word list beside a scrollable detail pane. Show mechanics for each discovered role and use the inspector’s behavior terminology and stat labels. Dictionary upgrade details show numeric modifications, attack-relative attachments and base behavior contributions. The installation preview shows the resolved values for the chosen recipient. Present ordinary lexical definitions alphabetically. If the catalog contains only the selected interpretation, reveal it after tower or upgrade discovery. Statistics shows campaign totals and winning records above the recent history. Offer Reset profile when a saved profile cannot be loaded, with Cancel focused in the confirmation.
 
 
 ## Daily Challenge and sharing

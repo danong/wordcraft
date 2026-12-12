@@ -25,3 +25,7 @@ func copy() -> BehaviorParameters:
 	result.critical = critical
 	result.coin_amount = coin_amount
 	return result
+
+func signature() -> Array:
+	return [damage, interval, reach, radius, duration, intensity, critical, coin_amount].map(
+		func(value: float) -> Variant: return null if is_nan(value) else value)

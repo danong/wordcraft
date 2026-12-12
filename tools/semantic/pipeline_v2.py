@@ -267,6 +267,8 @@ def generate_production(args, config, lexical_config):
 
     def reuse_encoder(model, offline):
         nonlocal encoder
+        if args.cached_embeddings_only:
+            raise ValueError("Embedding cache is incomplete. Run production generation to populate it.")
         if encoder is None:
             encoder = make_encoder(model, offline)
         return encoder

@@ -72,7 +72,7 @@ static func tower_color(definition: TowerDefinition) -> Color:
 		"beam": return BEAM
 		"aura", "pulse", "field", "swarm": return AREA
 		"chain": return LIGHTNING
-	return MODIFIER if not behavior.modifier.is_empty() else INK
+	return MODIFIER if behavior.piercing or behavior.overrides.critical > 0.0 or behavior.secondary != null else INK
 
 static func label(value: String, font_size: int = 16, color: Color = INK) -> Label:
 	var result := Label.new()

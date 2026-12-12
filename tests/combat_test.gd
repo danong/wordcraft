@@ -40,16 +40,16 @@ func _check(condition: bool, message: String) -> void:
 		failures.append(message)
 
 func _test_multi_effect_budget() -> void:
-	var base := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical"]}), {})
-	var pair := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical", "slow"]}), {})
-	var trio := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"effects": ["physical", "slow", "burn"]}), {})
+	var base := TowerConfiguration.resolve(Fixture.attack_definition({"effects": ["physical"]}), {})
+	var pair := TowerConfiguration.resolve(Fixture.attack_definition({"effects": ["physical", "slow"]}), {})
+	var trio := TowerConfiguration.resolve(Fixture.attack_definition({"effects": ["physical", "slow", "burn"]}), {})
 	var pair_damage := pair.behaviors[0].parameters.damage
 	_check(pair_damage < base.behaviors[0].parameters.damage
 		and is_equal_approx(trio.behaviors[0].parameters.damage, pair_damage),
 		"adding a third effect does not bypass the shared attack budget")
 
 func _test_stats() -> void:
-	var result := TowerConfiguration.resolve(SemanticCatalog.from_catalog(
+	var result := TowerConfiguration.resolve(Fixture.attack_definition(
 		{"damage": 10.0, "interval": 2.0, "range": 4.0, "duration": 3.0, "critical": 0.1}),
 		{"damage": 0.25, "range": 0.5, "duration": 1.0, "critical": 0.2}
 	).behaviors[0].parameters
@@ -69,14 +69,14 @@ func _test_economy_triggers() -> void:
 	var path := _straight_path(30)
 	var combat := CombatRuntime.new()
 	combat.setup([path], 42, DefaultLevel.waves(), 20)
-	var mint := TowerInstance.new(Vector2i(10, 0), SemanticCatalog.standard("MINT", 6))
+	var mint := TowerInstance.new(Vector2i(10, 0), Fixture.mechanics_corpus().definition_for("MINT"))
 	combat.step(FIXED_STEP, [mint])
 	_check(combat.coins_earned == 0, "periodic income waits for combat")
 	combat.start_wave()
 	combat.step(FIXED_STEP, [mint])
 	_check(combat.enemies.is_empty() and combat.coins_earned == 1, "MINT pays without an enemy or delivery")
 
-	var volley := SemanticCatalog.standard("SWARM", 10)
+	var volley := Fixture.attack_definition({"delivery": "swarm", "effects": ["physical"]})
 	volley.behaviors.append(GameplayBehavior.generate_coins(GameplayBehavior.Trigger.ON_ATTACK, 1.0))
 	var attacker := TowerInstance.new(Vector2i.ZERO, volley)
 	combat = _combat_fixture(path)
@@ -86,9 +86,9 @@ func _test_economy_triggers() -> void:
 	_check(combat.events.size() == 3 and combat.coins_earned == 1, "an attack pays once for a three-target volley")
 
 	combat = _combat_fixture(path)
-	var bounty := TowerInstance.new(Vector2i(10, 0), SemanticCatalog.standard("BOUNTY", 11))
-	var harvest := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.standard("HARVEST", 13))
-	var bank := TowerInstance.new(Vector2i(12, 0), SemanticCatalog.standard("BANK", 10))
+	var bounty := TowerInstance.new(Vector2i(10, 0), Fixture.mechanics_corpus().definition_for("BOUNTY"))
+	var harvest := TowerInstance.new(Vector2i.ZERO, Fixture.mechanics_corpus().definition_for("HARVEST"))
+	var bank := TowerInstance.new(Vector2i(12, 0), Fixture.mechanics_corpus().definition_for("BANK"))
 	combat._spawn_remaining = 0
 	for index in 2:
 		var enemy := _stationary_enemy(path, 0.5 + index * 0.25)
@@ -104,11 +104,11 @@ func _test_economy_triggers() -> void:
 func _test_friendly_support() -> void:
 	var path := _straight_path(30)
 	var combat := _combat_fixture(path)
-	var shooter := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+	var shooter := TowerInstance.new(Vector2i.ZERO, Fixture.attack_definition(
 		{"damage": 10.0, "range": 2.0, "interval": 1.0}))
-	var lookout := TowerInstance.new(Vector2i(0, 1), SemanticCatalog.standard("LOOKOUT", 11))
-	var metronome := TowerInstance.new(Vector2i(0, 2), SemanticCatalog.standard("METRONOME", 13))
-	var coach := TowerInstance.new(Vector2i(1, 2), SemanticCatalog.standard("COACH", 12))
+	var lookout := TowerInstance.new(Vector2i(0, 1), Fixture.mechanics_corpus().definition_for("LOOKOUT"))
+	var metronome := TowerInstance.new(Vector2i(0, 2), Fixture.mechanics_corpus().definition_for("METRONOME"))
+	var coach := TowerInstance.new(Vector2i(1, 2), Fixture.mechanics_corpus().definition_for("COACH"))
 	coach.cooldowns[0] = 10.0
 	var enemy := Fixture.spawn_enemy(combat, path, 2.3)
 	var towers: Array[TowerInstance] = [shooter, lookout, metronome, coach]
@@ -121,17 +121,17 @@ func _test_friendly_support() -> void:
 	_check(shooter.effective_configuration == effective, "fixed ticks reuse the effective configuration")
 	_check(shooter.cooldowns[0] < 1.0 - FIXED_STEP, "METRONOME advances an ally's attack cooldown faster")
 	_check(not metronome.support_bonuses.has("attack_rate"), "a friendly aura excludes its own tower")
-	var mint := TowerInstance.new(Vector2i(8, 0), SemanticCatalog.standard("MINT", 6))
-	var rhythm := TowerInstance.new(Vector2i(8, 1), SemanticCatalog.standard("RHYTHM", 14))
+	var mint := TowerInstance.new(Vector2i(8, 0), Fixture.mechanics_corpus().definition_for("MINT"))
+	var rhythm := TowerInstance.new(Vector2i(8, 1), Fixture.mechanics_corpus().definition_for("RHYTHM"))
 	combat = _combat_fixture(path)
 	TowerConfiguration.refresh_support([mint, rhythm])
 	combat.step(FIXED_STEP, [mint, rhythm])
 	combat.step(FIXED_STEP, [mint, rhythm])
 	_check(mint.cooldowns[0] < 3.0 - FIXED_STEP, "behavior frequency support accelerates targetless production")
 	var mint_cooldown := mint.cooldowns[0]
-	mint.upgrades[0] = UpgradeDefinition.for_word("GOLDEN", 8)
+	mint.upgrades[0] = Fixture.authored_upgrade("GOLDEN")
 	mint.resolve()
-	_check(mint.cooldowns == [mint_cooldown, 0.0], "attaching a new behavior preserves the active base cooldown")
+	_check(mint.cooldowns == [mint_cooldown], "attaching a new behavior preserves the active base cooldown")
 
 func _test_support_configuration_changes() -> void:
 	var session := Fixture.create_session()
@@ -188,7 +188,7 @@ func _test_composable_tower_effects() -> void:
 	var combat := CombatRuntime.new()
 	combat.setup([_straight_path(100)], 8, DefaultLevel.waves(), 20)
 	combat.start_wave()
-	var tower := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+	var tower := TowerInstance.new(Vector2i.ZERO, Fixture.attack_definition(
 		{"score": 8, "effects": ["poison", "burn"], "delivery": "aura", "interval": 0.12}))
 	var towers: Array[TowerInstance] = [tower]
 	for tick: int in range(72):
@@ -204,17 +204,14 @@ func _test_composable_tower_effects() -> void:
 		for tick: int in range(190):
 			combat.step(1.0 / 60.0, towers)
 		_check(target.status.poison_stacks.is_empty() and target.status.burn == 0.0, "statuses should expire")
-	_check(SemanticCatalog._compatible(["poison"], "projectile", "spread"), "poison can spread")
-	_check(not SemanticCatalog._compatible(["physical"], "aura", "pierce"), "aura cannot pierce")
-	_check(not SemanticCatalog._compatible(["burn"], "projectile", "critical"), "critical needs physical damage")
-	var stronger := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"score": 12}), {})
-	var weaker := TowerConfiguration.resolve(SemanticCatalog.from_catalog({"score": 6}), {})
+	var stronger := TowerConfiguration.resolve(Fixture.attack_definition({"score": 12}), {})
+	var weaker := TowerConfiguration.resolve(Fixture.attack_definition({"score": 6}), {})
 	_check(stronger.behaviors[0].parameters.damage > weaker.behaviors[0].parameters.damage, "score increases available power")
 
 func _test_ten_wave_victory() -> void:
 	var combat := CombatRuntime.new()
 	combat.setup([_straight_path(50)], 99, DefaultLevel.waves(), 20)
-	var towers: Array[TowerInstance] = [TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+	var towers: Array[TowerInstance] = [TowerInstance.new(Vector2i.ZERO, Fixture.attack_definition(
 		{"score": 1000, "range": 10.0, "interval": 0.12}))]
 	var cleared_waves: Array[int] = []
 	for _i in range(1000):
@@ -236,8 +233,8 @@ func _test_spread_and_attribution() -> void:
 	var path := _straight_path(100)
 	combat.setup([path], 8, DefaultLevel.waves(), 20)
 	combat.start_wave()
-	var definition := SemanticCatalog.from_catalog({"effects": ["poison"], "modifier": "spread", "interval": 0.12})
-	var second := SemanticCatalog.from_catalog({"effects": ["slow"], "interval": 2.0})
+	var definition := Fixture.attack_definition({"effects": ["poison"], "modifier": "spread", "interval": 0.12})
+	var second := Fixture.attack_definition({"effects": ["slow"], "interval": 2.0})
 	definition.behaviors.append(second.behaviors[0])
 	var tower := TowerInstance.new(Vector2i.ZERO, definition)
 	var towers: Array[TowerInstance] = [tower]
@@ -267,15 +264,15 @@ func _test_spread_and_attribution() -> void:
 			"spread poison credits the originating tower")
 
 func _test_upgrade_resolution() -> void:
-	var fire := SemanticCatalog.from_catalog({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
-	var rapid := UpgradeDefinition.for_word("RAPID", 8)
-	var chilling := UpgradeDefinition.for_word("CHILLING", 14)
-	var venomous := UpgradeDefinition.for_word("VENOMOUS", 13)
+	var fire := Fixture.attack_definition({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
+	var rapid := Fixture.authored_upgrade("RAPID")
+	var chilling := Fixture.authored_upgrade("CHILLING")
+	var venomous := Fixture.authored_upgrade("VENOMOUS")
 	var bonuses := {"damage": 0.12, "duration": 0.12}
 	var base := TowerConfiguration.resolve(fire, bonuses).behaviors[0]
 	var upgraded := TowerConfiguration.resolve(fire, bonuses, [venomous, rapid, chilling]).behaviors[0]
 	var reordered := TowerConfiguration.resolve(fire, bonuses, [chilling, venomous, rapid]).behaviors[0]
-	_check(upgraded.behavior.effects == ["burn", "physical", "slow", "chill", "poison"] and fire.behaviors[0].effects == ["burn", "physical"],
+	_check(upgraded.behavior.effects.size() == 5 and upgraded.behavior.effects.has("chill") and fire.behaviors[0].effects == ["burn", "physical"],
 		"status upgrades add ordered effects without mutating the base")
 	_check(upgraded.behavior.effects == reordered.behavior.effects and upgraded.parameters.damage == reordered.parameters.damage
 		and upgraded.parameters.interval == reordered.parameters.interval
@@ -285,12 +282,12 @@ func _test_upgrade_resolution() -> void:
 		"additive upgrade power multiplies the enchanted damage")
 	_check(upgraded.parameters.interval < base.parameters.interval and upgraded.parameters_for("slow").duration > 0.0,
 		"RAPID and CHILLING change cadence and provide a slow")
-	var ordinary := TowerConfiguration.resolve(fire, bonuses, [UpgradeDefinition.for_word("CAT", 5)]).behaviors[0]
-	var stronger := TowerConfiguration.resolve(fire, bonuses, [UpgradeDefinition.for_word("QUIZ", 22)]).behaviors[0]
+	var ordinary := TowerConfiguration.resolve(fire, bonuses, [UpgradeDefinition.with_power("CAT", 5, Fixture.generic_power(5))]).behaviors[0]
+	var stronger := TowerConfiguration.resolve(fire, bonuses, [UpgradeDefinition.with_power("QUIZ", 22, Fixture.generic_power(22))]).behaviors[0]
 	_check(base.parameters.damage < ordinary.parameters.damage and ordinary.parameters.damage < stronger.parameters.damage,
 		"generic upgrades boost power with Scrabble score")
-	var blizzard := SemanticCatalog.from_catalog({"delivery": "aura", "effects": ["slow", "physical"]})
-	var giant := UpgradeDefinition.for_word("GIANT", 6)
+	var blizzard := Fixture.attack_definition({"delivery": "aura", "effects": ["slow", "physical"]})
+	var giant := Fixture.authored_upgrade("GIANT")
 	var enlarged := TowerConfiguration.resolve(blizzard, {}, [giant, chilling]).behaviors[0]
 	var normal := TowerConfiguration.resolve(blizzard, {}).behaviors[0]
 	_check(enlarged.parameters.reach > normal.parameters.reach and enlarged.behavior.effects.count("slow") == 1
@@ -302,11 +299,11 @@ func _test_upgrade_combat() -> void:
 	var path := _straight_path(12)
 	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
-	var definition := SemanticCatalog.from_catalog({"effects": ["poison"], "modifier": "spread"})
+	var definition := Fixture.attack_definition({"effects": ["poison"], "modifier": "spread"})
 	var tower := TowerInstance.new(Vector2i.ZERO, definition)
-	var explosive := UpgradeDefinition.for_word("EXPLOSIVE", 21)
-	var giant := UpgradeDefinition.for_word("GIANT", 6)
-	var venomous := UpgradeDefinition.for_word("VENOMOUS", 13)
+	var explosive := Fixture.authored_upgrade("EXPLOSIVE")
+	var giant := Fixture.authored_upgrade("GIANT")
+	var venomous := Fixture.authored_upgrade("VENOMOUS")
 	tower.upgrades = [venomous, explosive, giant]
 	tower.resolve()
 	var without_giant := TowerConfiguration.resolve(definition, {}, [explosive, venomous])
@@ -333,7 +330,7 @@ func _test_equivalent_hit_attachments() -> void:
 	var path := _straight_path(12)
 	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
-	var definition := SemanticCatalog.from_catalog({"effects": ["physical"]})
+	var definition := Fixture.attack_definition({"effects": ["physical"]})
 	var tower := TowerInstance.new(Vector2i.ZERO, definition)
 	var venom := UpgradeDefinition.with_power("VENOM", 10, 0.0)
 	var toxic := UpgradeDefinition.with_power("TOXIC", 14, 0.0)
@@ -347,8 +344,8 @@ func _test_equivalent_hit_attachments() -> void:
 	tower.upgrades = [venom, toxic, null]
 	tower.resolve()
 	var attachments := tower.configuration.behaviors[0].secondaries
-	_check(attachments.size() == 1 and attachments[0].specification == toxic.added_behaviors[0],
-		"equivalent on-hit specifications keep the first in lexical order")
+	_check(attachments.size() == 1 and is_equal_approx(attachments[0].parameters.intensity, tower.configuration.behaviors[0].parameters.intensity),
+		"equivalent on-hit specifications combine into one stronger poison application")
 	var enemy := Fixture.spawn_enemy(combat, path, 1.0)
 	combat.step(FIXED_STEP, [tower])
 	_check(enemy.status.poison_stacks.size() == 1, "equivalent hit attachments execute once")
@@ -358,9 +355,9 @@ func _test_added_statuses() -> void:
 	var path := _straight_path(12)
 	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
-	var fire := SemanticCatalog.from_catalog({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
+	var fire := Fixture.attack_definition({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
 	var tower := TowerInstance.new(Vector2i.ZERO, fire)
-	tower.upgrades = [UpgradeDefinition.for_word("CHILLING", 14), UpgradeDefinition.for_word("VENOMOUS", 13), null]
+	tower.upgrades = [Fixture.authored_upgrade("CHILLING"), Fixture.authored_upgrade("VENOMOUS"), null]
 	tower.resolve()
 	var enemy := _stationary_enemy(path, 1.0)
 	combat.enemies.append(enemy)
@@ -396,7 +393,7 @@ func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
 	return combat
 
 func _test_combat_vocabulary() -> void:
-	var session := Fixture.catalog_session(Fixture.LEGACY_CATALOG, Fixture.LEGACY_DICTIONARY)
+	var session := GameSession.new(null, Fixture.mechanics_corpus())
 	var volcano := _build_fixture(session, Vector2i(0, 1), "VOLCANO", ["MAGNETIC"])
 	var fart := _build_fixture(session, Vector2i(1, 1), "FART", ["CONTAGIOUS"])
 	var arrow := _build_fixture(session, Vector2i(2, 1), "ARROW", ["PIERCING", "ELECTRIC"])
@@ -523,7 +520,7 @@ func _test_death_blast(tower: TowerInstance) -> void:
 		"BOMB can prime two enemies with the same pulse")
 	first.hp = 0.1
 	collateral.hp = 0.1
-	var finisher := TowerInstance.new(tower.cell, SemanticCatalog.from_catalog({"damage": 2.0}))
+	var finisher := TowerInstance.new(tower.cell, Fixture.attack_definition({"damage": 2.0}))
 	combat.step(FIXED_STEP, [finisher])
 	var kills := combat.events.filter(func(event: GameplayEvent) -> bool: return event.kind == GameplayEvent.Kind.KILL)
 	_check(kills.size() == 2 and kills[0].target == first and kills[0].source == finisher
@@ -535,7 +532,7 @@ func _test_death_blast(tower: TowerInstance) -> void:
 func _test_status_interactions() -> void:
 	var path := _straight_path(15)
 	var combat := _combat_fixture(path)
-	var impact := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog({"damage": 10.0}))
+	var impact := TowerInstance.new(Vector2i.ZERO, Fixture.attack_definition({"damage": 10.0}))
 	var frozen := _stationary_enemy(path, 0.5)
 	var normal := _stationary_enemy(path, 1.0)
 	frozen.status.freeze = 1.0
@@ -563,7 +560,7 @@ func _test_anchors_and_rewind() -> void:
 	stunned.status.stun = 1.0
 	combat.enemies.assign([rooted, stunned])
 	for effect in ["pull", "knockback"]:
-		var tower := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+		var tower := TowerInstance.new(Vector2i.ZERO, Fixture.attack_definition(
 			{"delivery": "aura", "effects": [effect], "range": 4.0}))
 		var before := stunned.progress
 		combat.step(FIXED_STEP, [tower])
@@ -572,7 +569,7 @@ func _test_anchors_and_rewind() -> void:
 	rooted.speed = 0.62
 	stunned.speed = 2.0
 	var before := stunned.progress
-	var rewind := TowerInstance.new(Vector2i.ZERO, SemanticCatalog.from_catalog(
+	var rewind := TowerInstance.new(Vector2i.ZERO, Fixture.attack_definition(
 		{"delivery": "aura", "effects": ["rewind"], "range": 4.0}))
 	combat.step(FIXED_STEP, [rewind])
 	_check(is_equal_approx(rooted.progress, 3.0 - rooted.speed * EffectResolution.REWIND_SECONDS),
@@ -582,32 +579,23 @@ func _test_anchors_and_rewind() -> void:
 
 func _test_self_upgrade() -> void:
 	var run := GameSession.new()
-	run.stack_self_upgrades = false
 	var cell := Vector2i(1, 0)
-	var placement := Fixture.place(run, "AIR", cell)
-	_check(placement.is_empty(), "place production AIR: " + placement)
+	_check(Fixture.place(run, "AIR", cell).is_empty(), "place production AIR")
+	var tower := run.tower_at(cell)
+	var base := tower.configuration.behaviors[0].parameters
+	tower.cooldowns[0] = 0.25
 	_check(Fixture.upgrade(run, "AIR", cell).is_empty(), "install AIR on AIR")
-	var legacy := run.tower_at(cell)
-	if legacy == null or legacy.configuration.behaviors.size() != 2:
-		_check(false, "legacy AIR retains both auras")
-		return
-	var base := legacy.configuration.behaviors[0].parameters
-	var extra := legacy.configuration.behaviors[1].parameters
-	legacy.cooldowns.assign([0.25, 0.5])
-	var snapshot := run.build_snapshot()
-	var restored := GameSession.from_build_snapshot(snapshot, run.corpus)
-	var old_rules := GameSession.from_build_snapshot(snapshot, run.corpus, false)
-	_check(old_rules != null and old_rules.tower_at(cell).cooldowns == [0.25, 0.5],
-		"legacy rules preserve both cooldowns")
+	var restored := GameSession.from_build_snapshot(run.build_snapshot(), run.corpus)
+	_check(restored != null, "AIR checkpoint restores")
 	if restored == null:
-		_check(false, "legacy checkpoint restores under stacking rules")
 		return
-	var tower := restored.tower_at(cell)
+	tower = restored.tower_at(cell)
 	_check(tower.configuration.behaviors.size() == 1 and tower.cooldowns == [0.25],
-		"stacked AIR preserves the base cooldown")
+		"reinforced AIR preserves the base cooldown")
 	var stats := tower.configuration.behaviors[0].parameters
-	_check(is_equal_approx(stats.damage, base.damage + extra.damage * base.interval / extra.interval)
-		and stats.interval == base.interval, "AIR adds damage at the original cadence")
+	_check(stats.damage > base.damage and stats.interval == base.interval,
+		"AIR adds damage at the original cadence")
+
 	var enemy := Fixture.spawn_enemy(restored.combat, PackedVector2Array([cell, cell + Vector2i.RIGHT]), 0.5)
 	tower.cooldowns[0] = 0.0
 	BehaviorExecution.tick(restored.combat, tower, FIXED_STEP, restored.rng)

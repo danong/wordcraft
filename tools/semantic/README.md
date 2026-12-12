@@ -275,3 +275,12 @@ The inspector prints lexical senses and parts of speech, chosen sense, Zipf and 
 The prototype and threshold sweep used BLIZZARD, FART, POISON, SNIPER, TRAMPOLINE, LASER and common abstract words as checks. BLIZZARD, FART and POISON use explicit overrides to preserve intended delivery or effects where the model gave a poor fit. Frozen legacy rows preserve prior mechanics; overrides win over that baseline. New words use the configured classifier. HARPOON is a piercing projectile.
 
 See [data notices](../../assets/DATA-NOTICES.txt) for attribution and terms.
+
+
+## Compiled strength and runtime composition
+
+`interpret` chooses one sense and a shared capability list. `adapt_tower` and `adapt_upgrade` map that list into their respective profiles. The `strength` section of `config_v2.json` supplies the numbers for both adaptations, including score-affine coefficients. Evidence gathering, thresholds, capability mappings, and the dictionary are independent of those strength values.
+
+Use `make corpus CORPUS_FLAGS=--cached-embeddings-only` for a strength-only rebuild with the existing SQLite vectors. This recomputes evidence and adaptation with the same inputs and fails if any embedding is missing. It never instantiates the encoder. For a comparison before replacing the shipped file, use the same flag with the production generator and an alternate output path.
+
+The catalog compiles triggers, coverage, conditions, effects, explicit parameter overrides, modifiers, attachment factors and fallback power. Godot evaluates the score-affine numbers on load, supplies score and delivery defaults, and resolves installed contributions, terrain, enchantments and incoming support per tower. The offline validator and runtime loader both check applicable parameters, required behavior geometry, finite evaluated values, probabilities and duplicate contributions. The production catalog has no intrinsic or upgrade on-hit behaviors in the current generation. Canonical authored catalogs exercise that format and execution path.

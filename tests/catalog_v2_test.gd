@@ -123,7 +123,7 @@ func _test_generated_catalog() -> void:
 		return
 	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GENERATED_CATALOG))
 	var session := Fixture.catalog_session(GENERATED_CATALOG, GENERATED_DICTIONARY)
-	_check(result.version == 2 and session.corpus_ready and session.catalog.size() == source.words.size(),
+	_check(result.error.is_empty() and session.corpus_ready and session.catalog.size() == source.words.size(),
 		"load every generated V2 catalog row into a playable session")
 	if not session.corpus_ready:
 		return
@@ -176,31 +176,18 @@ func _test_generated_catalog() -> void:
 		"generated upgraded attack matches its preview and retains burning damage")
 
 	var income := session.tower_at(income_cell)
+	var before := income.configuration.behaviors.filter(func(resolved: ResolvedBehavior) -> bool:
+		return _is_periodic_income(resolved.behavior))
 	var income_error := Fixture.upgrade(session, income_word, income_cell, 0)
 	if not income_error.is_empty():
 		_check(false, "generated income upgrade installs: " + income_error)
 		return
-	var base_income := 0.0
-	var added_income := 0.0
-	var legacy := TowerConfiguration.resolve(income.definition, income.bonuses, income.upgrades, income.terrain, false)
-	for resolved in legacy.behaviors:
-		if not _is_periodic_income(resolved.behavior):
-			continue
-		var payout_rate := resolved.parameters.coin_amount / resolved.parameters.interval
-		if resolved.specification in income.upgrades[0].added_behaviors:
-			added_income += payout_rate
-		else:
-			base_income += payout_rate
-	var income_indexes: Array[int] = []
-	var combined_income := 0.0
-	for index in income.configuration.behaviors.size():
-		var resolved := income.configuration.behaviors[index]
-		if _is_periodic_income(resolved.behavior):
-			income_indexes.append(index)
-			combined_income += resolved.parameters.coin_amount / resolved.parameters.interval
-	_check(income_indexes.size() == 1 and added_income > 0.0 and added_income < base_income
-		and is_equal_approx(combined_income, base_income + added_income),
-		"generated self-upgrade combines periodic income at the same payout rate")
+	var after := income.configuration.behaviors.filter(func(resolved: ResolvedBehavior) -> bool:
+		return _is_periodic_income(resolved.behavior))
+	_check(before.size() == 1 and after.size() == 1
+		and after[0].parameters.coin_amount > before[0].parameters.coin_amount
+		and after[0].parameters.interval == before[0].parameters.interval,
+		"generated periodic income reinforces payout at the recipient cadence")
 	var area_slot := 0 if area_word == income_word else 1
 	if area_slot == 1:
 		var area_error := Fixture.upgrade(session, area_word, income_cell, area_slot)
@@ -225,7 +212,7 @@ func _test_generated_catalog() -> void:
 		_check(session.combat.events.any(func(event: GameplayEvent) -> bool:
 			return event.kind == GameplayEvent.Kind.HIT and event.source == income and event.target == target),
 			"generated area attack hits enemies around the income tower's target")
-	_check(income_indexes.all(func(index: int) -> bool: return income.cooldowns[index] > 0.0),
+	_check(income.cooldowns[income.configuration.behaviors.find(after[0])] > 0.0,
 		"generated stacked periodic income executes in combat")
 
 func _is_periodic_income(behavior: GameplayBehavior) -> bool:

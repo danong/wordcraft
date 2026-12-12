@@ -3,8 +3,8 @@ extends RefCounted
 const Session := preload("res://src/session.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const Level := preload("res://src/level_definition.gd")
-const LEGACY_CATALOG := "res://tests/fixtures/catalog_v1.json"
-const LEGACY_DICTIONARY := "res://tests/fixtures/dictionary_v1.txt"
+const MECHANICS_CATALOG := "res://tests/fixtures/mechanics.json"
+const MECHANICS_DICTIONARY := "res://tests/fixtures/mechanics_dictionary.txt"
 
 const WORDS := [
 	"FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART",
@@ -14,7 +14,7 @@ const WORDS := [
 ]
 
 static func opening_session() -> Session:
-	return Session.new(null, PackedStringArray(WORDS))
+	return Session.new(null, local_corpus())
 
 static func alternate_level() -> Level:
 	var waves: Array[Level.Wave] = [
@@ -30,7 +30,7 @@ static func alternate_level() -> Level:
 	return Level.create(Vector2i(8, 13), routes, waves, 9, "TEARAT", 73)
 
 static func alternate_session() -> Session:
-	return Session.new(alternate_level(), PackedStringArray(WORDS))
+	return Session.new(alternate_level(), local_corpus())
 
 static func create_session(letters := "", coins := 0) -> Session:
 	var session := opening_session()
@@ -71,11 +71,73 @@ static func advance(session: Session, ticks := 1) -> bool:
 			return true
 	return false
 
-static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
-	return Session.new(null, PackedStringArray(), catalog_path, dictionary_path)
+static var _mechanics: PlayableCorpus
+
+static func mechanics_corpus() -> PlayableCorpus:
+	if _mechanics == null:
+		_mechanics = PlayableCorpus.new({}, MECHANICS_CATALOG, MECHANICS_DICTIONARY)
+	return _mechanics
+
+static func local_corpus(words: Array = WORDS) -> PlayableCorpus:
+	var definitions: Dictionary[String, TowerDefinition] = {}
+	for word: String in words:
+		var definition := mechanics_corpus().definition_for(word)
+		if definition == null or word == "FIRE":
+			definition = PlayableCorpus.SemanticCatalog.standard(word, Session.score(word), generic_power(Session.score(word)))
+		definitions[word] = definition
+	return PlayableCorpus.new(definitions)
+
+static func generic_power(score: int) -> float:
+	return 0.08 + 0.006 * score
+
+static func authored_upgrade(word: String) -> UpgradeDefinition:
+	return mechanics_corpus().upgrade_for(word)
 
 static func generated_session(level: Level) -> Session:
-	var words := PackedStringArray(WORDS)
+	var words := WORDS.duplicate()
 	if level.seed_word not in words:
 		words.append(level.seed_word)
-	return Session.new(level, words)
+	return Session.new(level, local_corpus(words))
+
+static func attack_definition(row: Dictionary) -> TowerDefinition:
+	var definition := TowerDefinition.new()
+	var entry_data := LexicalEntry.new()
+	entry_data.word = row.get("word", "")
+	entry_data.score = int(row.get("score", 5))
+	entry_data.senses.assign(row.get("definitions", []))
+	entry_data.selected_sense = int(row.get("selected_sense", 0))
+	entry_data.standard = row.get("standard", false)
+	entry_data.zipf = float(row.get("zipf", 0.0))
+	definition.entry = entry_data
+	var behavior := GameplayBehavior.new()
+	behavior.targeting = GameplayBehavior.Targeting.NEAREST_ENEMY
+	behavior.delivery = row.get("delivery", "projectile")
+	behavior.effects.assign(row.get("effects", ["physical"]))
+	var modifier: String = row.get("modifier", "")
+	behavior.piercing = modifier == "pierce"
+	var overrides := behavior.overrides
+	overrides.damage = float(row.get("damage", NAN))
+	overrides.interval = float(row.get("interval", NAN))
+	overrides.reach = float(row.get("range", NAN))
+	overrides.radius = float(row.get("radius", NAN))
+	overrides.duration = float(row.get("duration", NAN))
+	overrides.critical = float(row.get("critical", NAN))
+	if modifier == "critical":
+		if is_nan(overrides.critical):
+			overrides.critical = 0.30
+		if is_nan(overrides.reach):
+			overrides.reach = 3.42 + minf(0.65, entry_data.score * 0.032)
+	if modifier == "spread":
+		behavior.secondary = GameplayBehavior.new()
+		behavior.secondary.trigger = GameplayBehavior.Trigger.ON_HIT
+		behavior.secondary.hit_condition = GameplayBehavior.HitCondition.PRIMARY_ALREADY_POISONED
+		behavior.secondary.targeting = GameplayBehavior.Targeting.NEARBY_ENEMIES
+		behavior.secondary.effects.assign(["poison"])
+		behavior.secondary.overrides.radius = 1.25
+		behavior.secondary.overrides.intensity = 0.55
+	definition.behaviors.append(behavior)
+	return definition
+
+
+static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
+	return Session.new(null, PlayableCorpus.new({}, catalog_path, dictionary_path))

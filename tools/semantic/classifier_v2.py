@@ -44,137 +44,162 @@ def attack(delivery, effects, **parameters):
                 effects=effects, parameters=parameters)
 
 
-def adapt(names, config):
-    """Translate a shared capability bundle and track each role's contributions."""
-    strength = config["strength"]
-    mappings = config["capabilities"]
-    tower, upgrade, tower_names, upgrade_names = [], {}, [], []
-    delivery, effects, parameters = "projectile", [], {}
-    has_attack = False
-    pierce = area = False
-    secondary_delivery = None
-    secondary_control = None
-    for name in names:
-        mapping = mappings[name]
+def utility(mapping, strength, upgrade):
+    kind, value = mapping["kind"], mapping["value"]
+    prefix = "upgrade_" if upgrade else ""
+    if kind == "support":
+        return dict(trigger="passive", targeting="nearby_allies", effects=[value],
+                    parameters=dict(radius=strength["utility_radius"],
+                                    intensity=strength[prefix + "support"]))
+    targeting = mapping.get("targeting", "none")
+    parameters = {}
+    if value == "periodic":
+        parameters["interval"] = strength["income_interval"]
+    if targeting == "nearby_death":
+        parameters["radius"] = strength["utility_radius"]
+    parameters["coin_amount"] = strength[prefix + "income"]
+    return dict(trigger=value, targeting=targeting, effects=["coins"], parameters=parameters)
+
+
+def area_parameter(delivery):
+    if delivery == "aura":
+        return "reach"
+    if delivery in AREA_DELIVERIES:
+        return "radius"
+    return None
+
+
+def adapt_tower(capabilities, strength):
+    behaviors, effects, parameters = [], [], {}
+    delivery = "projectile"
+    has_attack = area = pierce = False
+    for _, mapping in capabilities:
         kind, value = mapping["kind"], mapping["value"]
-        tower_names.append(name)
-        upgrade_names.append(name)
+        has_attack |= kind in ("effect", "delivery", "modifier", "area", "pierce")
         if kind == "effect":
-            has_attack = True
             effects.append(value)
             if value == "contagion":
                 effects.append("poison")
             if value == "physical":
                 parameters["damage"] = strength["impact_damage"]
-                upgrade.setdefault("modifiers", {})["damage"] = strength["modifier"]
-                continue
-            if "secondary_attack" in strength and value in ("pull", "knockback", "rewind"):
-                secondary_control = value
-                continue
-            factors = {}
-            if value in DURATION_EFFECTS:
-                factors["duration"] = strength["status_factor"]
-            if value in INTENSITY_EFFECTS:
-                factors["intensity"] = strength["status_factor"]
-            if value == "lightning":
-                factors["damage"] = strength["impact_factor"]
-            attached = upgrade.setdefault("effects", [])
-            attached.append(dict(effect=value, parameters=factors))
-            if value == "contagion" and "poison" not in names:
-                attached.append(dict(effect="poison", parameters=dict(
-                    duration=strength["status_factor"], intensity=strength["status_factor"])))
         elif kind == "delivery":
-            has_attack = True
             delivery = value
-            if mapping.get("tower_modifier"):
-                parameter = mapping["tower_modifier"]
+            if parameter := mapping.get("tower_modifier"):
                 parameters[parameter] = strength["tower_modifiers"][parameter]
-            if "secondary_attack" in strength and value != "projectile":
-                secondary_delivery = value
-            elif value in ("field", "pulse"):
-                upgrade.setdefault("behaviors", []).append(dict(
-                    trigger="on_hit", targeting="impact_area", effects=["physical"],
-                    parameters=dict(radius=strength["splash_radius"], damage=strength["impact_factor"])))
-            elif mapping.get("upgrade_modifier"):
-                upgrade.setdefault("modifiers", {})[mapping["upgrade_modifier"]] = strength["modifier"]
-            else:
-                upgrade_names.pop()
         elif kind == "modifier":
-            has_attack = True
             parameters[value] = strength["tower_modifiers"][value]
-            upgrade.setdefault("modifiers", {})[value] = strength["modifier"]
         elif kind == "area":
-            has_attack = area = True
+            area = True
         elif kind == "pierce":
-            has_attack = pierce = True
-            upgrade["pierce"] = True
-        elif kind == "support":
-            utility = dict(trigger="passive", targeting="nearby_allies", effects=[value])
-            tower.append(dict(utility, parameters=dict(radius=strength["utility_radius"],
-                                                       intensity=strength["support"])))
-            upgrade.setdefault("behaviors", []).append(dict(
-                utility, parameters=dict(radius=strength["utility_radius"],
-                                         intensity=strength["upgrade_support"])))
-        elif kind == "coins":
-            utility = dict(trigger=value, targeting=mapping.get("targeting", "none"), effects=["coins"])
-            has_attack |= value == "on_attack" or (value == "on_kill" and utility["targeting"] == "none")
-            shared = {}
-            if value == "periodic":
-                shared["interval"] = strength["income_interval"]
-            if utility["targeting"] == "nearby_death":
-                shared["radius"] = strength["utility_radius"]
-            tower.append(dict(utility, parameters=dict(shared, coin_amount=strength["income"])))
-            upgrade.setdefault("behaviors", []).append(dict(
-                utility, parameters=dict(shared, coin_amount=strength["upgrade_income"])))
-        elif kind == "upgrade_modifier":
-            tower_names.pop()
-            upgrade.setdefault("modifiers", {})[value] = strength["modifier"]
-        else:
-            raise ValueError(f"Unknown V2 capability mapping: {kind}")
+            pierce = True
+        elif kind in ("support", "coins"):
+            behavior = utility(mapping, strength, False)
+            behaviors.append(behavior)
+            has_attack |= needs_source_attack(behavior)
     if area:
         if delivery == "projectile":
             delivery = "pulse"
-        parameter = "reach" if delivery == "aura" else "radius"
-        if delivery == "aura" or delivery in AREA_DELIVERIES:
+        if parameter := area_parameter(delivery):
             parameters[parameter] = strength["tower_modifiers"][parameter]
-            upgrade.setdefault("modifiers", {})[parameter] = strength["modifier"]
-    if secondary_delivery:
-        forms = strength["secondary_attack"]
-        secondary_parameters = dict(interval=forms["interval"])
-        secondary_effect = "physical"
-        if secondary_delivery == "field" and "burn" in effects:
-            secondary_effect = "burn"
-            secondary_parameters.update(duration=forms["duration"], intensity=forms["intensity"])
-        else:
-            damage_key = "field_damage" if secondary_delivery == "field" else "damage"
-            secondary_parameters["damage"] = forms[damage_key]
-        upgrade.setdefault("behaviors", []).append(
-            attack(secondary_delivery, [secondary_effect], **secondary_parameters))
-    if secondary_control:
-        forms = strength["secondary_attack"]
-        upgrade.setdefault("behaviors", []).append(
-            attack("projectile", [secondary_control], interval=forms["interval"], damage=forms["damage"]))
     if has_attack:
         if "critical" in parameters or not effects:
             effects.insert(0, "physical")
-        if secondary_delivery is None and delivery == "field" and "burn" in effects:
-            secondary = next(behavior for behavior in upgrade["behaviors"]
-                             if behavior["trigger"] == "on_hit")
-            secondary["effects"] = ["burn"]
-            del secondary["parameters"]["damage"]
-            secondary["parameters"].update(duration=strength["status_factor"],
-                                           intensity=strength["status_factor"])
         primary = attack(delivery, list(dict.fromkeys(effects)), **parameters)
         if pierce and delivery == "projectile":
             primary["pierce"] = True
-        tower.insert(0, primary)
-    # Contextual contributions can have no suitable behavior on a recipient.
-    # Grant a smaller score-scaled boost than the generic upgrade supplies.
+        behaviors.insert(0, primary)
+    return behaviors or "generic", [name for name, mapping in capabilities
+                                    if mapping["kind"] != "upgrade_modifier"]
+
+
+def needs_source_attack(behavior):
+    return behavior["trigger"] in ("on_attack", "on_kill") and behavior["targeting"] == "none"
+
+
+def attach_effect(upgrade, effect, strength):
+    factors = {}
+    if effect in DURATION_EFFECTS:
+        factors["duration"] = strength["status_factor"]
+    if effect in INTENSITY_EFFECTS:
+        factors["intensity"] = strength["status_factor"]
+    if effect == "lightning":
+        factors["damage"] = strength["impact_factor"]
+    upgrade.setdefault("effects", []).append(dict(effect=effect, parameters=factors))
+
+
+def adapt_upgrade(capabilities, strength):
+    upgrade, contributed = {}, []
+    delivery = "projectile"
+    forms = strength.get("secondary_attack")
+    secondary_delivery = secondary_control = None
+    area = False
+    effects = {mapping["value"] for _, mapping in capabilities if mapping["kind"] == "effect"}
+    names = {name for name, _ in capabilities}
+    for name, mapping in capabilities:
+        kind, value = mapping["kind"], mapping["value"]
+        if kind == "effect":
+            if value == "physical":
+                upgrade.setdefault("modifiers", {})["damage"] = strength["modifier"]
+            elif forms is not None and value in ("pull", "knockback", "rewind"):
+                secondary_control = value
+            else:
+                attach_effect(upgrade, value, strength)
+                if value == "contagion" and "poison" not in names:
+                    attach_effect(upgrade, "poison", strength)
+        elif kind == "delivery":
+            delivery = value
+            if forms is not None and value != "projectile":
+                secondary_delivery = value
+            elif value in ("field", "pulse"):
+                burning = value == "field" and "burn" in effects
+                parameters = dict(radius=strength["splash_radius"])
+                if burning:
+                    parameters.update(duration=strength["status_factor"], intensity=strength["status_factor"])
+                else:
+                    parameters["damage"] = strength["impact_factor"]
+                upgrade.setdefault("behaviors", []).append(dict(
+                    trigger="on_hit", targeting="impact_area",
+                    effects=["burn" if burning else "physical"], parameters=parameters))
+            elif parameter := mapping.get("upgrade_modifier"):
+                upgrade.setdefault("modifiers", {})[parameter] = strength["modifier"]
+            else:
+                continue
+        elif kind in ("modifier", "upgrade_modifier"):
+            upgrade.setdefault("modifiers", {})[value] = strength["modifier"]
+        elif kind == "area":
+            area = True
+        elif kind == "pierce":
+            upgrade["pierce"] = True
+        elif kind in ("support", "coins"):
+            upgrade.setdefault("behaviors", []).append(utility(mapping, strength, True))
+        else:
+            raise ValueError(f"Unknown V2 capability mapping: {kind}")
+        contributed.append(name)
+    if area and (parameter := area_parameter("pulse" if delivery == "projectile" else delivery)):
+        upgrade.setdefault("modifiers", {})[parameter] = strength["modifier"]
+    if secondary_delivery:
+        parameters = dict(interval=forms["interval"])
+        effect = "physical"
+        if secondary_delivery == "field" and "burn" in effects:
+            effect = "burn"
+            parameters.update(duration=forms["duration"], intensity=forms["intensity"])
+        else:
+            parameters["damage"] = forms["field_damage" if secondary_delivery == "field" else "damage"]
+        upgrade.setdefault("behaviors", []).append(attack(secondary_delivery, [effect], **parameters))
+    if secondary_control:
+        upgrade.setdefault("behaviors", []).append(
+            attack("projectile", [secondary_control], interval=forms["interval"], damage=forms["damage"]))
     if "contextual_power" in strength and (upgrade.keys() & {"modifiers", "effects", "pierce"}
-            or any(b["trigger"] in ("on_attack", "on_kill") and b["targeting"] == "none"
-                   for b in upgrade.get("behaviors", []))):
+            or any(needs_source_attack(behavior) for behavior in upgrade.get("behaviors", []))):
         upgrade["power"] = strength["contextual_power"]
-    return tower or "generic", upgrade or "generic", {
+    return upgrade or "generic", contributed
+
+
+def adapt(names, config):
+    capabilities = [(name, config["capabilities"][name]) for name in names]
+    tower, tower_names = adapt_tower(capabilities, config["strength"])
+    upgrade, upgrade_names = adapt_upgrade(capabilities, config["strength"])
+    return tower, upgrade, {
         "tower": tower_names,
         "upgrade": upgrade_names,
         "fallback": {role: "no applicable capability" for role, contributions in

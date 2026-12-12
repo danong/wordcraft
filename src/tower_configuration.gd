@@ -1,6 +1,8 @@
 class_name TowerConfiguration
 extends RefCounted
 
+const TIMED_EFFECTS := ["poison", "burn", "bleed", "volatile", "slow", "stun", "chill",
+	"wet", "oil", "vulnerability", "sunder", "root", "contagion"]
 const MIN_INTERVAL := 0.12
 const TUNING := {
 	"projectile": [1.0, 0.95, 3.0, 0.0],
@@ -30,120 +32,127 @@ static func has_projectile_specialization(score: int, behavior: GameplayBehavior
 		or actual.critical > 0.0
 
 static func resolve(definition: TowerDefinition, bonuses: Dictionary,
-		upgrades: Array[UpgradeDefinition] = [], terrain := LevelDefinition.Terrain.ORDINARY,
-		stack_self_upgrades := true) -> TowerConfiguration:
+		upgrades: Array[UpgradeDefinition] = [], terrain := LevelDefinition.Terrain.ORDINARY) -> TowerConfiguration:
 	var ordered: Array[UpgradeDefinition] = []
 	for upgrade in upgrades:
 		if upgrade != null:
 			ordered.append(upgrade)
-	ordered.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool: return a.word < b.word)
-	var power := 1.0
-	var rate := 1.0
-	var area := 1.0
-	var piercing := false
+	ordered.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool:
+		return a.composition_key() < b.composition_key())
 	var modifiers: Dictionary[String, float] = {}
+	var power := 1.0
+	var piercing := false
 	for upgrade in ordered:
 		power += upgrade.power_bonus
-		rate += upgrade.behavior_rate_bonus
-		area += upgrade.area_bonus
 		piercing = piercing or upgrade.piercing
 		for parameter: String in upgrade.modifiers:
 			modifiers[parameter] = modifiers.get(parameter, 0.0) + upgrade.modifiers[parameter]
-	rate += modifiers.get("interval", 0.0)
-	var radius_bonus: float = 1.0 + modifiers.get("radius", 0.0)
+
 	var configuration := TowerConfiguration.new()
-	var behaviors := definition.behaviors.duplicate()
-	var sources: Dictionary[GameplayBehavior, String] = {}
-	var behavior_scores: Dictionary[GameplayBehavior, int] = {}
-	var projectile_attachments: Array[GameplayBehavior] = []
+	for index in definition.behaviors.size():
+		configuration.behaviors.append(_resolve_spec(definition.behaviors[index], definition.entry.score,
+			bonuses, modifiers, power, piercing, "base:%d" % index))
 	for upgrade in ordered:
-		if upgrade.added_behavior != null:
-			behaviors.append(upgrade.added_behavior)
-			sources[upgrade.added_behavior] = upgrade.word
-		if upgrade.projectile_impact != null:
-			projectile_attachments.append(upgrade.projectile_impact)
-		for added in upgrade.added_behaviors:
-			if added.trigger == GameplayBehavior.Trigger.ON_HIT:
-				projectile_attachments.append(added)
-			else:
-				behaviors.append(added)
-				sources[added] = upgrade.word
-				behavior_scores[added] = upgrade.score
-	var base_behaviors: Array[ResolvedBehavior] = []
-	var occurrences: Dictionary[String, int] = {}
-	for behavior in behaviors:
-		var resolved := ResolvedBehavior.new()
-		resolved.behavior = behavior
-		resolved.specification = behavior
-		var key := "%s:%s" % [sources.get(behavior, ""), behavior.semantic_id()]
-		var occurrence := int(occurrences.get(key, 0))
-		resolved.semantic_id = "%s:%d" % [key, occurrence]
-		occurrences[key] = occurrence + 1
-		resolved.piercing = behavior.delivery == "projectile" and (behavior.modifier == "pierce" or piercing)
+		for index in upgrade.added_behaviors.size():
+			var behavior := upgrade.added_behaviors[index]
+			if behavior.trigger == GameplayBehavior.Trigger.ON_HIT:
+				continue
+			var candidate := _resolve_spec(behavior, upgrade.score, bonuses, modifiers, power,
+				piercing, "upgrade:%s:%d" % [upgrade.word, index])
+			if not _reinforce(configuration.behaviors, candidate):
+				configuration.behaviors.append(candidate)
+
+	# Attachments use the composed recipient's parameters. Terrain and support act on the result.
+	var area: float = 1.0 + modifiers.get("radius", 0.0)
+	for resolved in configuration.behaviors:
+		var behavior := resolved.specification
 		if TUNING.has(behavior.delivery):
-			resolved.control_impact = _has_only_control_effects(behavior.effects)
-			var score: int = behavior_scores.get(behavior, definition.entry.score)
-			var parameters := _attack_parameters(score, behavior, bonuses)
-			resolved.parameters = parameters
-			parameters.damage *= power * (1.0 + modifiers.get("damage", 0.0))
-			parameters.intensity *= power * (1.0 + modifiers.get("intensity", 0.0))
-			parameters.duration *= 1.0 + modifiers.get("duration", 0.0)
-			parameters.interval = maxf(MIN_INTERVAL, parameters.interval / rate)
-			parameters.reach *= 1.0 + modifiers.get("reach", 0.0)
-			if behavior.delivery == "aura":
-				parameters.reach *= area
-			elif behavior.delivery in ["pulse", "field", "chain"]:
-				parameters.radius *= area * radius_bonus
-			_add_effects(resolved, ordered)
-			if resolved.behavior.effects.has("physical"):
-				parameters.critical = clampf(parameters.critical + modifiers.get("critical", 0.0), 0.0, 1.0)
-		else:
-			resolved.parameters = _utility_parameters(behavior, power, rate, area)
-			resolved.parameters.coin_amount *= 1.0 + modifiers.get("coin_amount", 0.0)
-			resolved.parameters.intensity *= 1.0 + modifiers.get("intensity", 0.0)
-			resolved.parameters.radius *= radius_bonus
+			_attach_effects(resolved, ordered)
 		if behavior.secondary != null:
-			_attach_secondary(resolved, behavior.secondary, area * radius_bonus)
+			_attach_secondary(resolved, behavior.secondary, area, "intrinsic")
 		if behavior.delivery == "projectile":
-			for attachment in projectile_attachments:
-				_attach_secondary(resolved, attachment, area * radius_bonus)
+			for upgrade in ordered:
+				for index in upgrade.added_behaviors.size():
+					var attachment := upgrade.added_behaviors[index]
+					if attachment.trigger == GameplayBehavior.Trigger.ON_HIT:
+						_attach_secondary(resolved, attachment, area, "%s:%d" % [upgrade.word, index])
 		if terrain in LevelDefinition.ENHANCEMENTS and _apply_terrain(resolved, terrain):
 			configuration.terrain_applied = true
-		var source: String = sources.get(behavior, "")
-		if stack_self_upgrades and not source.is_empty() and definition.entry != null \
-				and source == definition.entry.word and _stack_behavior(base_behaviors, resolved):
-			continue
-		configuration.behaviors.append(resolved)
-		if source.is_empty():
-			base_behaviors.append(resolved)
 	return configuration
 
-static func _stack_behavior(bases: Array[ResolvedBehavior], added: ResolvedBehavior) -> bool:
-	var extra := added.parameters
-	var effects := added.behavior.effects
-	for base in bases:
-		if base.specification.semantic_id() != added.specification.semantic_id() \
-				or base.behavior.effects != effects or not base.secondaries.is_empty() \
-				or not added.secondaries.is_empty() or base.piercing != added.piercing:
+static func _resolve_spec(behavior: GameplayBehavior, score: int, bonuses: Dictionary,
+		modifiers: Dictionary[String, float], power: float, piercing: bool, identity: String) -> ResolvedBehavior:
+	var resolved := ResolvedBehavior.new()
+	resolved.behavior = behavior
+	resolved.specification = behavior
+	resolved.semantic_id = identity
+	resolved.sources = [identity]
+	resolved.piercing = behavior.delivery == "projectile" and (behavior.piercing or piercing)
+	var area: float = 1.0 + modifiers.get("radius", 0.0)
+	var rate: float = 1.0 + modifiers.get("interval", 0.0)
+	if TUNING.has(behavior.delivery):
+		resolved.control_impact = _has_only_control_effects(behavior.effects)
+		var stats := _attack_parameters(score, behavior, bonuses)
+		resolved.parameters = stats
+		stats.damage *= power * (1.0 + modifiers.get("damage", 0.0))
+		stats.intensity *= power * (1.0 + modifiers.get("intensity", 0.0))
+		stats.duration *= 1.0 + modifiers.get("duration", 0.0)
+		stats.interval = maxf(MIN_INTERVAL, stats.interval / rate)
+		stats.reach *= 1.0 + modifiers.get("reach", 0.0)
+		if behavior.delivery in ["pulse", "field", "chain"]:
+			stats.radius *= area
+		if behavior.effects.has("physical"):
+			stats.critical = clampf(stats.critical + modifiers.get("critical", 0.0), 0.0, 1.0)
+	else:
+		resolved.parameters = _utility_parameters(behavior, power, rate, area)
+		resolved.parameters.coin_amount *= 1.0 + modifiers.get("coin_amount", 0.0)
+		resolved.parameters.intensity *= 1.0 + modifiers.get("intensity", 0.0)
+	return resolved
+
+static func _reinforce(recipients: Array[ResolvedBehavior], added: ResolvedBehavior) -> bool:
+	var behavior := added.specification
+	# Fields place separate persistent objects. Fixed-distance displacement retains its own activation.
+	if behavior.delivery == "field" or "pull" in behavior.effects or "rewind" in behavior.effects:
+		return false
+	for recipient in recipients:
+		var base := recipient.specification
+		var stats := recipient.parameters
+		var extra := added.parameters
+		if base.trigger != behavior.trigger or base.targeting != behavior.targeting \
+				or base.hit_condition != behavior.hit_condition or base.delivery != behavior.delivery \
+				or base.effects != behavior.effects or recipient.piercing != added.piercing \
+				or not _same_footprint(stats, extra):
 			continue
-		var stats := base.parameters
-		if not is_equal_approx(stats.radius, extra.radius):
+		if base.secondary != behavior.secondary and (
+				base.secondary == null or behavior.secondary == null
+				or base.secondary.signature() != behavior.secondary.signature()):
 			continue
-		if effects == ["physical"] and added.behavior.delivery != "field" \
-				and is_equal_approx(stats.reach, extra.reach) \
-				and is_equal_approx(stats.critical, extra.critical):
-			stats.damage += extra.damage * stats.interval / extra.interval
-			return true
-		if effects == ["coins"]:
-			var multiplier := 1.0
-			if added.behavior.trigger == GameplayBehavior.Trigger.PERIODIC:
-				multiplier = stats.interval / extra.interval
-			stats.coin_amount += extra.coin_amount * multiplier
-			return true
-		if _is_support(base):
-			stats.intensity += extra.intensity
-			return true
+		# Retain the recipient's cadence and critical roll. Strength is per activation.
+		if not is_nan(stats.damage):
+			stats.damage += extra.damage
+		if not is_nan(stats.duration):
+			for effect: String in behavior.effects:
+				if effect in TIMED_EFFECTS and not _uses_intensity(effect):
+					var duration := recipient.parameters_for(effect).duration
+					var reinforced := stats.copy()
+					reinforced.duration = duration + extra.duration
+					recipient.effect_parameters[effect] = reinforced
+			# Damage-over-time strength stacks without also multiplying its lifetime.
+			stats.duration = maxf(stats.duration, extra.duration)
+		stats.intensity += extra.intensity
+		recipient.sources.append_array(added.sources)
+		if not is_nan(stats.coin_amount):
+			stats.coin_amount += extra.coin_amount
+		return true
 	return false
+
+static func _same_footprint(a: BehaviorParameters, b: BehaviorParameters) -> bool:
+	return is_equal_approx(a.radius, b.radius) \
+		and (is_nan(a.reach) and is_nan(b.reach) or is_equal_approx(a.reach, b.reach)) \
+		and (is_nan(a.critical) and is_nan(b.critical) or is_equal_approx(a.critical, b.critical))
+
+static func _uses_intensity(effect: String) -> bool:
+	return effect in ["poison", "burn", "bleed", "volatile"]
 
 func with_support(bonuses: Dictionary[String, float]) -> TowerConfiguration:
 	if bonuses.is_empty():
@@ -261,37 +270,35 @@ static func _utility_parameters(behavior: GameplayBehavior, power: float, rate: 
 		result.interval = maxf(MIN_INTERVAL, BehaviorParameters.base_value(overrides.interval, 1.0) / rate)
 	return result
 
-static func _add_effects(resolved: ResolvedBehavior, upgrades: Array[UpgradeDefinition]) -> void:
+static func _attach_effects(resolved: ResolvedBehavior, upgrades: Array[UpgradeDefinition]) -> void:
 	var effects := resolved.behavior.effects.duplicate()
-	var base := resolved.parameters
+	var base := resolved.parameters.copy()
 	for upgrade in upgrades:
-		for effect in upgrade.added_effects:
-			var merged := BehaviorParameters.new()
-			merged.damage = base.damage * upgrade.effect_damage_factor
-			merged.duration = base.duration * upgrade.effect_duration_factor
-			merged.intensity = base.intensity * upgrade.effect_intensity_factor
-			_merge_effect(resolved, effects, effect, merged)
 		for effect: String in upgrade.effect_factors:
 			var factors := upgrade.effect_factors[effect]
-			var merged := BehaviorParameters.new()
-			merged.damage = base.damage * BehaviorParameters.base_value(factors.damage, 1.0)
-			merged.duration = base.duration * BehaviorParameters.base_value(factors.duration, 1.0)
-			merged.intensity = base.intensity * BehaviorParameters.base_value(factors.intensity, 1.0)
-			_merge_effect(resolved, effects, effect, merged)
-			resolved.control_impact = _has_only_control_effects(effects)
+			var contribution := base.copy()
+			contribution.damage *= BehaviorParameters.base_value(factors.damage, 1.0)
+			contribution.duration *= BehaviorParameters.base_value(factors.duration, 1.0)
+			contribution.intensity *= BehaviorParameters.base_value(factors.intensity, 1.0)
+			if effects.has(effect):
+				var existing := resolved.parameters_for(effect)
+				if effect == "physical":
+					resolved.parameters.damage += contribution.damage
+					continue
+				if effect == "lightning":
+					contribution.damage += existing.damage
+				elif _uses_intensity(effect):
+					contribution.intensity += existing.intensity
+					contribution.duration = maxf(contribution.duration, existing.duration)
+				elif effect not in ["pull", "rewind", "knockback"]:
+					contribution.duration += existing.duration
+			else:
+				effects.append(effect)
+				if effect == "physical":
+					continue
+			resolved.effect_parameters[effect] = contribution
 	if effects != resolved.behavior.effects:
 		resolved.behavior = resolved.behavior.with_effects(effects)
-
-static func _merge_effect(resolved: ResolvedBehavior, effects: Array[String], effect: String,
-		merged: BehaviorParameters) -> void:
-	if effects.has(effect):
-		var existing := resolved.parameters_for(effect)
-		merged.damage = maxf(existing.damage, merged.damage)
-		merged.duration = maxf(existing.duration, merged.duration)
-		merged.intensity = maxf(existing.intensity, merged.intensity)
-	else:
-		effects.append(effect)
-	resolved.effect_parameters[effect] = merged
 
 static func _has_only_control_effects(effects: Array[String]) -> bool:
 	for effect in effects:
@@ -299,7 +306,8 @@ static func _has_only_control_effects(effects: Array[String]) -> bool:
 			return false
 	return true
 
-static func _attach_secondary(parent: ResolvedBehavior, behavior: GameplayBehavior, area: float) -> void:
+static func _attach_secondary(parent: ResolvedBehavior, behavior: GameplayBehavior, area: float,
+		identity: String) -> void:
 	var base := parent.parameters
 	var overrides := behavior.overrides
 	var parameters := BehaviorParameters.new()
@@ -307,36 +315,23 @@ static func _attach_secondary(parent: ResolvedBehavior, behavior: GameplayBehavi
 	parameters.duration = base.duration * BehaviorParameters.base_value(overrides.duration, 1.0)
 	parameters.radius = BehaviorParameters.base_value(overrides.radius, 0.0) * area
 	parameters.intensity = base.intensity * BehaviorParameters.base_value(overrides.intensity, 1.0)
-	# Equivalent attachments share one execution within this projectile batch.
-	for attached in parent.secondaries:
-		var existing := attached.behavior
-		var stats := attached.parameters
-		if existing.targeting == behavior.targeting and existing.hit_condition == behavior.hit_condition \
-				and existing.effects == behavior.effects and stats.damage == parameters.damage \
-				and stats.duration == parameters.duration and stats.radius == parameters.radius \
-				and stats.intensity == parameters.intensity:
-			return
 	var secondary := ResolvedBehavior.new()
 	secondary.behavior = behavior
 	secondary.specification = behavior
-	var key := behavior.semantic_id()
-	var occurrence := 0
-	for attached: ResolvedBehavior in parent.secondaries:
-		occurrence += int(attached.specification.semantic_id() == key)
-	secondary.semantic_id = "%s:%d" % [key, occurrence]
+	secondary.semantic_id = identity
+	secondary.sources = [identity]
 	secondary.parameters = parameters
-	parent.secondaries.append(secondary)
+	if not _reinforce(parent.secondaries, secondary):
+		parent.secondaries.append(secondary)
 
 static func _attack_parameters(score: int, behavior: GameplayBehavior, bonuses: Dictionary) -> BehaviorParameters:
 	var budget := float(score)
 	var tuning: Array = TUNING[behavior.delivery]
 	var allocation := float(tuning[0]) * (0.74 if behavior.effects.size() >= 2 else 1.0)
-	if behavior.modifier in ["pierce", "spread"]:
+	if behavior.piercing:
 		allocation *= 0.86
 	var damage := (2.3 + 0.84 * budget) * allocation
 	var reach := float(tuning[2]) + minf(0.65, budget * 0.032)
-	if behavior.modifier == "critical":
-		reach += 0.42
 	var duration := 1.2 + minf(1.1, budget * 0.085)
 	var overrides := behavior.overrides
 	var damage_factor := 1.0 + float(bonuses.get("damage", 0.0))
@@ -347,5 +342,5 @@ static func _attack_parameters(score: int, behavior: GameplayBehavior, bonuses: 
 	result.radius = BehaviorParameters.base_value(overrides.radius, tuning[3])
 	result.duration = BehaviorParameters.base_value(overrides.duration, duration) * (1.0 + float(bonuses.get("duration", 0.0)))
 	result.intensity = BehaviorParameters.base_value(overrides.intensity, damage * 0.56 / duration) * damage_factor
-	result.critical = clampf(BehaviorParameters.base_value(overrides.critical, 0.30 if behavior.modifier == "critical" else 0.0) + float(bonuses.get("critical", 0.0)), 0.0, 1.0)
+	result.critical = clampf(BehaviorParameters.base_value(overrides.critical, 0.0) + float(bonuses.get("critical", 0.0)), 0.0, 1.0)
 	return result

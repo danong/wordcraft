@@ -8,7 +8,7 @@ const MAIN_SCENE := preload("res://scenes/main.tscn")
 
 var _directory := "user://test-persistence-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var _store := WordcraftPersistence.new(_directory)
-var _corpus := PlayableCorpus.new(PackedStringArray(Fixture.WORDS))
+var _corpus := Fixture.local_corpus()
 var _failed := 0
 
 func _initialize() -> void:
@@ -22,6 +22,7 @@ func _run() -> void:
 	_check_profile()
 	_check_completion_retry()
 	_check_daily()
+	_check_checkpoint_migration()
 	_remove_tree(_directory)
 	quit(1 if _failed else 0)
 
@@ -63,7 +64,7 @@ func _check_records() -> void:
 		and _contents("campaign") == broken and _store.settings_feedback.is_empty(),
 		"Corrupt checkpoint is preserved and settings load independently")
 	var snapshot := Fixture.opening_session().build_snapshot()
-	records.write_record("campaign", 4, snapshot)
+	records.write_record("campaign", 999, snapshot)
 	var newer := _contents("campaign")
 	_check(_store.load_campaign(_corpus) == null and _store.campaign_feedback.contains("version")
 		and _contents("campaign") == newer, "Unknown campaign version is preserved")
@@ -117,7 +118,7 @@ func _check_trace() -> void:
 	var level_copy := LevelDefinition.from_snapshot(JSON.parse_string(_encode(level.snapshot())))
 	_check(level_copy != null and _encode(level_copy.snapshot()) == _encode(level.snapshot()),
 		"Complete level round trip preserves route order, terrain, mixes, armor and signed seeds")
-	var run := GameSession.new(level, PackedStringArray(), "", "", _corpus)
+	var run := GameSession.new(level, _corpus)
 	for placement: Array in [["AIM", 1, 0], ["RAT", 2, 0], ["TEA", 3, 0], ["COACH", 2, 2], ["MINT", 4, 1]]:
 		_check(Fixture.place(run, placement[0], Vector2i(placement[1], placement[2])).is_empty(), "Fixture places tower")
 	var site := Vector2i(3, 0)
@@ -272,7 +273,7 @@ func _check_lifecycle() -> void:
 	app.dialog.confirmed.emit()
 	_check(_store.load_campaign(_corpus).level.seed_word == "STONE" and _contents("settings") == saved_settings,
 		"Confirmed new run replaces just the campaign")
-	var alternate := GameSession.new(Fixture.alternate_level(), PackedStringArray(), "", "", _corpus)
+	var alternate := GameSession.new(Fixture.alternate_level(), _corpus)
 	app._begin_campaign(alternate)
 	alternate.start_wave()
 	Fixture.advance(alternate, 3000)
@@ -458,7 +459,7 @@ func _check_daily() -> void:
 		"Version 1 profile retains discoveries and starts without participation")
 
 	var official := CampaignAttempt.new()
-	official.daily = {"date": "2024-02-29", "ruleset": 1, "official": true}
+	official.daily = {"date": "2024-02-29", "ruleset": DailyChallenge.RULESET, "official": true}
 	var checkpoint_staging := directory.path_join("campaign.json.tmp")
 	DirAccess.make_dir_absolute(checkpoint_staging)
 	_check(not store.save_campaign(run, official) and profile.official.is_empty()
@@ -503,7 +504,7 @@ func _check_daily() -> void:
 
 	# Recover an official result with only its receipt and old checkpoint on disk.
 	official = CampaignAttempt.new()
-	official.daily = {"date": "2024-03-01", "ruleset": 1, "official": true}
+	official.daily = {"date": "2024-03-01", "ruleset": DailyChallenge.RULESET, "official": true}
 	store.save_campaign(run, official)
 	run.start_wave()
 	run.combat.core = 0
@@ -518,9 +519,73 @@ func _check_daily() -> void:
 	store.load_profile(profile)
 	_check(profile.statistics().completed == 1, "Reload deduplicates the official completion")
 	var share := ResultShare.format(result)
-	_check(share.begins_with("WORDCRAFT DAILY · 2024-03-01 / v1 · Official\n")
+	_check(share.begins_with("WORDCRAFT DAILY · 2024-03-01 / v%d · Official\n" % DailyChallenge.RULESET)
 		and share.contains("Defeat · 0/") and share.contains("Core: 0/") and not share.contains(official.id),
 		"Share text identifies challenge, result and designation without attempt ID")
 	_check(ResultShare.format(legacy.complete(run)).begins_with("WORDCRAFT CAMPAIGN\n")
 		and ResultShare.format(official.practice().complete(run)).contains("· Practice\n"),
 		"Share text covers ordinary campaigns and practice")
+
+
+func _check_checkpoint_migration() -> void:
+	var directory := _directory.path_join("migration")
+	var records := Records.new(directory)
+	var store := WordcraftPersistence.new(directory)
+	var app := MAIN_SCENE.instantiate() as Main
+	var run := Fixture.alternate_session()
+	var id := CampaignAttempt.new()
+	Fixture.place(run, "TEA", Vector2i.ZERO)
+	Fixture.place(run, "EAT", Vector2i.RIGHT)
+	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
+	run.towers[0].cooldowns[0] = 0.125
+	var base := run.build_snapshot()
+	for tower: Dictionary in base.towers:
+		tower.cooldowns = tower.cooldowns.values()
+	records.write_record("campaign", 3, {"attempt": id.id, "daily": {}, "build": base})
+	var migrated := store.load_campaign(run.corpus)
+	_check(migrated != null and migrated.towers[0].cooldowns == [0.125],
+		"Ordinary legacy checkpoints without upgrades migrate their positional cooldowns")
+
+	Fixture.upgrade(run, "GOLDEN", Vector2i.ZERO)
+	var upgraded := run.build_snapshot()
+	for tower: Dictionary in upgraded.towers:
+		tower.cooldowns = tower.cooldowns.values()
+	records.write_record("campaign", 3, {"attempt": id.id, "daily": {}, "build": upgraded})
+	var profile := PlayerProfile.new()
+	var earlier := CampaignAttempt.new()
+	profile.discover("TEA", "tower", earlier.id, 100)
+	_check(store.load_campaign(run.corpus, profile) == null and store.campaign_feedback.contains("ruleset"),
+		"Legacy upgraded checkpoints retire with new-run feedback")
+	_check(profile.discoveries.TEA.tower.at == 100 and profile.discoveries.TEA.upgrade.attempt == earlier.id
+		and profile.discoveries.TEA.board.at == null and profile.discoveries.GOLDEN.upgrade.at == null
+		and profile.discoveries.GOLDEN.upgrade.attempt == id.id,
+		"Recovery fills committed roles without changing provenance or inventing dates")
+	var readback := PlayerProfile.new()
+	store.load_profile(readback)
+	_check(not store.profile_locked and readback.counts() == profile.counts()
+		and readback.discoveries.TEA.tower.at == 100
+		and readback.discoveries.GOLDEN.upgrade == profile.discoveries.GOLDEN.upgrade,
+		"Recovered discovery roles survive reload")
+
+	var daily := CampaignAttempt.new()
+	daily.daily = {"date": "2024-02-29", "ruleset": 2, "official": true}
+	records.write_record("campaign", 3, {"attempt": daily.id, "daily": daily.daily, "build": base})
+	_check(store.load_campaign(run.corpus, readback) == null and store.campaign_feedback.contains("ruleset"),
+		"Historical daily checkpoints retire even when their build has no upgrades")
+	_check(daily.practice().daily.ruleset == DailyChallenge.RULESET, "Practice uses current rules")
+
+	store.save_campaign(run, id)
+	app.corpus = run.corpus
+	app.persistence = store
+	root.add_child(app)
+	app._resume()
+	var staging := directory.path_join("campaign.json.tmp")
+	DirAccess.make_dir_absolute(staging)
+	var active := app.session
+	app._begin_campaign(active.restart())
+	_check(app.session == active and app.attempt.id == id.id and not store.campaign_feedback.is_empty(),
+		"Failed checkpoint replacement keeps the live campaign and identity")
+	DirAccess.remove_absolute(staging)
+	app._begin_campaign(active.restart())
+	_check(app.session != active and app.attempt.id != id.id, "Replacement succeeds after storage recovers")
+	app.free()

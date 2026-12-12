@@ -1,6 +1,7 @@
 extends Control
 
 const Session := preload("res://src/session.gd")
+const Completion := preload("res://src/campaign_completion.gd")
 const CampaignView := preload("res://src/campaign_view.gd")
 const LevelGenerator := preload("res://src/level_generator.gd")
 const SettingsScreen := preload("res://src/settings_screen.gd")
@@ -50,7 +51,7 @@ func _ready() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument == "--authored":
 			persistence = null
-			_open_campaign(Session.new(null, PackedStringArray(), "", "", corpus))
+			_open_campaign(Session.new(null, corpus))
 			return
 		if argument.begins_with("--seed-word="):
 			persistence = null
@@ -266,7 +267,7 @@ func _choose_seed(raw: String) -> void:
 		seed_selection.show_error("Level generation failed.")
 		return
 	_confirm_replacement("Start a new run?", "New run", func() -> void:
-		_begin_campaign(Session.new(generated.level, PackedStringArray(), "", "", corpus))
+		_begin_campaign(Session.new(generated.level, corpus))
 	)
 
 func _discard_campaign() -> void:
@@ -286,16 +287,14 @@ func _begin_campaign(run: Session, context: CampaignAttempt = null) -> void:
 	if _confirming_official or not run.can_build():
 		return
 	var identity := context if context != null else CampaignAttempt.new()
-	# Preserve a resumable official attempt if its replacement cannot be saved.
-	var previous := _active_attempt()
-	var must_save := identity.is_official() or (previous != null and previous.is_official()
-		and profile.official_id(previous.daily.date) == previous.id)
-	if must_save and persistence != null:
-		persistence.retry_profile(profile)
-	if must_save and (persistence == null or not persistence.save_campaign(run, identity)):
-		if identity.is_official():
-			_official_start_failed = true
-			_show_daily()
+	if persistence != null:
+		var replacing := _active_attempt() != null
+		if not persistence.stage_campaign(profile, run, identity, replacing):
+			if identity.is_official():
+				_official_start_failed = true
+				_show_daily()
+			return
+	elif identity.is_official():
 		return
 	if identity.is_official():
 		_discard_campaign()
@@ -306,8 +305,6 @@ func _begin_campaign(run: Session, context: CampaignAttempt = null) -> void:
 	_saved_run = null
 	_saved_attempt = null
 	_open_campaign(run, identity)
-	if not must_save:
-		_checkpoint_campaign()
 
 func _checkpoint_campaign() -> void:
 	if persistence != null:
@@ -410,26 +407,9 @@ func _show_completion() -> void:
 	print("WORDCRAFT_COMPLETION ", session.combat.outcome)
 	var content := CenterContainer.new()
 	_mount(content, true)
-	var won := session.combat.outcome == "won"
-	var menu := UI.menu_panel(content, "VICTORY" if won else "DEFEAT")
-	var result := attempt.complete(session)
-	menu.add_child(UI.label("%d / %d waves  ·  %d / %d core" % [
-		result.cleared, result.length, result.core, result.initial], 14, UI.MUTED))
-	var discoveries := profile.discovered_in(attempt.id)
-	if not discoveries.is_empty():
-		menu.add_child(UI.label("Discovered this attempt", 16))
-		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size.y = mini(discoveries.size(), 4) * 24
-		menu.add_child(scroll)
-		scroll.add_child(UI.label("\n".join(discoveries), 14, UI.MUTED))
-	if not attempt.daily.is_empty():
-		menu.add_child(UI.label("%s  ·  %s" % [attempt.daily_key(), ResultShare.designation(attempt.daily)], 14, UI.MUTED))
-	var share := ResultCopy.new()
-	menu.add_child(share)
-	share.setup(result)
-	UI.button(menu, "Replay seed" if attempt.daily.is_empty() else "Replay as practice", _restart).grab_focus()
-	UI.button(menu, "New run", _show_seed.bind(session.level.seed_word))
-	UI.button(menu, "Main menu", _show_menu)
+	var result: Dictionary = profile.campaigns.get(attempt.id, attempt.complete(session))
+	Completion.populate(content, result, profile.discovered_in(attempt.id),
+		_restart, _show_seed.bind(session.level.seed_word), _show_menu)
 
 func _restart() -> void:
 	var action := func() -> void:
@@ -551,7 +531,7 @@ func _choose_daily(challenge: DailyChallenge, official: bool) -> void:
 			return
 		var context := CampaignAttempt.new()
 		context.daily = {"date": challenge.date, "ruleset": DailyChallenge.RULESET, "official": official}
-		_begin_campaign(Session.new(generated.level, PackedStringArray(), "", "", corpus), context)
+		_begin_campaign(Session.new(generated.level, corpus), context)
 	if official:
 		var message := "Starting uses your one official attempt for %s UTC. You can resume from the menu." % challenge.date
 		if _active_attempt() != null:

@@ -27,7 +27,7 @@ static func valid_id(id: Variant) -> bool:
 static func now() -> int:
 	return int(Time.get_unix_time_from_system())
 
-func discover(word: String, role: String, attempt: String, timestamp: int) -> bool:
+func discover(word: String, role: String, attempt: String, timestamp: Variant) -> bool:
 	if not discoveries.has(word):
 		discoveries[word] = {}
 	if discoveries[word].has(role):
@@ -106,7 +106,7 @@ func restore(data: Dictionary) -> bool:
 		for role: Variant in roles:
 			var discovery: Variant = roles[role]
 			if not ROLES.has(role) or not discovery is Dictionary or not valid_id(discovery.get("attempt")) \
-					or not Values.integer(discovery.get("at"), 0, 253402300799):
+					or not discovery.has("at") or (discovery.at != null and not Values.integer(discovery.at, 0, 253402300799)):
 				return false
 	for id: Variant in data.campaigns:
 		if not valid_id(id) or not valid_result(data.campaigns[id]):

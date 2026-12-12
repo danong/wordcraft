@@ -1,7 +1,6 @@
 extends SceneTree
 
 const Fixture := preload("res://tests/game_fixture.gd")
-const Catalog := preload("res://src/semantic_catalog.gd")
 const DefaultLevel := preload("res://src/default_level.gd")
 const Tile := LevelDefinition.Terrain
 
@@ -14,7 +13,7 @@ func _initialize() -> void:
 	quit(1 if failures > 0 else 0)
 
 func _check_tile_parameters() -> void:
-	var definition := Catalog.from_catalog({
+	var definition := Fixture.attack_definition({
 		"range": 3.0, "radius": 1.4, "interval": 0.19, "damage": 5.0,
 		"duration": 4.0, "delivery": "pulse",
 		"effects": ["physical", "lightning", "burn", "bleed", "poison", "oil", "volatile", "knockback"],
@@ -45,12 +44,13 @@ func _check_tile_parameters() -> void:
 		_close(configuration.behaviors[2].parameters.intensity, 0.25, "Support strength")
 		_check(configuration.terrain_applied, "Every tile affects its compatible behavior")
 		var passive := TowerDefinition.new()
+		passive.entry = definition.entry
 		passive.behaviors = [support]
 		_check(not TowerConfiguration.resolve(passive, {}, [], tile).terrain_applied, "Support-only towers receive no terrain benefit")
 	_close(definition.behaviors[0].overrides.damage, 5.0, "Repeated resolution leaves catalog parameters intact")
-	var venom := UpgradeDefinition.for_word("VENOMOUS", 13)
-	var projectile := Catalog.from_catalog({})
-	var installed: Array[UpgradeDefinition] = [venom, UpgradeDefinition.for_word("GOLDEN", 8)]
+	var venom := Fixture.authored_upgrade("VENOMOUS")
+	var projectile := Fixture.attack_definition({})
+	var installed: Array[UpgradeDefinition] = [venom, Fixture.authored_upgrade("GOLDEN")]
 	var base := TowerConfiguration.resolve(projectile, {}, installed)
 	var poisoned := TowerConfiguration.resolve(projectile, {}, installed, Tile.PSN)
 	var golden := TowerConfiguration.resolve(projectile, {}, installed, Tile.GOLD)
@@ -58,12 +58,12 @@ func _check_tile_parameters() -> void:
 		base.behaviors[0].parameters_for("poison").intensity * 2, "Poison terrain doubles upgrade-added poison")
 	_close(golden.behaviors[1].parameters_for("coins").coin_amount,
 		base.behaviors[1].parameters_for("coins").coin_amount * 2, "Gold terrain doubles upgrade-added income")
-	var spread := Catalog.from_catalog({"effects": ["poison"], "modifier": "spread"})
+	var spread := Fixture.attack_definition({"effects": ["poison"], "modifier": "spread"})
 	var ordinary_spread := TowerConfiguration.resolve(spread, {}).behaviors[0]
 	var enhanced_spread := TowerConfiguration.resolve(spread, {}, [], Tile.PSN).behaviors[0]
 	_close(enhanced_spread.secondaries[0].parameters_for("poison").intensity,
 		ordinary_spread.secondaries[0].parameters_for("poison").intensity * 2, "Spread rate scales once")
-	var fast := Catalog.from_catalog({"interval": 0.5})
+	var fast := Fixture.attack_definition({"interval": 0.5})
 	var tempo := TowerConfiguration.resolve(fast, {}, [], Tile.SPD)
 	_close(tempo.behaviors[0].parameters.interval, 0.25, "Speed doubles uncapped frequency")
 	var amplified := tempo.with_support({"behavior_rate": 0.5, "attack_rate": 0.5})
@@ -78,7 +78,7 @@ func _check_tile_parameters() -> void:
 		"Attack effects have distinct comparison identifiers")
 
 func _check_status_execution() -> void:
-	var defense := Catalog.from_catalog({"effects": ["poison", "burn", "stun", "root", "oil"], "duration": 8.0})
+	var defense := Fixture.attack_definition({"effects": ["poison", "burn", "stun", "root", "oil"], "duration": 8.0})
 	var tower := TowerInstance.new(Vector2i.ZERO, defense, Tile.DMG)
 	var attack := tower.configuration.behaviors[0]
 	var session := Fixture.create_session()
@@ -101,7 +101,7 @@ func _check_prospective_resolution() -> void:
 	var level := LevelDefinition.create(Vector2i(8, 6),
 		[[Vector2i(0, 5), Vector2i(7, 5)]], DefaultLevel.waves(), 20, "FIRESTONE", 42,
 		{Vector2i(3, 0): Tile.DMG})
-	var session := GameSession.new(level, PackedStringArray(Fixture.WORDS + ["EXPLOSIVE", "VENOMOUS", "GOLDEN"]))
+	var session := GameSession.new(level, Fixture.local_corpus(Fixture.WORDS + ["EXPLOSIVE", "VENOMOUS", "GOLDEN"]))
 	var cell := Vector2i(3, 0)
 	_check(Fixture.place(session, "AIM", Vector2i(1, 0)).is_empty(), "Place A")
 	_check(Fixture.place(session, "RAT", Vector2i(2, 0)).is_empty(), "Place R")

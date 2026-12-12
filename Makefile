@@ -12,9 +12,9 @@ SEMANTIC_PYTHON ?= tools/semantic/.venv/bin/python
 
 GODOT_LOCAL = bash scripts/godot-local.sh "$(GODOT)"
 BROWSER_ARGS = --scenario=$(SCENARIO) --viewport=$(VIEWPORT) $(if $(SCREENSHOT),--screenshot="$(SCREENSHOT)")
-TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test generator_test terrain_test persistence_test
+TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test generator_test terrain_test persistence_test composition_audit
 
-.PHONY: generation-report generation-screenshot import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync
+.PHONY: composition-audit generation-report generation-screenshot import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync
 import:
 	@$(GODOT_LOCAL) --headless --path . --editor --import
 
@@ -22,6 +22,10 @@ run: import
 	@$(GODOT_LOCAL) --path . $(if $(AUTHORED),-- --authored,$(if $(SEED_WORD),-- --seed-word="$(SEED_WORD)"))
 
 test: test-catalog test-game
+
+composition-audit: import
+	@$(GODOT_LOCAL) --headless --path . --script tests/composition_audit.gd -- --report
+	@cat build/composition-audit.txt
 
 generation-report: import
 	@$(GODOT_LOCAL) --headless --path . --script tests/generator_test.gd -- --report
@@ -69,7 +73,7 @@ semantic-sync:
 
 corpus:
 	@test -x "$(SEMANTIC_PYTHON)" || { echo 'Semantic environment missing. Run make semantic-sync.' >&2; exit 1; }
-	@OPENBLAS_NUM_THREADS=1 "$(SEMANTIC_PYTHON)" tools/semantic/generate.py --production-v2 --offline --output .cache/semantic-v2/words.json --report .cache/semantic-v2/production.json
+	@OPENBLAS_NUM_THREADS=1 "$(SEMANTIC_PYTHON)" tools/semantic/generate.py --production-v2 --offline $(CORPUS_FLAGS) --output .cache/semantic-v2/words.json --report .cache/semantic-v2/production.json
 	@mv .cache/semantic-v2/words.json data/words.json
 
 corpus-v1:

@@ -10,7 +10,7 @@ var targeting: Targeting = Targeting.NONE
 var hit_condition: HitCondition = HitCondition.ALWAYS
 var delivery: String
 var effects: Array[String] = []
-var modifier: String
+var piercing: bool
 var overrides := BehaviorParameters.new()
 var secondary: GameplayBehavior
 
@@ -41,11 +41,14 @@ func with_effects(resolved_effects: Array[String]) -> GameplayBehavior:
 	copy.hit_condition = hit_condition
 	copy.delivery = delivery
 	copy.effects = resolved_effects
-	copy.modifier = modifier
+	copy.piercing = piercing
 	copy.overrides = overrides
 	copy.secondary = secondary
 	return copy
 
 # Use the original specification so merged effects are compared as rows of the same behavior.
 func semantic_id() -> String:
-	return "%d/%d/%d/%s/%s/%s" % [trigger, targeting, hit_condition, delivery, modifier, ",".join(effects)]
+	return "%d/%d/%d/%s/%s/%s" % [trigger, targeting, hit_condition, delivery, str(piercing), ",".join(effects)]
+
+func signature() -> Array:
+	return [semantic_id(), overrides.signature(), [] if secondary == null else secondary.signature()]
