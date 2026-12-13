@@ -4,7 +4,7 @@ The Godot scene translates input into session commands and draws state. The sess
 
 ```text
 versioned catalog → SemanticCatalog → LexicalEntry + TowerDefinition + UpgradeDefinition
-base + upgrade contributions → composition and parameters → terrain → source configuration
+base + passives + installed and board contributions → composition and parameters → terrain → source configuration
 source configurations → nonrecursive incoming support → effective configuration → combat
 effective configuration + PlayerProfile → WordKnowledge → inspector and board previews
 fixed tick → spawn → BehaviorExecution → AttackDelivery → EffectResolution
@@ -13,7 +13,7 @@ fixed tick → spawn → BehaviorExecution → AttackDelivery → EffectResoluti
 
 A `LexicalEntry` holds the spelling, score and senses. A `TowerDefinition` owns the base behavior specifications. Both are shared and read-only once loaded. `SemanticCatalog` loads V2 and supplies the standard projectile definition for dictionary-only words. V2 shares a lexical record between its tower and upgrade profiles and allows either profile to request generic behavior independently.
 
-Each placed `TowerInstance` tracks its cell and terrain identity, three upgrade slots, board bonuses, incoming support and per-behavior cooldowns. `LevelDefinition` supplies the terrain identity at construction. `TowerConfiguration` resolves the definition, upgrades and word bonuses, then applies terrain once to compatible parameters after effect merges and attachment derivation. It computes incoming support from resolved source configurations and applies it to the recipient. Support is nonrecursive. Combat and the inspector consume the same effective parameters. Re-resolution preserves remaining cooldowns by source identity. Base identity is the definition behavior index. Independent upgrade identity is the installed word and its behavior index. Reinforcement retains the recipient identity and tracks its contributors, so a group can inherit its cooldown from a surviving source if the leading contribution is removed. Slot indices and shared object identity play no role.
+Each placed `TowerInstance` tracks its cell and terrain identity, three upgrade slots, board bonuses, incoming support and per-behavior cooldowns. `LevelDefinition` supplies the terrain identity at construction. `TowerConfiguration` resolves the definition, upgrades and word bonuses, then applies terrain once to compatible parameters after effect merges and attachment derivation. It computes incoming support from resolved source configurations and applies it to the recipient. Support is nonrecursive. Combat and the inspector consume the same effective parameters. Re-resolution preserves remaining cooldowns by source identity. Base identity is the definition behavior index. Independent contribution identity combines origin (slot upgrade, row or column), word and behavior index. Reinforcement retains the recipient identity and tracks its contributors, so a group can inherit its cooldown from a surviving source if the leading contribution is removed. Slot indices and shared object identity play no role.
 
 Placement rescans the affected row and column. Preview uses the same scan and bonus accumulation with a shallow hypothetical occupancy. It resolves the candidate and any existing source configurations whose word bonuses would change, then uses the shared support calculation. Upgrade preview copies the slots, validates the proposal and resolves it with the recipient's terrain, board bonuses and incoming support. Prospective lookups leave the shared fallback definition cache untouched.
 
@@ -22,6 +22,8 @@ A `GameplayBehavior` specifies a trigger, targeting, optional delivery, ordered 
 The V2 loader evaluates score-affine catalog parameters and supplies the single runtime upgrade representation. Authored catalog tests use the same loader. Combat fixtures may supply explicit behavior specifications. The legacy classifier remains offline for historical evaluation.
 
 `TowerConfiguration.resolve` folds numeric modifiers across the installed set, resolves each base and candidate specification with those modifiers and board bonuses, and places or reinforces behavior candidates. It then derives recipient-relative direct and on-hit attachments and applies terrain once. Incoming support reads those source configurations, applies to the recipient once, and never feeds back into source bonuses. `TowerInstance` maintains source and effective configurations. Sessions use the same path for previews, committed commands, and restore. See [upgrade composition](design.md#upgrade-composition) for compatibility and stacking.
+
+Board scans store canonical upgrades by axis in semantic mode. Earlier presets retain the fixed bonus mapping for replay. `UpgradeDefinition.weighted` creates a local contribution with scaled modifiers and shared read-only specifications. `TowerConfiguration` scales resolved payloads before reinforcement and attachments at derivation. Only catalog contributions enter this pipeline. No member reads another tower’s combined effects to make a board word.
 
 ## Execution order
 
@@ -41,7 +43,9 @@ A `LevelDefinition` supplies board dimensions, routes, terrain, wave specificati
 
 The definition expands route waypoints into ordered cells and stores roads, blocked cells, and enhancements in one read-only typed terrain lookup. Unlisted in-bounds cells are ordinary terrain. Placement queries this same definition. The board draws distinct entrances and exits and marks merge and branch junctions using unique directed edges. It applies a uniform display transform to the grid, combat, and pointer input. `Combat` assigns spawns round robin in definition order, uses each wave's mix and stat adjustments, and charges every leak against one core health pool. Enemy actors, spawn clocks, and wave progression belong to `Combat`. Restart keeps the definition and resets the rack and combat RNGs to their configured seeds. Authored levels default both streams to the level seed.
 
-`Session` owns the coin balance, rack, capacity, first reroll availability and grid. After stepping combat it adds the guaranteed reward to total earnings on a clear and credits the earnings delta before saving or finishing. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The session fills vacancies from its seeded bag before checking for rescue. On eligible refills, specialists can replace fresh draws within the original vacancy budget. Rescue prioritizes words that reuse retained letters and replaces unused fresh tiles first. Both insertions select positions with the rack RNG. The rack view owns display order, draft reservations, and a separate shuffle RNG. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. `PlayableCorpus` owns the validated catalog and dictionary, rack indexes, seed choices and cached fallback definitions. The application loads it once and shares it with each fresh session.
+`Session` owns the buff and perk IDs, coin balance, rack, capacity, first reroll availability and grid. After stepping combat it adds the guaranteed reward to total earnings on a clear and credits the earnings delta before saving or finishing. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The session fills vacancies from its seeded bag before checking for rescue. On eligible refills, specialists can replace fresh draws within the original vacancy budget. Rescue prioritizes words that reuse retained letters and replaces unused fresh tiles first. Both insertions select positions with the rack RNG. The rack view owns display order, draft reservations, and a separate shuffle RNG. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. `PlayableCorpus` owns the validated catalog and dictionary, rack indexes, seed choices and cached fallback definitions. The application loads it once and shares it with each fresh session.
+
+A wildcard is a literal `?` only on the rack. Hints check sorted signatures with the same exact-first remainder rule used to spend tiles. Draft letter assignments and tile indices stay in the view. Purchases checkpoint through session commands.
 
 ## Application lifecycle
 
@@ -64,7 +68,7 @@ The application coordinates initialization, pre-wave and post-wave checkpoints, 
 | `settings.json` | `speed` (0 for ×1, 1 for ×2) and `reduced_motion` (boolean). Missing keys default to ×1 and false. Additional preference fields have their own validation and defaults. |
 | `profile.json` v2 | Discoveries, completed results keyed by attempt ID, and official registrations keyed by UTC date with attempt ID and ruleset. Version 1 starts with empty registrations and retains discoveries and results. |
 | `campaign.json` v4 | Attempt ID, gameplay ruleset, optional daily context, and the build payload. Continue requires the current ruleset and production balance. Older builds remain readable for discovery recovery. |
-| Campaign build | `level`, `rack`, `capacity`, `coins`, `exchanges`, rack `rng`, ordered `towers`, and `combat`. |
+| Campaign build | `level`, `rack`, `capacity`, `coins`, `exchanges`, `buff`, ordered `perks`, rack `rng`, ordered `towers`, and `combat`. |
 | Campaign `level` | Balance selector, board dimensions, ordered routes as expanded cells, blocked and enhanced terrain, ordered wave specifications with enemy mixes and armor bonuses, initial core HP, opening letters, seed word, and level/rack/combat seeds. Roads come from the routes. |
 | Campaign `towers` | Cell, base word, three nullable upgrade slots, and cooldowns keyed by resolved behavior identity. Tower ordering determines combat iteration and associates fractional income with its producer. |
 | Campaign `combat` | Completed wave count, current core HP, total coins earned, fractional income per tower, and combat RNG state. Transient enemies, status effects, fields, timers, and visual effects stay in live combat. |
@@ -89,16 +93,18 @@ Web official gameplay waits for readback of the matching checkpoint and registra
 
 ## Balance selection
 
-`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is `escalation-v4`. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage accepts only production.
+`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is `wordplay-v5`. It retains the enemy schedule of `escalation-v4`. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage accepts only production.
 
 Use an isolated development launch with an explicit seed or `--authored`. After `make import`, for example, run
 
 ```bash
 bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=original-v3
-bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=escalation-v4:growth=0:first=1
+bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=wordplay-v5:swap=2:wildcard=2
 ```
 
-`count` scales original integer counts before rounding. Health scales by `health × (1 + growth × progress²)` where progress runs from zero to one. `core`, `first` and `reward` are integer starting HP, first reroll price and clear payout. Repeat pricing and rack limits live in `GameSession`. The headless runner takes the same selector after a policy and slash. See [reproduction commands](balance.md#reproduce).
+`count` scales original integer counts before rounding. Health scales by `health × (1 + growth × progress²)` where progress runs from zero to one. `core`, `first` and `reward` are integer starting HP, first reroll price and clear payout. `swap` and `wildcard` set v5 tile prices. Repeat pricing and rack limits live in `GameSession`. The headless runner takes the same selector after a policy and slash. See [reproduction commands](wordplay.md#reproduce).
+
+`src/passives.gd` stores effect inputs, descriptions and the perk price ladder. The opening offer uses its own RNG seeded from the level seed. Keep pool order stable within a ruleset. A staged checkpoint with no choice reopens selection, including after daily registration. Passives are derived from validated IDs before tower restoration. They stay out of the profile.
 
 When publishing a changed balance, add a named preset, set the default and advance `GameSession.RULESET` for checkpoint and daily comparability. Preserve earlier results and registration dates. Change record versions for incompatible serialization changes and test recovery separately. Temporary overrides require no version change.
 
@@ -135,14 +141,14 @@ Compatible self-upgrades merge in configuration resolution and keep the base beh
 
 | Change | Start here |
 | --- | --- |
-| Balance and fixed-seed experiments | `src/balance.gd`, `tests/balance.gd`, [report](balance.md) |
+| Balance and fixed-seed experiments | `src/balance.gd`, `tests/balance.gd`, [report](wordplay.md) |
 | Daily selection, attempts and sharing | `src/daily_challenge.gd`, `src/campaign_attempt.gd`, `src/result_share.gd` |
 | Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
 | Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |
 | Local persistence | `src/persistence.gd`, `src/local_records.gd`, `src/snapshot_values.gd` |
 | Application navigation and settings | `src/main.gd`, `src/application_settings.gd`, `src/settings_screen.gd`, `src/seed_selection.gd` |
 | Shared corpus and indexes | `src/playable_corpus.gd` |
-| Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd` |
+| Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd`, `src/passives.gd` |
 | Tower and upgrade parameters | `src/tower_configuration.gd`, `src/upgrade_definition.gd` |
 | Ticks, targeting, effects and statuses | `src/combat.gd`, `src/behavior_execution.gd`, `src/attack_delivery.gd`, `src/effect_resolution.gd`, `src/enemy_status.gd` |
 | Input, draft, board drawing and inspector | `src/campaign_view.gd`, `src/rack_view.gd`, `src/board_view.gd`, `src/tower_inspector.gd` |

@@ -116,7 +116,7 @@ func _check_prospective_resolution() -> void:
 	_close(preview.support["damage_boost"], 0.2, "Preview incoming support")
 	var preview_damage := preview.configuration.behaviors[0].parameters.damage
 	var base_damage := TowerConfiguration.resolve(session.definition_for("TEA"), {}).behaviors[0].parameters.damage
-	_close(preview_damage, base_damage * 2.0 * 1.12 * 1.2, "Terrain, board word and support multiply")
+	_close(preview_damage, base_damage * 2.0 * (1.0 + session.corpus.upgrade_for("ART").power_bonus * 0.25) * 1.2, "Terrain, board word and support multiply")
 	_check(session.rng.state == random_state and session.rack == "TEAR" and session.tower_at(cell) == null
 		and session.board_words.is_empty() and rat.effective_configuration == rat_config
 		and rat.cooldowns[0] == 0.5, "Placement preview leaves run and cooldown state intact")

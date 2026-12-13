@@ -32,15 +32,27 @@ static func has_projectile_specialization(score: int, behavior: GameplayBehavior
 		or actual.critical > 0.0
 
 static func resolve(definition: TowerDefinition, bonuses: Dictionary,
-		upgrades: Array[UpgradeDefinition] = [], terrain := LevelDefinition.Terrain.ORDINARY) -> TowerConfiguration:
+		upgrades: Array[UpgradeDefinition] = [], terrain := LevelDefinition.Terrain.ORDINARY,
+		passives: Dictionary = {}) -> TowerConfiguration:
 	var ordered: Array[UpgradeDefinition] = []
 	for upgrade in upgrades:
 		if upgrade != null:
-			ordered.append(upgrade)
+			ordered.append(upgrade.weighted(1.0 + passives.installed, "upgrade") if passives.has("installed") else upgrade)
+	for axis: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		if bonuses.has(axis):
+			var enchantment: UpgradeDefinition = bonuses[axis]
+			ordered.append(enchantment.weighted(board_strength(passives), "row" if axis == Vector2i.RIGHT else "column"))
 	ordered.sort_custom(func(a: UpgradeDefinition, b: UpgradeDefinition) -> bool:
 		return a.composition_key() < b.composition_key())
 	var modifiers: Dictionary[String, float] = {}
+	for key: String in passives:
+		modifiers[key] = passives[key]
 	var power := 1.0
+	var length := definition.entry.word.length()
+	if length == 3:
+		power += float(passives.get("short", 0.0))
+	elif length >= 6:
+		power += float(passives.get("long", 0.0))
 	var piercing := false
 	for upgrade in ordered:
 		power += upgrade.power_bonus
@@ -58,7 +70,8 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 			if behavior.trigger == GameplayBehavior.Trigger.ON_HIT:
 				continue
 			var candidate := _resolve_spec(behavior, upgrade.score, bonuses, modifiers, power,
-				piercing, "upgrade:%s:%d" % [upgrade.word, index])
+				piercing, "%s:%s:%d" % [upgrade.source, upgrade.word, index])
+			_scale(candidate.parameters, behavior.effects, upgrade.weight)
 			if not _reinforce(configuration.behaviors, candidate):
 				configuration.behaviors.append(candidate)
 
@@ -75,10 +88,21 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 				for index in upgrade.added_behaviors.size():
 					var attachment := upgrade.added_behaviors[index]
 					if attachment.trigger == GameplayBehavior.Trigger.ON_HIT:
-						_attach_secondary(resolved, attachment, area, "%s:%d" % [upgrade.word, index])
+						_attach_secondary(resolved, attachment, area, "%s:%s:%d" % [upgrade.source, upgrade.word, index], upgrade.weight)
 		if terrain in LevelDefinition.ENHANCEMENTS and _apply_terrain(resolved, terrain):
 			configuration.terrain_applied = true
 	return configuration
+
+static func board_strength(passives: Dictionary) -> float:
+	return 0.25 * (1.0 + float(passives.get("board", 0.0)))
+
+# Scale payload once, retaining cadence, geometry and binary capabilities.
+static func _scale(stats: BehaviorParameters, effects: Array[String], weight: float) -> void:
+	stats.damage *= weight
+	stats.intensity *= weight
+	stats.coin_amount *= weight
+	if not effects.any(_uses_intensity):
+		stats.duration *= weight
 
 static func _resolve_spec(behavior: GameplayBehavior, score: int, bonuses: Dictionary,
 		modifiers: Dictionary[String, float], power: float, piercing: bool, identity: String) -> ResolvedBehavior:
@@ -280,6 +304,7 @@ static func _attach_effects(resolved: ResolvedBehavior, upgrades: Array[UpgradeD
 			contribution.damage *= BehaviorParameters.base_value(factors.damage, 1.0)
 			contribution.duration *= BehaviorParameters.base_value(factors.duration, 1.0)
 			contribution.intensity *= BehaviorParameters.base_value(factors.intensity, 1.0)
+			_scale(contribution, [effect], upgrade.weight)
 			if effects.has(effect):
 				var existing := resolved.parameters_for(effect)
 				if effect == "physical":
@@ -307,7 +332,7 @@ static func _has_only_control_effects(effects: Array[String]) -> bool:
 	return true
 
 static func _attach_secondary(parent: ResolvedBehavior, behavior: GameplayBehavior, area: float,
-		identity: String) -> void:
+		identity: String, weight := 1.0) -> void:
 	var base := parent.parameters
 	var overrides := behavior.overrides
 	var parameters := BehaviorParameters.new()
@@ -315,6 +340,7 @@ static func _attach_secondary(parent: ResolvedBehavior, behavior: GameplayBehavi
 	parameters.duration = base.duration * BehaviorParameters.base_value(overrides.duration, 1.0)
 	parameters.radius = BehaviorParameters.base_value(overrides.radius, 0.0) * area
 	parameters.intensity = base.intensity * BehaviorParameters.base_value(overrides.intensity, 1.0)
+	_scale(parameters, behavior.effects, weight)
 	var secondary := ResolvedBehavior.new()
 	secondary.behavior = behavior
 	secondary.specification = behavior

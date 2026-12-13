@@ -2,6 +2,7 @@ extends VBoxContainer
 
 signal composition_changed
 signal unavailable_letter(letter: String)
+signal wildcard_requested(index: int)
 signal expansion_requested
 
 const Session := preload("res://src/session.gd")
@@ -11,10 +12,11 @@ var candidate: String:
 	get:
 		var word := ""
 		for index: int in _pulled:
-			word += _session.rack[index]
+			word += _assigned.get(index, _session.rack[index])
 		return word
 
 var _session: Session
+var _assigned := {}
 var _pulled: Array[int] = []
 var _order: Array[int] = []
 var _rack_snapshot := ""
@@ -61,12 +63,14 @@ func _ready() -> void:
 func setup(session: Session) -> void:
 	_session = session
 	_pulled.clear()
+	_assigned.clear()
 	_order.clear()
 	_rack_snapshot = ""
 	refresh()
 
 func clear_draft() -> void:
 	_pulled.clear()
+	_assigned.clear()
 
 func compose(event: InputEventKey) -> void:
 	if not _session.can_build() or not event.pressed or event.echo:
@@ -76,7 +80,7 @@ func compose(event: InputEventKey) -> void:
 	match event.keycode:
 		KEY_BACKSPACE:
 			if not _pulled.is_empty():
-				_pulled.pop_back()
+				_assigned.erase(_pulled.pop_back())
 		_:
 			var code := event.unicode
 			if not ((code >= 65 and code <= 90) or (code >= 97 and code <= 122)):
@@ -85,6 +89,11 @@ func compose(event: InputEventKey) -> void:
 			for index: int in _order:
 				if _session.rack[index] == letter and not _pulled.has(index):
 					_pull(index)
+					get_viewport().set_input_as_handled()
+					return
+			for index: int in _order:
+				if _session.rack[index] == "?" and not _pulled.has(index):
+					assign_wildcard(index, letter)
 					get_viewport().set_input_as_handled()
 					return
 			unavailable_letter.emit(letter)
@@ -178,7 +187,9 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 	tile.disabled = locked
 	if callback.is_valid():
 		tile.pressed.connect(callback)
-	if not reserved:
+	if letter == "?":
+		tile.tooltip_text = "Choose any letter"
+	elif not reserved:
 		var points := int(Session.POINTS[letter])
 		tile.tooltip_text = "%s · %d %s" % [letter, points, "point" if points == 1 else "points"]
 		var value := UI.label(str(points), 9, UI.MUTED)
@@ -192,11 +203,32 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 	return tile
 
 func _pull(index: int) -> void:
+	if _session.rack[index] == "?":
+		wildcard_requested.emit(index)
+		return
+	_pulled.append(index)
+	_composition_updated()
+
+func assign_wildcard(index: int, letter: String) -> void:
+	for other in _order:
+		if _session.rack[other] == letter and other not in _pulled:
+			_pull(other)
+			return
+	_assigned[index] = letter
 	_pulled.append(index)
 	_composition_updated()
 
 func _return_tile(position_in_word: int) -> void:
+	_assigned.erase(_pulled[position_in_word])
 	_pulled.remove_at(position_in_word)
+	# Return wildcards before matching natural letters.
+	for index in _pulled.duplicate():
+		if _assigned.has(index):
+			for other in _order:
+				if other not in _pulled and _session.rack[other] == _assigned[index]:
+					_pulled[_pulled.find(index)] = other
+					_assigned.erase(index)
+					break
 	_composition_updated()
 
 func _composition_updated() -> void:

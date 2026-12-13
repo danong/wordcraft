@@ -19,10 +19,12 @@ static func int64_string(value: Variant) -> bool:
 	var limit := "9223372036854775808" if negative else "9223372036854775807"
 	return digits.length() < limit.length() or (digits.length() == limit.length() and digits <= limit)
 
-static func letters(value: Variant, capacity: int) -> bool:
+static func letters(value: Variant, capacity: int, wildcards := false) -> bool:
 	if not value is String or value.length() > capacity:
 		return false
 	for letter: String in value:
+		if wildcards and letter == "?":
+			continue
 		if letter < "A" or letter > "Z":
 			return false
 	return true

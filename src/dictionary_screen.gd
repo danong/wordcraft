@@ -2,7 +2,6 @@ class_name DictionaryScreen
 extends CenterContainer
 
 const UI := preload("res://src/ui_theme.gd")
-const BoardWords := preload("res://src/board_words.gd")
 const PAGE_SIZE := 24
 
 var _profile: PlayerProfile
@@ -89,7 +88,7 @@ func _effect_tags(word: String) -> Dictionary:
 		for behavior: GameplayBehavior in definition.behaviors:
 			_add_tags(tower, behavior)
 		tags.tower = tower
-	if _knowledge.knows(word, WordKnowledge.Role.UPGRADE):
+	if _knowledge.knows(word, WordKnowledge.Role.UPGRADE) or _knowledge.knows(word, WordKnowledge.Role.BOARD):
 		var upgrade := _corpus.upgrade_for(word, false)
 		var effects := PackedStringArray()
 		for effect: String in upgrade.effect_factors:
@@ -100,9 +99,10 @@ func _effect_tags(word: String) -> Dictionary:
 			effects.append(key)
 		if upgrade.power_bonus != 0: effects.append("power")
 		if upgrade.piercing: effects.append("pierce")
-		tags.upgrade = effects
-	if _knowledge.knows(word, WordKnowledge.Role.BOARD):
-		tags.board = PackedStringArray([BoardWords.bonus_key(definition)])
+		if _knowledge.knows(word, WordKnowledge.Role.UPGRADE):
+			tags.upgrade = effects
+		if _knowledge.knows(word, WordKnowledge.Role.BOARD):
+			tags.board = effects
 	return tags
 
 func _add_tags(tags: PackedStringArray, behavior: GameplayBehavior) -> void:
@@ -178,7 +178,8 @@ func _select(index: int) -> void:
 			lines.append_array(MechanicPresentation.upgrade_lines(_corpus.upgrade_for(word, false)))
 		if _knowledge.knows(word, WordKnowledge.Role.BOARD):
 			lines.append("\nBoard word")
-			lines.append(BoardWords.bonus_description(BoardWords.bonus_key(definition)))
+			lines.append("25% of this contribution per member")
+			lines.append_array(MechanicPresentation.upgrade_lines(_corpus.upgrade_for(word, false)))
 	_details.text = "\n".join(lines)
 	_details.scroll_to_line(0)
 

@@ -9,7 +9,7 @@ const TIMED_EFFECTS := [
 ]
 
 static func scan(occupancy: Dictionary[Vector2i, TowerInstance], lookup: Callable,
-		affected := Vector2i(-1, -1)) -> Array[Dictionary]:
+		affected := Vector2i(-1, -1), semantic := false, strength := 0.25) -> Array[Dictionary]:
 	var words: Array[Dictionary] = []
 	for start: Vector2i in occupancy:
 		for axis: Vector2i in AXES:
@@ -27,6 +27,10 @@ static func scan(occupancy: Dictionary[Vector2i, TowerInstance], lookup: Callabl
 			if members.size() >= 3:
 				var definition: TowerDefinition = lookup.call(text)
 				if definition == null:
+					continue
+				if semantic:
+					words.append({"text": text, "members": members, "axis": axis,
+						"upgrade": definition.upgrade, "strength": strength})
 					continue
 				var key := bonus_key(definition)
 				words.append({"text": text, "members": members, "axis": axis, "key": key, "amount": CRITICAL if key == "critical" else FRACTION})
@@ -52,6 +56,9 @@ static func bonuses_by_cell(words: Array[Dictionary]) -> Dictionary[Vector2i, Di
 		for cell: Vector2i in word["members"]:
 			if not bonuses.has(cell):
 				bonuses[cell] = {}
+			if word.has("upgrade"):
+				bonuses[cell][word.axis] = word.upgrade
+				continue
 			var key: String = word["key"]
 			bonuses[cell][key] = float(bonuses[cell].get(key, 0.0)) + float(word["amount"])
 	return bonuses
@@ -71,5 +78,8 @@ static func describe(word: Dictionary, include_bonus := true) -> String:
 	var direction := "→" if word["axis"] == Vector2i.RIGHT else "↓"
 	var caption := "%s %s" % [direction, word["text"]]
 	if include_bonus:
-		caption += "  " + bonus_description(word["key"])
+		if word.has("upgrade"):
+			caption += "  · %s%% upgrade" % (100 * word.strength)
+		else:
+			caption += "  " + bonus_description(word["key"])
 	return caption

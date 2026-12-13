@@ -112,6 +112,7 @@ func _run() -> void:
 	game.pause_button.pressed.emit()
 	_press(app, "Restart run")
 	app.dialog.get_ok_button().pressed.emit()
+	Fixture.choose_buff(app)
 	game = app.campaign
 	_check(game.session.coins == 0 and game.session.towers.is_empty()
 		and game.session.rack_capacity == Session.BASE_RACK_CAPACITY
@@ -202,6 +203,7 @@ func _check_application() -> void:
 		_check(not selection._begin.disabled and corpus.seed_word(selection._entry.text) == selection._entry.text
 			and app.session == null, "Random word fills a valid seed without generating a level")
 	_enter_seed(app, "  fire ")
+	Fixture.choose_buff(app)
 	var game := app.campaign
 	game.set_physics_process(false)
 	var run := app.session
@@ -291,6 +293,7 @@ func _check_application() -> void:
 	game.pause_button.pressed.emit()
 	_press(app, "Restart run")
 	app.dialog.get_ok_button().pressed.emit()
+	Fixture.choose_buff(app)
 	game = app.campaign
 	game.set_physics_process(false)
 	_check(app.session != run and app.session.level == level and app.session.rack == opening
@@ -308,6 +311,7 @@ func _check_application() -> void:
 	_check(app.screen == Main.Screen.SEED and app.session == retained, "Cancelling Begin retains the unfinished run")
 	_enter_seed(app, "firestorms")
 	app.dialog.get_ok_button().pressed.emit()
+	Fixture.choose_buff(app)
 	_check(app.session != retained and app.session.corpus == corpus and app.session.level.seed_word == "FIRESTORMS"
 		and app.session.rack == "FIRESTORMS" and app.campaign.fast and app.campaign.board.reduced_motion,
 		"A confirmed replacement gets a fresh session and reuses the corpus and settings")
@@ -350,6 +354,7 @@ func _check_alternate_level() -> void:
 		and game.note.text == "Victory. Core held for all 2 waves.", "Scene displays configured victory and remaining core")
 	_check(app.screen == Main.Screen.COMPLETION, "Victory opens campaign completion")
 	_press(app, "Replay seed")
+	Fixture.choose_buff(app)
 	game = app.campaign
 	game.set_physics_process(false)
 	_check(app.dialog == null and game.phase_label.text == "BUILD  /  WAVE 00/02  /  CORE 09/09"
@@ -587,6 +592,16 @@ func _check_purchases(game: CampaignView) -> void:
 	_check(game.reroll_button.disabled and session.reroll_cost() > 0,
 		"First reroll exposes the unaffordable subsequent price")
 
+	Fixture.configure(session, "SNIPE", 3)
+	game._refresh()
+	_type_word(game, "SNIPE")
+	game.shop_button.pressed.emit()
+	var wild := game.popup.find_children("*", "Button", true, false)[0] as Button
+	wild.pressed.emit()
+	_type_word(game, "R")
+	_check(game.rack_view.candidate == "SNIPER" and session.rack == "SNIPE?" and session.coins == 0,
+		"Shop preserves draft and typing fills its wildcard")
+	game.rack_view.clear_draft()
 	var capacity := session.rack_capacity
 	Fixture.configure(session, "SNIPER", session.expansion_cost() + session.reroll_cost())
 	game._refresh()

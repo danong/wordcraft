@@ -22,7 +22,7 @@ func _initialize() -> void:
 		for pair in OS.get_cmdline_user_args():
 			var policy := pair.get_slice("/", 0)
 			var rules := CampaignBalance.parse(pair.get_slice("/", 1))
-			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save"]:
+			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save","shop","planner"]:
 				push_error("Invalid experiment " + pair)
 				quit(1)
 				return
@@ -66,16 +66,19 @@ func _income(s: GameSession, words: PackedStringArray) -> int:
 	return 0
 
 func _play(s: GameSession, policy: String) -> String:
+	if s.level.balance.wordplay:
+		var chosen := s.choose_buff(s.offers()[0])
+		assert(chosen)
 	var damage := PackedStringArray()
 	var first_leak := 0
-	var stats := {"letters": 0, "upgrades": 0, "rerolls": 0, "expanded": 0,
+	var stats := {"boards": 0, "swaps": 0, "wild": 0, "letters": 0, "upgrades": 0, "rerolls": 0, "expanded": 0,
 		"unused": 0, "unused_slots": 0, "income": 0, "racks": 0, "visible": 0}
 	# Keep the winning continuation. Discard all costs and observations from other trials.
 	for phase in s.level.wave_count:
 		if not s.combat.outcome.is_empty():
 			break
 		var before := s.combat.core
-		if policy in ["minimal","naive","save"]:
+		if policy in ["minimal","naive","save","shop"]:
 			_build(s, stats, policy)
 			if _fight(s) < 0:
 				return ""
@@ -84,7 +87,10 @@ func _play(s: GameSession, policy: String) -> String:
 			var best_hp := -1
 			var best_pressure := 0
 			var prior := stats
-			for plan: String in PLANS:
+			var plans := PLANS.duplicate()
+			if policy == "planner" and checkpoint.coins:
+				plans.append_array(["shop", "wild", "perk"])
+			for plan: String in plans:
 				if plan == "expand" and (s.level.balance.first == 0 or checkpoint.coins < s.expansion_cost()):
 					continue
 				if plan.ends_with("buy") and checkpoint.coins < s.level.balance.first + GameSession.REROLL_COIN_COST:
@@ -113,7 +119,9 @@ func _play(s: GameSession, policy: String) -> String:
 		first_leak, damage.size() if lost else 0, "|".join(damage), s.towers.size(),
 		stats.upgrades, stats.letters, guaranteed, s.combat.coins_earned-guaranteed,
 		s.combat.coins_earned-s.coins, s.coins, stats.rerolls, stats.expanded,
-		stats.unused, stats.unused_slots, stats.income, stats.racks, stats.visible])
+		stats.unused, stats.unused_slots, stats.income, stats.racks, stats.visible]) + (
+		"," + ",".join([s.buff, stats.boards, stats.swaps, stats.wild, s.perks.size()])
+		if s.level.balance.wordplay else ",,%d,0,0,0" % stats.boards)
 
 func _fight(s: GameSession) -> int:
 	var started := s.start_wave()
@@ -128,6 +136,10 @@ func _fight(s: GameSession) -> int:
 
 func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 	var fresh := true
+	if policy in ["perk", "shop"]:
+		for id in ["Tempo", "Focus", "Edge", "Fortune"]:
+			if s.buy_perk(id):
+				break
 	var rolls := 0
 	if policy == "expand" and s.expand_rack():
 		stats.expanded += 1
@@ -139,6 +151,14 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 			stats.visible += _income(s, hints)
 			fresh = false
 		if hints.is_empty():
+			if policy in ["shop", "wild"] and s.rack.length() >= 2:
+				if policy == "wild" or s.rack.length() == 2:
+					if s.buy_wildcard():
+						stats.wild += 1
+						continue
+				elif _swap(s):
+					stats.swaps += 1
+					continue
 			if policy in ["minimal", "save", "expand"] or rolls >= (2 if policy.ends_with("buy") else 1):
 				break
 			if not s.exchange():
@@ -167,6 +187,8 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 				break
 			var before := s.rack.length()
 			s.place(word, target)
+			for formed in s.board_words:
+				stats.boards += int(target in formed.members)
 			assert(s.rack.length() == before - word.length())
 		stats.letters += word.length()
 	stats.unused += int(s.can_reroll())
@@ -183,7 +205,7 @@ func _site(s: GameSession, word: String, policy: String) -> Vector2i:
 		if policy == "terrain":
 			if s.level.terrain_at(cell) != LevelDefinition.Terrain.ORDINARY:
 				return cell
-		elif policy == "board":
+		elif policy in ["board", "shop"]:
 			if not s.preview_words(word, cell).is_empty():
 				return cell
 		else:
@@ -192,3 +214,14 @@ func _site(s: GameSession, word: String, policy: String) -> Vector2i:
 		if checked == 12:
 			break
 	return first
+
+func _swap(s: GameSession) -> bool:
+	if s.coins < s.level.balance.swap:
+		return false
+	for word in s.corpus._rescue_words:
+		var missing := GameSession._missing_letters(s.rack, word)
+		if missing.length() == 1:
+			for i in s.rack.length():
+				if GameSession.remainder(s.rack.erase(i, 1) + missing, word) != "!":
+					return s.swap_letter(i, missing)
+	return false

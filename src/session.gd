@@ -1,7 +1,8 @@
 class_name GameSession
 extends RefCounted
 
-const RULESET := 4
+const RULESET := 5
+const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested
 signal finished
@@ -40,6 +41,55 @@ var exchanges := FIRST_REROLLS_PER_BUILD
 var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
+var buff := ""
+var perks: Array[String] = []
+var _effects := {}
+
+func offers() -> Array[String]:
+	return Passives.offers(level.seed)
+
+func choose_buff(id: String) -> bool:
+	if not level.balance.wordplay or not can_build() or not buff.is_empty() or combat.wave or not towers.is_empty() or id not in offers():
+		return false
+	buff = id
+	_effects = Passives.effects(buff, perks)
+	checkpoint_requested.emit()
+	return true
+
+func perk_cost() -> int:
+	return Passives.COSTS[perks.size()] if perks.size() < Passives.COSTS.size() else -1
+
+func buy_perk(id: String) -> bool:
+	var cost := perk_cost()
+	if not can_build() or buff.is_empty() or cost < 0 or coins < cost or id not in Passives.PERKS or id in perks:
+		return false
+	coins -= cost
+	perks.append(id)
+	_effects = Passives.effects(buff, perks)
+	for tower in towers:
+		tower.passives = _effects
+	_refresh_words()
+	checkpoint_requested.emit()
+	return true
+
+func buy_wildcard() -> bool:
+	if not level.balance.wordplay or not can_build() or coins < level.balance.wildcard or rack.length() >= rack_capacity:
+		return false
+	coins -= level.balance.wildcard
+	rack += "?"
+	checkpoint_requested.emit()
+	return true
+
+func swap_letter(index: int, letter: String) -> bool:
+	if not level.balance.wordplay or not can_build() or coins < level.balance.swap or index < 0 or index >= rack.length():
+		return false
+	if letter.length() != 1 or letter < "A" or letter > "Z" or rack[index] == letter:
+		return false
+	coins -= level.balance.swap
+	rack = rack.erase(index, 1).insert(index, letter)
+	checkpoint_requested.emit()
+	return true
+
 func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = null,
 		initialize_rack := true) -> void:
 	_level = definition if definition != null else DefaultLevel.create()
@@ -70,6 +120,8 @@ static func score(raw: String) -> int:
 static func remainder(letters: String, word: String) -> String:
 	for letter: String in word:
 		var index := letters.find(letter)
+		if index < 0:
+			index = letters.find("?")
 		if index < 0:
 			return "!"
 		letters = letters.erase(index, 1)
@@ -212,6 +264,12 @@ func tower_at(cell: Vector2i) -> TowerInstance:
 	return occupancy.get(cell)
 
 func rack_words() -> PackedStringArray:
+	if rack.contains("?"):
+		var playable := PackedStringArray()
+		for signature in corpus._rack_signatures:
+			if signature.length() <= rack.length() and remainder(rack, signature) != "!":
+				playable.append_array(corpus._rack_index[signature])
+		return playable
 	var letters: Array[String] = []
 	letters.assign(rack.split(""))
 	letters.sort()
@@ -289,7 +347,15 @@ class PlacementPreview:
 	var support: Dictionary[String, float]
 
 func _placement_tower(raw: String, cell: Vector2i, remember := true) -> TowerInstance:
-	return TowerInstance.new(cell, definition_for(normalize(raw), remember), level.terrain_at(cell))
+	var tower := TowerInstance.new(cell, definition_for(normalize(raw), remember), level.terrain_at(cell))
+	tower.passives = _effects
+	return tower
+
+func _refresh_words() -> void:
+	board_words = BoardWords.scan(occupancy, definition_for.bind(false), Vector2i(-1, -1),
+		level.balance.wordplay, TowerConfiguration.board_strength(_effects))
+	BoardWords.reconcile(occupancy, board_words)
+	TowerConfiguration.refresh_support(towers)
 
 func _words_after_placement(cells: Dictionary[Vector2i, TowerInstance], cell: Vector2i, remember := true) -> Array[Dictionary]:
 	var words := board_words.filter(func(existing: Dictionary) -> bool:
@@ -297,8 +363,12 @@ func _words_after_placement(cells: Dictionary[Vector2i, TowerInstance], cell: Ve
 		var axis: Vector2i = existing["axis"]
 		return Vector2(anchor - cell).cross(Vector2(axis)) != 0
 	)
-	words.append_array(BoardWords.scan(cells, definition_for.bind(remember), cell))
+	words.append_array(BoardWords.scan(cells, definition_for.bind(remember), cell,
+		level.balance.wordplay, TowerConfiguration.board_strength(_effects)))
 	return words
+
+func preview_base(definition: TowerDefinition) -> TowerConfiguration:
+	return TowerConfiguration.resolve(definition, {}, [], LevelDefinition.Terrain.ORDINARY, _effects)
 
 func preview_placement(word: String, cell: Vector2i) -> PlacementPreview:
 	if not can_build() or not buildable(cell) or not word_error(word).is_empty():
@@ -382,6 +452,7 @@ func build_snapshot() -> Dictionary:
 		placed.append({"cell": [tower.cell.x, tower.cell.y], "word": tower.definition.entry.word,
 			"upgrades": slots, "cooldowns": tower.cooldown_snapshot()})
 	return {"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
+		"buff": buff, "perks": perks.duplicate(),
 		"coins": coins, "exchanges": exchanges, "rng": str(rng.state),
 		"towers": placed, "combat": combat.build_snapshot(towers)}
 
@@ -391,18 +462,32 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 	var definition := LevelDefinition.from_snapshot(data.get("level"))
 	if definition == null or (not definition.seed_word.is_empty() and shared_corpus.seed_word(definition.seed_word).is_empty()):
 		return null
-	if not Values.integer(data.get("capacity"), BASE_RACK_CAPACITY, MAX_RACK_CAPACITY) 			or not Values.letters(data.get("rack"), int(data.capacity)) 			or not Values.integer(data.get("coins"), 0, 9007199254740991) 			or not Values.integer(data.get("exchanges"), 0, FIRST_REROLLS_PER_BUILD) 			or not Values.int64_string(data.get("rng")):
+	if not Values.integer(data.get("capacity"), BASE_RACK_CAPACITY, MAX_RACK_CAPACITY) \
+			or not Values.letters(data.get("rack"), int(data.capacity), definition.balance.wordplay) \
+			or not Values.integer(data.get("coins"), 0, 9007199254740991) \
+			or not Values.integer(data.get("exchanges"), 0, FIRST_REROLLS_PER_BUILD) \
+			or not Values.int64_string(data.get("rng")):
 		return null
 	var placed: Variant = data.get("towers")
 	if not placed is Array or placed.size() > definition.size.x * definition.size.y:
 		return null
 	var run := GameSession.new(definition, shared_corpus, false)
+	var selected: Variant = data.get("buff", "")
+	var bought: Variant = data.get("perks", [])
+	if not selected is String or not bought is Array or bought.size() > Passives.COSTS.size():
+		return null
+	if selected != "" and (not definition.balance.wordplay or selected not in run.offers()):
+		return null
+	run.buff = selected
+	for id: Variant in bought:
+		if selected == "" or not id is String or id not in Passives.PERKS or id in run.perks:
+			return null
+		run.perks.append(id)
+	run._effects = Passives.effects(run.buff, run.perks)
 	for record: Variant in placed:
 		if not run._restore_tower(record):
 			return null
-	run.board_words = BoardWords.scan(run.occupancy, run.definition_for.bind(false))
-	BoardWords.reconcile(run.occupancy, run.board_words)
-	TowerConfiguration.refresh_support(run.towers)
+	run._refresh_words()
 	for index: int in placed.size():
 		var tower := run.towers[index]
 		if not tower.restore_cooldowns(placed[index].get("cooldowns"), legacy_save):

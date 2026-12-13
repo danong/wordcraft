@@ -141,3 +141,9 @@ static func attack_definition(row: Dictionary) -> TowerDefinition:
 
 static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
 	return Session.new(null, PlayableCorpus.new({}, catalog_path, dictionary_path))
+
+static func choose_buff(app: Node) -> void:
+	if app.screen == app.Screen.BUFF:
+		var buttons: Array = app._overlay.find_children("*", "Button", true, false)
+		assert(buttons.size() == 3)
+		buttons[0].pressed.emit()

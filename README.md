@@ -2,15 +2,16 @@
 
 Spell words from a ten-letter starting rack to build towers. English Scrabble points determine power, and an offline semantic classifier assigns attack mechanics. Line up adjacent tower initials to enchant the whole word.
 
-See the [balance controls](docs/architecture.md#balance-selection) for isolated local play and the [experiment report](docs/balance.md) for fixed-seed comparisons.
+See the [balance controls](docs/architecture.md#balance-selection) for isolated local play and the [experiment report](docs/wordplay.md) for fixed-seed comparisons.
 
 ## Run and play
 
 Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `project.godot` in the editor.
 
-- Choose **New run** to pick a campaign seed. **Continue** resumes the unfinished run or its last saved build after a reload.
+- Choose **New run** to pick a campaign seed and one of three buffs. **Continue** resumes the unfinished run or its last saved build after a reload.
 - Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. **Hint** offers suggestions from your current rack.
 - Hover over an open cell to see which board words would form. Click to build, or click an occupied cell to inspect the tower and install an eligible draft. Construction and installation reveal mechanics and add the corresponding role to your persistent **Dictionary**. Known drafts show prospective stats and range when their enchantments are also known.
+- **Shop** swaps a tile for one coin or adds a wildcard to an open slot for three. Type any missing letter to use it. Buy up to four perks during the run.
 - **Reroll** costs two coins the first time each build phase and five thereafter. Every cleared wave pays one coin. Income towers can fund additional purchases, including rack expansion. **Start wave** sends enemies along the marked routes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core through every wave to win. Use **Pause** or Escape after clearing the draft and selection to open the pause menu. **Restart run** replays the same seed.
 
@@ -29,7 +30,7 @@ Install Python 3 and the matching Godot 4.7.1 Web export template. Browser check
 | `make browser-local SCENARIO=upgrades VIEWPORT=800x600 SCREENSHOT=build/upgrades.png` | Check the existing Web export and optionally save the final frame. |
 | `make serve` then `make browser` | Use a persistent local HTTP server at `http://127.0.0.1:8060/web/`. |
 
-Browser targets accept `SCENARIO=boot` for rendering the main menu, `SCENARIO=play` (default) for seed selection, enhanced placement, an upgrade, pause, settings, Continue, and visibility-triggered pause during a wave, or `SCENARIO=upgrades` for the same flow through Continue. Use `VIEWPORT=WIDTHxHEIGHT` and `SCREENSHOT=path.png` to capture rendered frames. The campaign scenarios also save review captures of the main menu, seed selection, the generated board, placement and upgrade feedback, the pause overlay, and settings.
+Browser targets accept `SCENARIO=boot` for rendering the main menu, `SCENARIO=play` (default) for seed selection, enhanced placement, an upgrade, pause, settings, Continue, and visibility-triggered pause during a wave, or `SCENARIO=upgrades` for board enchantments and a shop purchase after Continue. Use `VIEWPORT=WIDTHxHEIGHT` and `SCREENSHOT=path.png` to capture rendered frames. The campaign scenarios also save review captures of the main menu, seed selection, the generated board, placement and upgrade feedback, the pause overlay, and settings.
 
 The Make targets put Godot logs and settings under `build/xdg/` and link the matching Web template from the existing Godot data directory. Both the local HTTP server and Chromium debugging require loopback sockets. In a restricted environment, use an approved run with socket access for `make browser-local` or `make verify`.
 

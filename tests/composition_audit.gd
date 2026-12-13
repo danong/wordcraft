@@ -187,7 +187,7 @@ func _check_commands(corpus: PlayableCorpus) -> void:
 		"slot rearrangement retains independent source and cooldown")
 	var base := tower.configuration_for({"damage": 0.12}, tower.upgrades)
 	_check(is_equal_approx(base.behaviors[0].parameters.damage, tower.configuration.behaviors[0].parameters.damage * 1.12),
-		"board damage enchantment applies once to the attack")
+		"legacy board damage enchantment applies once to the attack")
 	var supported := base.with_support(tower.support_bonuses)
 	_check(is_equal_approx(supported.behaviors[0].parameters.damage,
 		base.behaviors[0].parameters.damage * (1.0 + tower.support_bonuses.damage_boost)), "incoming support applies once")

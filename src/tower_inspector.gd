@@ -141,7 +141,9 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 	if not _enchantments.is_empty():
 		_tower.add_child(HSeparator.new())
 		for word: Dictionary in _enchantments:
-			_label(_tower, "Word · " + BoardWords.describe(word), 13, Palette.WORD)
+			var label := _label(_tower, "Word · " + BoardWords.describe(word), 13, Palette.WORD)
+			if word.has("upgrade"):
+				Palette.stat_tooltip(label, "Full contribution\n" + "\n".join(MechanicPresentation.upgrade_lines(word.upgrade)))
 
 func _show_behaviors(current: Array[ResolvedBehavior], previous: Array[ResolvedBehavior],
 		comparing: bool, attribution: bool) -> void:

@@ -1,6 +1,8 @@
 class_name UpgradeDefinition
 extends RefCounted
 
+var weight := 1.0
+var source := "upgrade"
 var word: String
 var score: int
 var power_bonus: float
@@ -24,3 +26,15 @@ func composition_key(include_word := true) -> String:
 	var has_attack := added_behaviors.any(func(behavior: GameplayBehavior) -> bool: return not behavior.delivery.is_empty())
 	return JSON.stringify([score if has_attack else 0, power_bonus, piercing, modifiers, factors,
 		added_behaviors.map(func(behavior: GameplayBehavior) -> Array: return behavior.signature()), word if include_word else ""], "", true, true)
+
+# Only the contribution has a weight. Catalog specifications remain read-only.
+func weighted(factor: float, origin: String) -> UpgradeDefinition:
+	var result := with_power(word, score, power_bonus * factor)
+	result.source = origin
+	result.weight = factor
+	result.piercing = piercing
+	for key in modifiers:
+		result.modifiers[key] = modifiers[key] * factor
+	result.effect_factors = effect_factors
+	result.added_behaviors = added_behaviors
+	return result

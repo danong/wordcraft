@@ -202,6 +202,7 @@ func _check_lifecycle() -> void:
 	app._close_settings()
 	app._show_seed()
 	app._choose_seed("FIRE")
+	Fixture.choose_buff(app)
 	var run := app.session
 	var fresh := _contents("campaign")
 	_check(not fresh.is_empty(), "New campaign saves immediately")
@@ -244,6 +245,7 @@ func _check_lifecycle() -> void:
 	app._cancel_confirmation()
 	app._show_menu()
 	app._resume()
+	Fixture.choose_buff(app)
 	_check(app.session == run and app.session.combat.active and _contents("campaign") == pre_wave,
 		"Cancel and navigation preserve the on-disk checkpoint and in-memory defense")
 	app.free()
@@ -265,16 +267,19 @@ func _check_lifecycle() -> void:
 	_check(app.screen == Main.Screen.COMPLETION and run.combat.outcome == "lost"
 		and _store.load_campaign(_corpus) == null, "Defeat clears Continue")
 	app._restart()
+	Fixture.choose_buff(app)
 	_check(_store.load_campaign(_corpus) != null, "Restart initializes a new checkpoint")
 	app._show_pause()
 	app._show_menu()
 	app._show_seed()
 	app._choose_seed("STONE")
 	app.dialog.confirmed.emit()
+	Fixture.choose_buff(app)
 	_check(_store.load_campaign(_corpus).level.seed_word == "STONE" and _contents("settings") == saved_settings,
 		"Confirmed new run replaces just the campaign")
 	var alternate := GameSession.new(Fixture.alternate_level(), _corpus)
 	app._begin_campaign(alternate)
+	Fixture.choose_buff(app)
 	alternate.start_wave()
 	Fixture.advance(alternate, 3000)
 	_check(alternate.combat.wave == 1 and _store.load_campaign(_corpus).combat.wave == 1
@@ -292,6 +297,7 @@ func _check_isolation() -> void:
 	root.add_child(app)
 	app._restart()
 	app.dialog.confirmed.emit()
+	Fixture.choose_buff(app)
 	_check(app.persistence == null, "Authored session has no application persistence")
 	app.free()
 	app = MAIN_SCENE.instantiate() as Main
@@ -305,6 +311,7 @@ func _check_isolation() -> void:
 func _check_profile() -> void:
 	var app := _launch()
 	app._begin_campaign(Fixture.alternate_session())
+	Fixture.choose_buff(app)
 	var run := app.session
 	var id := app.attempt.id
 	var base_count := app.profile.campaigns.size()
@@ -328,6 +335,7 @@ func _check_profile() -> void:
 	app.free()
 	app = _launch()
 	app._resume()
+	Fixture.choose_buff(app)
 	_check(app.attempt.id == id and _contents("profile") == saved,
 		"Continue restores identity and does not re-register discovery")
 	app._show_dictionary()
@@ -358,6 +366,7 @@ func _check_profile() -> void:
 		"Board discovery does not identify a sole classifier-selected definition")
 	app._restart()
 	app.dialog.confirmed.emit()
+	Fixture.choose_buff(app)
 	_check(app.attempt.id != id and app.profile.campaigns.size() == base_count, "Restart creates a new unfinished attempt")
 	run = app.session
 	run.start_wave()
@@ -479,6 +488,7 @@ func _check_daily() -> void:
 	app._show_daily()
 	_check(app._active_attempt().id == official.id, "Older daily remains available on today's screen")
 	app._resume()
+	Fixture.choose_buff(app)
 	_check(app.attempt.id == official.id and app.attempt.daily == official.daily
 		and app.profile.official_id("2024-02-29") == official.id, "Interrupted start recovers across UTC dates")
 	var duplicate := CampaignAttempt.new()
@@ -487,6 +497,7 @@ func _check_daily() -> void:
 	app._restart()
 	_check(app.dialog.dialog_text.contains("official attempt"), "Restart confirms official abandonment")
 	app.dialog.confirmed.emit()
+	Fixture.choose_buff(app)
 	_check(app.attempt.id != official.id and not app.attempt.is_official() and app.attempt.daily.date == "2024-02-29"
 		and app.profile.official_id("2024-02-29") == official.id and app.profile.campaigns.is_empty(),
 		"Restart abandons the official attempt and starts practice with a fresh ID")
@@ -539,7 +550,7 @@ func _check_checkpoint_migration() -> void:
 	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
 	run.towers[0].cooldowns[0] = 0.125
 	var base := run.build_snapshot()
-	_check(DailyChallenge.RULESET == 4 and base.level.balance == "escalation-v4",
+	_check(DailyChallenge.RULESET == 5 and base.level.balance == "wordplay-v5",
 		"Daily and ordinary games use the released balance")
 	var previous := base.duplicate(true)
 	previous.level.erase("balance")
@@ -588,13 +599,16 @@ func _check_checkpoint_migration() -> void:
 	app.persistence = store
 	root.add_child(app)
 	app._resume()
+	Fixture.choose_buff(app)
 	var staging := directory.path_join("campaign.json.tmp")
 	DirAccess.make_dir_absolute(staging)
 	var active := app.session
 	app._begin_campaign(active.restart())
+	Fixture.choose_buff(app)
 	_check(app.session == active and app.attempt.id == id.id and not store.campaign_feedback.is_empty(),
 		"Failed checkpoint replacement keeps the live campaign and identity")
 	DirAccess.remove_absolute(staging)
 	app._begin_campaign(active.restart())
+	Fixture.choose_buff(app)
 	_check(app.session != active and app.attempt.id != id.id, "Replacement succeeds after storage recovers")
 	app.free()

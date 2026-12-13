@@ -263,6 +263,9 @@ async function main() {
       await capture('campaign-start.png');
       const beginIndex = gameLogs.length;
       await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_BUFF', beginIndex);
+      await capture('campaign-buffs.png');
+      await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
 
@@ -378,8 +381,10 @@ async function main() {
       await nextFrame();
       await pressKey('Tab', 9);
       await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_BUFF', replacementIndex);
+      await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementIndex);
-      await durableRecord('campaign', (data) => data.build.level.seed_word === replacementSeed && data.build.towers.length === 0);
+      await durableRecord('campaign', (data) => data.build.buff && data.build.level.seed_word === replacementSeed && data.build.towers.length === 0);
       await durableRecord('settings', (data) => data.speed === 1 && data.reduced_motion === true);
       await reload();
       const replacementRestore = gameLogs.length;
@@ -411,6 +416,20 @@ async function main() {
         await waitForLog('WORDCRAFT_PLACED FIRE', index);
         await durableRecord('profile', (data) => data.words.AFT?.board && !data.words.AFT?.tower && !data.words.AFT?.upgrade);
         await capture('campaign-discovered-board-word.png');
+        await click(984, 31);
+        await waitForLog('WORDCRAFT_CLEARED', index, 90000);
+        await capture('shop-ready.png');
+        await click(936, 780);
+        await capture('shop.png');
+        await nextFrame();
+        await click(461, 234); // Swap
+        await nextFrame();
+        await capture('shop-tiles.png');
+        await click(331, 398); // First A
+        await nextFrame();
+        await capture('shop-letters.png');
+        await click(407, 367); // B
+        await durableRecord('campaign', (data) => data.build.combat.wave === 1 && data.build.coins === 0 && data.build.rack.startsWith('B'));
       }
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;
@@ -440,8 +459,10 @@ async function main() {
         await nextFrame();
         await pressKey('Tab', 9);
         await pressKey('Enter', 13);
+        await waitForLog('WORDCRAFT_BUFF', dailyIndex, 12000);
+        await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_READY', dailyIndex, 12000);
-        const official = await durableRecord('campaign', (data) => data.daily?.official);
+        const official = await durableRecord('campaign', (data) => data.daily?.official && data.build.buff);
         const date = official.daily.date;
         await durableRecord('profile', (data) => data.official?.[date]?.id === official.attempt);
 

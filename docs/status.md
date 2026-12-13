@@ -1,19 +1,15 @@
 # Current handoff
 
-Production runs **escalation-v4**. Start with the [rules](design.md), [source map](architecture.md#source-map) and [balance controls](architecture.md#balance-selection). The [first patch report](balance.md) contains the formulas, policies, paired results, human scenarios and reproduction commands. The [TSV](balance.tsv) contains 360 campaigns. Earlier experiments remain in revision `776545a4`.
+Production uses **wordplay-v5** with escalation-v4 enemy pressure. Start with [rules](design.md), [source map](architecture.md#source-map) and [balance selection](architecture.md#balance-selection). See the [matched experiment and human checks](wordplay.md) and [180 campaigns](wordplay.tsv). Prices and strengths remain provisional.
 
 ## Next playtest
 
-1. Compare the released two-coin first reroll with the one-coin experiment on STONE and QUIZ. Track the first leak and whether the player can buy before defeat. Give special attention to short campaigns.
-2. Check whether players can recognize income opportunities and find useful purchases on rich runs. Compare early expansion with repeated rolls on JOURNEY.
-3. Test late pressure separately on longer maps. The one-wave benchmark sees future combat and undervalues saving. Results on this panel are hypotheses for human testing.
+- Try AFTERIMAGE to test discovery, Crosswords and an early swap. Compare all three opening choices on FIRESTORMS.
+- Investigate early losses on short maps, upgrade opportunity cost and whether players spend income on perks. Isolate buff choice and swap usage before tuning.
+- Review smaller viewports. The Chromium checks use 1120×810. Run the upgrades scenario with screenshots to review buff selection, enchantment discovery and the tile shop.
 
-Keep temporary comparisons isolated from production and official runs. No additional tuning has been applied from this sweep. Phone layouts still need human review.
+## Compatibility
 
-## Compatibility and checks
+Gameplay ruleset 5 retires earlier ordinary and daily checkpoints. The v4 campaign container still supports reading older builds for discovery recovery. Profiles, completed results, official registrations and the UTC seed schedule remain intact. An already registered date remains used. Browser writes following initial registration are asynchronous.
 
-Gameplay ruleset 4 retires earlier ordinary and daily checkpoints, including ruleset 3 saves using the current campaign file format. They remain on disk until replacement. Validated builds can still recover discoveries. Profiles, completed results, official registrations and the UTC seed schedule are unchanged. An already registered date remains used. Web saves after official initialization still depend on asynchronous browser storage.
-
-Focused session, generator, persistence and scene suites passed. `make verify` passed headless tests, single-thread Web export and Chromium play at 1120×810. All 30 repeated naive production rows matched exactly. All 90 original campaigns reproduced prior outcomes, core, construction, upgrades, letters and coin totals.
-
-Use `make composition-audit` for mechanic interactions, `make generation-report` for map coverage and the [campaign sweep](balance.md#reproduce) for balance. The audit measures changes to resolved mechanics. It cannot predict campaign outcomes.
+Run focused command and scene suites, then `make verify`. Use `make composition-audit` for resolved mechanics and the [paired campaign sweep](wordplay.md#reproduce) for outcomes.

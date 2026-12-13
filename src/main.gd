@@ -9,7 +9,7 @@ const SeedSelection := preload("res://src/seed_selection.gd")
 const UI := preload("res://src/ui_theme.gd")
 const WordRules := preload("res://src/word_rules.gd")
 
-enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY }
+enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY, BUFF }
 
 var corpus: PlayableCorpus
 var persistence: WordcraftPersistence
@@ -60,7 +60,7 @@ func _ready() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument == "--authored":
 			persistence = null
-			_open_campaign(Session.new(Session.DefaultLevel.create(_balance), corpus))
+			_offer_buff(Session.new(Session.DefaultLevel.create(_balance), corpus))
 			return
 		if argument.begins_with("--seed-word="):
 			persistence = null
@@ -313,7 +313,29 @@ func _begin_campaign(run: Session, context: CampaignAttempt = null) -> void:
 		return
 	_saved_run = null
 	_saved_attempt = null
-	_open_campaign(run, identity)
+	_offer_buff(run, identity)
+
+func _offer_buff(run: Session, context: CampaignAttempt = null) -> void:
+	if not run.level.balance.wordplay or not run.buff.is_empty() or run.combat.wave or not run.towers.is_empty():
+		_open_campaign(run, context)
+		return
+	_discard_campaign()
+	_transition(Screen.BUFF)
+	var content := CenterContainer.new()
+	_mount(content)
+	var panel := UI.menu_panel(content, "Choose a buff", 460)
+	panel.add_child(UI.label("%s  /  %d waves" % [run.level.seed_word, run.level.wave_count], 16, UI.WORD))
+	var offers := run.offers()
+	for id in offers:
+		var button := UI.command_button(panel, "%s   ·   %s" % [id.rpad(10), Session.Passives.BUFFS[id][0]], func() -> void:
+			if run.choose_buff(id):
+				_open_campaign(run, context)
+				_checkpoint_campaign()
+		)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if id == offers[0]:
+			button.grab_focus()
+	print("WORDCRAFT_BUFF")
 
 func _checkpoint_campaign() -> void:
 	if persistence != null:
@@ -365,7 +387,7 @@ func _resume(restoring := true) -> void:
 				return
 		var restored := _saved_run
 		_saved_run = null
-		_open_campaign(restored, _saved_attempt)
+		_offer_buff(restored, _saved_attempt)
 		_saved_attempt = null
 		if restoring:
 			print("WORDCRAFT_RESTORED WAVE ", restored.combat.wave, " TOWERS ", restored.towers.size(),

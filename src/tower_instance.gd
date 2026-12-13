@@ -8,6 +8,7 @@ var cell: Vector2i
 var terrain: LevelDefinition.Terrain
 var definition: TowerDefinition
 var upgrades: Array[UpgradeDefinition] = [null, null, null]
+var passives: Dictionary = {}
 var bonuses: Dictionary = {}
 var configuration: TowerConfiguration
 var effective_configuration: TowerConfiguration
@@ -34,7 +35,7 @@ func resolve() -> void:
 
 
 func configuration_for(word_bonuses: Dictionary, installed: Array[UpgradeDefinition]) -> TowerConfiguration:
-	return TowerConfiguration.resolve(definition, word_bonuses, installed, terrain)
+	return TowerConfiguration.resolve(definition, word_bonuses, installed, terrain, passives)
 
 func cooldown_snapshot() -> Dictionary:
 	var saved := {}

@@ -12,6 +12,7 @@ func check(condition: bool, description: String) -> void:
 
 func _initialize() -> void:
 	_test_balance()
+	_test_wordplay()
 	_test_level_validation()
 	_test_alternate_level()
 	var session := Fixture.opening_session()
@@ -47,7 +48,7 @@ func _initialize() -> void:
 		"Preview leaves run state and the shared definition cache untouched")
 	check(spelling.place("TEA", Vector2i(2, 0)) == "", "Third board-word member")
 	check(spelling.board_words.size() == 1, "Placement recognizes the previewed word")
-	check(is_equal_approx(spelling.towers[0].bonuses["damage"], 0.12), "Enchantments reach combat data")
+	check(spelling.towers[0].bonuses[Vector2i.RIGHT].word == "RAT", "Enchantments reach combat data")
 	check_upgrades(spelling)
 	check(spelling.start_wave() and not spelling.start_wave(), "Cannot start a wave twice")
 	spelling.rack = "FIRE"
@@ -191,7 +192,7 @@ func check_upgrades(session: GameSession) -> void:
 	check(session.preview_upgrade("FIRE", cell, 0) != null and session.upgrade("FIRE", cell, 0) == ""
 		and session.rack.is_empty() and tower.upgrades[0].word == "FIRE", "Replacement spends new letters without refund")
 	check(tower.definition.entry.word == "RAFT" and session.board_words == original_board_words
-		and is_equal_approx(tower.bonuses["damage"], 0.12), "Upgrades preserve the base word and board enchantment")
+		and tower.bonuses[Vector2i.RIGHT].word == "RAT", "Upgrades preserve the base word and board enchantment")
 	var replaced_damage := tower.configuration.behaviors[0].parameters.damage
 	session.rack = "ART"
 	check(session.place("ART", Vector2i(4, 1)) == "" and tower.upgrades[0].word == "FIRE"
@@ -332,3 +333,69 @@ func _test_balance() -> void:
 	for wave in 2:
 		check(defeat.start_wave() and Fixture.advance(defeat, 7200), "Undefended wave ends")
 	check(defeat.combat.outcome == "lost" and defeat.coins == 1, "Defeat grants no reward")
+
+func _test_wordplay() -> void:
+	var run := Fixture.opening_session()
+	var offers := run.offers()
+	if offers[0] == "Shorthand":
+		offers.reverse()
+	var state := run.rng.state
+	check(offers.size() == 3 and run.offers() == run.restart().offers() and not run.choose_buff("invalid")
+		and run.choose_buff(offers[0]) and not run.choose_buff(offers[1]) and run.rng.state == state,
+		"One deterministic campaign choice leaves rack draws alone")
+	run.coins = 54
+	check(not run.buy_wildcard() and not run.swap_letter(-1, "A") and not run.swap_letter(0, "?")
+		and run.coins == 54, "Full rack and invalid swaps charge nothing")
+	run.rack = "TX"
+	check(run.swap_letter(1, "E") and not run.swap_letter(1, "E") and run.buy_wildcard()
+		and run.coins == 50 and "TEA" in run.hints() and run.word_error("TEA").is_empty(),
+		"Swap and wildcard enable a playable hint")
+	var copy := Session.from_build_snapshot(run.build_snapshot(), run.corpus)
+	check(copy.rack == "TE?" and copy.buff == offers[0] and copy.place("TEA", Vector2i.ZERO) == ""
+		and copy.rack.is_empty() and Session.remainder("?TT", "TT") == "?", "Wildcards persist and spend last")
+	copy.rack = "R??"
+	check(copy.upgrade("RAT", Vector2i.ZERO) == "" and copy.rack.is_empty(), "Multiple wildcards fund upgrades")
+	var support := run.corpus.upgrade_for("COACH")
+	var original := support.composition_key()
+	for i in 4:
+		Fixture.place(run, ["COACH", "OAR", "AIM", "COACH"][i], Vector2i(i, 0))
+	var cell := Vector2i(4, 0)
+	run.rack = "HARVEST"
+	var preview := run.preview_placement(run.rack, cell)
+	check(preview.words.size() == 1 and preview.words[0].text == "COACH"
+		and run.board_words.is_empty() and run.place(run.rack, cell) == "", "Preview a semantic support word")
+	var source := run.towers[1]
+	var strength: float = run.board_words[0].strength
+	var aura := support.added_behaviors[0].overrides.intensity
+	check(is_equal_approx(source.configuration.behaviors.back().parameters.intensity, aura * strength * (1.0 + support.power_bonus * strength))
+		and preview.configuration.behaviors.back().parameters.signature() == run.towers.back().effective_configuration.behaviors.back().parameters.signature(),
+		"Quarter-strength independent support and committed preview agree")
+	check(run.buy_perk("Script") and not run.buy_perk("Script") and run.coins == 45
+		and is_equal_approx(source.configuration.behaviors.back().parameters.intensity, aura * (strength + 0.125) * (1.0 + support.power_bonus * (strength + 0.125))),
+		"Changing potency recomposes existing enchantments exactly once")
+	check(run.buy_perk("Focus") and run.buy_perk("Edge") and run.buy_perk("Tempo")
+		and run.coins == 0 and not run.buy_perk("Orbit"), "Four distinct purchases cost 5, 10, 15, 20")
+	var snapshot := run.build_snapshot()
+	copy = Session.from_build_snapshot(snapshot, run.corpus)
+	check(copy != null and copy.build_snapshot() == snapshot and copy.perks == run.perks
+		and copy.towers[1].support_bonuses == source.support_bonuses and copy.restart().buff.is_empty(),
+		"Restore choices, support and source identities, reset on restart")
+	snapshot.perks[1] = "Script"
+	check(Session.from_build_snapshot(snapshot, run.corpus) == null, "Reject duplicate perks")
+	Fixture.place(run, "TEA", Vector2i(5, 0))
+	check(source.bonuses.is_empty() and source.configuration.behaviors.size() == 1
+		and support.composition_key() == original, "Invalid extension drops aura without altering catalog")
+	copy.coins = 100
+	copy.rack = "TE"
+	check(copy.start_wave() and not copy.buy_wildcard() and not copy.swap_letter(0, "A")
+		and copy.coins == 100, "Shop closed in defense")
+	var base := run.definition_for("TEA")
+	var attack := TowerConfiguration.resolve(base, {}).behaviors[0].parameters
+	var rapid := Fixture.authored_upgrade("RAPID")
+	var chilling := Fixture.authored_upgrade("CHILLING")
+	var enchanted := TowerConfiguration.resolve(base, {
+		Vector2i.RIGHT: rapid, Vector2i.DOWN: chilling}).behaviors[0]
+	check(is_equal_approx(enchanted.parameters.interval, attack.interval / (1 + rapid.modifiers.interval * 0.25))
+		and is_equal_approx(enchanted.parameters_for("slow").duration,
+			attack.duration * chilling.effect_factors.slow.duration * 0.25),
+		"Crossed rate and control attachments scale independently")

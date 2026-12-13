@@ -2,7 +2,17 @@ class_name CampaignBalance
 extends RefCounted
 
 const ORIGINAL := "original-v3"
-const DEFAULT := "escalation-v4"
+const ESCALATION := "escalation-v4"
+const DEFAULT := "wordplay-v5"
+
+var wordplay: bool:
+	get: return spec.get_slice(":", 0) == DEFAULT
+var wildcard: int:
+	get: return _wildcard
+var _wildcard := 3
+var swap: int:
+	get: return _swap
+var _swap := 1
 
 var spec: String:
 	get: return _spec
@@ -40,7 +50,7 @@ static func parse(value: Variant) -> CampaignBalance:
 			rules._core = 20
 			rules._first = 0
 			rules._reward = 0
-		DEFAULT:
+		ESCALATION, DEFAULT:
 			pass
 		_:
 			return null
@@ -59,7 +69,7 @@ static func parse(value: Variant) -> CampaignBalance:
 				if key != "growth" and number < 0.25:
 					return null
 				rules.set("_" + key, number)
-			"core", "first", "reward":
+			"core", "first", "reward", "wildcard", "swap":
 				if number != floorf(number) or (key == "core" and number == 0):
 					return null
 				rules.set("_" + key, int(number))
