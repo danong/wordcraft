@@ -125,3 +125,7 @@ The audit is a mechanical regression probe. It samples signatures and compares e
 `make verify SCREENSHOT=build/composition-review/final.png` passed the headless suites, Web export and Chromium campaign flow, including durable build recovery, replacement, completion and official daily participation.
 
 Physical attachments on control attacks now show both the direct hit and retained control impact in the inspector. The focused combat test verifies both values against an armored target.
+
+## Initial balance experiments
+
+The [balance report](balance.md) compares fixed-seed headless campaigns using production commands and combat. The [results](balance.tsv) include per-campaign economy and income visibility. Run `godot --headless --path . --script tests/balance.gd -- minimal/base naive/base` for a baseline. The proposed human test uses the experimental mix case. Production balance and saved levels are unchanged.
