@@ -193,9 +193,7 @@ func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> Gam
 		campaign_feedback = "Campaign could not be restored. Start a new run to create a checkpoint."
 		return null
 	var incompatible: bool = ruleset != GameSession.RULESET or daily.get("ruleset", ruleset) != ruleset
-	if legacy_schema and daily.is_empty():
-		# The previous ordinary schema used positional cooldowns and only upgrade behavior changed.
-		incompatible = run.towers.any(func(tower: TowerInstance) -> bool: return tower.has_upgrades())
+	incompatible = incompatible or run.level.balance.spec != CampaignBalance.DEFAULT
 	if incompatible:
 		campaign_feedback = "This checkpoint uses a different combat ruleset. Start a new run to play under the current rules."
 		return null
@@ -228,6 +226,8 @@ func stage_campaign(profile: PlayerProfile, run: GameSession, attempt: CampaignA
 	return (not replacing or not _records.available()) and not attempt.is_official() and _recovery_unstaged.is_empty()
 
 func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> bool:
+	if run.level.balance.spec != CampaignBalance.DEFAULT:
+		return false
 	if not _recovery_unstaged.is_empty():
 		campaign_feedback = "Campaign checkpointing is suspended until the completed result can be saved."
 		feedback_changed.emit()

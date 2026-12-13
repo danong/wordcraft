@@ -115,7 +115,7 @@ func _run() -> void:
 	game = app.campaign
 	_check(game.session.coins == 0 and game.session.towers.is_empty()
 		and game.session.rack_capacity == Session.BASE_RACK_CAPACITY
-		and game.session.reroll_cost() == 0 and game.rack_view.candidate.is_empty()
+		and game.session.reroll_cost() == 2 and game.rack_view.candidate.is_empty()
 		and game.selected == null and game.coin_label.text == "COINS 0",
 		"Restart resets the session, draft, selection and displayed balance")
 
@@ -579,11 +579,13 @@ func _check_preview_replacement(game: CampaignView) -> void:
 func _check_purchases(game: CampaignView) -> void:
 	var session := game.session
 	var expansion := game.rack_view._expand_button
-	_check(expansion.disabled and not game.reroll_button.disabled,
-		"With zero coins, expansion is disabled and the free reroll is enabled")
+	_check(expansion.disabled and game.reroll_button.disabled,
+		"With zero coins both purchases are disabled")
+	session.coins = 2
+	game._refresh()
 	game.reroll_button.pressed.emit()
 	_check(game.reroll_button.disabled and session.reroll_cost() > 0,
-		"Using the free reroll exposes the unaffordable paid reroll")
+		"First reroll exposes the unaffordable subsequent price")
 
 	var capacity := session.rack_capacity
 	Fixture.configure(session, "SNIPER", session.expansion_cost() + session.reroll_cost())

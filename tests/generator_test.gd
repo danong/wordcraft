@@ -47,7 +47,7 @@ func _run() -> void:
 		var tier := (word.length() - 3) >> 1
 		var expected := [Vector2i(10, 8), Vector2i(12, 10), Vector2i(14, 12), Vector2i(16, 12)][tier] as Vector2i
 		_check(level.size == expected or level.size == Vector2i(expected.y, expected.x), "%s size" % word)
-		_check(level.wave_count == word.length() and level.initial_core == 20, "%s wave count and core" % word)
+		_check(level.wave_count == word.length() and level.initial_core == 10, "%s wave count and core" % word)
 		_check(level.opening_letters == word and result.score == Session.score(word), "%s spelling and score" % word)
 		_check(_snapshot(level) == _snapshot(replay.level), "%s full deterministic definition" % word)
 		_check(level.rack_seed != level.combat_seed and level.seed != level.rack_seed
@@ -63,7 +63,7 @@ func _run() -> void:
 				and wave.armor_bonus("tank") == 0.0, "%s conservative wave bounds" % word)
 			count = wave.count
 			hp = wave.hp_scale
-		_check(level.wave_at(0).count <= 6, "%s manageable opening count" % word)
+		_check(level.wave_at(0).count <= 9, "%s manageable opening count" % word)
 	_check(adjacent_edges < 512 and between_sites >= 2000, "seed sample improves road spacing and retains useful intervening sites")
 	_check(maps.size() == 512, "sample covers 64 words per supported length")
 	for name: String in ["independent", "branching", "converging"]:
@@ -264,7 +264,7 @@ func _check_runtime(word: String) -> void:
 	_check(Fixture.advance(session, 4800) and not session.combat.active, "%s wave completes" % word)
 	var restarted := session.restart()
 	_check(restarted.level == level and restarted.rack == opening and restarted.combat.wave == 0
-		and restarted.combat.core == 20 and restarted.towers.is_empty(), "%s deterministic restart" % word)
+		and restarted.combat.core == 10 and restarted.towers.is_empty(), "%s deterministic restart" % word)
 
 func _check(condition: bool, description: String) -> bool:
 	if not condition:

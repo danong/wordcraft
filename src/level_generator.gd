@@ -11,7 +11,7 @@ class Result:
 	var attempts: int
 	var used_fallback: bool
 
-static func generate(raw: String) -> Result:
+static func generate(raw: String, rules: CampaignBalance = CampaignBalance.new()) -> Result:
 	var word := WordRules.normalize(raw)
 	if word.is_empty() or word.length() > LevelDefinition.STARTING_RACK_CAPACITY:
 		return null
@@ -42,8 +42,8 @@ static func generate(raw: String) -> Result:
 			return null
 	var tiles := Terrain.create(size, network, result.score, _stream(word, "terrain"))
 	result.level = LevelDefinition.create(size, network.routes, _waves(wave_count(word), result.score,
-		_stream(word, "waves")), 20, word, seed_value, tiles, spelling_seed(word + ":rack"),
-		spelling_seed(word + ":combat"), word)
+		_stream(word, "waves"), rules), rules.core, word, seed_value, tiles, spelling_seed(word + ":rack"),
+		spelling_seed(word + ":combat"), word, rules)
 	return result if result.level != null else null
 
 static func wave_count(word: String) -> int:
@@ -70,7 +70,7 @@ static func _dimensions(length: int) -> Vector2i:
 		return Vector2i(14, 12)
 	return Vector2i(16, 12)
 
-static func _waves(length: int, score: int, rng: RandomNumberGenerator) -> Array[LevelDefinition.Wave]:
+static func _waves(length: int, score: int, rng: RandomNumberGenerator, rules: CampaignBalance) -> Array[LevelDefinition.Wave]:
 	var waves: Array[LevelDefinition.Wave] = []
 	var difficulty := (score - 3) / (score + 15.0)
 	var mix := rng.randf_range(-0.03, 0.03)
@@ -89,6 +89,6 @@ static func _waves(length: int, score: int, rng: RandomNumberGenerator) -> Array
 				kinds.insert(0, "tank")
 				cutoffs[0] += tank_share
 				cutoffs.insert(0, tank_share)
-		waves.append(LevelDefinition.Wave.new(count, 0.92 - progress * 0.42, kinds,
-			cutoffs, health, 1.0 + progress * 0.15))
+		waves.append(LevelDefinition.Wave.new(roundi(count * rules.count), 0.92 - progress * 0.42, kinds,
+			cutoffs, health * rules.hp_multiplier(progress), 1.0 + progress * 0.15))
 	return waves

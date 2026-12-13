@@ -15,7 +15,7 @@ func _initialize() -> void:
 	quit(0 if _fixture_victory() and _production_replay() else 1)
 
 func _fixture_victory() -> bool:
-	var session := Fixture.opening_session()
+	var session := Session.new(Session.DefaultLevel.create(CampaignBalance.parse("original-v3")), Fixture.local_corpus())
 	for wave: int in range(1, 11):
 		_build_defenses(session)
 		_run_wave(session)
@@ -35,12 +35,12 @@ func _production_replay() -> bool:
 		return false
 	# A rack without any constructible word still refills to a playable rack.
 	for run: Session in [session, replay]:
-		Fixture.configure(run, "QQQQQQQQQ")
+		Fixture.configure(run, "QQQQQQQQQ", 4)
 		run.refill()
 		if run.rack.length() != run.rack_capacity or run.rack_words().is_empty():
 			push_error("Production refill did not rescue an unplayable rack.")
 			return false
-	for wave in range(1, 4):
+	for wave in range(1, 3):
 		if session.rack != replay.rack or not session.exchange() or not replay.exchange():
 			push_error("Seed 42 production draw diverged before wave %d." % wave)
 			return false

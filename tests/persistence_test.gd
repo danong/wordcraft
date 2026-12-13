@@ -83,11 +83,11 @@ func _check_records() -> void:
 	_check(not FileAccess.file_exists(_directory.path_join("campaign.json")) and _contents("settings") != newer_settings,
 		"Explicit settings changes replace an unsupported record without creating a campaign")
 
-	records.write_record("campaign", 1, snapshot)
+	_store.save_campaign(GameSession.new(null, _corpus))
 	_write("campaign.json.tmp", "{unfinished")
 	_check(_store.load_campaign(_corpus) != null, "Interrupted staging write leaves the prior checkpoint intact")
-	var legacy_id := _store.loaded_attempt.id
-	_check(_store.load_campaign(_corpus) != null and _store.loaded_attempt.id == legacy_id, "Legacy identity is stable")
+	var saved_id := _store.loaded_attempt.id
+	_check(_store.load_campaign(_corpus) != null and _store.loaded_attempt.id == saved_id, "Campaign identity is stable")
 	var previous := _contents("campaign")
 	DirAccess.remove_absolute(_directory.path_join("campaign.json.tmp"))
 	DirAccess.make_dir_absolute(_directory.path_join("campaign.json.tmp"))
@@ -446,9 +446,9 @@ func _check_daily() -> void:
 
 	var run := Fixture.opening_session()
 	var legacy := CampaignAttempt.new()
-	records.write_record("campaign", 2, {"attempt": legacy.id, "build": run.build_snapshot()})
+	store.save_campaign(run, legacy)
 	_check(store.load_campaign(_corpus) != null and store.loaded_attempt.id == legacy.id
-		and store.loaded_attempt.daily.is_empty(), "Version 2 checkpoints retain ordinary identity")
+		and store.loaded_attempt.daily.is_empty(), "Current checkpoints retain ordinary identity")
 	profile.discover("TEA", "tower", legacy.id, 1)
 	var old_profile := profile.snapshot()
 	old_profile.erase("official")
@@ -539,12 +539,21 @@ func _check_checkpoint_migration() -> void:
 	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
 	run.towers[0].cooldowns[0] = 0.125
 	var base := run.build_snapshot()
+	_check(DailyChallenge.RULESET == 4 and base.level.balance == "escalation-v4",
+		"Daily and ordinary games use the released balance")
+	var previous := base.duplicate(true)
+	previous.level.erase("balance")
+	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 3, "build": previous})
+	_check(store.load_campaign(run.corpus) == null and store.campaign_feedback.contains("ruleset"),
+		"Retire pre-patch builds using the same wire format")
+	var custom := GameSession.new(GameSession.DefaultLevel.create(CampaignBalance.parse("escalation-v4:first=1")), run.corpus)
+	_check(not store.save_campaign(custom, id), "Experimental checkpoints stay out of player storage")
 	for tower: Dictionary in base.towers:
 		tower.cooldowns = tower.cooldowns.values()
 	records.write_record("campaign", 3, {"attempt": id.id, "daily": {}, "build": base})
 	var migrated := store.load_campaign(run.corpus)
-	_check(migrated != null and migrated.towers[0].cooldowns == [0.125],
-		"Ordinary legacy checkpoints without upgrades migrate their positional cooldowns")
+	_check(migrated == null and store.campaign_feedback.contains("ruleset"),
+		"Ordinary legacy checkpoints retire even without upgrades")
 
 	Fixture.upgrade(run, "GOLDEN", Vector2i.ZERO)
 	var upgraded := run.build_snapshot()

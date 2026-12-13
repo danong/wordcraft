@@ -11,6 +11,7 @@ func check(condition: bool, description: String) -> void:
 		printerr("FAIL session: " + description)
 
 func _initialize() -> void:
+	_test_balance()
 	_test_level_validation()
 	_test_alternate_level()
 	var session := Fixture.opening_session()
@@ -99,8 +100,10 @@ func check_rack_purchases() -> void:
 	check(not session.expand_rack() and session.rack == original
 		and session.rack_capacity == Session.BASE_RACK_CAPACITY and session.rng.state == random_state,
 		"Unaffordable expansion keeps letters, capacity and random state")
-	check(session.reroll_cost() == 0 and session.exchange() and session.coins == 0,
-		"The baseline free reroll is available without economic investment")
+	check(session.reroll_cost() == 2 and not session.exchange(), "Opening reroll requires two coins")
+	session.coins = 2
+	check(session.exchange() and session.coins == 0 and session.reroll_cost() == 5,
+		"First reroll spends two coins and subsequent rolls cost five")
 	original = session.rack
 	random_state = session.rng.state
 	check(not session.exchange() and session.rack == original and session.rng.state == random_state,
@@ -141,13 +144,14 @@ func check_wave_income() -> void:
 		check(false, "BANK places with only letters")
 		return
 	var income := floori(session.tower_at(cell).configuration.behaviors[0].parameters.coin_amount)
-	check(session.exchange() and session.start_wave(), "Bank test enters combat after using the free reroll")
+	session.coins = 2
+	check(session.exchange() and session.start_wave(), "Bank test uses the first reroll")
 	check(Fixture.advance(session, 7200), "Bank test wave finishes within the tick budget")
 	check(not session.combat.active and session.combat.outcome.is_empty() and income > 0
-		and session.coins == income and session.reroll_cost() == 0,
-		"A cleared wave deposits the bank's income and resets the free allowance")
-	check(session.exchange() and session.coins == income, "Free reroll preserves earned coins")
-	check(not session.step() and session.coins == income, "Stepping between waves does not repay income")
+		and session.coins == income + 1 and session.reroll_cost() == 2,
+		"A cleared wave deposits both rewards and resets the price")
+	check(session.exchange() and session.coins == income - 1, "First reroll spends two earned coins")
+	check(not session.step() and session.coins == income - 1, "Stepping between waves does not repay income")
 
 func check_upgrades(session: GameSession) -> void:
 	var cell := Vector2i.ZERO
@@ -266,6 +270,7 @@ func _alternate_campaign(session: GameSession) -> Array:
 	var mix_rng := RandomNumberGenerator.new()
 	mix_rng.seed = session.level.seed
 	for wave_index: int in session.level.wave_count:
+		session.coins = 2
 		check(session.exchange() and session.start_wave(), "Alternate wave starts through session commands")
 		trace.append(session.rack)
 		var seen: Dictionary[int, bool] = {}
@@ -297,8 +302,33 @@ func _alternate_campaign(session: GameSession) -> Array:
 				break
 		check(seen.size() == configured.count, "Wave spawns the configured enemy count")
 		check(session.combat.core == (6 if wave_index == 0 else 2), "All exits charge the same core")
+		check(session.combat.coins_earned == wave_index + 1, "Every clear including victory pays once")
 		if wave_index == 0:
 			check(leak_ticks.size() == 3 and session.can_build(), "Distinct route leaks precede the next build")
 	check(session.combat.outcome == "won" and not session.start_wave(),
 		"Clearing the configured final wave ends the run")
 	return trace
+
+func _test_balance() -> void:
+	var generator := preload("res://src/level_generator.gd")
+	var old := generator.generate("CAT", CampaignBalance.parse("original-v3")).level
+	var current := generator.generate("CAT").level
+	check(old.initial_core == 20 and current.initial_core == 10, "Versioned starting health")
+	for index in 3:
+		var wave := current.wave_at(index)
+		var base := old.wave_at(index)
+		check(wave.count == roundi(1.5 * base.count) and is_equal_approx(wave.hp_scale,
+			base.hp_scale * [3.0, 3.375, 4.5][index]), "Scaled counts and quadratic health")
+	for spec in ["unknown", "original-v3:count=0", "escalation-v4:core=0.5", "original-v3:bad=1"]:
+		check(CampaignBalance.parse(spec) == null, "Reject invalid spec " + spec)
+	var rules := CampaignBalance.parse("original-v3:core=50:reward=3:first=1")
+	var run := Session.new(Session.DefaultLevel.create(rules), Fixture.local_corpus())
+	var restored := Session.from_build_snapshot(run.build_snapshot(), run.corpus)
+	check(restored.level.balance.spec == rules.spec and restored.restart().reroll_cost() == 1,
+		"Snapshot and restart retain overrides")
+	check(restored.start_wave() and Fixture.advance(restored, 7200) and restored.coins == 3,
+		"Override pays without income towers")
+	var defeat := Fixture.opening_session()
+	for wave in 2:
+		check(defeat.start_wave() and Fixture.advance(defeat, 7200), "Undefended wave ends")
+	check(defeat.combat.outcome == "lost" and defeat.coins == 1, "Defeat grants no reward")

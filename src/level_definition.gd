@@ -140,6 +140,9 @@ var _bounds: Rect2i
 var _routes: Array[PackedVector2Array] = []
 var _terrain: Dictionary[Vector2i, Terrain] = {}
 var _waves: Array[Wave] = []
+var balance: CampaignBalance:
+	get: return _balance
+var _balance: CampaignBalance
 var _initial_core: int
 var _opening_letters: String
 var _seed: int
@@ -149,14 +152,14 @@ var _seed_word: String
 
 static func create(board_size: Vector2i, waypoints: Array[Array], waves: Array[Wave],
 		core: int, letters: String, seed_value: int, terrain: Dictionary[Vector2i, Terrain] = {},
-		rack_seed_value := -1, combat_seed_value := -1, word_seed := "") -> LevelDefinition:
+		rack_seed_value := -1, combat_seed_value := -1, word_seed := "", rules: CampaignBalance = null) -> LevelDefinition:
 	var level := LevelDefinition.new(board_size, waypoints, waves, core, letters, seed_value,
-		terrain, rack_seed_value, combat_seed_value, word_seed)
+		terrain, rack_seed_value, combat_seed_value, word_seed, rules)
 	return level if level.is_valid else null
 
 func _init(board_size: Vector2i, waypoints: Array[Array], waves: Array[Wave],
 		core: int, letters: String, seed_value: int, terrain: Dictionary[Vector2i, Terrain] = {},
-		rack_seed_value := -1, combat_seed_value := -1, word_seed := "") -> void:
+		rack_seed_value := -1, combat_seed_value := -1, word_seed := "", rules: CampaignBalance = null) -> void:
 	if board_size.x <= 0 or board_size.y <= 0 or core <= 0 or waypoints.is_empty() or waves.is_empty():
 		return
 	if letters.length() > STARTING_RACK_CAPACITY:
@@ -181,6 +184,7 @@ func _init(board_size: Vector2i, waypoints: Array[Array], waves: Array[Wave],
 			previous = point
 
 	_bounds = bounds
+	_balance = rules if rules != null else CampaignBalance.new()
 	_initial_core = core
 	_opening_letters = letters
 	_seed = seed_value
@@ -251,7 +255,7 @@ func snapshot() -> Dictionary:
 		waves.append(wave.snapshot())
 	return {
 		"size": [size.x, size.y], "routes": routes, "terrain": terrain, "waves": waves,
-		"core": initial_core, "opening_letters": opening_letters, "seed_word": seed_word,
+		"balance": balance.spec, "core": initial_core, "opening_letters": opening_letters, "seed_word": seed_word,
 		"seed": str(seed), "rack_seed": str(rack_seed), "combat_seed": str(combat_seed),
 	}
 
@@ -305,5 +309,8 @@ static func from_snapshot(data: Variant) -> LevelDefinition:
 		if wave == null:
 			return null
 		waves.append(wave)
+	var rules := CampaignBalance.parse(data.get("balance", CampaignBalance.ORIGINAL))
+	if rules == null:
+		return null
 	return create(board_size, routes, waves, int(data.core), data.opening_letters,
-		data.seed.to_int(), terrain, data.rack_seed.to_int(), data.combat_seed.to_int(), data.seed_word)
+		data.seed.to_int(), terrain, data.rack_seed.to_int(), data.combat_seed.to_int(), data.seed_word, rules)

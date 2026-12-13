@@ -1,7 +1,7 @@
 class_name GameSession
 extends RefCounted
 
-const RULESET := 3
+const RULESET := 4
 
 signal checkpoint_requested
 signal finished
@@ -15,7 +15,7 @@ const POINTS := WordRules.POINTS
 const DefaultLevel := preload("res://src/default_level.gd")
 const BASE_RACK_CAPACITY := LevelDefinition.STARTING_RACK_CAPACITY
 const MAX_RACK_CAPACITY := PlayableCorpus.MAX_INDEX_LENGTH
-const FREE_REROLLS_PER_BUILD := 1
+const FIRST_REROLLS_PER_BUILD := 1
 const REROLL_COIN_COST := 5
 const EXPANSION_COIN_COST := 12
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
@@ -36,7 +36,7 @@ var board_words: Array[Dictionary] = []
 var level: LevelDefinition:
 	get: return _level
 var _level: LevelDefinition
-var exchanges := FREE_REROLLS_PER_BUILD
+var exchanges := FIRST_REROLLS_PER_BUILD
 var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
@@ -156,20 +156,22 @@ func step() -> bool:
 		return false
 	var previous_earnings := combat.coins_earned
 	combat.step(1.0 / 60.0, towers)
+	if not combat.active and combat.outcome != "lost":
+		combat.coins_earned += level.balance.reward
 	coins += combat.coins_earned - previous_earnings
 	if combat.active:
 		return false
 	combat.attacks.clear()
 	if combat.outcome.is_empty():
 		refill(combat.wave % 2 == 0)
-		exchanges = FREE_REROLLS_PER_BUILD
+		exchanges = FIRST_REROLLS_PER_BUILD
 		checkpoint_requested.emit()
 	else:
 		finished.emit()
 	return true
 
 func reroll_cost() -> int:
-	return 0 if exchanges > 0 else REROLL_COIN_COST
+	return level.balance.first if exchanges > 0 else REROLL_COIN_COST
 
 func can_reroll() -> bool:
 	return can_build() and coins >= reroll_cost()
@@ -389,7 +391,7 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 	var definition := LevelDefinition.from_snapshot(data.get("level"))
 	if definition == null or (not definition.seed_word.is_empty() and shared_corpus.seed_word(definition.seed_word).is_empty()):
 		return null
-	if not Values.integer(data.get("capacity"), BASE_RACK_CAPACITY, MAX_RACK_CAPACITY) 			or not Values.letters(data.get("rack"), int(data.capacity)) 			or not Values.integer(data.get("coins"), 0, 9007199254740991) 			or not Values.integer(data.get("exchanges"), 0, FREE_REROLLS_PER_BUILD) 			or not Values.int64_string(data.get("rng")):
+	if not Values.integer(data.get("capacity"), BASE_RACK_CAPACITY, MAX_RACK_CAPACITY) 			or not Values.letters(data.get("rack"), int(data.capacity)) 			or not Values.integer(data.get("coins"), 0, 9007199254740991) 			or not Values.integer(data.get("exchanges"), 0, FIRST_REROLLS_PER_BUILD) 			or not Values.int64_string(data.get("rng")):
 		return null
 	var placed: Variant = data.get("towers")
 	if not placed is Array or placed.size() > definition.size.x * definition.size.y:

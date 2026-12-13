@@ -2,7 +2,6 @@ extends SceneTree
 
 const Generator := preload("res://src/level_generator.gd")
 const Diagnostics := preload("res://tests/generation_diagnostics.gd")
-const Values := preload("res://src/snapshot_values.gd")
 const SEEDS := [
 	"AIR", "CAT", "BOX", "JAZZ", "FIRE", "TREE",
 	"QUIZ", "WATER", "GIZMO", "STONE", "QUEEN", "STREAM",
@@ -10,20 +9,7 @@ const SEEDS := [
 	"JACKPOT", "ELEPHANT", "TREASURE", "BLIZZARD", "MOUNTAIN", "ADVENTURE",
 	"QUIZZICAL", "BUTTERFLY", "ASSESSMENT", "TRAMPOLINE", "FIRESTORMS", "BLACKBERRY",
 ]
-# Count multiplier, opening HP multiplier, core, optional final HP multiplier.
-const CASES := {
-	"base": [1, 1, 20],
-	"count": [2, 1, 20],
-	"hp": [1, 2, 20],
-	"core": [1, 1, 8],
-	"hard": [1, 4, 10],
-	"mix": [1.5, 3, 10],
-	"ramp": [1, 2, 12, 10],
-	"steep": [1, 2, 12, 16],
-	"curve": [1, 1.5, 15, 6],
-	"middle": [1, 1, 15, 8],
-}
-const PLANS := ["naive", "short", "long", "terrain", "board", "upgrade", "buy", "short_buy"]
+const PLANS := ["naive", "short", "long", "terrain", "board", "upgrade", "buy", "short_buy", "expand"]
 var corpus := PlayableCorpus.new()
 var sites: Array[Vector2i] = []
 var coverage: Dictionary[Vector2i, int] = {}
@@ -33,25 +19,18 @@ func _initialize() -> void:
 	assert(not OS.get_cmdline_user_args().is_empty())
 	for word: String in SEEDS:
 		assert(corpus.seed_word(word) == word, word)
-		var generated := Generator.generate(word)
-		var level := generated.level
-		var topology := Diagnostics.measure(level, generated.score,
-			generated.attempts, generated.used_fallback).topology
 		for pair in OS.get_cmdline_user_args():
 			var policy := pair.get_slice("/", 0)
-			assert(policy in ["minimal","naive","strategic","free"])
-			var scenario := pair.get_slice("/", 1)
-			var data := level.snapshot()
-			var params: Array = CASES[scenario]
-			data.core = params[2]
-			for i in level.wave_count:
-				var wave: Dictionary = data.waves[i]
-				var hp := float(params[1])
-				if params.size() == 4:
-					hp = lerpf(hp, params[3], float(i) / (level.wave_count - 1))
-				wave.count = roundi(wave.count * params[0])
-				wave.hp_scale = Values.encode_float(Values.decode_float(wave.hp_scale) * hp)
-			var session := GameSession.new(LevelDefinition.from_snapshot(data), corpus)
+			var rules := CampaignBalance.parse(pair.get_slice("/", 1))
+			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save"]:
+				push_error("Invalid experiment " + pair)
+				quit(1)
+				return
+			var generated := Generator.generate(word, rules)
+			var level := generated.level
+			var topology := Diagnostics.measure(level, generated.score,
+				generated.attempts, generated.used_fallback).topology
+			var session := GameSession.new(level, corpus)
 			assert(session.level.seed_word == word)
 			_rank(session.level, policy == "minimal")
 			var row := _play(session, policy)
@@ -87,40 +66,54 @@ func _income(s: GameSession, words: PackedStringArray) -> int:
 	return 0
 
 func _play(s: GameSession, policy: String) -> String:
-	var stats := {"letters": 0, "upgrades": 0, "purchases": 0, "income": 0, "racks": 0, "visible": 0}
+	var damage := PackedStringArray()
+	var first_leak := 0
+	var stats := {"letters": 0, "upgrades": 0, "rerolls": 0, "expanded": 0,
+		"unused": 0, "unused_slots": 0, "income": 0, "racks": 0, "visible": 0}
 	# Keep the winning continuation. Discard all costs and observations from other trials.
 	for phase in s.level.wave_count:
 		if not s.combat.outcome.is_empty():
 			break
-		if policy in ["minimal","naive"]:
+		var before := s.combat.core
+		if policy in ["minimal","naive","save"]:
 			_build(s, stats, policy)
 			if _fight(s) < 0:
 				return ""
-			continue
-		var checkpoint := s.build_snapshot()
-		var best_hp := -1
-		var best_pressure := 0
-		var prior := stats
-		for plan: String in PLANS:
-			if plan.ends_with("buy") and (policy == "free" or checkpoint.coins < GameSession.REROLL_COIN_COST):
-				continue
-			var trial := GameSession.from_build_snapshot(checkpoint, corpus)
-			assert(trial != null)
-			var totals := prior.duplicate()
-			_build(trial, totals, plan)
-			var pressure := _fight(trial)
-			if pressure < 0:
-				return ""
-			var hp := trial.combat.core
-			if hp > best_hp or (hp == best_hp and pressure < best_pressure):
-				best_hp = hp
-				best_pressure = pressure
-				s = trial
-				stats = totals
+		else:
+			var checkpoint := s.build_snapshot()
+			var best_hp := -1
+			var best_pressure := 0
+			var prior := stats
+			for plan: String in PLANS:
+				if plan == "expand" and (s.level.balance.first == 0 or checkpoint.coins < s.expansion_cost()):
+					continue
+				if plan.ends_with("buy") and checkpoint.coins < s.level.balance.first + GameSession.REROLL_COIN_COST:
+					continue
+				var trial := GameSession.from_build_snapshot(checkpoint, corpus)
+				assert(trial != null)
+				var totals := prior.duplicate()
+				_build(trial, totals, plan)
+				var pressure := _fight(trial)
+				if pressure < 0:
+					return ""
+				var hp := trial.combat.core
+				if hp > best_hp or (hp == best_hp and pressure < best_pressure):
+					best_hp = hp
+					best_pressure = pressure
+					s = trial
+					stats = totals
+		var leaks := before - s.combat.core
+		damage.append(str(leaks))
+		if leaks and not first_leak:
+			first_leak = phase + 1
 	assert(not s.combat.outcome.is_empty())
-	return "%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d" % [s.combat.outcome, s.combat.core,
-		s.level.initial_core-s.combat.core, s.towers.size(), stats.upgrades, stats.letters,
-		s.combat.coins_earned, s.combat.coins_earned-s.coins, stats.purchases, stats.income, stats.racks, stats.visible]
+	var lost := s.combat.outcome == "lost"
+	var guaranteed := (damage.size() - int(lost)) * s.level.balance.reward
+	return ",".join([s.combat.outcome, s.combat.core, s.level.initial_core-s.combat.core,
+		first_leak, damage.size() if lost else 0, "|".join(damage), s.towers.size(),
+		stats.upgrades, stats.letters, guaranteed, s.combat.coins_earned-guaranteed,
+		s.combat.coins_earned-s.coins, s.coins, stats.rerolls, stats.expanded,
+		stats.unused, stats.unused_slots, stats.income, stats.racks, stats.visible])
 
 func _fight(s: GameSession) -> int:
 	var started := s.start_wave()
@@ -135,7 +128,9 @@ func _fight(s: GameSession) -> int:
 
 func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 	var fresh := true
-	var paid := false
+	var rolls := 0
+	if policy == "expand" and s.expand_rack():
+		stats.expanded += 1
 	for action in 2 if policy == "minimal" else 12:
 		var hints := s.hints()
 		if fresh:
@@ -144,18 +139,16 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 			stats.visible += _income(s, hints)
 			fresh = false
 		if hints.is_empty():
-			var cost := s.reroll_cost()
-			if policy == "minimal" or (cost > 0 and (paid or not policy.ends_with("buy"))):
+			if policy in ["minimal", "save", "expand"] or rolls >= (2 if policy.ends_with("buy") else 1):
 				break
 			if not s.exchange():
 				break
-			if cost > 0:
-				paid = true
-				stats.purchases += 1
+			rolls += 1
+			stats.rerolls += 1
 			fresh = true
 			continue
 		var word := hints[0]
-		if policy in ["long","short","short_buy"]:
+		if policy in ["long","short","short_buy", "expand"]:
 			for option in s.rack_words():
 				if (option.length() - word.length()) * (1 if policy == "long" else -1) > 0:
 					word = option
@@ -176,6 +169,8 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 			s.place(word, target)
 			assert(s.rack.length() == before - word.length())
 		stats.letters += word.length()
+	stats.unused += int(s.can_reroll())
+	stats.unused_slots += int(s.can_expand_rack())
 
 func _site(s: GameSession, word: String, policy: String) -> Vector2i:
 	var first := Vector2i(-1, -1)

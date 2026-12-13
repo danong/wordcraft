@@ -17,6 +17,7 @@ var profile := PlayerProfile.new()
 var attempt: CampaignAttempt
 var _saved_attempt: CampaignAttempt
 var settings := ApplicationSettings.new()
+var _balance := CampaignBalance.new()
 var session: Session
 var campaign: CampaignView
 var screen := Screen.MENU
@@ -48,10 +49,18 @@ func _ready() -> void:
 		persistence = null
 		_open_campaign(session)
 		return
+	for option in OS.get_cmdline_user_args():
+		if option.begins_with("--balance="):
+			_balance = CampaignBalance.parse(option.trim_prefix("--balance="))
+			if _balance == null or not Array(OS.get_cmdline_user_args()).any(func(arg: String) -> bool:
+					return arg == "--authored" or arg.begins_with("--seed-word=")):
+				push_error("Invalid balance or missing --seed-word=WORD / --authored")
+				get_tree().quit(1)
+				return
 	for argument: String in OS.get_cmdline_user_args():
 		if argument == "--authored":
 			persistence = null
-			_open_campaign(Session.new(null, corpus))
+			_open_campaign(Session.new(Session.DefaultLevel.create(_balance), corpus))
 			return
 		if argument.begins_with("--seed-word="):
 			persistence = null
@@ -262,7 +271,7 @@ func _choose_seed(raw: String) -> void:
 	if word.is_empty():
 		seed_selection.show_error("Seed must be a playable word of 3–10 letters.")
 		return
-	var generated := LevelGenerator.generate(word)
+	var generated := LevelGenerator.generate(word, _balance)
 	if generated == null:
 		seed_selection.show_error("Level generation failed.")
 		return
