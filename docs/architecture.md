@@ -41,7 +41,7 @@ A `LevelDefinition` supplies board dimensions, routes, terrain, wave specificati
 
 The definition expands route waypoints into ordered cells and stores roads, blocked cells, and enhancements in one read-only typed terrain lookup. Unlisted in-bounds cells are ordinary terrain. Placement queries this same definition. The board draws distinct entrances and exits and marks merge and branch junctions using unique directed edges. It applies a uniform display transform to the grid, combat, and pointer input. `Combat` assigns spawns round robin in definition order, uses each wave's mix and stat adjustments, and charges every leak against one core health pool. Enemy actors, spawn clocks, and wave progression belong to `Combat`. Restart keeps the definition and resets the rack and combat RNGs to their configured seeds. Authored levels default both streams to the level seed.
 
-`Session` owns the coin balance, rack, capacity, free rerolls and grid. It credits each change in the combat earnings total after stepping combat. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The session fills vacancies from its seeded bag before checking for rescue. On eligible refills, specialists can replace fresh draws within the original vacancy budget. Rescue prioritizes words that reuse retained letters and replaces unused fresh tiles first. Both insertions select positions with the rack RNG. The rack view owns display order, draft reservations, and a separate shuffle RNG. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. `PlayableCorpus` owns the validated catalog and dictionary, rack indexes, seed choices and cached fallback definitions. The application loads it once and shares it with each fresh session.
+`Session` owns the coin balance, rack, capacity, first reroll availability and grid. After stepping combat it adds the guaranteed reward to total earnings on a clear and credits the earnings delta before saving or finishing. Purchase commands validate the build phase, cost and capacity before changing run state or consuming RNG. The session fills vacancies from its seeded bag before checking for rescue. On eligible refills, specialists can replace fresh draws within the original vacancy budget. Rescue prioritizes words that reuse retained letters and replaces unused fresh tiles first. Both insertions select positions with the rack RNG. The rack view owns display order, draft reservations, and a separate shuffle RNG. `board_words.gd` derives ordered member cells and enchantments. Rack signatures index words up to the configured capacity limit, and hints prune subsets that are absent from the sorted signature index. `PlayableCorpus` owns the validated catalog and dictionary, rack indexes, seed choices and cached fallback definitions. The application loads it once and shares it with each fresh session.
 
 ## Application lifecycle
 
@@ -63,9 +63,9 @@ The application coordinates initialization, pre-wave and post-wave checkpoints, 
 | --- | --- |
 | `settings.json` | `speed` (0 for ×1, 1 for ×2) and `reduced_motion` (boolean). Missing keys default to ×1 and false. Additional preference fields have their own validation and defaults. |
 | `profile.json` v2 | Discoveries, completed results keyed by attempt ID, and official registrations keyed by UTC date with attempt ID and ruleset. Version 1 starts with empty registrations and retains discoveries and results. |
-| `campaign.json` v4 | Attempt ID, gameplay ruleset, optional daily context, and the build payload. Legacy ordinary checkpoints through v3 can migrate when no upgrades are installed. Version 1 derives its attempt ID from canonical build JSON. |
+| `campaign.json` v4 | Attempt ID, gameplay ruleset, optional daily context, and the build payload. Continue requires the current ruleset and production balance. Older builds remain readable for discovery recovery. |
 | Campaign build | `level`, `rack`, `capacity`, `coins`, `exchanges`, rack `rng`, ordered `towers`, and `combat`. |
-| Campaign `level` | Board dimensions, ordered routes as expanded cells, blocked and enhanced terrain, ordered wave specifications with enemy mixes and armor bonuses, initial core HP, opening letters, seed word, and level/rack/combat seeds. Roads come from the routes. |
+| Campaign `level` | Balance selector, board dimensions, ordered routes as expanded cells, blocked and enhanced terrain, ordered wave specifications with enemy mixes and armor bonuses, initial core HP, opening letters, seed word, and level/rack/combat seeds. Roads come from the routes. |
 | Campaign `towers` | Cell, base word, three nullable upgrade slots, and cooldowns keyed by resolved behavior identity. Tower ordering determines combat iteration and associates fractional income with its producer. |
 | Campaign `combat` | Completed wave count, current core HP, total coins earned, fractional income per tower, and combat RNG state. Transient enemies, status effects, fields, timers, and visual effects stay in live combat. |
 
@@ -87,6 +87,21 @@ Web official gameplay waits for readback of the matching checkpoint and registra
 `DailyScreen` reads the profile and current attempt for its status and history. `ResultShare` formats public text from the existing result record. `ResultCopy` handles clipboard success and selectable text fallback. Gameplay code receives the same level and session inputs for every mode.
 
 
+## Balance selection
+
+`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is `escalation-v4`. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage accepts only production.
+
+Use an isolated development launch with an explicit seed or `--authored`. After `make import`, for example, run
+
+```bash
+bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=original-v3
+bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=escalation-v4:growth=0:first=1
+```
+
+`count` scales original integer counts before rounding. Health scales by `health × (1 + growth × progress²)` where progress runs from zero to one. `core`, `first` and `reward` are integer starting HP, first reroll price and clear payout. Repeat pricing and rack limits live in `GameSession`. The headless runner takes the same selector after a policy and slash. See [reproduction commands](balance.md#reproduce).
+
+When publishing a changed balance, add a named preset, set the default and advance `GameSession.RULESET` for checkpoint and daily comparability. Preserve earlier results and registration dates. Change record versions for incompatible serialization changes and test recovery separately. Temporary overrides require no version change.
+
 ## Word-seeded levels
 
 `level_generator.gd` normalizes 3–10 ASCII letters using `word_rules.gd`, which also supplies the canonical total Scrabble score. The campaign flow checks membership through `PlayableCorpus` before calling the generator. The generator has no corpus dependency. The spelling seed uses 32-bit FNV-1a over uppercase ASCII (offset 2166136261, XOR each byte, multiply by 16777619, mask to 32 bits). The five streams hash the spelling followed by `:route`, `:terrain`, `:waves`, `:rack`, or `:combat`. The rack supplements the supplied opening with the existing seeded draws.
@@ -95,12 +110,12 @@ The route builder selects independent lanes, converging lanes, or a reversed two
 
 Before terrain generation, route validation reserves vacant cells between parallel edges two cells apart, a four-cell corridor along each axis, and at least six orthogonally adjacent build sites per route. With `N` non-road cells and total score `S`, the blocked quota is `round(N × lerp(0.05, 0.15, clamp((S − 3) / 32, 0, 1)))`. Blocked groups grow orthogonally toward seeded sizes of two to four cells, limited by remaining quota and free neighbors. Cluster origins and growth favor the perimeter or sites more than two Manhattan steps from a road. The enhancement quota is `round(N × 0.05)`. Enhancement cells are sampled without replacement within two Manhattan steps of the road and receive one of the six identities.
 
-For a campaign of length `L`, let `p = wave_index / (L − 1)` for the zero-based index, `d = (S − 3) / (S + 15)`, and `m` be one seeded mix adjustment between −0.03 and 0.03. Each wave uses the existing enemy archetypes with these formulas.
+For a campaign of length `L`, let `p = wave_index / (L − 1)` for the zero-based index, `d = (S − 3) / (S + 15)`, and `m` be one seeded mix adjustment between −0.03 and 0.03. The table gives the original schedule. Apply [balance selection](#balance-selection) to the count and HP rows before constructing each wave.
 
 | Parameter | Formula |
 | --- | --- |
-| Count | `4 + round(2d + p × (7 + 0.6L + 5d))` |
-| HP multiplier | `0.90 + 0.28d + p × (1.45 + 0.9d)` |
+| Original count | `4 + round(2d + p × (7 + 0.6L + 5d))` |
+| Original HP multiplier | `0.90 + 0.28d + p × (1.45 + 0.9d)` |
 | Speed multiplier | `1 + 0.15p` |
 | Spawn interval (seconds) | `0.92 − 0.42p` |
 | Runner share after the opening wave | `0.07 + 0.18p + 0.12d + m` |
@@ -114,12 +129,14 @@ The opening wave contains only standard enemies. Later waves fill the remaining 
 
 The campaign view obtains the authoritative placement result from the session. If any formed board role is unknown, the view withholds the whole prospective configuration, including incoming support and coverage. An enchantment can affect an existing tower that supplies prospective support. Board preview lines use the word’s geometry, and the inspector shows its spelling. An unknown tower role also withholds that configuration. An unknown upgrade role leaves the current configuration visible and allows only slot, spelling, score and eligibility details for the proposed change. The shared mechanic descriptors explain direct mechanics, while combat feedback conveys interactions.
 
-Compatible self-upgrades merge in configuration resolution and keep the base behavior’s identity for comparisons and cooldown restoration. Daily ruleset 1 keeps its original resolution for resumed runs and practice replays.
+Compatible self-upgrades merge in configuration resolution and keep the base behavior’s identity for comparisons and cooldown restoration.
 
 ## Source map
 
 | Change | Start here |
 | --- | --- |
+| Balance and fixed-seed experiments | `src/balance.gd`, `tests/balance.gd`, [report](balance.md) |
+| Daily selection, attempts and sharing | `src/daily_challenge.gd`, `src/campaign_attempt.gd`, `src/result_share.gd` |
 | Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
 | Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |
 | Local persistence | `src/persistence.gd`, `src/local_records.gd`, `src/snapshot_values.gd` |

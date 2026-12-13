@@ -1,10 +1,9 @@
 # Wordcraft
 
-Godot 4.7.1 browser-first word-building tower defense. Use typed GDScript, the Compatibility renderer, and single-thread Web export. Python and uv are for offline catalog generation and tooling.
+Godot 4.7.1, typed GDScript, Compatibility renderer, single-thread Web export. Use Python and uv for offline tooling.
 
-- Read [UI conventions](docs/ui.md) before UI changes.
-- Read [rules](docs/design.md), [architecture and source map](docs/architecture.md), and [handoff](docs/status.md) before changing contracts. Keep rules outside rendering and input, pass dependencies explicitly, and preserve seeded randomness and fixed ticks.
-- Run `make run` for local development, `make test-game TEST=scene_test` for a focused suite, and `make test` for the full headless suite. Use `make verify` for tests, Web export, and Chromium with a temporary server. Use `make web`, `make serve`, and `make browser` for a separate browser run. See [README](README.md) for scenarios, screenshots, and environment setup.
-- Use `tests/game_fixture.gd` to initialize explicit gameplay state. Use commands and scene callbacks in assertions. Keep browser tests focused on export and real input, and reserve seeded replays for determinism.
-- Define acceptance criteria, exercise entry points, inspect `jj status` and `jj diff`, update `docs/status.md`, and commit verified changes with `jj commit -m "..."`.
-- Prefer direct implementation. Delegate only substantial, independent work when doing so reduces expected quota consumption. Keep tightly coupled implementation and integration work in the parent session.
+- Start with [current priorities](docs/status.md) and the [source map](docs/architecture.md#source-map). Read [rules](docs/design.md) and relevant architecture sections before contract changes, and [UI conventions](docs/ui.md) before UI changes.
+- Keep gameplay out of input and rendering. Pass dependencies explicitly. Preserve seeded streams and fixed ticks. Check [balance selection and versioning](docs/architecture.md#balance-selection) before changing comparable gameplay. Use overrides for [experiments](docs/balance.md#reproduce).
+- Define acceptance criteria and exercise affected entry points. Initialize explicit state with `tests/game_fixture.gd`, assert through commands and scene callbacks, and reserve seeded replays for determinism. Keep browser checks focused on export and real input.
+- Use `make run`, `make test-game TEST=scene_test` for a focused suite, `make test` for headless coverage and `make verify` for full tests, Web export and Chromium. See [README](README.md) for setup and scenarios.
+- Prefer direct implementation. Delegate only independent substantial work when it saves quota. Inspect `jj status` and `jj diff`, update [status](docs/status.md) and commit verified work with `jj commit -m "..."`.
