@@ -35,8 +35,6 @@ var _storage_notice: Label
 var _overlay: Control
 var _settings_parent: Screen
 var _previous_speed: ApplicationSettings.Speed
-var _visibility_callback: JavaScriptObject
-var _blur_callback: JavaScriptObject
 var _storage_failure_callback: JavaScriptObject
 var _confirmation_focus: Control
 
@@ -44,7 +42,6 @@ func _ready() -> void:
 	theme = UI.create()
 	if corpus == null:
 		corpus = session.corpus if session != null else PlayableCorpus.new()
-	_watch_visibility()
 	if session != null:
 		persistence = null
 		_open_campaign(session)
@@ -113,38 +110,9 @@ func _exit_tree() -> void:
 	if _storage_failure_callback != null:
 		JavaScriptBridge.get_interface("window").removeEventListener("wordcraft-storage-failed", _storage_failure_callback)
 		_storage_failure_callback = null
-	if _visibility_callback != null:
-		JavaScriptBridge.get_interface("document").removeEventListener("visibilitychange", _visibility_callback)
-		_visibility_callback = null
-	if _blur_callback != null:
-		JavaScriptBridge.get_interface("window").removeEventListener("blur", _blur_callback)
-		_blur_callback = null
 	# A retained campaign can be outside the tree while the application exits.
 	if is_instance_valid(campaign) and campaign.get_parent() == null:
 		campaign.free()
-
-func _watch_visibility() -> void:
-	if not OS.has_feature("web"):
-		return
-	_visibility_callback = JavaScriptBridge.create_callback(_visibility_changed)
-	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _visibility_callback)
-	_blur_callback = JavaScriptBridge.create_callback(_browser_blurred)
-	JavaScriptBridge.get_interface("window").addEventListener("blur", _blur_callback)
-
-func _browser_blurred(_arguments: Array) -> void:
-	_pause_active_combat()
-
-func _visibility_changed(_arguments: Array) -> void:
-	if JavaScriptBridge.get_interface("document").hidden:
-		_pause_active_combat()
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_pause_active_combat()
-
-func _pause_active_combat() -> void:
-	if screen == Screen.CAMPAIGN and session != null and session.combat.active:
-		_show_pause()
 
 func _input(event: InputEvent) -> void:
 	if _confirming_official or not event.is_action_pressed("pause"):

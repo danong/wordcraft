@@ -266,8 +266,14 @@ func _check_application() -> void:
 	_check(run.combat.active and game.wave_button.disabled, "Scene starts the generated wave")
 	for tick: int in 30:
 		game._physics_process(1.0 / 60.0)
-	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	_check(app.screen == Main.Screen.PAUSE, "Focus loss pauses active defense")
+	# Native focus changes propagate through the tree while child lists are locked.
+	var before_focus_loss := run.combat._spawn_clock
+	app.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	game._physics_process(1.0 / 60.0)
+	_check(game.accepting_input and app.screen == Main.Screen.CAMPAIGN and app._overlay == null
+		and run.combat._spawn_clock > before_focus_loss, "Focus loss leaves active combat running")
+	_escape(app)
+	_check(app.screen == Main.Screen.PAUSE, "Manual pause still works after focus loss")
 	var spawn_clock := run.combat._spawn_clock
 	var rng := run.rng.state
 	var combat_rng := run.combat._rng.state

@@ -337,26 +337,23 @@ async function main() {
         await click(984, 31);
         await waitForLog('WORDCRAFT_WAVE 1', waveIndex);
         await delay(1200); // Let the first enemies spawn before hiding and reloading the page.
-        await evaluate(`document.addEventListener('visibilitychange', () => {
-          if (document.hidden) window.wordcraftSmokeHidden = true;
-        })`);
         const hiddenIndex = gameLogs.length;
         const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
         await send('Target.activateTarget', { targetId });
-        await waitForLog('WORDCRAFT_PAUSED', hiddenIndex);
-        const hidden = await evaluate('document.hidden && window.wordcraftSmokeHidden === true');
+        const hidden = await evaluate(`new Promise(resolve => {
+          if (document.hidden) return resolve(true);
+          document.addEventListener("visibilitychange", () => resolve(document.hidden), { once: true });
+          setTimeout(() => resolve(false), 3000);
+        })`);
         if (hidden.result?.value !== true) throw new Error('switching tabs did not hide the gameplay page');
-        const shownIndex = gameLogs.length;
         await send('Target.closeTarget', { targetId });
         await send('Page.bringToFront');
         await nextFrame();
         const visible = await evaluate('!document.hidden');
         if (visible.result?.value !== true) throw new Error('gameplay page did not become visible again');
-        if (gameLogs.slice(shownIndex).some((line) => line.includes('WORDCRAFT_RESUMED'))) {
-          throw new Error('visibility restoration unexpectedly resumed combat');
+        if (gameLogs.slice(hiddenIndex).some((line) => line.includes('WORDCRAFT_PAUSED'))) {
+          throw new Error('tab switch unexpectedly paused combat');
         }
-        await pressKey('Enter', 13);
-        await waitForLog('WORDCRAFT_RESUMED', shownIndex);
         await reload();
         const rewindIndex = gameLogs.length;
         await pressKey('Enter', 13);
