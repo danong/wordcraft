@@ -145,5 +145,5 @@ static func catalog_session(catalog_path: String, dictionary_path: String) -> Se
 static func choose_buff(app: Node) -> void:
 	if app.screen == app.Screen.BUFF:
 		var buttons: Array = app._overlay.find_children("*", "Button", true, false)
-		assert(buttons.size() == 3)
+		assert(buttons.size() in [4, 5])
 		buttons[0].pressed.emit()

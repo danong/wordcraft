@@ -194,7 +194,9 @@ func _check_application() -> void:
 	app.settings_screen.motion.button_pressed = true
 	_escape(app)
 	_press(app, "New run")
-	_check(app.screen == Main.Screen.SEED, "New run opens seed selection")
+	_check(app.screen == Main.Screen.BUFF and app.get_viewport().gui_get_focus_owner() is Button,
+		"New run offers a random word with a focused buff")
+	_press(app, "Change word")
 	var selection := app.seed_selection
 	for invalid: String in ["FIRESTORMSX", "F1RE", "ZZZ"]:
 		selection._validate(invalid)
@@ -310,6 +312,7 @@ func _check_application() -> void:
 	_press(app, "Main menu")
 	_press(app, "New run")
 	var retained := app.session
+	_press(app, "Change word")
 	app.seed_selection._validate("FIRESTORMS")
 	_check(app.seed_selection._details.text == "10 letters  /  15 pts  /  10 waves",
 		"Seed selection lists length, score and campaign length")
@@ -317,7 +320,7 @@ func _check_application() -> void:
 	_escape(app)
 	_check(app.screen == Main.Screen.SEED and app.session == retained, "Cancelling Begin retains the unfinished run")
 	_enter_seed(app, "firestorms")
-	app.dialog.get_ok_button().pressed.emit()
+	_check(app.dialog == null, "The buff picker replaces the confirmation dialog")
 	Fixture.choose_buff(app)
 	_check(app.session != retained and app.session.corpus == corpus and app.session.level.seed_word == "FIRESTORMS"
 		and app.session.rack == "FIRESTORMS" and app.campaign.fast and app.campaign.board.reduced_motion,
@@ -375,7 +378,7 @@ func _check_alternate_level() -> void:
 	_check(app.screen == Main.Screen.COMPLETION and game.phase_label.text.begins_with("DEFEAT"),
 		"Defeat opens campaign completion")
 	_press(app, "New run")
-	_check(app.screen == Main.Screen.SEED and app.dialog == null, "New run skips confirmation after defeat")
+	_check(app.screen == Main.Screen.BUFF and app.dialog == null, "New run skips confirmation after defeat")
 	_escape(app)
 	_check(app.screen == Main.Screen.MENU and app.continue_button.disabled, "Completed campaigns cannot continue")
 	app.free()

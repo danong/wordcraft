@@ -245,27 +245,35 @@ async function main() {
       await capture(`statistics-${label}.png`);
       await pressKey('Escape', 27);
     };
+    const editWord = async (index) => {
+      await waitForLog('WORDCRAFT_BUFF', index);
+      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_SEED_SELECTION', index);
+    };
     let finalShot;
     if (scenario !== 'boot') {
       await reviewProfile(0, 0, 'empty');
       const seedIndex = gameLogs.length;
       await pressKey('Enter', 13);
-      await waitForLog('WORDCRAFT_SEED_SELECTION', seedIndex);
+      await editWord(seedIndex);
       await typeText('zzz');
       await pressKey('Enter', 13);
       await nextFrame();
       if (gameLogs.some((line) => line.includes('WORDCRAFT_READY'))) {
         throw new Error('an invalid seed started a run');
       }
+      const retryIndex = gameLogs.length;
       await pressKey('Escape', 27);
       await pressKey('Enter', 13);
+
+      await editWord(retryIndex);
       await typeText('firestorms');
       await capture('campaign-start.png');
       const beginIndex = gameLogs.length;
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_BUFF', beginIndex);
       await capture('campaign-buffs.png');
-      await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
@@ -372,15 +380,12 @@ async function main() {
       // Continue is focused on startup. Move backward to New Run.
       for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
-      await waitForLog('WORDCRAFT_SEED_SELECTION', replacementIndex);
+      await editWord(replacementIndex);
+      const previewIndex = gameLogs.length;
       const replacementSeed = scenario === 'upgrades' ? 'AFTERIMAGE' : 'STONE';
       await typeText(replacementSeed.toLowerCase());
       await pressKey('Enter', 13);
-      await nextFrame();
-      await pressKey('Tab', 9);
-      await pressKey('Enter', 13);
-      await waitForLog('WORDCRAFT_BUFF', replacementIndex);
-      await pressKey('Tab', 9);
+      await waitForLog('WORDCRAFT_BUFF', previewIndex);
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementIndex);
       await durableRecord('campaign', (data) => data.build.buff && data.build.level.seed_word === replacementSeed && data.build.towers.length === 0);
@@ -464,7 +469,6 @@ async function main() {
         await pressKey('Tab', 9);
         await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_BUFF', dailyIndex, 12000);
-        await pressKey('Tab', 9);
         await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_READY', dailyIndex, 12000);
         const official = await durableRecord('campaign', (data) => data.daily?.official && data.build.buff);

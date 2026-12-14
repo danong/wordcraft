@@ -35,7 +35,7 @@ func setup(corpus: PlayableCorpus, previous: String) -> void:
 	random.pressed.connect(_randomize)
 	actions.add_child(random)
 	_begin = Button.new()
-	_begin.text = "Begin"
+	_begin.text = "Choose a buff"
 	_begin.add_theme_color_override("font_color", UI.ACCENT)
 	_begin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(_begin)

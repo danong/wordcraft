@@ -36,6 +36,7 @@ var _overlay: Control
 var _settings_parent: Screen
 var _previous_speed: ApplicationSettings.Speed
 var _storage_failure_callback: JavaScriptObject
+var _buff_back: Callable
 var _confirmation_focus: Control
 
 func _ready() -> void:
@@ -128,6 +129,8 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	match screen:
+		Screen.BUFF:
+			_buff_back.call()
 		Screen.SEED, Screen.COMPLETION, Screen.DICTIONARY, Screen.STATISTICS, Screen.DAILY:
 			_show_menu()
 		Screen.SETTINGS:
@@ -143,6 +146,7 @@ func _transition(destination: Screen) -> void:
 		remove_child(_overlay)
 		_overlay.queue_free()
 		_overlay = null
+	_buff_back = Callable()
 	seed_selection = null
 	settings_screen = null
 	dictionary_screen = null
@@ -204,7 +208,7 @@ func _show_menu() -> void:
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	menu.add_theme_constant_override("separation", 12)
 	layout.add_child(menu)
-	var new_run := UI.command_button(menu, "New Run", _show_seed, true)
+	var new_run := UI.command_button(menu, "New Run", _new_run, true)
 	continue_button = UI.command_button(menu, "Continue", _resume)
 	continue_button.disabled = not _resumable() and _saved_run == null
 	continue_button.focus_mode = Control.FOCUS_NONE if continue_button.disabled else Control.FOCUS_ALL
@@ -223,6 +227,13 @@ func _show_menu() -> void:
 		continue_button.grab_focus()
 	print("WORDCRAFT_MENU")
 
+func _new_run() -> void:
+	var word := corpus.random_seed_word()
+	if word.is_empty():
+		_show_seed()
+	else:
+		_choose_seed(word, true)
+
 func _show_seed(previous := "") -> void:
 	_transition(Screen.SEED)
 	seed_selection = SeedSelection.new()
@@ -232,8 +243,8 @@ func _show_seed(previous := "") -> void:
 	seed_selection.setup(corpus, previous)
 	print("WORDCRAFT_SEED_SELECTION")
 
-func _choose_seed(raw: String) -> void:
-	if screen != Screen.SEED or (is_instance_valid(dialog) and dialog.visible):
+func _choose_seed(raw: String, random_start := false) -> void:
+	if (not random_start and screen != Screen.SEED) or (is_instance_valid(dialog) and dialog.visible):
 		return
 	var word := corpus.seed_word(raw)
 	if word.is_empty():
@@ -241,11 +252,15 @@ func _choose_seed(raw: String) -> void:
 		return
 	var generated := LevelGenerator.generate(word, _balance)
 	if generated == null:
+		if random_start:
+			_show_seed(word)
 		seed_selection.show_error("Level generation failed.")
 		return
-	_confirm_replacement("Start a new run?", "New run", func() -> void:
-		_begin_campaign(Session.new(generated.level, corpus))
-	)
+	var run := Session.new(generated.level, corpus)
+	if run.level.balance.wordplay:
+		_offer_buff(run, null, _show_menu if random_start else _show_seed.bind(word))
+	else:
+		_confirm_replacement("Start a new run?", "New run", _begin_campaign.bind(run))
 
 func _discard_campaign() -> void:
 	if session != null and session.finished.is_connected(_complete_campaign):
@@ -283,23 +298,44 @@ func _begin_campaign(run: Session, context: CampaignAttempt = null) -> void:
 	_saved_attempt = null
 	_offer_buff(run, identity)
 
-func _offer_buff(run: Session, context: CampaignAttempt = null) -> void:
+func _offer_buff(run: Session, context: CampaignAttempt = null, preview_back := Callable()) -> void:
 	if not run.level.balance.wordplay or not run.buff.is_empty() or run.combat.wave or not run.towers.is_empty():
 		_open_campaign(run, context)
 		return
-	_discard_campaign()
+	var preview := preview_back.is_valid()
+	if not preview:
+		_discard_campaign()
 	_transition(Screen.BUFF)
+	_buff_back = preview_back if preview else func() -> void:
+		_saved_run = run
+		_saved_attempt = context if context != null else CampaignAttempt.new()
+		_show_menu()
 	var content := CenterContainer.new()
 	_mount(content)
 	var panel := UI.menu_panel(content, "Choose a buff", 460)
-	panel.add_child(UI.label("%s  /  %d waves" % [run.level.seed_word, run.level.wave_count], 16, UI.WORD))
+	var word := run.level.seed_word
+	panel.add_child(UI.label("%s  /  %d letters  /  %d pts  /  %d waves" % [
+		word, word.length(), WordRules.score(word), run.level.wave_count], 16, UI.WORD))
+	if preview and _active_attempt() != null:
+		var warning := UI.label("Choosing a buff replaces your run. " + _replacement_message(), 15, UI.DANGER)
+		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		panel.add_child(warning)
 	var offers := run.offers()
 	for id in offers:
-		UI.choice(panel, id, run.buff_description(id), func() -> void:
-			if run.choose_buff(id):
+		var row := UI.choice(panel, id, run.buff_description(id), func() -> void:
+			if preview:
+				var chosen := Session.new(run.level, corpus)
+				if chosen.choose_buff(id):
+					_begin_campaign(chosen)
+			elif run.choose_buff(id):
 				_open_campaign(run, context)
 				_checkpoint_campaign()
 		)
+		if id == offers[0]:
+			row.grab_focus()
+	if preview and preview_back == _show_menu:
+		UI.button(panel, "Change word", _show_seed.bind(word))
+	UI.button(panel, "Back", _buff_back)
 	print("WORDCRAFT_BUFF")
 
 func _checkpoint_campaign() -> void:
@@ -405,7 +441,7 @@ func _show_completion() -> void:
 	_mount(content, true)
 	var result: Dictionary = profile.campaigns.get(attempt.id, attempt.complete(session))
 	Completion.populate(content, result, profile.discovered_in(attempt.id),
-		_restart, _show_seed.bind(session.level.seed_word), _show_menu)
+		_restart, _new_run, _show_menu)
 
 func _restart() -> void:
 	var action := func() -> void:

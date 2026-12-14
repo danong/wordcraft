@@ -4,6 +4,8 @@ Production uses **development-v7**. Start with [rules](design.md), [source map](
 
 ## Next playtest
 
+Try New Run with Enter twice, then Change word and back out before choosing a buff. Check that Continue preserves the previous campaign.
+
 Switch windows or tabs during a wave. Combat remains active and manual pause stays available.
 
 The sidebar now shows a passive last-wave summary and compact action hints.
