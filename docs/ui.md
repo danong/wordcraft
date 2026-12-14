@@ -37,7 +37,7 @@ Shop opens a dimmed modal from the build sidebar. Keep prices beside actions and
 
 ## Combat feedback
 
-Solid outlines show offensive aura reach. Dashed mint outlines show allied support. Inspect a source to emphasize its range and mark recipients. Filled pools show temporary fields. Keep these layers beneath labels and enemies.
+Merge overlapping ranges of the same color into one lightly tinted area with no internal borders. Solid outlines show offensive aura reach. Dashed mint outlines show allied support. Inspect a source to emphasize its range and mark recipients. Filled pools show temporary fields. Keep these layers beneath labels and enemies.
 
 Use the tower initial to mark a launch and the path shape to distinguish delivery. Scale hit accents by health lost after mitigation. Reserve gold rays for critical hits and punctuation fragments for kills. Coalesce repeated ticks. Let the final effects fade into the build phase. Reduced motion keeps static outlines, paths, health and status information while suppressing travel, recoil and debris.
 

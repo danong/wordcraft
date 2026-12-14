@@ -9,6 +9,8 @@ const CELL := 50.0
 const WORD_OFFSET := 14.0
 
 const Feedback := preload("res://src/combat_feedback.gd")
+const CoverageLayer := preload("res://src/coverage_layer.gd")
+var _coverage: Dictionary[Color, CoverageLayer] = {}
 var feedback := Feedback.new()
 var _session: Session
 var _hovered := Vector2i(-1, -1)
@@ -62,8 +64,7 @@ func _draw() -> void:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _display_scale)
 	_draw_grid()
-	for tower in _session.towers:
-		_draw_coverage(tower)
+	_draw_coverage()
 	_draw_terrain()
 	_draw_fields(_session.combat)
 	_draw_tracks()
@@ -181,39 +182,58 @@ func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
 			var cap := axis.orthogonal() * 3.0
 			draw_line(endpoint - cap, endpoint + cap, line_tint, 1.5, true)
 
-func _draw_coverage(tower: TowerInstance) -> void:
-	var focus := _selected == tower or _hovered == tower.cell
-	var spot := _center(Vector2(tower.cell))
-	var seen := {}
-	for resolved in tower.effective_configuration.behaviors:
-		if resolved.behavior.delivery != "aura":
+func _draw_coverage() -> void:
+	if _board_size == Vector2.ZERO:
+		return
+	var groups := {}
+	for tower in _session.towers:
+		var spot := _center(Vector2(tower.cell))
+		for resolved in tower.effective_configuration.behaviors:
+			if resolved.behavior.delivery == "aura":
+				var tint := Palette.effect_color(MechanicPresentation.behavior_effect(resolved.behavior))
+				_add_circle(groups, tint, spot, CELL * resolved.parameters.reach)
+		for resolved in tower.configuration.behaviors:
+			if TowerConfiguration.is_support(resolved):
+				_add_circle(groups, Palette.ACCENT, spot, CELL * resolved.parameters.radius)
+	for tint: Color in _coverage.keys():
+		if not groups.has(tint):
+			_coverage.erase(tint)
+	for tint: Color in groups:
+		var support := tint == Palette.ACCENT
+		if not _coverage.has(tint):
+			_coverage[tint] = CoverageLayer.new()
+		var layer := _coverage[tint]
+		layer.update(Vector2i(_board_size), groups[tint], support)
+		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.07 if support else 0.045))
+		for edge in layer.edges:
+			draw_polyline(edge, Color(tint, 0.4 if support else 0.24), 1.4, true)
+		for circle: Vector3 in groups[tint]:
+			var spot := Vector2(circle.x, circle.y)
+			if spot == _center(Vector2(_hovered)) or (_selected != null and spot == _center(Vector2(_selected.cell))):
+				_draw_source(spot, circle.z, tint, support)
+
+func _add_circle(groups: Dictionary, tint: Color, spot: Vector2, radius: float) -> void:
+	var circle := Vector3(spot.x, spot.y, radius)
+	var circles: Array = groups.get_or_add(tint, [])
+	if not circles.has(circle):
+		circles.append(circle)
+
+func _draw_source(spot: Vector2, radius: float, tint: Color, support: bool) -> void:
+	if not support:
+		draw_arc(spot, radius, 0, TAU, 96, Color(tint, 0.72), 1.25, true)
+		return
+	var steps := maxi(12, roundi(TAU * radius / 14))
+	for i in steps:
+		draw_arc(spot, radius, TAU * i / steps, TAU * (i + 0.625) / steps, 4,
+			Color(tint, 0.85), 1.5, true)
+	for ally in _session.towers:
+		var target := _center(Vector2(ally.cell))
+		if target == spot or spot.distance_squared_to(target) > radius * radius:
 			continue
-		var radius := CELL * resolved.parameters.reach
-		if seen.has(radius):
-			continue
-		seen[radius] = true
-		var tint := Palette.effect_color(MechanicPresentation.behavior_effect(resolved.behavior))
-		draw_arc(spot, radius, 0, TAU, 96, Color(tint, 0.72 if focus else 0.24), 1.25, true)
-	seen.clear()
-	for resolved in tower.configuration.behaviors:
-		if not TowerConfiguration.is_support(resolved):
-			continue
-		var radius := CELL * resolved.parameters.radius
-		if seen.has(radius):
-			continue
-		seen[radius] = true
-		var steps := maxi(12, roundi(TAU * radius / 14))
-		for i in steps:
-			draw_arc(spot, radius, TAU * i / steps, TAU * (i + 0.58) / steps, 3,
-				Color(Palette.ACCENT, 0.85 if focus else 0.4), 1.5, true)
-		if focus:
-			for ally in _session.towers:
-				if ally == tower or tower.cell.distance_squared_to(ally.cell) > resolved.parameters.radius ** 2:
-					continue
-				for side in [-1, 1]:
-					var corner := _center(Vector2(ally.cell)) + Vector2(17 * side, -10)
-					draw_line(corner, corner + Vector2(-5 * side, 0), Palette.ACCENT, 2)
-					draw_line(corner, corner + Vector2(0, 5), Palette.ACCENT, 2)
+		for side in [-1, 1]:
+			var corner := target + Vector2(17 * side, -10)
+			draw_line(corner, corner + Vector2(-5 * side, 0), tint, 2)
+			draw_line(corner, corner + Vector2(0, 5), tint, 2)
 
 func _draw_tower(tower: TowerInstance) -> void:
 	var spot := _center(Vector2(tower.cell))

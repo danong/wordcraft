@@ -12,7 +12,28 @@ var failures := 0
 func _initialize() -> void:
 	_run.call_deferred()
 
+func _check_coverage() -> void:
+	var layer := preload("res://src/coverage_layer.gd").new()
+	var size := Vector2i(160, 100)
+	var circles := [Vector3(40, 50, 40), Vector3(100, 50, 40), Vector3(40, 50, 10)]
+	var mask := layer._mask(size, circles)
+	_check(mask.get_pixel(40, 50).a == 1 and mask.get_pixel(70, 50).a == 1
+		and mask.get_pixel(70, 10).a == 0, "Coverage fills the union and preserves gaps")
+	layer.update(size, circles, false)
+	var texture := layer.texture
+	layer.update(size, circles, false)
+	_check(layer.texture == texture and not layer.edges.is_empty(), "Unchanged coverage reuses the texture")
+	for edge in layer.edges:
+		for point in edge:
+			if point.distance_to(Vector2(40, 50)) < 39 or point.distance_to(Vector2(100, 50)) < 39:
+				_check(false, "Overlapping and nested ranges have no interior edges")
+				return
+	circles.pop_front()
+	layer.update(size, circles, true)
+	_check(layer.texture != texture and layer.edges.size() > 10, "Source changes rebuild dashed coverage")
+
 func _run() -> void:
+	_check_coverage()
 	await _check_production_previews()
 	if not OS.get_environment("WORDCRAFT_COMPOSITION_SCREENSHOTS").is_empty():
 		quit(failures)
