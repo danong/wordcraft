@@ -1,20 +1,13 @@
 # Current handoff
 
-Production uses **development-v7**. Start with [rules](design.md), [source map](architecture.md#source-map) and [balance controls](architecture.md#balance-selection). See [the two-cycle review](development.md) for measured tradeoffs and commands.
+Production uses **tiers-v8**. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 
 ## Next playtest
 
-Try New Run with Enter twice, then Change word and back out before choosing a buff. Check that Continue preserves the previous campaign.
+Start with Enter twice on a fresh profile. Check whether players understand the opening word after their first victory, find the newly unlocked passive and recognize the difference between the persistent passive and purchased perks. Try returning to an earlier tier, cancelling setup mid-campaign, and restarting a daily as practice.
 
-Switch windows or tabs during a wave. Combat remains active and manual pause stays available.
+Compare human difficulty with the automated results, especially the first three waves, the transition to larger boards and the value of alternate openings. Continue reviewing tower coverage and last-wave feedback at both speeds.
 
-The sidebar now shows a passive last-wave summary and compact action hints.
-Check merged attack and support coverage, individual ranges on hover, swarm paths and critical hits during crowded waves at both speeds. Repeat with reduced motion.
+## Compatibility
 
-Both authorized balance cycles are complete. Get human feedback before further tuning. Check whether players recognize the free builds, understand the next coin charge, choose upgrades and use last-wave feedback. Long campaigns can still become safe early. Test DIAMOND and AIRCRAFT against shorter seeds.
-
-## Compatibility and verification
-
-Ruleset 7 retires earlier campaigns. The v4 container still supports discovery recovery. Profiles, past results, official registrations and UTC seed scheduling are unchanged. Browser saves after initialization remain asynchronous.
-
-Use focused command and scene tests, then `make verify`. Use the upgrades scenario with screenshots for route and tower review.
+Ordinary v7 saves retain their balance and passive. Older daily checkpoints retire while registrations and results remain. Eligible victories in existing profiles count automatically. Browser persistence remains asynchronous. Use `make verify` and the upgrades scenario for shop and board input.

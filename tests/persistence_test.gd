@@ -23,6 +23,7 @@ func _run() -> void:
 	_check_completion_retry()
 	_check_daily()
 	_check_checkpoint_migration()
+	_check_progression()
 	_remove_tree(_directory)
 	quit(1 if _failed else 0)
 
@@ -118,7 +119,8 @@ func _check_trace() -> void:
 	var level_copy := LevelDefinition.from_snapshot(JSON.parse_string(_encode(level.snapshot())))
 	_check(level_copy != null and _encode(level_copy.snapshot()) == _encode(level.snapshot()),
 		"Complete level round trip preserves route order, terrain, mixes, armor and signed seeds")
-	var run := GameSession.new(level, _corpus)
+	var setup := CampaignConfig.restore(_corpus, "FIRE", "FIRE", "Workshop", level.balance, "campaign")
+	var run := GameSession.new(level, _corpus, true, setup)
 	for placement: Array in [["AIM", 1, 0], ["RAT", 2, 0], ["TEA", 3, 0], ["COACH", 2, 2], ["MINT", 4, 1]]:
 		_check(Fixture.place(run, placement[0], Vector2i(placement[1], placement[2])).is_empty(), "Fixture places tower")
 	var site := Vector2i(3, 0)
@@ -200,9 +202,9 @@ func _check_lifecycle() -> void:
 	app.settings_screen.motion.button_pressed = true
 	var saved_settings := _contents("settings")
 	app._close_settings()
-	app._show_seed()
-	app._choose_seed("FIRE")
-	Fixture.choose_buff(app)
+	Fixture.win(app.profile, "FIST")
+	app._show_seed("FIRE")
+	app.seed_selection._submit()
 	var run := app.session
 	var fresh := _contents("campaign")
 	_check(not fresh.is_empty(), "New campaign saves immediately")
@@ -239,23 +241,18 @@ func _check_lifecycle() -> void:
 		"Combat ticks and failed combat commands preserve pre-wave checkpoint")
 	app._show_pause()
 	app._show_menu()
-	app._show_seed()
-	app._choose_seed("STONE")
-	_check(app.screen == Main.Screen.BUFF and app.dialog == null, "Replacement previews buffs")
-	app._buff_back.call()
+	app._show_seed("STONE")
+	_check(app.screen == Main.Screen.SEED and app.dialog == null, "Replacement previews setup")
 	app._show_menu()
 	app._resume()
-	Fixture.choose_buff(app)
 	_check(app.session == run and app.session.combat.active and _contents("campaign") == pre_wave,
 		"Cancel and navigation preserve the on-disk checkpoint and in-memory defense")
 	app.free()
 	app = _launch()
 	_check(not app.continue_button.disabled and app.settings.speed == ApplicationSettings.Speed.DOUBLE
 		and app.settings.reduced_motion, "Fresh application loads settings and enables Continue")
-	app._show_seed()
-	app._choose_seed("STONE")
-	_check(app.screen == Main.Screen.BUFF and app.dialog == null, "Disk-only continuation survives preview")
-	app._buff_back.call()
+	app._show_seed("STONE")
+	_check(app.screen == Main.Screen.SEED and app.dialog == null, "Disk-only continuation survives preview")
 	app._show_menu()
 	app.continue_button.pressed.emit()
 	run = app.session
@@ -267,18 +264,15 @@ func _check_lifecycle() -> void:
 	_check(app.screen == Main.Screen.COMPLETION and run.combat.outcome == "lost"
 		and _store.load_campaign(_corpus) == null, "Defeat clears Continue")
 	app._restart()
-	Fixture.choose_buff(app)
 	_check(_store.load_campaign(_corpus) != null, "Restart initializes a new checkpoint")
 	app._show_pause()
 	app._show_menu()
-	app._show_seed()
-	app._choose_seed("STONE")
-	Fixture.choose_buff(app)
+	app._show_seed("STONE")
+	app.seed_selection._submit()
 	_check(_store.load_campaign(_corpus).level.seed_word == "STONE" and _contents("settings") == saved_settings,
 		"Confirmed new run replaces just the campaign")
 	var alternate := GameSession.new(Fixture.alternate_level(), _corpus)
 	app._begin_campaign(alternate)
-	Fixture.choose_buff(app)
 	alternate.start_wave()
 	Fixture.advance(alternate, 3000)
 	_check(alternate.combat.wave == 1 and _store.load_campaign(_corpus).combat.wave == 1
@@ -296,7 +290,6 @@ func _check_isolation() -> void:
 	root.add_child(app)
 	app._restart()
 	app.dialog.confirmed.emit()
-	Fixture.choose_buff(app)
 	_check(app.persistence == null, "Authored session has no application persistence")
 	app.free()
 	app = MAIN_SCENE.instantiate() as Main
@@ -310,7 +303,6 @@ func _check_isolation() -> void:
 func _check_profile() -> void:
 	var app := _launch()
 	app._begin_campaign(Fixture.alternate_session())
-	Fixture.choose_buff(app)
 	var run := app.session
 	var id := app.attempt.id
 	var base_count := app.profile.campaigns.size()
@@ -334,7 +326,6 @@ func _check_profile() -> void:
 	app.free()
 	app = _launch()
 	app._resume()
-	Fixture.choose_buff(app)
 	_check(app.attempt.id == id and _contents("profile") == saved,
 		"Continue restores identity and does not re-register discovery")
 	app._show_dictionary()
@@ -365,7 +356,6 @@ func _check_profile() -> void:
 		"Board discovery does not identify a sole classifier-selected definition")
 	app._restart()
 	app.dialog.confirmed.emit()
-	Fixture.choose_buff(app)
 	_check(app.attempt.id != id and app.profile.campaigns.size() == base_count, "Restart creates a new unfinished attempt")
 	run = app.session
 	run.start_wave()
@@ -468,10 +458,11 @@ func _check_daily() -> void:
 
 	var official := CampaignAttempt.new()
 	official.daily = {"date": "2024-02-29", "ruleset": DailyChallenge.RULESET, "official": true}
+	run = _daily_run(corpus, official)
 	var checkpoint_staging := directory.path_join("campaign.json.tmp")
 	DirAccess.make_dir_absolute(checkpoint_staging)
 	_check(not store.save_campaign(run, official) and profile.official.is_empty()
-		and store.load_campaign(_corpus) != null and store.loaded_attempt.id == legacy.id,
+		and store.load_campaign(corpus) != null and store.loaded_attempt.id == legacy.id,
 		"Failed initialization preserves the previous checkpoint and official eligibility")
 	DirAccess.remove_absolute(checkpoint_staging)
 	_check(store.save_campaign(run, official), "Official initialization stages a restorable checkpoint")
@@ -481,13 +472,12 @@ func _check_daily() -> void:
 		"Failed profile registration leaves no consumed opportunity")
 	DirAccess.remove_absolute(staging)
 	var app := MAIN_SCENE.instantiate() as Main
-	app.corpus = _corpus
+	app.corpus = corpus
 	app.persistence = WordcraftPersistence.new(directory)
 	root.add_child(app)
 	app._show_daily()
 	_check(app._active_attempt().id == official.id, "Older daily remains available on today's screen")
 	app._resume()
-	Fixture.choose_buff(app)
 	_check(app.attempt.id == official.id and app.attempt.daily == official.daily
 		and app.profile.official_id("2024-02-29") == official.id, "Interrupted start recovers across UTC dates")
 	var duplicate := CampaignAttempt.new()
@@ -496,11 +486,10 @@ func _check_daily() -> void:
 	app._restart()
 	_check(app.dialog.dialog_text.contains("official attempt"), "Restart confirms official abandonment")
 	app.dialog.confirmed.emit()
-	Fixture.choose_buff(app)
 	_check(app.attempt.id != official.id and not app.attempt.is_official() and app.attempt.daily.date == "2024-02-29"
 		and app.profile.official_id("2024-02-29") == official.id and app.profile.campaigns.is_empty(),
 		"Restart abandons the official attempt and starts practice with a fresh ID")
-	_check(store.load_campaign(_corpus, app.profile) != null and store.loaded_attempt.id == app.attempt.id
+	_check(store.load_campaign(corpus, app.profile) != null and store.loaded_attempt.id == app.attempt.id
 		and not store.loaded_attempt.is_official(), "Practice replacement survives reload")
 	var screen := DailyScreen.new()
 	app.add_child(screen)
@@ -512,9 +501,27 @@ func _check_daily() -> void:
 	_check(texts.has("Official attempt abandoned"), "Daily screen displays abandonment after a practice restart")
 	app.free()
 
+	var fresh := MAIN_SCENE.instantiate() as Main
+	fresh.corpus = corpus
+	root.add_child(fresh)
+	var today := DailyChallenge.new(DailyChallenge.utc_date())
+	fresh._choose_daily(today, false)
+	var standard := fresh.session.build_snapshot()
+	fresh.free()
+	var advanced := MAIN_SCENE.instantiate() as Main
+	advanced.corpus = corpus
+	Fixture.win(advanced.profile, "TRAMPOLINE")
+	advanced.profile.passive = "Workshop"
+	root.add_child(advanced)
+	advanced._choose_daily(today, false)
+	_check(advanced.session.build_snapshot() == standard and advanced.session.config.mode == "practice"
+		and advanced.profile.passive == "Workshop", "Daily ignores progress and preserves loadout preferences")
+	advanced.free()
+
 	# Recover an official result with only its receipt and old checkpoint on disk.
 	official = CampaignAttempt.new()
 	official.daily = {"date": "2024-03-01", "ruleset": DailyChallenge.RULESET, "official": true}
+	run = _daily_run(corpus, official)
 	store.save_campaign(run, official)
 	run.start_wave()
 	run.combat.core = 0
@@ -523,7 +530,7 @@ func _check_daily() -> void:
 	records.write_record("completion-" + official.id, 1, result)
 	profile = PlayerProfile.new()
 	store.load_profile(profile)
-	_check(store.load_campaign(_corpus, profile) == null and profile.official_id("2024-03-01") == official.id
+	_check(store.load_campaign(corpus, profile) == null and profile.official_id("2024-03-01") == official.id
 		and profile.statistics().defeats == 1 and profile.discoveries.has("TEA"),
 		"Completion receipt recovers official history and suppresses stale Continue")
 	store.load_profile(profile)
@@ -537,6 +544,12 @@ func _check_daily() -> void:
 		"Share text covers ordinary campaigns and practice")
 
 
+func _daily_run(corpus: PlayableCorpus, identity: CampaignAttempt) -> GameSession:
+	var word := DailyChallenge.new(identity.daily.date).seed
+	var level := Generator.generate(word).level
+	var setup := CampaignConfig.create(corpus, word, word, CampaignConfig.STANDARD, level.balance, "official")
+	return GameSession.new(level, corpus, true, setup)
+
 func _check_checkpoint_migration() -> void:
 	var directory := _directory.path_join("migration")
 	var records := Records.new(directory)
@@ -549,8 +562,18 @@ func _check_checkpoint_migration() -> void:
 	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
 	run.towers[0].cooldowns[0] = 0.125
 	var base := run.build_snapshot()
-	_check(DailyChallenge.RULESET == 7 and base.level.balance == "development-v7",
+	_check(DailyChallenge.RULESET == 8 and base.level.balance == "tiers-v8",
 		"Daily and ordinary games use the released balance")
+	var old := Generator.generate("FIRE", CampaignBalance.parse("development-v7")).level
+	var historical := GameSession.new(old, run.corpus).build_snapshot()
+	historical.erase("mode")
+	historical.erase("opening")
+	historical.buff = "Workshop"
+	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 7, "build": historical})
+	var resumed := store.load_campaign(run.corpus)
+	_check(resumed != null and resumed.config.opening == "FIRE" and resumed.buff == "Workshop"
+		and store.save_campaign(resumed, id) and store.load_campaign(run.corpus).restart().buff == "Workshop",
+		"Continue retains a v7 campaign, its schedule and its passive")
 	var previous := base.duplicate(true)
 	previous.level.erase("balance")
 	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 3, "build": previous})
@@ -598,16 +621,67 @@ func _check_checkpoint_migration() -> void:
 	app.persistence = store
 	root.add_child(app)
 	app._resume()
-	Fixture.choose_buff(app)
 	var staging := directory.path_join("campaign.json.tmp")
 	DirAccess.make_dir_absolute(staging)
 	var active := app.session
 	app._begin_campaign(active.restart())
-	Fixture.choose_buff(app)
 	_check(app.session == active and app.attempt.id == id.id and not store.campaign_feedback.is_empty(),
 		"Failed checkpoint replacement keeps the live campaign and identity")
 	DirAccess.remove_absolute(staging)
 	app._begin_campaign(active.restart())
-	Fixture.choose_buff(app)
 	_check(app.session != active and app.attempt.id != id.id, "Replacement succeeds after storage recovers")
 	app.free()
+
+func _check_progression() -> void:
+	var player := PlayerProfile.new()
+	var rules := CampaignBalance.new()
+	var daily := {"date": "2024-02-29", "ruleset": 7, "official": true}
+	Fixture.win(player, "TRAMPOLINE", daily)
+	Fixture.win(player, "POISON", daily.merged({"official": false}, true))
+	var progress := Progression.new(player, _corpus)
+	_check(progress.level == 1 and progress.mastered.is_empty(), "Daily and practice victories grant no mastery")
+	_check(CampaignConfig.create(_corpus, "FIRE", "FIRE", "Shorthand", rules, "campaign", progress) == null
+		and CampaignConfig.create(_corpus, "RAT", "RAT", "Workshop", rules, "campaign", progress) == null
+		and CampaignConfig.create(_corpus, "RAT", "TEA", "Shorthand", rules, "campaign", progress) == null,
+		"Configuration enforces tier, passive and opening eligibility")
+	for word: String in ["TEA", "TEA", "RAT", "FIST"]:
+		Fixture.win(player, word)
+	var old := player.snapshot()
+	old.erase("openings")
+	old.erase("passive")
+	var directory := _directory.path_join("progression")
+	var records := Records.new(directory)
+	records.write_record("profile", 2, old)
+	var store := WordcraftPersistence.new(directory)
+	player = PlayerProfile.new()
+	store.load_profile(player)
+	progress = Progression.new(player, _corpus)
+	_check(progress.level == 3 and progress.mastered == ["FIST", "RAT", "TEA"] and "Patron" in progress.unlocked,
+		"Historical wins count once per spelling")
+	_check(CampaignConfig.create(_corpus, "RAT", "FIST", "Workshop", rules, "campaign", progress) == null
+		and CampaignConfig.create(_corpus, "RAT", "TEA", "Shorthand", rules, "practice") == null
+		and CampaignConfig.create(_corpus, "RAT", "RAT", "Workshop", rules, "official") == null,
+		"Reject wrong lengths and customized daily attempts")
+	var id := CampaignAttempt.new().id
+	for index in 12:
+		player.discover(Fixture.WORDS[index], "tower", id, 100)
+	_check("Crosswords" in Progression.new(player, _corpus).unlocked
+		and "Crosswords" not in Progression.new(player, _corpus, id).unlocked, "Discovery threshold survives resume")
+	var app := MAIN_SCENE.instantiate() as Main
+	app.corpus = _corpus
+	app.persistence = store
+	root.add_child(app)
+	app._show_seed("ART")
+	app.seed_selection.opening.select(1)
+	app.seed_selection.passive.select(1)
+	app.seed_selection._submit()
+	var rack := app.session.rack
+	app.free()
+	player = PlayerProfile.new()
+	store.load_profile(player)
+	var restored := store.load_campaign(_corpus, player)
+	_check(player.openings["3"] == "TEA" and player.passive == "Workshop" and restored.rack == rack
+		and restored.restart().rack == rack and restored.buff == "Workshop", "Committed preferences and frozen checkpoint survive reload")
+	var broken := restored.build_snapshot()
+	broken.opening = "FIST"
+	_check(GameSession.from_build_snapshot(broken, _corpus) == null, "Malformed opening is rejected")

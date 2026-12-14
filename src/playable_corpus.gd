@@ -15,6 +15,7 @@ var _rack_signatures: Array[String] = []
 var _rescue_words := PackedStringArray()
 var _specialists := PackedStringArray()
 var _seed_words := PackedStringArray()
+var _tiers := {}
 
 func _init(local_definitions: Dictionary[String, TowerDefinition] = {}, catalog_path := "res://data/words.json", dictionary_path := "res://data/dictionary.txt") -> void:
 	if not local_definitions.is_empty():
@@ -40,6 +41,9 @@ func _init(local_definitions: Dictionary[String, TowerDefinition] = {}, catalog_
 	for word: String in dictionary:
 		if word.length() <= LevelDefinition.STARTING_RACK_CAPACITY and WordRules.normalize(word) == word:
 			_seed_words.append(word)
+			if not _tiers.has(word.length()):
+				_tiers[word.length()] = []
+			_tiers[word.length()].append(word)
 		if word.length() == 3:
 			_rescue_words.append(word)
 		if word.length() <= MAX_INDEX_LENGTH:
@@ -98,8 +102,8 @@ func seed_word(raw: String) -> String:
 	var word := WordRules.normalize(raw)
 	return word if corpus_ready and word.length() <= LevelDefinition.STARTING_RACK_CAPACITY and dictionary.has(word) else ""
 
-func random_seed_word() -> String:
-	return "" if _seed_words.is_empty() else _seed_words[randi_range(0, _seed_words.size() - 1)]
+func random_seed_word(length: int) -> String:
+	return _tiers[length].pick_random() if _tiers.has(length) else ""
 
 func upgrade_for(word: String, remember := true) -> UpgradeDefinition:
 	var definition := definition_for(word, remember)

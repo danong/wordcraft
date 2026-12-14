@@ -11,6 +11,7 @@ func populate(challenge: DailyChallenge, profile: PlayerProfile, active: Campaig
 	if confirming:
 		menu.add_child(UI.label("Saving official attempt…", 15, UI.MUTED))
 		return
+	menu.add_child(UI.label("Fixed opening   /   " + CampaignConfig.STANDARD + "   /   No mastery", 14, UI.MUTED))
 	var id := profile.official_id(challenge.date)
 	var active_today: bool = active != null and active.daily.get("date") == challenge.date
 	var result: Dictionary = profile.campaigns.get(id, {})

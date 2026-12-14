@@ -13,6 +13,10 @@ const WORDS := [
 	"RHYTHM", "GOLDEN", "RAPID",
 ]
 
+static func equipped_session() -> Session:
+	var level := Session.DefaultLevel.create()
+	return Session.new(level, local_corpus(), true, CampaignConfig.authored(level, "Shorthand"))
+
 static func opening_session() -> Session:
 	return Session.new(null, local_corpus())
 
@@ -142,8 +146,7 @@ static func attack_definition(row: Dictionary) -> TowerDefinition:
 static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
 	return Session.new(null, PlayableCorpus.new({}, catalog_path, dictionary_path))
 
-static func choose_buff(app: Node) -> void:
-	if app.screen == app.Screen.BUFF:
-		var buttons: Array = app._overlay.find_children("*", "Button", true, false)
-		assert(buttons.size() in [4, 5])
-		buttons[0].pressed.emit()
+static func win(profile: PlayerProfile, word: String, daily := {}) -> void:
+	profile.campaigns[CampaignAttempt.new().id] = {"seed": word, "score": Session.score(word),
+		"length": word.length(), "result": "won", "cleared": word.length(), "core": 1,
+		"initial": 10, "at": 100, "towers": 1, "slots": 0, "daily": daily}

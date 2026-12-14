@@ -8,6 +8,8 @@ const LIMIT := 2147483647
 
 var discoveries: Dictionary = {}
 var campaigns: Dictionary = {}
+var openings := {}
+var passive := ""
 # One official registration per UTC date. Results live in campaigns.
 var official: Dictionary = {}
 
@@ -119,10 +121,17 @@ func restore(data: Dictionary) -> bool:
 		if not DailyChallenge.valid_date(date) or not entry is Dictionary or not valid_id(entry.get("id")) \
 			or not Values.integer(entry.get("ruleset"), 1, LIMIT):
 			return false
+	openings.clear()
+	var saved: Variant = data.get("openings")
+	if saved is Dictionary:
+		for key: Variant in saved:
+			if saved[key] is String and str(saved[key].length()) == key:
+				openings[key] = saved[key]
+	passive = data.passive if data.get("passive") is String else ""
 	discoveries = data.words
 	campaigns = data.campaigns
 	official = participation
 	return true
 
 func snapshot() -> Dictionary:
-	return {"words": discoveries, "campaigns": campaigns, "official": official}
+	return {"openings": openings, "passive": passive, "words": discoveries, "campaigns": campaigns, "official": official}

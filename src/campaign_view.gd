@@ -26,7 +26,7 @@ var reroll_button: Button
 var pause_button: Button
 var coin_label: Label
 var shop_button: Button
-var popup: ColorRect
+var shop := preload("res://src/shop_view.gd").new()
 var page: VBoxContainer
 var hint_button: Button
 var recap: Label
@@ -92,7 +92,7 @@ func _ready() -> void:
 	rack_view.composition_changed.connect(_composition_changed)
 	rack_view.unavailable_letter.connect(_unavailable_letter)
 	rack_view.expansion_requested.connect(_expand_rack)
-	rack_view.wildcard_requested.connect(_letters.bind(false))
+	rack_view.wildcard_requested.connect(shop.letters.bind(false))
 	var sidebar_divider := VSeparator.new()
 	body.add_child(sidebar_divider)
 
@@ -119,11 +119,13 @@ func _ready() -> void:
 	recap.custom_minimum_size.y = 38
 	recap.visible = false
 	recap.add_theme_font_size_override("font_size", 13)
+	add_child(shop)
+	shop.setup(session, page, rack_view, sidebar, _refresh)
 	var actions := HBoxContainer.new()
 	sidebar.add_child(actions)
 	hint_button = UI.button(actions, "Hint", _hint)
 	reroll_button = UI.button(actions, "Reroll", _reroll)
-	shop_button = UI.button(actions, "Shop", _shop)
+	shop_button = UI.button(actions, "Shop", shop.open)
 	shop_button.visible = session.level.balance.wordplay
 	var fit_board := func() -> void:
 		if not is_inside_tree():
@@ -201,8 +203,8 @@ func _show_recap(tower: TowerInstance) -> void:
 		recap.text = "  ·  ".join(values) if not values.is_empty() else "—"
 
 func clear_escape_context() -> bool:
-	if popup != null:
-		_close_popup()
+	if shop.popup != null:
+		shop.close()
 		return true
 	if rack_view.candidate.is_empty() and selected == null:
 		return false
@@ -439,7 +441,7 @@ func _update_board() -> void:
 	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, preview_upgrade, core_flash)
 
 func _input(event: InputEvent) -> void:
-	if popup != null or not accepting_input:
+	if shop.popup != null or not accepting_input:
 		return
 	if event is InputEventKey:
 		if not event.is_action("pause"):
@@ -489,92 +491,3 @@ func _board_click(cell: Vector2i) -> void:
 		upgrade_slot = -1
 		note.text = ""
 	_refresh()
-
-func _close_popup() -> void:
-	if popup != null:
-		remove_child(popup)
-		popup.queue_free()
-		popup = null
-	page.process_mode = Node.PROCESS_MODE_INHERIT
-	_refresh()
-
-func _panel(title: String) -> VBoxContainer:
-	_close_popup()
-	page.process_mode = Node.PROCESS_MODE_DISABLED
-	popup = ColorRect.new()
-	popup.color = Color(0.04, 0.07, 0.08, 0.74)
-	add_child(popup)
-	popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	popup.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	return UI.menu_panel(center, title, 510)
-
-func _shop() -> void:
-	var panel := _panel("Shop   /   COINS %d" % session.coins)
-	var rules := session.level.balance
-	var row := HBoxContainer.new()
-	panel.add_child(row)
-	var wild := UI.button(row, "Wildcard  %d" % rules.wildcard, func() -> void:
-		if session.buy_wildcard():
-			_close_popup())
-	wild.disabled = session.coins < rules.wildcard or session.rack.length() >= session.rack_capacity
-	wild.tooltip_text = "Add ? to an empty rack slot. Type or choose any letter."
-	var swap := UI.button(row, "Swap  %d" % rules.swap, _swap)
-	swap.disabled = session.coins < rules.swap or session.rack.is_empty()
-	swap.tooltip_text = "Replace one tile and clear the draft."
-	panel.add_child(HSeparator.new())
-	if not session.buff.is_empty():
-		panel.add_child(UI.label("%s  ·  %s" % [session.buff, session.buff_description(session.buff)], 15, UI.WORD))
-	var cost := session.perk_cost()
-	panel.add_child(UI.label("PERKS   /   %d coins" % cost if cost >= 0 else "PERKS   /   FULL", 14, UI.MUTED))
-	for id: String in session.perk_offers():
-		UI.choice(panel, id, Session.Passives.PERKS[id][0], _purchase_perk.bind(id), session.coins < cost)
-	if not session.perks.is_empty():
-		var owned := UI.label("Owned   " + " · ".join(session.perks), 14, UI.ACCENT)
-		panel.add_child(owned)
-		var details := PackedStringArray()
-		for id in session.perks:
-			details.append(id + "   " + Session.Passives.PERKS[id][0])
-		UI.stat_tooltip(owned, "\n".join(details))
-	_focus_panel(UI.button(panel, "Close", _close_popup))
-
-func _purchase_perk(id: String) -> void:
-	if session.buy_perk(id):
-		_shop()
-
-func _swap() -> void:
-	var panel := _panel("Replace a tile")
-	var grid := GridContainer.new()
-	grid.columns = 8
-	panel.add_child(grid)
-	for index in session.rack.length():
-		UI.button(grid, session.rack[index], _letters.bind(index, true)).custom_minimum_size.x = 55
-	_focus_panel(UI.button(panel, "Back", _shop))
-
-func _letters(index: int, swap: bool) -> void:
-	var panel := _panel("Swap %s   /   COINS %d" % [session.rack[index], session.level.balance.swap] if swap else "Wildcard")
-	var grid := GridContainer.new()
-	grid.columns = 7
-	panel.add_child(grid)
-	for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
-		var button := UI.button(grid, letter, func() -> void:
-			if swap:
-				if session.swap_letter(index, letter):
-					rack_view.clear_draft()
-			else:
-				rack_view.assign_wildcard(index, letter)
-			_close_popup())
-		button.custom_minimum_size.x = 68
-		button.disabled = letter == session.rack[index]
-	_focus_panel(UI.button(panel, "Back", _swap if swap else _close_popup))
-
-func _focus_panel(back: Button) -> void:
-	# Keep Tab inside the modal, including when every purchase is disabled.
-	for node in popup.find_children("*", "Button", true, false):
-		var first := node as Button
-		if not first.disabled:
-			back.focus_next = back.get_path_to(first)
-			first.focus_previous = first.get_path_to(back)
-			break
-	back.grab_focus()

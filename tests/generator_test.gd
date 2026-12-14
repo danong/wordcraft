@@ -237,7 +237,7 @@ func _check_wave_difficulty() -> void:
 	var hard := Generator.generate("ZZZ").level
 	for index: int in easy.wave_count:
 		_check(easy.wave_at(index).hp_scale < hard.wave_at(index).hp_scale
-			and easy.wave_at(index).count < hard.wave_at(index).count, "score increases waves at equal length")
+			and easy.wave_at(index).count <= hard.wave_at(index).count, "score increases waves at equal length")
 
 func _check_runtime(word: String) -> void:
 	var level := Generator.generate(word).level

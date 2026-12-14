@@ -40,6 +40,7 @@ func _run() -> void:
 		return
 	await _check_alternate_level()
 	await _check_application()
+	_check_progression()
 	_check_perk_shop()
 	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
 		"res://tests/fixtures/dictionary_v2.txt"))
@@ -70,7 +71,7 @@ func _run() -> void:
 				and _has_label(game, "%.1fs" % base_interval)
 				and game.board._preview_range == game._tower_reach(tower.effective_configuration)
 				and not _inspector_text(game).contains(" → "), "Unknown upgrade renders current stats and coverage")
-			app._record_words("CART", "", PackedStringArray())
+			app.lifecycle.record_words("CART", "", PackedStringArray())
 			add.mouse_entered.emit()
 			_check(game.inspector._slots == slot_row and game.inspector._slots.get_child(1) == prior_slot,
 				"Preview keeps the slot controls in place")
@@ -134,7 +135,6 @@ func _run() -> void:
 	game.pause_button.pressed.emit()
 	_press(app, "Restart run")
 	app.dialog.get_ok_button().pressed.emit()
-	Fixture.choose_buff(app)
 	game = app.campaign
 	_check(game.session.coins == 2 and game.session.towers.is_empty()
 		and game.session.rack_capacity == Session.BASE_RACK_CAPACITY
@@ -191,14 +191,14 @@ func _check_application() -> void:
 			unavailable.append(button.text)
 	_check(unavailable == ["Continue"],
 		"Unavailable menu entries are visible and skipped during keyboard navigation")
-	_press(app, "Daily Challenge")
+	_press(app, "Daily")
 	_check(app.screen == Main.Screen.DAILY, "Daily Challenge opens from the menu")
 	_escape(app)
 	_check(app.screen == Main.Screen.MENU, "Escape closes Daily Challenge")
-	_press(app, "Daily Challenge")
+	_press(app, "Daily")
 	_press(app, "Back")
 	_check(app.screen == Main.Screen.MENU, "Back closes Daily Challenge")
-	_press(app, "Dictionary")
+	_press(app, "Collection")
 	_check(app.screen == Main.Screen.DICTIONARY and app.dictionary_screen._rows.item_count == 0
 		and app.dictionary_screen._details.text.contains("fill your Dictionary"), "Dictionary opens with an empty collection")
 	_escape(app)
@@ -210,14 +210,14 @@ func _check_application() -> void:
 	_press(app, "Settings")
 	var options := app.settings_screen.speed
 	_check(options.selected == 0 and not app.settings_screen.motion.button_pressed, "Settings use the initial defaults")
+	Fixture.win(app.profile, "TRAMPOLINE")
 	options.select(1)
 	options.item_selected.emit(1)
 	app.settings_screen.motion.button_pressed = true
 	_escape(app)
 	_press(app, "New run")
-	_check(app.screen == Main.Screen.BUFF and app.get_viewport().gui_get_focus_owner() is Button,
-		"New run offers a random word with a focused buff")
-	_press(app, "Change word")
+	_check(app.screen == Main.Screen.SEED and app.get_viewport().gui_get_focus_owner() is Button,
+		"New run offers a random word with Start focused")
 	var selection := app.seed_selection
 	for invalid: String in ["FIRESTORMSX", "F1RE", "ZZZ"]:
 		selection._validate(invalid)
@@ -227,7 +227,6 @@ func _check_application() -> void:
 		_check(not selection._begin.disabled and corpus.seed_word(selection._entry.text) == selection._entry.text
 			and app.session == null, "Random word fills a valid seed without generating a level")
 	_enter_seed(app, "  fire ")
-	Fixture.choose_buff(app)
 	var game := app.campaign
 	game.set_physics_process(false)
 	var run := app.session
@@ -323,7 +322,6 @@ func _check_application() -> void:
 	game.pause_button.pressed.emit()
 	_press(app, "Restart run")
 	app.dialog.get_ok_button().pressed.emit()
-	Fixture.choose_buff(app)
 	game = app.campaign
 	game.set_physics_process(false)
 	_check(app.session != run and app.session.level == level and app.session.rack == opening
@@ -333,18 +331,16 @@ func _check_application() -> void:
 	_press(app, "Main menu")
 	_press(app, "New run")
 	var retained := app.session
-	_press(app, "Change word")
 	app.seed_selection._validate("FIRESTORMS")
 	_check(app.seed_selection._details.text == "10 letters  /  15 pts  /  10 waves",
 		"Seed selection lists length, score and campaign length")
-	_enter_seed(app, "firestorms")
 	_escape(app)
-	_check(app.screen == Main.Screen.SEED and app.session == retained, "Cancelling Begin retains the unfinished run")
+	_check(app.screen == Main.Screen.MENU and app.session == retained, "Cancelling Begin retains the unfinished run")
+	_press(app, "New Run")
 	_enter_seed(app, "firestorms")
-	_check(app.dialog == null, "The buff picker replaces the confirmation dialog")
-	Fixture.choose_buff(app)
+	_check(app.dialog == null, "Start commits the replacement")
 	_check(app.session != retained and app.session.corpus == corpus and app.session.level.seed_word == "FIRESTORMS"
-		and app.session.rack == "FIRESTORMS" and app.campaign.fast and app.campaign.board.reduced_motion,
+		and app.session.rack == "TRAMPOLINE" and app.campaign.fast and app.campaign.board.reduced_motion,
 		"A confirmed replacement gets a fresh session and reuses the corpus and settings")
 	app.free()
 
@@ -385,7 +381,6 @@ func _check_alternate_level() -> void:
 		and game.note.text == "Victory. Core held for all 2 waves.", "Scene displays configured victory and remaining core")
 	_check(app.screen == Main.Screen.COMPLETION, "Victory opens campaign completion")
 	_press(app, "Replay seed")
-	Fixture.choose_buff(app)
 	game = app.campaign
 	game.set_physics_process(false)
 	_check(app.dialog == null and game.phase_label.text == "BUILD  /  WAVE 00/02  /  CORE 09/09"
@@ -398,8 +393,8 @@ func _check_alternate_level() -> void:
 			break
 	_check(app.screen == Main.Screen.COMPLETION and game.phase_label.text.begins_with("DEFEAT"),
 		"Defeat opens campaign completion")
-	_press(app, "New run")
-	_check(app.screen == Main.Screen.BUFF and app.dialog == null, "New run skips confirmation after defeat")
+	_press(app, "Next Challenge")
+	_check(app.screen == Main.Screen.SEED and app.dialog == null, "New run skips confirmation after defeat")
 	_escape(app)
 	_check(app.screen == Main.Screen.MENU and app.continue_button.disabled, "Completed campaigns cannot continue")
 	app.free()
@@ -628,7 +623,7 @@ func _check_purchases(game: CampaignView) -> void:
 	game._refresh()
 	_type_word(game, "SNIPE")
 	game.shop_button.pressed.emit()
-	var wild := game.popup.find_children("*", "Button", true, false)[0] as Button
+	var wild := game.shop.popup.find_children("*", "Button", true, false)[0] as Button
 	wild.pressed.emit()
 	_type_word(game, "R")
 	_check(game.rack_view.candidate == "SNIPER" and session.rack == "SNIPE?" and session.coins == 0,
@@ -679,7 +674,7 @@ func _check_production_previews() -> void:
 		return
 	var capture_directory := OS.get_environment("WORDCRAFT_COMPOSITION_SCREENSHOTS")
 	for word: String in ["AIR", "STONE"]:
-		app._record_words("", word, PackedStringArray())
+		app.lifecycle.record_words("", word, PackedStringArray())
 		Fixture.configure(game.session, word)
 		game._refresh()
 		_type_word(game, word)
@@ -740,21 +735,70 @@ func _check(condition: bool, description: String) -> void:
 		printerr("FAIL scene: " + description)
 
 func _check_perk_shop() -> void:
-	var run := Fixture.opening_session()
-	run.choose_buff(run.offers()[0])
+	var run := Fixture.equipped_session()
 	var app := _application(run)
 	var game := app.campaign
 	game.shop_button.pressed.emit()
-	var options := game.popup.find_children("*", "Button", true, false)
+	var options := game.shop.popup.find_children("*", "Button", true, false)
 	_check(options.size() == 6 and options[2].disabled, "Shop shows three locked perk choices")
 	game.clear_escape_context()
 	run.coins = 5
 	var expected: String = run.perk_offers()[1]
 	game.shop_button.pressed.emit()
-	options = game.popup.find_children("*", "Button", true, false)
+	options = game.shop.popup.find_children("*", "Button", true, false)
 	options[3].pressed.emit()
-	var labels := game.popup.find_children("*", "Label", true, false).map(func(item: Label) -> String: return item.text)
-	_check(run.perks == [expected] and run.coins == 0 and game.popup != null
+	var labels := game.shop.popup.find_children("*", "Label", true, false).map(func(item: Label) -> String: return item.text)
+	_check(run.perks == [expected] and run.coins == 0 and game.shop.popup != null
+		and game.shop.strip.text.contains(expected) and game.shop.strip.tooltip_text.contains(run.buff_description(run.buff))
 		and ("Owned   " + expected) in labels and "PERKS   /   10 coins" in labels,
 		"Second row purchases the matching perk and refreshes the price")
+	app.free()
+
+func _check_progression() -> void:
+	var app := MAIN_SCENE.instantiate() as Main
+	app.corpus = Fixture.local_corpus()
+	root.add_child(app)
+	_press(app, "New Run")
+	var setup := app.seed_selection
+	_check(setup._entry.text.length() == 3 and setup.passive.text == "Shorthand"
+		and setup.opening.text == setup._entry.text and setup._begin.has_focus(), "Fresh profile can start with Enter twice")
+	setup._validate("FIRE")
+	_check(setup._begin.disabled and setup._details.text.contains("level 2"), "Locked lengths show their requirement")
+	_enter_seed(app, "TEA")
+	var run := app.session
+	var original := run.rack
+	_check(run.config.challenge == "TEA" and original.begins_with("TEA"), "First run opens on the challenge")
+	for wave in 3:
+		app.campaign.wave_button.pressed.emit()
+		run.combat._spawn_remaining = 0
+		run.step()
+	_check(app.screen == Main.Screen.COMPLETION and app.lifecycle.changes.size() == 3
+		and app.lifecycle.changes.has("Mastered   TEA") and app.lifecycle.changes.has("Passive   + Workshop"),
+		"Victory announces mastery, advancement and the passive")
+	_press(app, "Replay Seed")
+	_check(app.session.rack == original and app.session.config == run.config, "Replay freezes loadout after advancement")
+	_escape(app)
+	_press(app, "Main menu")
+	_press(app, "New Run")
+	setup = app.seed_selection
+	_check(setup._entry.text.length() == 4, "Next tier is the default")
+	setup._validate("RAT")
+	_check(setup.opening.text == "TEA", "Earlier challenges draw from same-length mastery")
+	setup.passive.select(1)
+	_enter_seed(app, "RAT")
+	run = app.session
+	_check(run.rack.begins_with("TEA") and run.level.seed_word == "RAT" and run.buff == "Workshop",
+		"Challenge and opening are independent")
+	run.coins = 10
+	_check(run.swap_letter(0, "A") and run.buy_perk(run.perk_offers()[0]), "Shop works with persistent loadouts")
+	var copy := Session.from_build_snapshot(run.build_snapshot(), app.corpus)
+	_check(copy.config.opening == "TEA" and copy.buff == "Workshop" and copy.perks == run.perks
+		and copy.restart().perks.is_empty() and copy.restart().rack.begins_with("TEA"), "Restart retains opening but clears purchases")
+	for wave in 3:
+		app.campaign.wave_button.pressed.emit()
+		run.combat._spawn_remaining = 0
+		run.step()
+	_check(app.lifecycle.changes.size() == 1 and app.lifecycle.changes.has("Mastered   RAT"), "Earlier victories master without leveling")
+	_press(app, "Next Challenge")
+	_check(app.seed_selection.passive.text == "Workshop", "Last passive remains selected")
 	app.free()

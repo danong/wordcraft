@@ -4,76 +4,116 @@ signal seed_chosen(word: String)
 signal back_requested
 
 const UI := preload("res://src/ui_theme.gd")
-const LevelGenerator := preload("res://src/level_generator.gd")
-const WordRules := preload("res://src/word_rules.gd")
+const Passives := preload("res://src/passives.gd")
 
 var _corpus: PlayableCorpus
-var _entry: LineEdit
-var _details: Label
+var _profile: PlayerProfile
+var _progress: Progression
+var _limit: int
+var _rules: CampaignBalance
+var _tier := OptionButton.new()
+var _entry := LineEdit.new()
+var _details := UI.label("", 14, UI.ACCENT)
+var _effect := UI.label("", 15, UI.MUTED)
 var _begin: Button
+var opening := OptionButton.new()
+var passive := OptionButton.new()
 
-func setup(corpus: PlayableCorpus, previous: String) -> void:
+func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, warning: String,
+		developer: CampaignBalance = null) -> void:
 	_corpus = corpus
-	var content := UI.menu_panel(self, "wordcraft", 384)
-	content.add_child(UI.label("Campaign seed", 15, UI.MUTED))
-	_entry = LineEdit.new()
-	_entry.placeholder_text = "Enter a word"
-	_entry.custom_minimum_size.y = 38
-	_entry.add_theme_font_size_override("font_size", 19)
+	_profile = profile
+	_progress = Progression.new(profile, corpus)
+	_limit = 10 if developer != null else _progress.limit
+	_rules = developer if developer != null else CampaignBalance.new()
+	var content := UI.menu_panel(self, "New Run", minf(430, get_viewport_rect().size.x - 72))
+	var title := "DEVELOPER" if developer != null else "LEVEL %02d" % _progress.level
+	content.add_child(UI.label("CHALLENGE   /   " + title, 14, UI.MUTED))
+	var row := HBoxContainer.new()
+	content.add_child(row)
+	for length in range(3, _limit + 1):
+		_tier.add_item("%d letters" % length)
+	_tier.select(_limit - 3)
+	row.add_child(_tier)
+	_tier.item_selected.connect(func(_index: int) -> void: _randomize())
+	_entry.placeholder_text = "Seed word"
+	_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_entry.select_all_on_focus = true
 	_entry.add_theme_stylebox_override("normal", UI.style(UI.BG, UI.LINE))
 	_entry.add_theme_stylebox_override("focus", UI.style(Color.TRANSPARENT, UI.TRACK))
-	_entry.text = previous
-	content.add_child(_entry)
-	_details = UI.label("", 14, UI.MUTED)
+	row.add_child(_entry)
+	UI.button(row, "Random", _randomize)
 	content.add_child(_details)
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	content.add_child(actions)
-	var random := Button.new()
-	random.text = "Random word"
-	random.disabled = not corpus.corpus_ready
-	random.pressed.connect(_randomize)
-	actions.add_child(random)
-	_begin = Button.new()
-	_begin.text = "Choose a buff"
+	content.add_child(HSeparator.new())
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	content.add_child(grid)
+	grid.add_child(UI.label("Opening word", 16))
+	grid.add_child(opening)
+	opening.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opening.tooltip_text = "Master a seed to supply letters for challenges of the same length."
+	grid.add_child(UI.label("Passive", 16))
+	grid.add_child(passive)
+	content.add_child(_effect)
+	if _rules.wordplay:
+		var choices := _progress.unlocked.duplicate()
+		if developer != null:
+			choices.assign(Passives.BUFFS.keys())
+		_options(passive, choices, profile.passive)
+		passive.item_selected.connect(_describe)
+		_describe(passive.selected)
+	else:
+		passive.disabled = true
+		_effect.text = "Unavailable in this ruleset"
+	if not warning.is_empty():
+		var notice := UI.label(warning, 14, UI.DANGER)
+		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		content.add_child(notice)
+	_begin = UI.button(content, "Start", _submit)
 	_begin.add_theme_color_override("font_color", UI.ACCENT)
-	_begin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.add_child(_begin)
-	_begin.pressed.connect(_submit)
 	UI.button(content, "Back", back_requested.emit)
 	_entry.text_changed.connect(_validate)
 	_entry.text_submitted.connect(func(_value: String) -> void: _submit())
+	_entry.text = previous if previous != "" else corpus.random_seed_word(_limit)
 	_validate(_entry.text)
-	_entry.grab_focus()
-	_entry.select_all()
+	_begin.grab_focus()
+
+func popup_visible() -> bool:
+	return _tier.get_popup().visible or opening.get_popup().visible or passive.get_popup().visible
+
+func _options(control: OptionButton, values: Array[String], preferred: String) -> void:
+	control.clear()
+	for value in values:
+		control.add_item(value)
+	control.select(maxi(0, values.find(preferred)))
+	control.disabled = values.size() <= 1
+
+func _describe(index: int) -> void:
+	_effect.text = Passives.buff_entry(passive.get_item_text(index), _rules)[0]
 
 func _validate(raw: String) -> void:
 	var word := _corpus.seed_word(raw)
-	_begin.disabled = word.is_empty()
-	var message := "3–10 letters from the dictionary"
-	var tint := UI.MUTED
-	if not _corpus.corpus_ready:
-		message = "The playable corpus failed to load."
-		tint = UI.DANGER
-	elif not word.is_empty():
-		message = "%d letters  /  %d pts  /  %d waves" % [word.length(), WordRules.score(word), LevelGenerator.wave_count(word)]
-		tint = UI.ACCENT
-	elif not raw.strip_edges().is_empty():
-		message = "Enter 3–10 ASCII letters." if WordRules.normalize(raw).is_empty() or raw.strip_edges().length() > LevelDefinition.STARTING_RACK_CAPACITY else "Word is outside the playable dictionary."
-		tint = UI.DANGER
-	_details.text = message
-	_details.add_theme_color_override("font_color", tint)
+	_begin.disabled = word.is_empty() or word.length() > _limit
+	if _begin.disabled:
+		opening.clear()
+		opening.disabled = true
+		show_error("Enter a playable word." if word.is_empty() else "Unlock at level %d." % (word.length() - 2))
+		return
+	_tier.select(word.length() - 3)
+	var preferred: String = _profile.openings.get(str(word.length()), "")
+	_options(opening, _progress.openings(word), opening.text if opening.text.length() == word.length() else preferred)
+	_details.text = "%d letters  /  %d pts  /  %d waves" % [word.length(), GameSession.score(word), word.length()]
+	_details.add_theme_color_override("font_color", UI.ACCENT)
 
 func _randomize() -> void:
-	_entry.text = _corpus.random_seed_word()
+	_entry.text = _corpus.random_seed_word(_tier.selected + 3)
 	_validate(_entry.text)
-	_entry.grab_focus()
-	_entry.select_all()
+	_begin.grab_focus()
 
 func _submit() -> void:
-	var word := _corpus.seed_word(_entry.text)
-	if not word.is_empty():
-		seed_chosen.emit(word)
+	if not _begin.disabled:
+		seed_chosen.emit(_entry.text)
 
 func show_error(message: String) -> void:
 	_details.text = message

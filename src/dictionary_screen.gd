@@ -4,6 +4,8 @@ extends CenterContainer
 const UI := preload("res://src/ui_theme.gd")
 const PAGE_SIZE := 24
 
+var _progress: Progression
+var tabs := TabContainer.new()
 var _profile: PlayerProfile
 var _knowledge: WordKnowledge
 var _corpus: PlayableCorpus
@@ -24,7 +26,13 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_profile = profile
 	_knowledge = WordKnowledge.new(profile)
 	_corpus = corpus
-	var menu := UI.menu_panel(self, "Dictionary", minf(710, get_viewport_rect().size.x - 70))
+	_progress = Progression.new(profile, corpus)
+	var panel := UI.menu_panel(self, "Collection", minf(710, get_viewport_rect().size.x - 70))
+	tabs.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 220, 370, 530)
+	tabs.add_theme_stylebox_override("panel", UI.style(UI.SURFACE, UI.LINE))
+	tabs.add_theme_color_override("font_selected_color", UI.ACCENT)
+	panel.add_child(tabs)
+	var menu := _tab("Dictionary")
 	var counts := profile.counts()
 	var eligible := 0
 	var max_length := PlayableCorpus.MAX_INDEX_LENGTH
@@ -60,7 +68,7 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_search.text_changed.connect(func(_query: String) -> void: _refresh())
 	var body := HBoxContainer.new()
 	menu.add_child(body)
-	_rows.custom_minimum_size = Vector2(170, clampf(get_viewport_rect().size.y - 330, 120, 350))
+	_rows.custom_minimum_size = Vector2(170, clampf(get_viewport_rect().size.y - 395, 120, 350))
 	body.add_child(_rows)
 	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_details.selection_enabled = true
@@ -71,7 +79,9 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_previous = UI.button(pages, "Previous", func() -> void: _page -= 1; _show_page())
 	pages.add_child(_page_label)
 	_next = UI.button(pages, "Next", func() -> void: _page += 1; _show_page())
-	UI.button(menu, "Back", back)
+	_mastery(_tab("Mastery"))
+	_passives(_tab("Passives"))
+	UI.button(panel, "Back", back)
 	_refresh()
 	_search.grab_focus()
 
@@ -165,6 +175,8 @@ func _select(index: int) -> void:
 	for role: WordKnowledge.Role in WordKnowledge.Role.values():
 		if _knowledge.knows(word, role):
 			labels.append(PlayerProfile.ROLES[WordKnowledge.ROLE_KEYS[role]])
+	if word in _progress.mastered:
+		labels.append("Mastered")
 	lines.append(" · ".join(labels))
 	if definition != null:
 		lines.append_array(_knowledge.lexical_definitions(definition.entry))
@@ -191,3 +203,44 @@ func _append_behavior(lines: PackedStringArray, behavior: ResolvedBehavior) -> v
 		lines.append("  %s  %s" % [row[3], row[0]])
 	for secondary: ResolvedBehavior in behavior.secondaries:
 		_append_behavior(lines, secondary)
+
+func _tab(title: String) -> VBoxContainer:
+	var body := VBoxContainer.new()
+	body.name = title
+	body.add_theme_constant_override("separation", 10)
+	tabs.add_child(body)
+	return body
+
+func _mastery(body: VBoxContainer) -> void:
+	body.add_child(UI.label("Win a campaign to master its seed. Equip it at the same length.", 15, UI.MUTED))
+	var list := RichTextLabel.new()
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(list)
+	for length in range(3, 11):
+		var words := PackedStringArray()
+		for word in _progress.mastered:
+			if word.length() == length:
+				words.append(word)
+		list.push_color(UI.WORD if length <= _progress.limit else UI.MUTED)
+		list.add_text("%02d letters   " % length)
+		list.pop()
+		if not words.is_empty():
+			list.add_text(" · ".join(words))
+		elif length > _progress.limit:
+			list.add_text("Win a %d-letter campaign" % (length - 1))
+		else:
+			list.add_text("No mastered words")
+		list.newline()
+		list.newline()
+
+func _passives(body: VBoxContainer) -> void:
+	body.add_child(UI.label("Equip one passive per campaign.", 15, UI.MUTED))
+	for id: String in Progression.REQUIREMENTS:
+		var row := HBoxContainer.new()
+		body.add_child(row)
+		var owned := id in _progress.unlocked
+		var title := UI.label(id, 17, UI.ACCENT if owned else UI.INK)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(title)
+		row.add_child(UI.label(("Unlocked   " if owned else "Locked   ") + _progress.requirement(id), 14, UI.MUTED))
+		body.add_child(UI.label(GameSession.Passives.BUFFS[id][0], 15, UI.MUTED))

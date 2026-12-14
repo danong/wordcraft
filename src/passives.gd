@@ -21,15 +21,6 @@ const PERKS := {
 }
 const COSTS := [5, 10, 15, 20]
 
-static func offers(seed_value: int) -> Array[String]:
-	var random := RandomNumberGenerator.new()
-	random.seed = seed_value ^ 0x42554646
-	var pool := BUFFS.keys()
-	var result: Array[String] = []
-	for index in 3:
-		result.append(pool.pop_at(random.randi_range(0, pool.size() - 1)))
-	return result
-
 static func buff_entry(id: String, rules: CampaignBalance) -> Array:
 	if id == "Patron" and rules.producer < 0:
 		return ["Double tower income", {"coin_amount": 1.0}]

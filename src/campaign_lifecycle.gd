@@ -1,0 +1,47 @@
+class_name CampaignLifecycle
+extends RefCounted
+
+signal completed
+
+var session: GameSession
+var attempt: CampaignAttempt
+var profile: PlayerProfile
+var persistence: WordcraftPersistence
+var changes := PackedStringArray()
+var _initial: Progression
+
+func _init(run: GameSession, identity: CampaignAttempt, player: PlayerProfile, store: WordcraftPersistence) -> void:
+	session = run
+	attempt = identity
+	profile = player
+	persistence = store
+	_initial = Progression.new(player, run.corpus, identity.id)
+	session.finished.connect(_complete_campaign, CONNECT_ONE_SHOT)
+	session.checkpoint_requested.connect(_checkpoint_campaign)
+	session.words_committed.connect(record_words)
+
+func _checkpoint_campaign() -> void:
+	if persistence != null:
+		persistence.retry_profile(profile)
+		persistence.save_campaign(session, attempt)
+
+func _complete_campaign() -> void:
+	if persistence != null:
+		persistence.record_completion(profile, attempt, attempt.complete(session))
+	elif not profile.campaigns.has(attempt.id):
+		profile.campaigns[attempt.id] = attempt.complete(session)
+	changes = _initial.changes(Progression.new(profile, session.corpus))
+	completed.emit()
+
+func record_words(tower: String, upgrade: String, board: PackedStringArray) -> void:
+	var changed := false
+	var timestamp := PlayerProfile.now()
+	if not tower.is_empty():
+		changed = profile.discover(tower, "tower", attempt.id, timestamp)
+		changed = profile.discover(tower, "upgrade", attempt.id, timestamp) or changed
+	if not upgrade.is_empty():
+		changed = profile.discover(upgrade, "upgrade", attempt.id, timestamp) or changed
+	for word: String in board:
+		changed = profile.discover(word, "board", attempt.id, timestamp) or changed
+	if persistence != null:
+		persistence.retry_profile(profile, changed)

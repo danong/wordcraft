@@ -10,6 +10,11 @@ static func valid_daily(data: Variant) -> bool:
 	return data is Dictionary and (data.is_empty() or (DailyChallenge.valid_date(data.get("date"))
 		and Values.integer(data.get("ruleset"), 1, 2147483647) and data.get("official") is bool))
 
+static func mode_for(metadata: Dictionary) -> String:
+	if metadata.is_empty():
+		return "campaign"
+	return "official" if metadata.official else "practice"
+
 func is_official() -> bool:
 	return daily.get("official", false)
 

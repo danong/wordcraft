@@ -237,25 +237,63 @@ async function main() {
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_DICTIONARY ${words}`, dictionary);
       await capture(`dictionary-${label}.png`);
+      await click(380, 166);
+      await capture(`mastery-${label}.png`);
+      await click(437, 166);
+      await capture(`passives-${label}.png`);
       await pressKey('Escape', 27);
       const statistics = gameLogs.length;
       for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
+      await nextFrame();
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_STATISTICS ${campaigns}`, statistics);
       await capture(`statistics-${label}.png`);
       await pressKey('Escape', 27);
     };
     const editWord = async (index) => {
-      await waitForLog('WORDCRAFT_BUFF', index);
-      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
-      await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SEED_SELECTION', index);
+      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
+      await nextFrame();
+    };
+    // Migrate a historical win in the disposable browser profile. Leave Continue intact.
+    const advanceProfile = async () => {
+      await durableRecord('profile', (data) => data.passive === 'Shorthand');
+      const written = await evaluate(`new Promise((resolve, reject) => {
+        const open = indexedDB.open('/userfs');
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('FILE_DATA', 'readwrite');
+          const request = tx.objectStore('FILE_DATA').openCursor();
+          tx.oncomplete = () => { db.close(); resolve(true); };
+          tx.onerror = () => reject(tx.error);
+          request.onsuccess = () => {
+            const cursor = request.result;
+            if (!cursor) return reject(Error('profile missing'));
+            if (!cursor.key.endsWith('/records/profile.json')) return cursor.continue();
+            const entry = cursor.value;
+            const record = JSON.parse(new TextDecoder().decode(entry.contents));
+            record.data = {words: {}, campaigns: {['a'.repeat(64)]: {
+              seed: 'ADVENTURE', length: 9, score: 13, result: 'won', cleared: 9,
+              core: 5, initial: 10, towers: 8, slots: 1, at: 100
+            }}};
+            entry.contents = new TextEncoder().encode(JSON.stringify(record));
+            entry.timestamp = new Date();
+            cursor.update(entry);
+          };
+        };
+      })`);
+      if (!written.result?.value) throw new Error('Could not prepare advanced profile');
+      await reload();
+      await capture('advanced-menu.png');
+      for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
     };
     let finalShot;
     if (scenario !== 'boot') {
       await reviewProfile(0, 0, 'empty');
       const seedIndex = gameLogs.length;
       await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_SEED_SELECTION', seedIndex);
+      await capture('first-setup.png');
       await editWord(seedIndex);
       await typeText('zzz');
       await pressKey('Enter', 13);
@@ -267,13 +305,18 @@ async function main() {
       await pressKey('Escape', 27);
       await pressKey('Enter', 13);
 
-      await editWord(retryIndex);
+      await waitForLog('WORDCRAFT_SEED_SELECTION', retryIndex);
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_READY', retryIndex);
+      await durableRecord('campaign', data => data.build.level.seed_word.length === 3);
+      await capture('first-board.png');
+      await advanceProfile();
+      const advanced = gameLogs.length;
+      await pressKey('Enter', 13);
+      await editWord(advanced);
       await typeText('firestorms');
       await capture('campaign-start.png');
       const beginIndex = gameLogs.length;
-      await pressKey('Enter', 13);
-      await waitForLog('WORDCRAFT_BUFF', beginIndex);
-      await capture('campaign-buffs.png');
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
@@ -321,6 +364,7 @@ async function main() {
       await pressKey('Escape', 27);
       const menuIndex = gameLogs.length;
       for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
+      await nextFrame();
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_MENU', menuIndex);
       const continueIndex = gameLogs.length;
@@ -381,11 +425,9 @@ async function main() {
       for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await editWord(replacementIndex);
-      const previewIndex = gameLogs.length;
       const replacementSeed = scenario === 'upgrades' ? 'AFTERIMAGE' : 'STONE';
       await typeText(replacementSeed.toLowerCase());
-      await pressKey('Enter', 13);
-      await waitForLog('WORDCRAFT_BUFF', previewIndex);
+      await capture('replacement.png');
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementIndex);
       await durableRecord('campaign', (data) => data.build.buff && data.build.level.seed_word === replacementSeed && data.build.towers.length === 0);
@@ -456,9 +498,9 @@ async function main() {
         await waitForLog('WORDCRAFT_COMPLETION', completionIndex);
         await capture('campaign-completion.png');
         await durableRecord('profile', (data) => data.words.FIRE?.tower && data.words.STORM?.upgrade && data.words.STONE?.tower &&
-          Object.values(data.campaigns).length === 1 && Object.values(data.campaigns)[0].seed === 'STONE');
+          Object.values(data.campaigns).length === 2 && Object.values(data.campaigns).some(row => row.seed === 'STONE'));
         await reload();
-        await reviewProfile(3, 1, 'populated');
+        await reviewProfile(3, 2, 'populated');
         let dailyIndex = gameLogs.length;
         await pressKey('Tab', 9);
         await pressKey('Enter', 13);
@@ -467,8 +509,6 @@ async function main() {
         await pressKey('Enter', 13);
         await nextFrame();
         await pressKey('Tab', 9);
-        await pressKey('Enter', 13);
-        await waitForLog('WORDCRAFT_BUFF', dailyIndex, 12000);
         await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_READY', dailyIndex, 12000);
         const official = await durableRecord('campaign', (data) => data.daily?.official && data.build.buff);

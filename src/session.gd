@@ -1,7 +1,7 @@
 class_name GameSession
 extends RefCounted
 
-const RULESET := 7
+const RULESET := 8
 const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested
@@ -42,7 +42,11 @@ var exchanges := FIRST_REROLLS_PER_BUILD
 var combat := CombatRuntime.new()
 var rng := RandomNumberGenerator.new()
 
-var buff := ""
+var config: CampaignConfig:
+	get: return _config
+var _config: CampaignConfig
+var buff: String:
+	get: return config.passive if config != null else ""
 var perks: Array[String] = []
 var _effects := {}
 
@@ -75,17 +79,6 @@ func _apply_passives() -> void:
 		combat.producer_limit += int(_effects.get("producer", 0))
 	if rules.pool > 0:
 		combat.pool_limit += int(_effects.get("pool", 0))
-
-func offers() -> Array[String]:
-	return Passives.offers(level.seed)
-
-func choose_buff(id: String) -> bool:
-	if not level.balance.wordplay or not can_build() or not buff.is_empty() or combat.wave or not towers.is_empty() or id not in offers():
-		return false
-	buff = id
-	_apply_passives()
-	checkpoint_requested.emit()
-	return true
 
 func perk_cost() -> int:
 	return Passives.COSTS[perks.size()] if perks.size() < Passives.COSTS.size() else -1
@@ -122,8 +115,10 @@ func swap_letter(index: int, letter: String) -> bool:
 	return true
 
 func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = null,
-		initialize_rack := true) -> void:
+		initialize_rack := true, setup: CampaignConfig = null) -> void:
+	_config = setup
 	_level = definition if definition != null else DefaultLevel.create()
+	assert(setup == null or (setup.challenge == level.seed_word and setup.balance.spec == level.balance.spec))
 	assert(level.is_valid, "GameSession requires a valid level.")
 	coins = level.balance.opening
 	_apply_passives()
@@ -137,12 +132,14 @@ func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = n
 	combat.setup(routes, level.combat_seed, waves, level.initial_core)
 	corpus = shared_corpus if shared_corpus != null else PlayableCorpus.new()
 	if corpus_ready and initialize_rack:
-		rack = level.opening_letters
+		rack = config.opening if config != null else level.opening_letters
 		refill(false, not level.seed_word.is_empty())
 
 func restart() -> GameSession:
-	var run := GameSession.new(level, corpus)
-	return run
+	var setup := config
+	if setup != null and setup.mode == "official":
+		setup = CampaignConfig.create(corpus, setup.challenge, setup.opening, setup.passive, setup.balance, "practice")
+	return GameSession.new(level, corpus, true, setup)
 
 static func normalize(raw: String) -> String:
 	return WordRules.normalize(raw)
@@ -500,7 +497,8 @@ func build_snapshot() -> Dictionary:
 			slots.append(null if upgrade == null else upgrade.word)
 		placed.append({"cell": [tower.cell.x, tower.cell.y], "word": tower.definition.entry.word,
 			"upgrades": slots, "cooldowns": tower.cooldown_snapshot()})
-	return {"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
+	return {"mode": config.mode if config != null else "", "opening": config.opening if config != null else "",
+		"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
 		"constructions": constructions, "buff": buff, "perks": perks.duplicate(),
 		"coins": coins, "exchanges": exchanges, "rng": str(rng.state),
 		"towers": placed, "combat": combat.build_snapshot(towers)}
@@ -520,16 +518,18 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 	var placed: Variant = data.get("towers")
 	if not placed is Array or placed.size() > definition.size.x * definition.size.y:
 		return null
-	var run := GameSession.new(definition, shared_corpus, false)
-	var selected: Variant = data.get("buff", "")
 	var bought: Variant = data.get("perks", [])
-	if not selected is String or not bought is Array or bought.size() > Passives.COSTS.size():
+	if not bought is Array or bought.size() > Passives.COSTS.size():
 		return null
-	if selected != "" and (not definition.balance.wordplay or selected not in run.offers()):
-		return null
-	run.buff = selected
+	var setup: CampaignConfig
+	if data.get("mode", "") != "" or data.get("buff", "") != "" or (
+			not data.has("mode") and definition.balance.spec == CampaignBalance.DEVELOPMENT and not definition.seed_word.is_empty()):
+		setup = CampaignConfig.from_snapshot(shared_corpus, definition, data)
+		if setup == null:
+			return null
+	var run := GameSession.new(definition, shared_corpus, false, setup)
 	for id: Variant in bought:
-		if selected == "" or not id is String or id not in run.perk_offers():
+		if run.buff.is_empty() or not id is String or id not in run.perk_offers():
 			return null
 		run.perks.append(id)
 	run._apply_passives()

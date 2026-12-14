@@ -18,13 +18,25 @@ func _initialize() -> void:
 	assert(corpus.corpus_ready)
 	assert(not OS.get_cmdline_user_args().is_empty())
 	var seeds := SEEDS.duplicate()
+	if OS.has_environment("TIERS"):
+		seeds.append_array([
+			"GUM", "MUG", "NAG", "DIN", "FIX",
+			"BIKE", "CHUB", "DOPA", "HOBO", "SOULS",
+			"FURZE", "POACH", "BAGEL", "TOILER", "VIOLET",
+			"THREAD", "SEINER", "RAVAGES", "SLEEVES", "DURANCE",
+			"NATTIER", "BULLSEYE", "PATIENTS", "ENQUIRED", "VOCALIST",
+			"AMPERSAND", "VALIANTLY", "FROSTIEST", "RECOUPING", "MOTORISED",
+			"SCARECROWS", "PARALYZING", "CONSUMMATE", "HUMORESQUE",
+		])
 	if OS.has_environment("OPPORTUNITY"):
 		seeds.append("AIRCRAFT")
 	for word: String in seeds:
+		if word.length() < OS.get_environment("MIN_LENGTH").to_int():
+			continue
 		assert(corpus.seed_word(word) == word, word)
 		for pair in OS.get_cmdline_user_args():
 			var policy := pair.get_slice("/", 0)
-			var rules := CampaignBalance.parse(pair.get_slice("/", 1))
+			var rules := CampaignBalance.parse(pair.get_slice("/", 1).get_slice("@", 0))
 			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save","shop","planner","income","upgrade","development","expansion"]:
 				push_error("Invalid experiment " + pair)
 				quit(1)
@@ -33,7 +45,24 @@ func _initialize() -> void:
 			var level := generated.level
 			var topology := Diagnostics.measure(level, generated.score,
 				generated.attempts, generated.used_fallback).topology
-			var session := GameSession.new(level, corpus)
+			var setup: CampaignConfig
+			if rules.spec.begins_with(CampaignBalance.DEFAULT):
+				var passive := pair.get_slice("@", 1) if "@" in pair else CampaignConfig.STANDARD
+				var opening := word
+				if pair.count("@") == 2:
+					for candidate: String in seeds:
+						if candidate.length() == word.length():
+							opening = candidate
+							break
+				setup = CampaignConfig.create(corpus, word, opening, passive, rules, "developer")
+				assert(setup != null)
+			elif rules.wordplay:
+				# Historical policies took the first seeded offer.
+				var rng := RandomNumberGenerator.new()
+				rng.seed = level.seed ^ 0x42554646
+				var ids := GameSession.Passives.BUFFS.keys()
+				setup = CampaignConfig.create(corpus, word, word, ids[rng.randi_range(0, ids.size() - 1)], rules, "developer")
+			var session := GameSession.new(level, corpus, true, setup)
 			assert(session.level.seed_word == word)
 			_rank(session.level, policy == "minimal")
 			var row := _play(session, policy)
@@ -69,9 +98,6 @@ func _income(s: GameSession, words: PackedStringArray) -> int:
 	return 0
 
 func _play(s: GameSession, policy: String) -> String:
-	if s.level.balance.wordplay:
-		var chosen := s.choose_buff(s.offers()[0])
-		assert(chosen)
 	var damage := PackedStringArray()
 	var first_leak := 0
 	var stats := {"fees": 0, "peak": 0.0, "share": 0.0,

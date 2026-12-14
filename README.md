@@ -2,13 +2,13 @@
 
 Spell words from a ten-letter starting rack to build towers. English Scrabble points determine power, and an offline semantic classifier assigns attack mechanics. Line up adjacent tower initials to enchant the whole word.
 
-See the [balance controls](docs/architecture.md#balance-selection) for isolated local play and the [experiment report](docs/development.md) for fixed-seed comparisons.
+See the [balance controls](docs/architecture.md#balance-selection) for isolated local play and the [experiment report](docs/tiers.md) for fixed-seed comparisons.
 
 ## Run and play
 
 Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `project.godot` in the editor.
 
-- Choose **New Run** and pick a buff to start a random campaign. Use **Change word** for a custom seed. **Continue** resumes the unfinished run or its last saved build after a reload.
+- Choose **New Run** then **Start** to play the highest unlocked length. Edit the seed or change tiers in setup. Win to master that word and unlock the next length. **Collection** tracks discoveries, mastery and passive requirements. **Continue** resumes the unfinished run or its last saved build after a reload.
 - Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. **Hint** offers suggestions from your current rack.
 - Hover over an open cell to see which board words would form. Click to build, or click an occupied cell to inspect the tower and install an eligible draft. Construction and installation reveal mechanics and add the corresponding role to your persistent **Dictionary**. Known drafts show prospective stats and range when their enchantments are also known.
 - Rack dots represent free placements. Build four towers initially and two each later phase before paying one coin per extra tower. Upgrades use letters alone and add 20% power per filled slot. Click the wave summary to review damage and route pressure.

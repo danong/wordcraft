@@ -5,7 +5,9 @@ const ORIGINAL := "original-v3"
 const ESCALATION := "escalation-v4"
 const WORDPLAY := "wordplay-v5"
 const OPPORTUNITY := "opportunity-v6"
-const DEFAULT := "development-v7"
+const DEVELOPMENT := "development-v7"
+const TIERS := "tiers-v8"
+const DEFAULT := TIERS
 
 var initial: int:
 	get: return _initial
@@ -29,7 +31,7 @@ var _late := 0.0
 
 
 var draft: bool:
-	get: return spec.get_slice(":", 0) in [OPPORTUNITY, DEFAULT]
+	get: return spec.get_slice(":", 0) in [OPPORTUNITY, DEVELOPMENT, TIERS]
 var opening: int:
 	get: return _opening
 var _opening := 2
@@ -41,7 +43,7 @@ var pool: int:
 var _pool := 4
 
 var wordplay: bool:
-	get: return spec.get_slice(":", 0) in [WORDPLAY, OPPORTUNITY, DEFAULT]
+	get: return spec.get_slice(":", 0) in [WORDPLAY, OPPORTUNITY, DEVELOPMENT, TIERS]
 var wildcard: int:
 	get: return _wildcard
 var _wildcard := 3
@@ -77,7 +79,7 @@ static func parse(value: Variant) -> CampaignBalance:
 	var parts: PackedStringArray = value.split(":")
 	var rules := CampaignBalance.new()
 	rules._spec = value
-	if parts[0] != DEFAULT:
+	if parts[0] not in [DEVELOPMENT, TIERS]:
 		rules._fee = 0
 		rules._slot_power = 0.0
 	if not rules.draft:
@@ -93,7 +95,7 @@ static func parse(value: Variant) -> CampaignBalance:
 			rules._core = 20
 			rules._first = 0
 			rules._reward = 0
-		ESCALATION, WORDPLAY, OPPORTUNITY, DEFAULT:
+		ESCALATION, WORDPLAY, OPPORTUNITY, DEVELOPMENT, TIERS:
 			pass
 		_:
 			return null

@@ -9,7 +9,7 @@ const SeedSelection := preload("res://src/seed_selection.gd")
 const UI := preload("res://src/ui_theme.gd")
 const WordRules := preload("res://src/word_rules.gd")
 
-enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY, BUFF }
+enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY }
 
 var corpus: PlayableCorpus
 var persistence: WordcraftPersistence
@@ -18,6 +18,7 @@ var attempt: CampaignAttempt
 var _saved_attempt: CampaignAttempt
 var settings := ApplicationSettings.new()
 var _balance := CampaignBalance.new()
+var _developer := false
 var session: Session
 var campaign: CampaignView
 var screen := Screen.MENU
@@ -36,7 +37,7 @@ var _overlay: Control
 var _settings_parent: Screen
 var _previous_speed: ApplicationSettings.Speed
 var _storage_failure_callback: JavaScriptObject
-var _buff_back: Callable
+var lifecycle: CampaignLifecycle
 var _confirmation_focus: Control
 
 func _ready() -> void:
@@ -57,14 +58,21 @@ func _ready() -> void:
 				return
 	for argument: String in OS.get_cmdline_user_args():
 		if argument == "--authored":
+			_developer = true
 			persistence = null
-			_offer_buff(Session.new(Session.DefaultLevel.create(_balance), corpus))
+			var level := Session.DefaultLevel.create(_balance)
+			_open_campaign(Session.new(level, corpus, true, CampaignConfig.authored(level, CampaignConfig.STANDARD)))
 			return
 		if argument.begins_with("--seed-word="):
+			_developer = true
 			persistence = null
-			var raw := argument.trim_prefix("--seed-word=")
-			_show_seed(raw)
-			_choose_seed(raw)
+			var word := corpus.seed_word(argument.trim_prefix("--seed-word="))
+			var setup := CampaignConfig.create(corpus, word, word, CampaignConfig.STANDARD if _balance.wordplay else "", _balance, "developer")
+			if setup == null:
+				push_error("Invalid seed word")
+				get_tree().quit(1)
+				return
+			_start(setup)
 			return
 	if persistence == null and DisplayServer.get_name() != "headless":
 		persistence = WordcraftPersistence.new()
@@ -122,6 +130,8 @@ func _input(event: InputEvent) -> void:
 		_cancel_confirmation()
 		get_viewport().set_input_as_handled()
 		return
+	if screen == Screen.SEED and seed_selection.popup_visible():
+		return
 	if screen == Screen.DICTIONARY and dictionary_screen.popup_visible():
 		return
 	if screen == Screen.SETTINGS and settings_screen.speed.get_popup().visible:
@@ -129,8 +139,6 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	match screen:
-		Screen.BUFF:
-			_buff_back.call()
 		Screen.SEED, Screen.COMPLETION, Screen.DICTIONARY, Screen.STATISTICS, Screen.DAILY:
 			_show_menu()
 		Screen.SETTINGS:
@@ -146,7 +154,6 @@ func _transition(destination: Screen) -> void:
 		remove_child(_overlay)
 		_overlay.queue_free()
 		_overlay = null
-	_buff_back = Callable()
 	seed_selection = null
 	settings_screen = null
 	dictionary_screen = null
@@ -200,7 +207,11 @@ func _show_menu() -> void:
 		points.size_flags_vertical = Control.SIZE_SHRINK_END
 		glyph.add_child(points)
 	var wordmark_gap := Control.new()
-	wordmark_gap.custom_minimum_size.y = 48
+	var progress := Progression.new(profile, corpus)
+	var status := UI.label("LEVEL %02d   /   3–%d LETTERS" % [progress.level, progress.limit] if progress.level > 1 else "LEVEL 01   /   3 LETTERS", 16, UI.ACCENT)
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(status)
+	wordmark_gap.custom_minimum_size.y = 26
 	layout.add_child(wordmark_gap)
 
 	var menu := VBoxContainer.new()
@@ -214,11 +225,11 @@ func _show_menu() -> void:
 	continue_button.focus_mode = Control.FOCUS_NONE if continue_button.disabled else Control.FOCUS_ALL
 	if continue_button.disabled:
 		continue_button.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	UI.command_button(menu, "Daily Challenge", _show_daily)
+	UI.command_button(menu, "Daily", _show_daily)
 	var divider := HSeparator.new()
 	divider.custom_minimum_size.y = 34
 	menu.add_child(divider)
-	UI.command_button(menu, "Dictionary", _show_dictionary)
+	UI.command_button(menu, "Collection", _show_dictionary)
 	UI.command_button(menu, "Statistics", _show_statistics)
 	UI.command_button(menu, "Settings", _show_settings)
 	if continue_button.disabled:
@@ -228,11 +239,7 @@ func _show_menu() -> void:
 	print("WORDCRAFT_MENU")
 
 func _new_run() -> void:
-	var word := corpus.random_seed_word()
-	if word.is_empty():
-		_show_seed()
-	else:
-		_choose_seed(word, true)
+	_show_seed()
 
 func _show_seed(previous := "") -> void:
 	_transition(Screen.SEED)
@@ -240,33 +247,34 @@ func _show_seed(previous := "") -> void:
 	_mount(seed_selection)
 	seed_selection.seed_chosen.connect(_choose_seed)
 	seed_selection.back_requested.connect(_show_menu)
-	seed_selection.setup(corpus, previous)
+	var active := _active_attempt()
+	var warning := ""
+	if active != null:
+		warning = _replacement_message() if active.is_official() else "Starting replaces your run."
+	seed_selection.setup(corpus, profile, previous, warning, _balance if _developer else null)
 	print("WORDCRAFT_SEED_SELECTION")
 
-func _choose_seed(raw: String, random_start := false) -> void:
-	if (not random_start and screen != Screen.SEED) or (is_instance_valid(dialog) and dialog.visible):
+func _choose_seed(raw: String) -> void:
+	if screen != Screen.SEED:
 		return
 	var word := corpus.seed_word(raw)
-	if word.is_empty():
-		seed_selection.show_error("Seed must be a playable word of 3–10 letters.")
+	var config := CampaignConfig.create(corpus, word, seed_selection.opening.text,
+		seed_selection.passive.text, _balance, "developer" if _developer else "campaign", Progression.new(profile, corpus))
+	if config == null:
+		seed_selection.show_error("Choose an unlocked challenge and loadout.")
 		return
-	var generated := LevelGenerator.generate(word, _balance)
+	_start(config)
+
+func _start(config: CampaignConfig, context: CampaignAttempt = null) -> void:
+	if config == null:
+		return
+	var generated := LevelGenerator.generate(config.challenge, config.balance)
 	if generated == null:
-		if random_start:
-			_show_seed(word)
-		seed_selection.show_error("Level generation failed.")
 		return
-	var run := Session.new(generated.level, corpus)
-	if run.level.balance.wordplay:
-		_offer_buff(run, null, _show_menu if random_start else _show_seed.bind(word))
-	else:
-		_confirm_replacement("Start a new run?", "New run", _begin_campaign.bind(run))
+	_begin_campaign(Session.new(generated.level, corpus, true, config), context)
 
 func _discard_campaign() -> void:
-	if session != null and session.finished.is_connected(_complete_campaign):
-		session.finished.disconnect(_complete_campaign)
-		session.checkpoint_requested.disconnect(_checkpoint_campaign)
-		session.words_committed.disconnect(_record_words)
+	lifecycle = null
 	if campaign != null:
 		campaign.set_interactive(false)
 		if campaign.get_parent() == self:
@@ -296,73 +304,24 @@ func _begin_campaign(run: Session, context: CampaignAttempt = null) -> void:
 		return
 	_saved_run = null
 	_saved_attempt = null
-	_offer_buff(run, identity)
-
-func _offer_buff(run: Session, context: CampaignAttempt = null, preview_back := Callable()) -> void:
-	if not run.level.balance.wordplay or not run.buff.is_empty() or run.combat.wave or not run.towers.is_empty():
-		_open_campaign(run, context)
-		return
-	var preview := preview_back.is_valid()
-	if not preview:
-		_discard_campaign()
-	_transition(Screen.BUFF)
-	_buff_back = preview_back if preview else func() -> void:
-		_saved_run = run
-		_saved_attempt = context if context != null else CampaignAttempt.new()
-		_show_menu()
-	var content := CenterContainer.new()
-	_mount(content)
-	var panel := UI.menu_panel(content, "Choose a buff", 460)
-	var word := run.level.seed_word
-	panel.add_child(UI.label("%s  /  %d letters  /  %d pts  /  %d waves" % [
-		word, word.length(), WordRules.score(word), run.level.wave_count], 16, UI.WORD))
-	if preview and _active_attempt() != null:
-		var warning := UI.label("Choosing a buff replaces your run. " + _replacement_message(), 15, UI.DANGER)
-		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		panel.add_child(warning)
-	var offers := run.offers()
-	for id in offers:
-		var row := UI.choice(panel, id, run.buff_description(id), func() -> void:
-			if preview:
-				var chosen := Session.new(run.level, corpus)
-				if chosen.choose_buff(id):
-					_begin_campaign(chosen)
-			elif run.choose_buff(id):
-				_open_campaign(run, context)
-				_checkpoint_campaign()
-		)
-		if id == offers[0]:
-			row.grab_focus()
-	if preview and preview_back == _show_menu:
-		UI.button(panel, "Change word", _show_seed.bind(word))
-	UI.button(panel, "Back", _buff_back)
-	print("WORDCRAFT_BUFF")
-
-func _checkpoint_campaign() -> void:
-	if persistence != null:
-		persistence.retry_profile(profile)
-		persistence.save_campaign(session, attempt)
-
-func _complete_campaign() -> void:
-	_saved_run = null
-	if persistence != null:
-		persistence.record_completion(profile, attempt, attempt.complete(session))
-	elif not profile.campaigns.has(attempt.id):
-		profile.campaigns[attempt.id] = attempt.complete(session)
-	_show_completion()
+	if run.config != null and run.config.mode == "campaign":
+		profile.openings[str(run.config.opening.length())] = run.config.opening
+		profile.passive = run.config.passive
+		if persistence != null:
+			persistence.retry_profile(profile, true)
+	_open_campaign(run, identity)
 
 func _open_campaign(run: Session, context: CampaignAttempt = null) -> void:
 	_discard_campaign()
 	attempt = context if context != null else CampaignAttempt.new()
 	session = run
+	lifecycle = CampaignLifecycle.new(run, attempt, profile, persistence)
+	lifecycle.completed.connect(_show_completion)
 	campaign = CampaignView.new()
 	campaign.session = session
 	campaign.knowledge = WordKnowledge.new(profile)
 	campaign.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	campaign.pause_requested.connect(_show_pause)
-	session.finished.connect(_complete_campaign)
-	session.checkpoint_requested.connect(_checkpoint_campaign)
-	session.words_committed.connect(_record_words)
 	_transition(Screen.CAMPAIGN)
 	campaign.apply_settings(settings)
 	if not session.combat.outcome.is_empty():
@@ -388,7 +347,7 @@ func _resume(restoring := true) -> void:
 				return
 		var restored := _saved_run
 		_saved_run = null
-		_offer_buff(restored, _saved_attempt)
+		_open_campaign(restored, _saved_attempt)
 		_saved_attempt = null
 		if restoring:
 			print("WORDCRAFT_RESTORED WAVE ", restored.combat.wave, " TOWERS ", restored.towers.size(),
@@ -441,7 +400,7 @@ func _show_completion() -> void:
 	_mount(content, true)
 	var result: Dictionary = profile.campaigns.get(attempt.id, attempt.complete(session))
 	Completion.populate(content, result, profile.discovered_in(attempt.id),
-		_restart, _new_run, _show_menu)
+		_restart, _new_run, _show_menu, lifecycle.changes)
 
 func _restart() -> void:
 	var action := func() -> void:
@@ -489,19 +448,6 @@ func _cancel_confirmation() -> void:
 		_confirmation_focus.grab_focus()
 	_confirmation_focus = null
 
-
-func _record_words(tower: String, upgrade: String, board: PackedStringArray) -> void:
-	var changed := false
-	var timestamp := PlayerProfile.now()
-	if not tower.is_empty():
-		changed = profile.discover(tower, "tower", attempt.id, timestamp)
-		changed = profile.discover(tower, "upgrade", attempt.id, timestamp) or changed
-	if not upgrade.is_empty():
-		changed = profile.discover(upgrade, "upgrade", attempt.id, timestamp) or changed
-	for word: String in board:
-		changed = profile.discover(word, "board", attempt.id, timestamp) or changed
-	if persistence != null:
-		persistence.retry_profile(profile, changed)
 
 func _show_dictionary() -> void:
 	_transition(Screen.DICTIONARY)
@@ -558,12 +504,10 @@ func _choose_daily(challenge: DailyChallenge, official: bool) -> void:
 			or not profile.official_id(challenge.date).is_empty()):
 			_show_daily()
 			return
-		var generated := LevelGenerator.generate(challenge.seed)
-		if generated == null:
-			return
 		var context := CampaignAttempt.new()
 		context.daily = {"date": challenge.date, "ruleset": DailyChallenge.RULESET, "official": official}
-		_begin_campaign(Session.new(generated.level, corpus), context)
+		_start(CampaignConfig.create(corpus, challenge.seed, challenge.seed, CampaignConfig.STANDARD,
+			CampaignBalance.new(), CampaignAttempt.mode_for(context.daily)), context)
 	if official:
 		var message := "Starting uses your one official attempt for %s UTC. You can resume from the menu." % challenge.date
 		if _active_attempt() != null:

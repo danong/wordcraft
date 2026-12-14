@@ -81,6 +81,8 @@ func reset_profile(profile: PlayerProfile) -> bool:
 	profile.discoveries.clear()
 	profile.campaigns.clear()
 	profile.official.clear()
+	profile.openings.clear()
+	profile.passive = ""
 	_profile_dirty = false
 	feedback_changed.emit()
 	return true
@@ -194,8 +196,12 @@ func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> Gam
 		return null
 	var incompatible: bool = ruleset != GameSession.RULESET or daily.get("ruleset", ruleset) != ruleset
 	incompatible = incompatible or run.level.balance.spec != CampaignBalance.DEFAULT
-	if incompatible:
+	var previous: bool = ruleset == 7 and daily.is_empty() and run.level.balance.spec == CampaignBalance.DEVELOPMENT
+	if incompatible and not previous:
 		campaign_feedback = "This checkpoint uses a different combat ruleset. Start a new run to play under the current rules."
+		return null
+	if not _matches_attempt(run, daily):
+		campaign_feedback = "Campaign loadout does not match the attempt."
 		return null
 	loaded_attempt = CampaignAttempt.new(id)
 	if not daily.is_empty():
@@ -225,8 +231,15 @@ func stage_campaign(profile: PlayerProfile, run: GameSession, attempt: CampaignA
 	# An ordinary first run can still play when storage is unavailable.
 	return (not replacing or not _records.available()) and not attempt.is_official() and _recovery_unstaged.is_empty()
 
+static func _matches_attempt(run: GameSession, daily: Dictionary) -> bool:
+	if run.config == null:
+		return daily.is_empty() and run.level.seed_word.is_empty()
+	return run.config.mode == CampaignAttempt.mode_for(daily) and (daily.is_empty() or (
+		daily.ruleset == GameSession.RULESET and run.config.challenge == DailyChallenge.new(daily.date).seed))
+
 func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> bool:
-	if run.level.balance.spec != CampaignBalance.DEFAULT:
+	var identity := attempt if attempt != null else CampaignAttempt.new()
+	if run.level.balance.spec not in [CampaignBalance.DEFAULT, CampaignBalance.DEVELOPMENT] or not _matches_attempt(run, identity.daily):
 		return false
 	if not _recovery_unstaged.is_empty():
 		campaign_feedback = "Campaign checkpointing is suspended until the completed result can be saved."
@@ -235,9 +248,8 @@ func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> bool:
 	var snapshot := run.build_snapshot()
 	if snapshot.is_empty():
 		return false
-	var identity := attempt if attempt != null else CampaignAttempt.new()
 	var result := _records.write_record("campaign", CAMPAIGN_VERSION, {"attempt": identity.id, "daily": identity.daily,
-		"ruleset": GameSession.RULESET, "build": snapshot})
+		"ruleset": 7 if run.level.balance.spec == CampaignBalance.DEVELOPMENT else GameSession.RULESET, "build": snapshot})
 	campaign_feedback = "" if result == OK else "Progress could not be saved. Check local storage permissions."
 	feedback_changed.emit()
 	return result == OK

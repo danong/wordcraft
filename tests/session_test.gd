@@ -317,7 +317,7 @@ func _alternate_campaign(session: GameSession) -> Array:
 func _test_balance() -> void:
 	var generator := preload("res://src/level_generator.gd")
 	var old := generator.generate("CAT", CampaignBalance.parse("original-v3")).level
-	var current := generator.generate("CAT").level
+	var current := generator.generate("CAT", CampaignBalance.parse("development-v7")).level
 	check(old.initial_core == 20 and current.initial_core == 10, "Versioned starting health")
 	for index in 3:
 		var wave := current.wave_at(index)
@@ -339,14 +339,8 @@ func _test_balance() -> void:
 	check(defeat.combat.outcome == "lost" and defeat.coins == 4, "Defeat grants no reward")
 
 func _test_wordplay() -> void:
-	var run := Session.new(Session.DefaultLevel.create(CampaignBalance.parse("wordplay-v5")), Fixture.local_corpus())
-	var offers := run.offers()
-	if offers[0] == "Shorthand":
-		offers.reverse()
-	var state := run.rng.state
-	check(offers.size() == 3 and run.offers() == run.restart().offers() and not run.choose_buff("invalid")
-		and run.choose_buff(offers[0]) and not run.choose_buff(offers[1]) and run.rng.state == state,
-		"One deterministic campaign choice leaves rack draws alone")
+	var level := Session.DefaultLevel.create(CampaignBalance.parse("wordplay-v5"))
+	var run := Session.new(level, Fixture.local_corpus(), true, CampaignConfig.authored(level, "Patron"))
 	run.coins = 54
 	check(not run.buy_wildcard() and not run.swap_letter(-1, "A") and not run.swap_letter(0, "?")
 		and run.coins == 54, "Full rack and invalid swaps charge nothing")
@@ -355,7 +349,7 @@ func _test_wordplay() -> void:
 		and run.coins == 50 and "TEA" in run.hints() and run.word_error("TEA").is_empty(),
 		"Swap and wildcard enable a playable hint")
 	var copy := Session.from_build_snapshot(run.build_snapshot(), run.corpus)
-	check(copy.rack == "TE?" and copy.buff == offers[0] and copy.place("TEA", Vector2i.ZERO) == ""
+	check(copy.rack == "TE?" and copy.buff == "Patron" and copy.place("TEA", Vector2i.ZERO) == ""
 		and copy.rack.is_empty() and Session.remainder("?TT", "TT") == "?", "Wildcards persist and spend last")
 	copy.rack = "R??"
 	check(copy.upgrade("RAT", Vector2i.ZERO) == "" and copy.rack.is_empty(), "Multiple wildcards fund upgrades")
@@ -382,7 +376,7 @@ func _test_wordplay() -> void:
 	var snapshot := run.build_snapshot()
 	copy = Session.from_build_snapshot(snapshot, run.corpus)
 	check(copy != null and copy.build_snapshot() == snapshot and copy.perks == run.perks
-		and copy.towers[1].support_bonuses == source.support_bonuses and copy.restart().buff.is_empty(),
+		and copy.towers[1].support_bonuses == source.support_bonuses and copy.restart().buff == copy.buff and copy.restart().perks.is_empty(),
 		"Restore choices, support and source identities, reset on restart")
 	snapshot.perks[1] = "Script"
 	check(Session.from_build_snapshot(snapshot, run.corpus) == null, "Reject duplicate perks")
@@ -405,8 +399,8 @@ func _test_wordplay() -> void:
 		"Crossed rate and control attachments scale independently")
 
 func _test_opportunity() -> void:
-	var run := Fixture.opening_session()
-	check(run.coins == 2 and run.choose_buff(run.offers()[0]), "Fund opening before buff selection")
+	var run := Fixture.equipped_session()
+	check(run.coins == 2, "Fund opening")
 	run.coins = 50
 	for cost: int in [5, 10, 15, 20]:
 		var offers := run.perk_offers()
@@ -440,13 +434,10 @@ func _test_opportunity() -> void:
 	check(run.start_wave() and not combat.limited, "New wave resets limits")
 	combat.award_coins(run.towers[0], 0.5)
 	check(combat.coins_earned == 7, "Fraction survives without banking excess whole coins")
-	for seed_value in 32:
-		var level := LevelDefinition.create(Vector2i(8, 6), [[Vector2i(0, 5), Vector2i(7, 5)]],
-			Session.DefaultLevel.waves(), 10, "FIRESTONE", seed_value, {Vector2i.ZERO: LevelDefinition.Terrain.GOLD})
-		run = Session.new(level, run.corpus)
-		if "Patron" in run.offers():
-			break
-	check(run.choose_buff("Patron") and Fixture.place(run, "BANK", Vector2i.ZERO).is_empty(),
+	var level := LevelDefinition.create(Vector2i(8, 6), [[Vector2i(0, 5), Vector2i(7, 5)]],
+		Session.DefaultLevel.waves(), 10, "FIRESTONE", 1, {Vector2i.ZERO: LevelDefinition.Terrain.GOLD})
+	run = Session.new(level, run.corpus, true, CampaignConfig.authored(level, "Patron"))
+	check(Fixture.place(run, "BANK", Vector2i.ZERO).is_empty(),
 		"Choose Patron and build on GOLD")
 	var copy := Session.from_build_snapshot(run.build_snapshot(), run.corpus)
 	check(copy.combat.producer_limit == 3 and copy.combat.pool_limit == 6 and copy.start_wave(),
