@@ -13,6 +13,7 @@ func check(condition: bool, description: String) -> void:
 func _initialize() -> void:
 	_test_balance()
 	_test_opportunity()
+	_test_development()
 	_test_wordplay()
 	_test_level_validation()
 	_test_alternate_level()
@@ -305,6 +306,7 @@ func _alternate_campaign(session: GameSession) -> Array:
 				break
 		check(seen.size() == configured.count, "Wave spawns the configured enemy count")
 		check(session.combat.core == (6 if wave_index == 0 else 2), "All exits charge the same core")
+		check(session.combat.report.leaks == [1, 1, 1] if wave_index == 0 else session.combat.report.leaks == [2, 1, 1], "Report leaks per lane")
 		check(session.combat.coins_earned == 2 * (wave_index + 1), "Every clear including victory pays once")
 		if wave_index == 0:
 			check(leak_ticks.size() == 3 and session.can_build(), "Distinct route leaks precede the next build")
@@ -429,6 +431,7 @@ func _test_opportunity() -> void:
 	var combat := run.combat
 	combat.award_coins(run.towers[0], 10.5)
 	check(combat.coins_earned == 2 and combat.limited, "One producer has a two-coin ceiling")
+	check(combat.report.towers[run.towers[0]].coins == 2, "Report only credited income")
 	combat.award_coins(run.towers[1], 2)
 	combat.award_coins(run.towers[2], 2)
 	check(combat.coins_earned == 4, "Multiple producers share the ceiling")
@@ -450,3 +453,40 @@ func _test_opportunity() -> void:
 		"Patron limits survive restoration")
 	copy.combat._spawn_remaining = 0
 	check(copy.step() and copy.coins == 7, "Enhanced BANK pays up to Patron ceiling plus clear reward")
+
+func _test_development() -> void:
+	var old := CampaignBalance.parse("opportunity-v6")
+	check(old.fee == 0 and old.slot_power == 0.0 and old.hp_multiplier(1.0) == 4.5, "Retain v6 baseline")
+	var run := Fixture.opening_session()
+	for index in 4:
+		check(Fixture.place(run, "TEA", Vector2i(index, 0)).is_empty(), "Opening placement")
+	check(run.coins == 2 and run.free_constructions() == 0, "Opening allowance is four")
+	run.coins = 0
+	var cell := Vector2i(4, 0)
+	check(not Fixture.place(run, "TEA", cell).is_empty() and run.rack == "TEA"
+		and run.constructions == 4 and not run.occupancy.has(cell), "Reject unaffordable placement atomically")
+	var base := run.towers[0].configuration.behaviors[0].parameters.damage
+	var preview := run.preview_upgrade("TEA", Vector2i.ZERO)
+	check(run.upgrade("TEA", Vector2i.ZERO).is_empty() and is_equal_approx(preview.behaviors[0].parameters.damage,
+		base * (1.0 + run.level.balance.slot_power + run.corpus.upgrade_for("TEA").power_bonus)),
+		"Upgrades stay affordable and slot power adds once")
+	check(Fixture.upgrade(run, "RAT", Vector2i.ZERO, 0).is_empty()
+		and is_equal_approx(run.towers[0].configuration.behaviors[0].parameters.damage,
+		base * (1.0 + run.level.balance.slot_power + run.corpus.upgrade_for("RAT").power_bonus)), "Replacement keeps one bonus")
+	run.coins = 2
+	var copy := Session.from_build_snapshot(run.build_snapshot(), run.corpus)
+	var invalid := run.build_snapshot()
+	invalid.constructions = 5
+	check(Session.from_build_snapshot(invalid, run.corpus) == null, "Reject impossible build counts")
+	check(copy.construction_cost() == 1 and Fixture.place(copy, "TEA", cell).is_empty()
+		and copy.coins == 1 and copy.constructions == 5, "Restore paid builds")
+	check(copy.start_wave(), "Start report")
+	copy.combat._spawn_remaining = 0
+	var enemy := Fixture.spawn_enemy(copy.combat, copy.level.route_at(0), 0, 0.25)
+	check(copy.step() and enemy.hp <= 0 and copy.free_constructions() == copy.level.balance.free_builds,
+		"Clear resets construction allowance")
+	var report := copy.combat.report
+	check(report.leader != null and report.towers[report.leader].kills == 1
+		and is_equal_approx(report.total, 0.25), "Attribute only effective damage")
+	check(Session.from_build_snapshot(copy.build_snapshot(), run.corpus).combat.report == null,
+		"Performance is transient")

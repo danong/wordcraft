@@ -421,6 +421,11 @@ async function main() {
         await click(984, 31);
         await waitForLog('WORDCRAFT_CLEARED', index, 90000);
         await capture('shop-ready.png');
+        await click(908, 740);
+        await capture('wave-route.png');
+        await move(...fire);
+        await capture('wave-tower.png');
+        await click(908, 740);
         await click(936, 780);
         await capture('shop.png');
         await nextFrame();

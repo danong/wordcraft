@@ -47,6 +47,8 @@ The definition expands route waypoints into ordered cells and stores roads, bloc
 
 A wildcard is a literal `?` only on the rack. Hints check sorted signatures with the same exact-first remainder rule used to spend tiles. Draft letter assignments and tile indices stay in the view. Purchases checkpoint through session commands.
 
+Combat owns the transient wave report. Read effective damage after defenses, capped at remaining HP. Direct hits and kills use existing events, income uses credited payouts, and movement records per-route high water marks and leaks. The view reads this report only after combat. No report data enters a save, RNG stream or planner evaluation. The session resets construction counts after a clear. Composition derives slot power from occupied installed slots before adding the two possible board sources.
+
 ## Application lifecycle
 
 `main.gd` owns the shared `PlayableCorpus`, typed `ApplicationSettings`, `PlayerProfile`, `WordcraftPersistence`, navigation, and the current campaign. A campaign holds an application-owned `CampaignAttempt`, an immutable `LevelDefinition`, and a mutable `GameSession`. The session and `Combat` run in headless tests independently of the application. The coordinator mounts menu screens for each visit and uses signals from the seed, settings, and campaign views to navigate.
@@ -68,7 +70,7 @@ The application coordinates initialization, pre-wave and post-wave checkpoints, 
 | `settings.json` | `speed` (0 for ×1, 1 for ×2) and `reduced_motion` (boolean). Missing keys default to ×1 and false. Additional preference fields have their own validation and defaults. |
 | `profile.json` v2 | Discoveries, completed results keyed by attempt ID, and official registrations keyed by UTC date with attempt ID and ruleset. Version 1 starts with empty registrations and retains discoveries and results. |
 | `campaign.json` v4 | Attempt ID, gameplay ruleset, optional daily context, and the build payload. Continue requires the current ruleset and production balance. Older builds remain readable for discovery recovery. |
-| Campaign build | `level`, `rack`, `capacity`, `coins`, `exchanges`, `buff`, ordered `perks`, rack `rng`, ordered `towers`, and `combat`. |
+| Campaign build | `level`, `rack`, `capacity`, `coins`, `constructions` (current phase placements), `exchanges`, `buff`, ordered `perks`, rack `rng`, ordered `towers`, and `combat`. |
 | Campaign `level` | Balance selector, board dimensions, ordered routes as expanded cells, blocked and enhanced terrain, ordered wave specifications with enemy mixes and armor bonuses, initial core HP, opening letters, seed word, and level/rack/combat seeds. Roads come from the routes. |
 | Campaign `towers` | Cell, base word, three nullable upgrade slots, and cooldowns keyed by resolved behavior identity. Tower ordering determines combat iteration and associates fractional income with its producer. |
 | Campaign `combat` | Completed wave count, current core HP, total coins earned, fractional income per tower, and combat RNG state. Transient enemies, status effects, fields, timers, and visual effects stay in live combat. |
@@ -93,16 +95,16 @@ Web official gameplay waits for readback of the matching checkpoint and registra
 
 ## Balance selection
 
-`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is `opportunity-v6`. It retains the enemy schedule of `escalation-v4`. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage accepts only production.
+`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is `development-v7`. It retains the enemy schedule of `escalation-v4`. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage accepts only production.
 
 Use an isolated development launch with an explicit seed or `--authored`. After `make import`, for example, run
 
 ```bash
 bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=original-v3
-bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=opportunity-v6:reward=1
+bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=development-v7:reward=1:late=0.25
 ```
 
-`count` scales original integer counts before rounding. Health scales by `health × (1 + growth × progress²)` where progress runs from zero to one. `core`, `first` and `reward` are integer starting HP, first reroll price and clear payout. `swap` and `wildcard` set tile prices. `opening` sets starting coins and `producer` and `pool` set per-tower and shared wave income limits. Zero blocks tower payouts even under Patron. Older presets default to unlimited tower income. Capped experiments use the new Patron effect. Repeat pricing and rack limits live in `GameSession`. The headless runner takes the same selector after a policy and slash. See [reproduction commands](opportunity.md#reproduce).
+`count` scales original integer counts before rounding. Health scales by `health × (1 + growth × progress²)` where progress runs from zero to one. `core`, `first` and `reward` are integer starting HP, first reroll price and clear payout. `swap` and `wildcard` set tile prices. `opening` sets starting coins and `producer` and `pool` set per-tower and shared wave income limits. Zero blocks tower payouts even under Patron. Older presets default to unlimited tower income. Capped experiments use the new Patron effect. `initial` and `free_builds` set the opening and recurring free placements, `fee` is the subsequent coin price, and `slot_power` is additive per occupied slot. The experimental `late` factor multiplies health by (1 + late × progress³), defaulting to zero. Repeat pricing and rack limits live in `GameSession`. The headless runner takes the same selector after a policy and slash. See [reproduction commands](development.md#reproduce).
 
 `src/passives.gd` stores effect inputs, descriptions and the perk price ladder. The opening offer uses its own RNG seeded from the level seed. V6 derives the next three perks from the level seed, purchase count and remaining registry order. Restore validates each ordered purchase against its offer. Keep pool order stable within a ruleset. Combat resets both income counters at wave start. Only fractional balances cross build checkpoints. Starting funds stay separate from earned coins. A staged checkpoint with no choice reopens selection, including after daily registration. Passives are derived from validated IDs before tower restoration. They stay out of the profile.
 
@@ -141,7 +143,7 @@ Compatible self-upgrades merge in configuration resolution and keep the base beh
 
 | Change | Start here |
 | --- | --- |
-| Balance and fixed-seed experiments | `src/balance.gd`, `tests/balance.gd`, [report](opportunity.md) |
+| Balance and fixed-seed experiments | `src/balance.gd`, `tests/balance.gd`, [report](development.md) |
 | Daily selection, attempts and sharing | `src/daily_challenge.gd`, `src/campaign_attempt.gd`, `src/result_share.gd` |
 | Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
 | Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |

@@ -1,8 +1,35 @@
 class_name Combat
 extends RefCounted
 
+class Contribution:
+	var damage := 0.0
+	var hits := 0
+	var kills := 0
+	var coins := 0
+
+class WaveReport:
+	var towers: Dictionary[TowerInstance, Contribution] = {}
+	var leaks: Array[int] = []
+	var progress: Array[float] = []
+	var leader: TowerInstance
+	var weakest := -1
+	var total := 0.0
+
+	func finish() -> void:
+		for index in leaks.size():
+			if weakest < 0 or leaks[index] > leaks[weakest] or (
+					leaks[index] == leaks[weakest] and progress[index] > progress[weakest]):
+				weakest = index
+		for tower in towers:
+			total += towers[tower].damage
+			if towers[tower].damage > 0 and (leader == null or towers[tower].damage > towers[leader].damage):
+				leader = tower
+
+# Presentation only. A restored build has no previous-wave data.
+var report: WaveReport
+
 class Enemy:
-	extends RefCounted
+	var lane := 0
 	var position: Vector2 = Vector2.ZERO
 	var hp: float = 1.0
 	var max_hp: float = 1.0
@@ -87,15 +114,22 @@ func setup(new_routes: Array[PackedVector2Array], seed_value: int,
 	events.clear()
 	coins_earned = 0
 	_coin_remainders.clear()
+	report = null
 	wave = 0
 	core = initial_core
 	active = false
 	outcome = ""
 	_spawn_remaining = 0
 
-func start_wave() -> void:
+func start_wave(towers: Array[TowerInstance] = []) -> void:
 	if outcome != "" or active or _routes.is_empty() or wave >= _waves.size():
 		return
+	report = WaveReport.new()
+	for tower in towers:
+		report.towers[tower] = Contribution.new()
+	for route in _routes:
+		report.progress.append(0.0)
+		report.leaks.append(0)
 	_paid.clear()
 	_distributed = 0
 	limited = false
@@ -141,7 +175,14 @@ func step(dt: float, towers: Array[TowerInstance]) -> void:
 		if wave == _waves.size():
 			outcome = "won"
 	for event in events:
+		if report != null and report.towers.has(event.source):
+			if event.kind == GameplayEvent.Kind.HIT:
+				report.towers[event.source].hits += 1
+			elif event.kind == GameplayEvent.Kind.KILL:
+				report.towers[event.source].kills += 1
 		BehaviorExecution.dispatch_event(self, event, towers)
+	if report != null and not active:
+		report.finish()
 
 func award_coins(source: TowerInstance, amount: float) -> void:
 	if amount <= 0.0:
@@ -162,6 +203,8 @@ func award_coins(source: TowerInstance, amount: float) -> void:
 		return
 	_paid[source] = paid + payout
 	_distributed += payout
+	if report != null and report.towers.has(source):
+		report.towers[source].coins += payout
 	coins_earned += payout
 	var origin := Vector2(source.cell)
 	add_visual(origin, origin, "coins", "+%d" % payout)
@@ -175,6 +218,7 @@ func _spawn_enemy() -> void:
 	var base: Dictionary = ENEMY_BASE[kind]
 	var enemy := Enemy.new()
 	enemy.kind = kind
+	enemy.lane = (_spawn_index - 1) % _routes.size()
 	enemy.route = route
 	enemy.position = route[0]
 	enemy.max_hp = float(base.hp) * _current_wave.hp_scale
@@ -255,6 +299,8 @@ func damage_enemy(enemy: Enemy, amount: float, source: TowerInstance, physical: 
 			amount *= 1.0 + EnemyStatus.FREEZE_DAMAGE_BONUS
 		var armor := maxf(0.0, enemy.armor - (EnemyStatus.SUNDER_ARMOR if status.sunder > 0.0 else 0.0))
 		amount = maxf(0.5, amount - armor)
+	if report != null and report.towers.has(source):
+		report.towers[source].damage += minf(enemy.hp, amount)
 	enemy.hp -= amount
 	if enemy.hp > 0.0:
 		return
@@ -285,7 +331,11 @@ func _tick_enemy(enemy: Enemy, dt: float) -> void:
 	if enemy.status.stun > 0.0 or enemy.status.freeze > 0.0 or enemy.status.root > 0.0:
 		return
 	enemy.progress += enemy.speed * (1.0 - EnemyStatus.SLOW_SPEED_PENALTY if enemy.status.slow > 0.0 or enemy.status.chill > 0.0 else 1.0) * dt
+	if report != null:
+		report.progress[enemy.lane] = maxf(report.progress[enemy.lane], minf(1.0, enemy.progress / (enemy.route.size() - 1)))
 	if enemy.progress >= enemy.route.size() - 1:
+		if report != null:
+			report.leaks[enemy.lane] += 1
 		enemies.erase(enemy)
 		core = maxi(0, core - 1)
 	else:

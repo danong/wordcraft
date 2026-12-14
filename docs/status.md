@@ -1,13 +1,13 @@
 # Current handoff
 
-Production uses **opportunity-v6**. Start with [rules](design.md), [source map](architecture.md#source-map) and [balance controls](architecture.md#balance-selection). The [paired results](opportunity.md) cover 837 campaigns including AIRCRAFT.
+Production uses **development-v7**. Start with [rules](design.md), [source map](architecture.md#source-map) and [balance controls](architecture.md#balance-selection). See [the two-cycle review](development.md) for measured tradeoffs and commands.
 
 ## Next playtest
 
-The two-coin clear likely overcorrects. Compare production against `opportunity-v6:reward=1` on AIRCRAFT, JACKPOT and QUIZ. Watch for habitual rerolls, whether saving for a perk feels worthwhile and whether income caps are clear. Keep experiments isolated from official runs.
+Both authorized balance cycles are complete. Get human feedback before further tuning. Check whether players recognize the free builds, understand the next coin charge, choose upgrades and use last-wave feedback. Long campaigns can still become safe early. Test DIAMOND and AIRCRAFT against shorter seeds.
 
 ## Compatibility and verification
 
-Ruleset 6 retires earlier campaign checkpoints, retaining the v4 container for recovery, player profiles, past results and official registrations. The UTC seed schedule is unchanged. Browser storage after initialization remains asynchronous.
+Ruleset 7 retires earlier campaigns. The v4 container still supports discovery recovery. Profiles, past results, official registrations and UTC seed scheduling are unchanged. Browser saves after initialization remain asynchronous.
 
-Run focused command and scene tests and `make verify`. Use the upgrades browser scenario with screenshots for the buff picker and shop. Check both mouse and keyboard.
+Use focused command and scene tests, then `make verify`. Use the upgrades scenario with screenshots for route and tower review.

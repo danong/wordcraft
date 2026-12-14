@@ -25,7 +25,7 @@ func _initialize() -> void:
 		for pair in OS.get_cmdline_user_args():
 			var policy := pair.get_slice("/", 0)
 			var rules := CampaignBalance.parse(pair.get_slice("/", 1))
-			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save","shop","planner","income","upgrade"]:
+			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save","shop","planner","income","upgrade","development","expansion"]:
 				push_error("Invalid experiment " + pair)
 				quit(1)
 				return
@@ -74,7 +74,8 @@ func _play(s: GameSession, policy: String) -> String:
 		assert(chosen)
 	var damage := PackedStringArray()
 	var first_leak := 0
-	var stats := {"first": 0, "limited": 0, "income_built": false,
+	var stats := {"fees": 0, "peak": 0.0, "share": 0.0,
+		"first": 0, "limited": 0, "income_built": false,
 		"boards": 0, "swaps": 0, "wild": 0, "letters": 0, "upgrades": 0, "rerolls": 0, "expanded": 0,
 		"unused": 0, "unused_slots": 0, "income": 0, "racks": 0, "visible": 0}
 	# Keep the winning continuation. Discard all costs and observations from other trials.
@@ -83,7 +84,7 @@ func _play(s: GameSession, policy: String) -> String:
 			break
 		var before := s.combat.core
 		var balance := s.coins - s.combat.coins_earned
-		if policy in ["minimal","naive","save","shop","income","upgrade"]:
+		if policy in ["minimal","naive","save","shop","income","upgrade","development","expansion"]:
 			_build(s, stats, policy)
 			if _fight(s) < 0:
 				return ""
@@ -93,6 +94,8 @@ func _play(s: GameSession, policy: String) -> String:
 			var best_pressure := 0
 			var prior := stats
 			var plans := PLANS.duplicate()
+			if OS.has_environment("DEVELOPMENT"):
+				plans[2] = "development"
 			if policy == "planner" and checkpoint.coins:
 				plans.append_array(["shop", "wild", "perk"])
 			for plan: String in plans:
@@ -113,6 +116,9 @@ func _play(s: GameSession, policy: String) -> String:
 					best_pressure = pressure
 					s = trial
 					stats = totals
+		var report := s.combat.report
+		stats.peak = report.progress.max()
+		stats.share = report.towers[report.leader].damage / report.total if report.leader != null else 0.0
 		stats.limited += int(s.combat.limited)
 		if not stats.first and balance > s.coins - s.combat.coins_earned:
 			stats.first = phase + 1
@@ -130,7 +136,8 @@ func _play(s: GameSession, policy: String) -> String:
 		stats.unused, stats.unused_slots, stats.income, stats.racks, stats.visible]) + (
 		"," + ",".join([s.buff, stats.boards, stats.swaps, stats.wild, s.perks.size()])
 		if s.level.balance.wordplay else ",,%d,0,0,0" % stats.boards) + (
-		",%d,%d,%s" % [stats.first, stats.limited, "|".join(s.perks)] if OS.has_environment("OPPORTUNITY") else "")
+		",%d,%d,%s" % [stats.first, stats.limited, "|".join(s.perks)] if OS.has_environment("OPPORTUNITY") else "") + (
+		",%d,%.3f,%.3f" % [stats.fees, stats.peak, stats.share] if OS.has_environment("DEVELOPMENT") else "")
 
 func _fight(s: GameSession) -> int:
 	var started := s.start_wave()
@@ -188,7 +195,8 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 				if (option.length() - word.length()) * (1 if policy == "long" else -1) > 0:
 					word = option
 		var installed := false
-		if policy == "upgrade" and action % 2 == 1:
+		var blocked := not s.can_afford_construction()
+		if (policy == "upgrade" and action % 2 == 1) or (policy == "development" and s.free_constructions() == 0) or (blocked and policy != "naive"):
 			for cell in sites:
 				if s.upgrade_error(word, cell).is_empty():
 					var error := s.upgrade(word, cell)
@@ -197,6 +205,9 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 					installed = true
 					break
 		if not installed:
+			if blocked:
+				break
+			stats.fees += s.construction_cost()
 			var target := _site(s, word, policy)
 			if target.x < 0:
 				break

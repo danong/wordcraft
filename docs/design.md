@@ -36,7 +36,15 @@ Some seeds transpose the board. Enemies follow complete assigned routes through 
 
 Area and jump radii, status durations, displacement, support strength and income cadence keep their existing rules. Damage derived from a resolved effect, such as a lightning arc or transmitted poison, uses the enhanced source value once.
 
+## Building and reviewing a wave
+
+The opening build allows four towers for letters alone. Every subsequent build allows two. Each additional placement costs one coin plus its letters. Unused placements expire at wave start. The rack dots show the allowance and turn into a price when it runs out. Rerolls and purchases leave it unchanged.
+
+After a clear, the result strip shows total core loss, the most exposed route and the leading damage dealer when available. The route is ranked by leaks, then furthest fractional progress, then route order. Toggle the strip to highlight that path and shade towers relative to the damage leader. Hover or select a tower for effective damage, direct hits, kills and credited coins. Support and control benefits may show up in other towers’ damage. The previous wave is available until the next starts or the campaign reloads.
+
 ## Tower upgrades
+
+Upgrades always use letters alone. Each occupied slot contributes an additional 20% to additive tower power. Replacing a word retains that slot bonus. Board enchantments do not occupy slots.
 
 Each tower has three upgrade slots. Between waves any playable dictionary word can fill an empty slot, independent of its part of speech or whether it has a semantic entry. A word can appear only once among a tower's installed upgrades. Select a slot explicitly to replace its word. Installing a word spends its rack letters and discards any word it replaces without a refund. The base word and board initial stay the same.
 

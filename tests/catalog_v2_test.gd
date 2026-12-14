@@ -71,7 +71,7 @@ func _test_session() -> void:
 
 	_check(Fixture.upgrade(session, "MAGNET", fallback_cell).is_empty(), "install an extra attack")
 	var added_attack := fallback.configuration.behaviors[1]
-	var magnet_damage := (2.3 + 0.84 * 9) * 0.63 * 1.14
+	var magnet_damage := (2.3 + 0.84 * 9) * 0.63 * (1.14 + 2 * session.level.balance.slot_power)
 	_check(added_attack.behavior.delivery == "pulse" and added_attack.behavior.effects == ["pull"]
 		and is_equal_approx(added_attack.parameters.damage, magnet_damage), "added attack uses the upgrade word score")
 
@@ -98,13 +98,13 @@ func _test_session() -> void:
 	_check(field.secondaries.is_empty() and projectile.secondaries.size() == 1,
 		"one on-hit behavior per compatible projectile, zero on the field")
 	var reordered: Array[UpgradeDefinition] = [volcano.upgrades[2], null, volcano.upgrades[0]]
-	var reordered_config := TowerConfiguration.resolve(volcano.definition, volcano.bonuses, reordered)
+	var reordered_config := volcano.configuration_for(volcano.bonuses, reordered)
 	_check(is_equal_approx(reordered_config.behaviors[1].parameters.damage, projectile.parameters.damage)
 		and reordered_config.behaviors[1].behavior.effects == projectile.behavior.effects, "slot order preserves resolution")
 
 	_check(Fixture.upgrade(session, "MINT", mint_cell, 0).is_empty(), "install income on an economy tower")
 	_check(Fixture.upgrade(session, "COACH", mint_cell, 1).is_empty(), "install support on an economy tower")
-	_check(is_equal_approx(sniper.support_bonuses.get("damage_boost", 0), 0.33), "support upgrade contributes a weaker aura")
+	_check(is_equal_approx(sniper.support_bonuses.get("damage_boost", 0), 0.33 + 0.11 * 2 * session.level.balance.slot_power), "support upgrade contributes a weaker aura")
 	_check(session.start_wave(), "start combat")
 	volcano.cooldowns[0] = 0.0
 	var route := PackedVector2Array([Vector2(8, 2), Vector2(11, 2)])

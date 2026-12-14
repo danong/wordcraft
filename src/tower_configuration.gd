@@ -47,7 +47,7 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 	var modifiers: Dictionary[String, float] = {}
 	for key: String in passives:
 		modifiers[key] = passives[key]
-	var power := 1.0
+	var power := 1.0 + (upgrades.size() - upgrades.count(null)) * float(passives.get("slot_power", 0.0))
 	var length := definition.entry.word.length()
 	if length == 3:
 		power += float(passives.get("short", 0.0))

@@ -1,7 +1,7 @@
 class_name GameSession
 extends RefCounted
 
-const RULESET := 6
+const RULESET := 7
 const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested
@@ -31,6 +31,7 @@ var corpus_ready: bool:
 var rack := ""
 var rack_capacity := BASE_RACK_CAPACITY
 var coins := 0
+var constructions := 0
 var towers: Array[TowerInstance] = []
 var occupancy: Dictionary[Vector2i, TowerInstance] = {}
 var board_words: Array[Dictionary] = []
@@ -67,6 +68,7 @@ func perk_offers() -> Array[String]:
 func _apply_passives() -> void:
 	var rules := level.balance
 	_effects = Passives.effects(buff, perks, rules)
+	_effects["slot_power"] = rules.slot_power
 	combat.producer_limit = rules.producer
 	combat.pool_limit = rules.pool
 	if rules.producer > 0:
@@ -231,7 +233,7 @@ func start_wave() -> bool:
 	if not can_build() or combat.wave >= level.wave_count:
 		return false
 	checkpoint_requested.emit()
-	combat.start_wave()
+	combat.start_wave(towers)
 	return combat.active
 
 func step() -> bool:
@@ -247,6 +249,7 @@ func step() -> bool:
 	combat.attacks.clear()
 	if combat.outcome.is_empty():
 		refill(combat.wave % 2 == 0)
+		constructions = 0
 		exchanges = FIRST_REROLLS_PER_BUILD
 		checkpoint_requested.emit()
 	else:
@@ -347,6 +350,16 @@ func word_error(raw: String) -> String:
 func buildable(cell: Vector2i) -> bool:
 	return level.is_buildable(cell) and not occupancy.has(cell)
 
+func free_constructions() -> int:
+	var rules := level.balance
+	return maxi(0, (rules.initial if combat.wave == 0 else rules.free_builds) - constructions)
+
+func construction_cost() -> int:
+	return level.balance.fee if free_constructions() == 0 else 0
+
+func can_afford_construction() -> bool:
+	return coins >= construction_cost()
+
 func place(raw: String, cell: Vector2i) -> String:
 	if not can_build():
 		return "Build between waves."
@@ -356,6 +369,11 @@ func place(raw: String, cell: Vector2i) -> String:
 	if not buildable(cell):
 		return "Choose an empty cell off the paths."
 	var word := normalize(raw)
+	var price := construction_cost()
+	if not can_afford_construction():
+		return "Build · %d coin" % price if price == 1 else "Build · %d coins" % price
+	coins -= price
+	constructions += 1
 	var tower := _placement_tower(word, cell)
 	rack = remainder(rack, word)
 	occupancy[cell] = tower
@@ -483,7 +501,7 @@ func build_snapshot() -> Dictionary:
 		placed.append({"cell": [tower.cell.x, tower.cell.y], "word": tower.definition.entry.word,
 			"upgrades": slots, "cooldowns": tower.cooldown_snapshot()})
 	return {"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
-		"buff": buff, "perks": perks.duplicate(),
+		"constructions": constructions, "buff": buff, "perks": perks.duplicate(),
 		"coins": coins, "exchanges": exchanges, "rng": str(rng.state),
 		"towers": placed, "combat": combat.build_snapshot(towers)}
 
@@ -528,6 +546,11 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 	run.rack = data.rack
 	run.rack_capacity = int(data.capacity)
 	run.coins = int(data.coins)
+	if definition.balance.fee > 0 and not data.has("constructions"):
+		return null
+	if not Values.integer(data.get("constructions", 0), 0, placed.size()):
+		return null
+	run.constructions = int(data.get("constructions", 0))
 	run.exchanges = int(data.exchanges)
 	run.rng.state = data.rng.to_int()
 	return run

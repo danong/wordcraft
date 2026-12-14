@@ -29,6 +29,7 @@ var shop_button: Button
 var popup: ColorRect
 var page: VBoxContainer
 var hint_button: Button
+var recap: Button
 var note: Label
 var fast := false
 var core_flash := 0.0
@@ -109,6 +110,12 @@ func _ready() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.y = 38
 	sidebar.add_child(note)
+	recap = UI.button(sidebar, "", _toggle_review)
+	recap.toggle_mode = true
+	recap.clip_text = true
+	recap.custom_minimum_size.y = 38
+	recap.visible = false
+	recap.add_theme_font_size_override("font_size", 13)
 	var actions := HBoxContainer.new()
 	sidebar.add_child(actions)
 	hint_button = UI.button(actions, "Hint", _hint)
@@ -160,9 +167,50 @@ func _request_pause() -> void:
 	if accepting_input:
 		pause_requested.emit()
 
+func _toggle_review() -> void:
+	board.review = recap.button_pressed
+	board.queue_redraw()
+
+func _show_recap(tower: TowerInstance) -> void:
+	var report := combat.report
+	recap.visible = session.can_build() and report != null and report.weakest >= 0 and note.text.is_empty() and rack_view.candidate.is_empty()
+	note.visible = not recap.visible
+	if not recap.visible:
+		return
+	var route := report.weakest
+	var leaks := 0
+	for count in report.leaks:
+		leaks += count
+	var line := "−%d HP" % leaks if leaks else "Clean"
+	line += "  ·  Route %02d" % (route + 1)
+	if report.leader != null:
+		line += "  ·  %s %.0f dmg" % [report.leader.definition.entry.word.left(9), report.towers[report.leader].damage]
+	recap.text = line
+	recap.tooltip_text = "Last wave · %s\nToggle damage shading and furthest route (%d%%)." % [line, roundi(report.progress[route] * 100)]
+	if tower != null:
+		var stats := report.towers.get(tower) as Combat.Contribution
+		if stats == null:
+			recap.text = "New"
+			return
+		var values := PackedStringArray()
+		if stats.damage > 0:
+			values.append("%.0f dmg" % stats.damage if stats.damage >= 1 else "<1 dmg")
+		if stats.hits:
+			values.append("%d hit" % stats.hits + ("" if stats.hits == 1 else "s"))
+		if stats.kills:
+			values.append("%d kill" % stats.kills + ("" if stats.kills == 1 else "s"))
+		if stats.coins:
+			values.append("+%d coin" % stats.coins + ("" if stats.coins == 1 else "s"))
+		recap.text = "  ·  ".join(values) if not values.is_empty() else "—"
+		recap.tooltip_text += "\n" + recap.text
+
 func clear_escape_context() -> bool:
 	if popup != null:
 		_close_popup()
+		return true
+	if board.review:
+		recap.button_pressed = false
+		_toggle_review()
 		return true
 	if rack_view.candidate.is_empty() and selected == null:
 		return false
@@ -176,6 +224,8 @@ func _start_wave() -> void:
 	if not accepting_input or not session.start_wave():
 		return
 	rack_view.clear_draft()
+	recap.button_pressed = false
+	board.review = false
 	print("WORDCRAFT_WAVE ", combat.wave)
 	note.text = ""
 	_refresh()
@@ -203,6 +253,8 @@ func _physics_process(delta: float) -> void:
 		if session.step():
 			if combat.outcome.is_empty():
 				note.text = ""
+				selected = null
+				upgrade_slot = -1
 				print("WORDCRAFT_CLEARED ", combat.wave, " RACK ", session.rack.length())
 			elif combat.outcome == "won":
 				note.text = "Victory. Core held for all %d waves." % session.level.wave_count
@@ -221,6 +273,8 @@ func _hint() -> void:
 	var options := session.hints()
 	note.text = "Try " + ", ".join(options) + "." if not options.is_empty() else "Reroll letters or start the next wave."
 
+	_show_recap(null)
+
 func _reroll() -> void:
 	if not accepting_input:
 		return
@@ -237,12 +291,15 @@ func _expand_rack() -> void:
 	_refresh()
 
 func _composition_changed() -> void:
+	recap.button_pressed = false
+	board.review = false
 	upgrade_slot = -1
 	note.text = ""
 	_refresh()
 
 func _unavailable_letter(letter: String) -> void:
 	note.text = "No %s tile available." % letter
+	_show_recap(null)
 
 func _update_phase() -> void:
 	var phase := "DEFEND" if combat.active else "BUILD"
@@ -306,6 +363,7 @@ func _update_hover() -> void:
 		prospective, session.level.terrain_at(hovered) if placement != null else LevelDefinition.Terrain.ORDINARY,
 		knowledge.knows(candidate, WordKnowledge.Role.TOWER))
 	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
+	_show_recap(showing)
 	var captions := PackedStringArray()
 	for word: Dictionary in preview_words:
 		captions.append(knowledge.board_word_caption(word))

@@ -407,8 +407,9 @@ func _check_board_enchantments() -> void:
 		and not _stat_label(game, "Terrain · DMG ×2").tooltip_text.is_empty(),
 		"A known tower shows resolved terrain, support and board reach")
 	game.rack_view.clear_draft()
+	run.coins = 2
 	Fixture.place(run, "RAT", Vector2i(2, 0))
-	Fixture.configure(run, "TEA")
+	Fixture.configure(run, "TEA", 1)
 	game._refresh()
 	_type_word(game, "TEA")
 	var preview := run.preview_placement("TEA", cell)
@@ -629,6 +630,10 @@ func _check_purchases(game: CampaignView) -> void:
 	_check(session.coins > 0 and game.note.text.is_empty()
 		and game.coin_label.text == "COINS %d" % session.coins,
 		"Wave-clear payout updates the scene message and balance")
+	_check(game.recap.visible, "Completed wave reuses the message area")
+	game.recap.button_pressed = true
+	game.recap.pressed.emit()
+	_check(game.board.review and game.clear_escape_context() and not game.board.review, "Toggle and dismiss report")
 	Fixture.configure(session, "BANK", session.coins)
 	game._refresh()
 

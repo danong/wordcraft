@@ -9,6 +9,7 @@ const CELL := 50.0
 const WORD_OFFSET := 14.0
 
 var _session: Session
+var review := false
 var _hovered := Vector2i(-1, -1)
 var _selected: TowerInstance
 var _preview_letter := ""
@@ -60,6 +61,18 @@ func _draw() -> void:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _display_scale)
 	_draw_grid()
+	var report := _session.combat.report
+	if review and report != null and report.weakest >= 0:
+		var route := _session.level.route_at(report.weakest)
+		var path := PackedVector2Array()
+		for point in route:
+			path.append(_center(point))
+		draw_polyline(path, Color(Palette.DANGER, 0.45), 7.0, true)
+		if report.leader != null:
+			for tower in report.towers:
+				var fraction := report.towers[tower].damage / report.towers[report.leader].damage
+				draw_rect(Rect2(_center(Vector2(tower.cell)) - Vector2(19, 12), Vector2(38, 24)),
+					Color(Palette.ACCENT, 0.36 * sqrt(fraction)))
 	_draw_terrain()
 	_draw_fields(_session.combat)
 	_draw_tracks()
@@ -81,7 +94,8 @@ func _draw_grid() -> void:
 	if _session.can_build() and _session.buildable(_hovered):
 		var cell := Rect2(Vector2(_hovered) * CELL + Vector2(2, 2), Vector2.ONE * (CELL - 4))
 		draw_rect(cell, Palette.LINE)
-		draw_rect(cell, Palette.TRACK, false)
+		var blocked := not _session.can_afford_construction()
+		draw_rect(cell, Palette.DANGER if blocked else Palette.TRACK, false)
 
 func _draw_terrain() -> void:
 	for y: int in _session.level.size.y:

@@ -135,11 +135,11 @@ func _check_prospective_resolution() -> void:
 	_check(session.upgrade("EXPLOSIVE", cell).is_empty(), "Install secondary upgrade")
 	var actual := tower.effective_configuration.behaviors[0]
 	_close(actual.parameters.damage, prospective.parameters.damage, "Installed upgrade matches preview")
-	var ordinary := TowerConfiguration.resolve(tower.definition, tower.bonuses, tower.upgrades).with_support(tower.support_bonuses)
+	var ordinary := TowerConfiguration.resolve(tower.definition, tower.bonuses, tower.upgrades, Tile.ORDINARY, tower.passives).with_support(tower.support_bonuses)
 	_close(actual.secondaries[0].parameters.damage, ordinary.behaviors[0].secondaries[0].parameters.damage * 2.0, "Splash damage doubles once")
 	_close(actual.secondaries[0].parameters.radius, ordinary.behaviors[0].secondaries[0].parameters.radius, "Splash radius stays fixed")
 	_close(actual.secondaries[0].parameters.damage, prospective.secondaries[0].parameters.damage, "Installed secondary matches preview")
-	Fixture.configure(session, "STONE")
+	Fixture.configure(session, "STONE", 1)
 	preview = session.preview_placement("STONE", Vector2i(4, 0))
 	_check(preview.words.is_empty() and session.board_words.size() == 1,
 		"Previewing an invalid extension leaves the current word intact")

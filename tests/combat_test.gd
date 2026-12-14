@@ -420,6 +420,7 @@ func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
 
 func _test_combat_vocabulary() -> void:
 	var session := GameSession.new(null, Fixture.mechanics_corpus())
+	session.coins = 3
 	var volcano := _build_fixture(session, Vector2i(0, 1), "VOLCANO", ["MAGNETIC"])
 	var fart := _build_fixture(session, Vector2i(1, 1), "FART", ["CONTAGIOUS"])
 	var arrow := _build_fixture(session, Vector2i(2, 1), "ARROW", ["PIERCING", "ELECTRIC"])
@@ -443,6 +444,7 @@ func _test_magnetic_field(tower: TowerInstance) -> void:
 	var center := _stationary_enemy(path, 3.0)
 	var ahead := _stationary_enemy(path, 4.0)
 	var behind := _stationary_enemy(path, 2.0)
+	combat.report.towers[tower] = Combat.Contribution.new()
 	combat.enemies.assign([center, ahead, behind])
 	combat.step(FIXED_STEP, [tower])
 	_check(combat.fields.size() == 1 and center.status.burn > 0.0,
@@ -456,6 +458,8 @@ func _test_magnetic_field(tower: TowerInstance) -> void:
 		"the established field persists and damages without another tower attack")
 	for _tick in 60:
 		combat.step(FIXED_STEP, [])
+	_check(is_equal_approx(combat.report.towers[tower].damage, 300.0 - (center.hp + ahead.hp + behind.hp)),
+		"Effective damage includes collateral and status effects")
 	_check(combat.fields.is_empty(), "a field expires after its limited pulses")
 
 func _test_contagion(tower: TowerInstance) -> void:
@@ -464,6 +468,7 @@ func _test_contagion(tower: TowerInstance) -> void:
 	var range_limit := tower.configuration.behaviors[0].parameters.reach
 	var carrier := _stationary_enemy(path, 3.0 + range_limit - 0.1)
 	var neighbor := _stationary_enemy(path, 3.0 + range_limit + 0.4)
+	combat.report.towers[tower] = Combat.Contribution.new()
 	combat.enemies.assign([carrier, neighbor])
 	combat.step(FIXED_STEP, [tower])
 	_check(carrier.status.poison > 0.0 and carrier.status.contagion > 0.0,
@@ -472,6 +477,8 @@ func _test_contagion(tower: TowerInstance) -> void:
 		combat.step(FIXED_STEP, [])
 		if neighbor.status.poison > 0.0:
 			break
+	_check(is_equal_approx(combat.report.towers[tower].damage, 200.0 - (carrier.hp + neighbor.hp)),
+		"Effective damage includes collateral and status effects")
 	_check(neighbor.status.poison > 0.0 and neighbor.status.contagion == 0.0,
 		"contagion reaches outside the original aura and does not copy its transmission marker")
 	if not neighbor.status.poison_stacks.is_empty():
@@ -500,8 +507,11 @@ func _test_warp_blast(tower: TowerInstance) -> void:
 	var primary := _stationary_enemy(path, 5.0)
 	primary.speed = 1.3
 	var nearby := _stationary_enemy(path, 6.15)
+	combat.report.towers[tower] = Combat.Contribution.new()
 	combat.enemies.assign([primary, nearby])
 	combat.step(FIXED_STEP, [tower])
+	_check(is_equal_approx(combat.report.towers[tower].damage, 200.0 - (primary.hp + nearby.hp)),
+		"Effective damage includes collateral and status effects")
 	_check(primary.progress < 5.0 and primary.status.burn > 0.0 and primary.status.chill > 0.0,
 		"CHILLING EXPLOSIVE WARP FIRE rewinds, burns and chills its projectile target")
 	_check(nearby.hp < 100.0 and nearby.status.chill == 0.0 and combat.events.size() == 1,
@@ -547,7 +557,11 @@ func _test_death_blast(tower: TowerInstance) -> void:
 	first.hp = 0.1
 	collateral.hp = 0.1
 	var finisher := TowerInstance.new(tower.cell, Fixture.attack_definition({"damage": 2.0}))
+	combat.report.towers[tower] = Combat.Contribution.new()
+	combat.report.towers[finisher] = Combat.Contribution.new()
 	combat.step(FIXED_STEP, [finisher])
+	_check(combat.report.towers[tower].kills == 1 and combat.report.towers[finisher].kills == 1,
+		"Credit secondary blast and direct kills separately")
 	var kills := combat.events.filter(func(event: GameplayEvent) -> bool: return event.kind == GameplayEvent.Kind.KILL)
 	_check(kills.size() == 2 and kills[0].target == first and kills[0].source == finisher
 		and kills[1].target == collateral and kills[1].source == tower,

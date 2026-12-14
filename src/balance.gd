@@ -4,10 +4,32 @@ extends RefCounted
 const ORIGINAL := "original-v3"
 const ESCALATION := "escalation-v4"
 const WORDPLAY := "wordplay-v5"
-const DEFAULT := "opportunity-v6"
+const OPPORTUNITY := "opportunity-v6"
+const DEFAULT := "development-v7"
+
+var initial: int:
+	get: return _initial
+var _initial := 4
+
+var free_builds: int:
+	get: return _free_builds
+var _free_builds := 2
+
+var fee: int:
+	get: return _fee
+var _fee := 1
+
+var slot_power: float:
+	get: return _slot_power
+var _slot_power := 0.2
+
+var late: float:
+	get: return _late
+var _late := 0.0
+
 
 var draft: bool:
-	get: return spec.get_slice(":", 0) == DEFAULT
+	get: return spec.get_slice(":", 0) in [OPPORTUNITY, DEFAULT]
 var opening: int:
 	get: return _opening
 var _opening := 2
@@ -19,7 +41,7 @@ var pool: int:
 var _pool := 4
 
 var wordplay: bool:
-	get: return spec.get_slice(":", 0) in [WORDPLAY, DEFAULT]
+	get: return spec.get_slice(":", 0) in [WORDPLAY, OPPORTUNITY, DEFAULT]
 var wildcard: int:
 	get: return _wildcard
 var _wildcard := 3
@@ -55,6 +77,9 @@ static func parse(value: Variant) -> CampaignBalance:
 	var parts: PackedStringArray = value.split(":")
 	var rules := CampaignBalance.new()
 	rules._spec = value
+	if parts[0] != DEFAULT:
+		rules._fee = 0
+		rules._slot_power = 0.0
 	if not rules.draft:
 		rules._opening = 0
 		rules._reward = 1
@@ -68,7 +93,7 @@ static func parse(value: Variant) -> CampaignBalance:
 			rules._core = 20
 			rules._first = 0
 			rules._reward = 0
-		ESCALATION, WORDPLAY, DEFAULT:
+		ESCALATION, WORDPLAY, OPPORTUNITY, DEFAULT:
 			pass
 		_:
 			return null
@@ -83,11 +108,11 @@ static func parse(value: Variant) -> CampaignBalance:
 		if not is_finite(number) or number < 0 or number > 100:
 			return null
 		match key:
-			"count", "health", "growth":
-				if key != "growth" and number < 0.25:
+			"count", "health", "growth", "late", "slot_power":
+				if key in ["count", "health"] and number < 0.25:
 					return null
 				rules.set("_" + key, number)
-			"core", "first", "reward", "wildcard", "swap", "opening", "producer", "pool":
+			"core", "first", "reward", "wildcard", "swap", "opening", "producer", "pool", "initial", "free_builds", "fee":
 				if number != floorf(number) or (key == "core" and number == 0):
 					return null
 				rules.set("_" + key, int(number))
@@ -96,4 +121,4 @@ static func parse(value: Variant) -> CampaignBalance:
 	return rules
 
 func hp_multiplier(progress: float) -> float:
-	return health * (1.0 + growth * progress * progress)
+	return health * (1.0 + growth * progress * progress) * (1.0 + late * progress ** 3)
