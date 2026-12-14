@@ -40,7 +40,7 @@ Area and jump radii, status durations, displacement, support strength and income
 
 The opening build allows four towers for letters alone. Every subsequent build allows two. Each additional placement costs one coin plus its letters. Unused placements expire at wave start. The rack dots show the allowance and turn into a price when it runs out. Rerolls and purchases leave it unchanged.
 
-After a clear, the result strip shows total core loss, the most exposed route and the leading damage dealer when available. The route is ranked by leaks, then furthest fractional progress, then route order. Toggle the strip to highlight that path and shade towers relative to the damage leader. Hover or select a tower for effective damage, direct hits, kills and credited coins. Support and control benefits may show up in other towers’ damage. The previous wave is available until the next starts or the campaign reloads.
+After a clear, the result strip shows total core loss, the most exposed route and the leading damage dealer when available. The route is ranked by leaks, then furthest fractional progress, then route order. Hover or select a tower for effective damage, direct hits, kills and credited coins. Support and control benefits may show up in other towers’ damage. The previous wave is available until the next starts or the campaign reloads.
 
 ## Tower upgrades
 

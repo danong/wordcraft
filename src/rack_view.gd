@@ -160,14 +160,14 @@ func _update_expansion(build: bool) -> void:
 	var cost := _session.expansion_cost()
 	_expand_button.text = "Expand · %d coins" % cost
 	_expand_button.disabled = not _session.can_expand_rack()
-	_expand_button.tooltip_text = "Add one rack slot and draw its letter."
+	_expand_button.tooltip_text = "+1 rack slot"
 	if _session.rack_at_capacity_limit():
 		_expand_button.text = "Rack full size"
-		_expand_button.tooltip_text = "The rack has reached its capacity limit."
+		_expand_button.tooltip_text = "Rack full"
 	elif not build:
-		_expand_button.tooltip_text = "Rack expansion is available between waves."
+		_expand_button.tooltip_text = "Between waves only"
 	elif _session.coins < cost:
-		_expand_button.tooltip_text = "Need %d more coins to expand the rack." % (cost - _session.coins)
+		_expand_button.tooltip_text = "Need %d more coins" % (cost - _session.coins)
 
 func _tile_row() -> HFlowContainer:
 	var row := HFlowContainer.new()

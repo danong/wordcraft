@@ -29,7 +29,7 @@ var shop_button: Button
 var popup: ColorRect
 var page: VBoxContainer
 var hint_button: Button
-var recap: Button
+var recap: Label
 var note: Label
 var fast := false
 var core_flash := 0.0
@@ -110,8 +110,10 @@ func _ready() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.y = 38
 	sidebar.add_child(note)
-	recap = UI.button(sidebar, "", _toggle_review)
-	recap.toggle_mode = true
+	recap = Label.new()
+	sidebar.add_child(recap)
+	recap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	recap.add_theme_color_override("font_color", UI.MUTED)
 	recap.clip_text = true
 	recap.custom_minimum_size.y = 38
 	recap.visible = false
@@ -122,7 +124,6 @@ func _ready() -> void:
 	reroll_button = UI.button(actions, "Reroll", _reroll)
 	shop_button = UI.button(actions, "Shop", _shop)
 	shop_button.visible = session.level.balance.wordplay
-	shop_button.tooltip_text = "Letters, campaign buff and perks"
 	var fit_board := func() -> void:
 		if not is_inside_tree():
 			return
@@ -167,10 +168,6 @@ func _request_pause() -> void:
 	if accepting_input:
 		pause_requested.emit()
 
-func _toggle_review() -> void:
-	board.review = recap.button_pressed
-	board.queue_redraw()
-
 func _show_recap(tower: TowerInstance) -> void:
 	var report := combat.report
 	recap.visible = session.can_build() and report != null and report.weakest >= 0 and note.text.is_empty() and rack_view.candidate.is_empty()
@@ -186,7 +183,6 @@ func _show_recap(tower: TowerInstance) -> void:
 	if report.leader != null:
 		line += "  ·  %s %.0f dmg" % [report.leader.definition.entry.word.left(9), report.towers[report.leader].damage]
 	recap.text = line
-	recap.tooltip_text = "Last wave · %s\nToggle damage shading and furthest route (%d%%)." % [line, roundi(report.progress[route] * 100)]
 	if tower != null:
 		var stats := report.towers.get(tower) as Combat.Contribution
 		if stats == null:
@@ -202,15 +198,10 @@ func _show_recap(tower: TowerInstance) -> void:
 		if stats.coins:
 			values.append("+%d coin" % stats.coins + ("" if stats.coins == 1 else "s"))
 		recap.text = "  ·  ".join(values) if not values.is_empty() else "—"
-		recap.tooltip_text += "\n" + recap.text
 
 func clear_escape_context() -> bool:
 	if popup != null:
 		_close_popup()
-		return true
-	if board.review:
-		recap.button_pressed = false
-		_toggle_review()
 		return true
 	if rack_view.candidate.is_empty() and selected == null:
 		return false
@@ -224,8 +215,6 @@ func _start_wave() -> void:
 	if not accepting_input or not session.start_wave():
 		return
 	rack_view.clear_draft()
-	recap.button_pressed = false
-	board.review = false
 	print("WORDCRAFT_WAVE ", combat.wave)
 	note.text = ""
 	_refresh()
@@ -291,8 +280,6 @@ func _expand_rack() -> void:
 	_refresh()
 
 func _composition_changed() -> void:
-	recap.button_pressed = false
-	board.review = false
 	upgrade_slot = -1
 	note.text = ""
 	_refresh()
@@ -318,13 +305,7 @@ func _refresh() -> void:
 	var cost := session.reroll_cost()
 	reroll_button.text = "Reroll %d" % cost if cost > 0 else "Reroll free"
 	reroll_button.disabled = not session.can_reroll()
-	reroll_button.tooltip_text = "Reroll the rack and return draft tiles."
-	if not session.can_build():
-		reroll_button.tooltip_text = "Rerolls are available between waves."
-	elif session.coins < cost:
-		reroll_button.tooltip_text = "Need %d more coins to reroll." % (cost - session.coins)
-	elif cost > 0:
-		reroll_button.tooltip_text = "Spend %d coins to reroll the rack and return draft tiles." % cost
+	reroll_button.tooltip_text = "Need %d more coins" % (cost - session.coins) if session.coins < cost else ""
 	rack_view.refresh()
 	_update_hover()
 

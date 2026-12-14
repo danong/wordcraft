@@ -631,9 +631,7 @@ func _check_purchases(game: CampaignView) -> void:
 		and game.coin_label.text == "COINS %d" % session.coins,
 		"Wave-clear payout updates the scene message and balance")
 	_check(game.recap.visible, "Completed wave reuses the message area")
-	game.recap.button_pressed = true
-	game.recap.pressed.emit()
-	_check(game.board.review and game.clear_escape_context() and not game.board.review, "Toggle and dismiss report")
+	_check(game.recap is Label and game.recap.tooltip_text.is_empty() and game.shop_button.tooltip_text.is_empty() and game.reroll_button.tooltip_text.is_empty(), "Quiet recap and actions")
 	Fixture.configure(session, "BANK", session.coins)
 	game._refresh()
 

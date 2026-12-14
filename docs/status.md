@@ -4,6 +4,8 @@ Production uses **development-v7**. Start with [rules](design.md), [source map](
 
 ## Next playtest
 
+The sidebar now shows a passive last-wave summary and compact action hints.
+
 Both authorized balance cycles are complete. Get human feedback before further tuning. Check whether players recognize the free builds, understand the next coin charge, choose upgrades and use last-wave feedback. Long campaigns can still become safe early. Test DIAMOND and AIRCRAFT against shorter seeds.
 
 ## Compatibility and verification
