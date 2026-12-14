@@ -2,7 +2,7 @@
 
 Spell words from a ten-letter starting rack to build towers. English Scrabble points determine power, and an offline semantic classifier assigns attack mechanics. Line up adjacent tower initials to enchant the whole word.
 
-See the [balance controls](docs/architecture.md#balance-selection) for isolated local play and the [experiment report](docs/wordplay.md) for fixed-seed comparisons.
+See the [balance controls](docs/architecture.md#balance-selection) for isolated local play and the [experiment report](docs/opportunity.md) for fixed-seed comparisons.
 
 ## Run and play
 
@@ -11,8 +11,8 @@ Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `pr
 - Choose **New run** to pick a campaign seed and one of three buffs. **Continue** resumes the unfinished run or its last saved build after a reload.
 - Type anywhere in the game to pull available tiles into the word row. Backspace returns the last tile and Escape returns them all. **Hint** offers suggestions from your current rack.
 - Hover over an open cell to see which board words would form. Click to build, or click an occupied cell to inspect the tower and install an eligible draft. Construction and installation reveal mechanics and add the corresponding role to your persistent **Dictionary**. Known drafts show prospective stats and range when their enchantments are also known.
-- **Shop** swaps a tile for one coin or adds a wildcard to an open slot for three. Type any missing letter to use it. Buy up to four perks during the run.
-- **Reroll** costs two coins the first time each build phase and five thereafter. Every cleared wave pays one coin. Income towers can fund additional purchases, including rack expansion. **Start wave** sends enemies along the marked routes. Speed can be doubled during combat.
+- **Shop** swaps a tile for one coin or adds a wildcard to an open slot for three. Type any missing letter to use it. Pick one of three offered perks at each purchase, up to four times.
+- **Reroll** costs two coins the first time each build phase and five thereafter. Start with two coins and earn two more per cleared wave. Tower earnings are capped per wave. Hover over COINS for limits. Income towers can fund additional purchases, including rack expansion. **Start wave** sends enemies along the marked routes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core through every wave to win. Use **Pause** or Escape after clearing the draft and selection to open the pause menu. **Restart run** replays the same seed.
 
 The playable dictionary covers everyday English. Unclassified words use standard towers, and figurative or ambiguous senses can yield surprising specialized towers. The UI targets desktop browsers with a keyboard and mouse.

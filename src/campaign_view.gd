@@ -62,6 +62,9 @@ func _ready() -> void:
 	phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(phase_label)
 	coin_label = UI.label("", 15, UI.WORD)
+	if session.combat.pool_limit >= 0:
+		UI.stat_tooltip(coin_label, "Tower income per wave: %d per tower, %d total. Clear reward: %d." % [
+			session.combat.producer_limit, session.combat.pool_limit, session.level.balance.reward])
 	header.add_child(coin_label)
 	speed_button = UI.button(header, "Speed ×1", _toggle_speed)
 	wave_button = UI.button(header, "Start wave", _start_wave)
@@ -477,20 +480,23 @@ func _shop() -> void:
 	swap.tooltip_text = "Replace one tile and clear the draft."
 	panel.add_child(HSeparator.new())
 	if not session.buff.is_empty():
-		panel.add_child(UI.label("%s  ·  %s" % [session.buff, Session.Passives.BUFFS[session.buff][0]], 15, UI.WORD))
+		panel.add_child(UI.label("%s  ·  %s" % [session.buff, session.buff_description(session.buff)], 15, UI.WORD))
 	var cost := session.perk_cost()
 	panel.add_child(UI.label("PERKS   /   %d coins" % cost if cost >= 0 else "PERKS   /   FULL", 14, UI.MUTED))
-	for id: String in Session.Passives.PERKS:
-		var owned := id in session.perks
-		var button := UI.button(panel, "%s   %s" % [id.rpad(9), Session.Passives.PERKS[id][0]], func() -> void:
-			if session.buy_perk(id):
-				_shop())
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.disabled = owned or cost < 0 or session.coins < cost
-		if owned:
-			button.text += "   +"
-			button.add_theme_color_override("font_disabled_color", UI.ACCENT)
+	for id: String in session.perk_offers():
+		UI.choice(panel, id, Session.Passives.PERKS[id][0], _purchase_perk.bind(id), session.coins < cost)
+	if not session.perks.is_empty():
+		var owned := UI.label("Owned   " + " · ".join(session.perks), 14, UI.ACCENT)
+		panel.add_child(owned)
+		var details := PackedStringArray()
+		for id in session.perks:
+			details.append(id + "   " + Session.Passives.PERKS[id][0])
+		UI.stat_tooltip(owned, "\n".join(details))
 	_focus_panel(UI.button(panel, "Close", _close_popup))
+
+func _purchase_perk(id: String) -> void:
+	if session.buy_perk(id):
+		_shop()
 
 func _swap() -> void:
 	var panel := _panel("Replace a tile")

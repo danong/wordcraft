@@ -550,7 +550,7 @@ func _check_checkpoint_migration() -> void:
 	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
 	run.towers[0].cooldowns[0] = 0.125
 	var base := run.build_snapshot()
-	_check(DailyChallenge.RULESET == 5 and base.level.balance == "wordplay-v5",
+	_check(DailyChallenge.RULESET == 6 and base.level.balance == "opportunity-v6",
 		"Daily and ordinary games use the released balance")
 	var previous := base.duplicate(true)
 	previous.level.erase("balance")

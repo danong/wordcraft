@@ -188,3 +188,25 @@ static func command_button(parent: Container, caption: String, callback := Calla
 	focus.border_width_right = 3
 	control.add_theme_stylebox_override("focus", focus)
 	return control
+
+static func choice(parent: Container, title: String, description: String, action: Callable,
+		locked := false) -> Button:
+	var row := command_button(parent, "", action)
+	row.disabled = locked
+	row.custom_minimum_size = Vector2(510, 46)
+	row.add_theme_stylebox_override("normal", style(BG, LINE))
+	row.add_theme_stylebox_override("hover", style(SURFACE, ACCENT))
+	var name_label := label(title, 16, MUTED if locked else WORD)
+	var detail := label(description, 15, MUTED if locked else INK)
+	for item: Label in [name_label, detail]:
+		row.add_child(item)
+		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		item.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		item.offset_left = 16 if item == name_label else 145
+		item.offset_right = -16
+		item.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.mouse_entered.connect(func() -> void:
+		var focused := row.get_viewport().gui_get_focus_owner()
+		if focused != null and focused.get_parent() == parent:
+			focused.release_focus())
+	return row

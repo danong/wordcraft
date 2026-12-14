@@ -327,14 +327,11 @@ func _offer_buff(run: Session, context: CampaignAttempt = null) -> void:
 	panel.add_child(UI.label("%s  /  %d waves" % [run.level.seed_word, run.level.wave_count], 16, UI.WORD))
 	var offers := run.offers()
 	for id in offers:
-		var button := UI.command_button(panel, "%s   ·   %s" % [id.rpad(10), Session.Passives.BUFFS[id][0]], func() -> void:
+		UI.choice(panel, id, run.buff_description(id), func() -> void:
 			if run.choose_buff(id):
 				_open_campaign(run, context)
 				_checkpoint_campaign()
 		)
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if id == offers[0]:
-			button.grab_focus()
 	print("WORDCRAFT_BUFF")
 
 func _checkpoint_campaign() -> void:

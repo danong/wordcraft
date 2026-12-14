@@ -12,6 +12,7 @@ func check(condition: bool, description: String) -> void:
 
 func _initialize() -> void:
 	_test_balance()
+	_test_opportunity()
 	_test_wordplay()
 	_test_level_validation()
 	_test_alternate_level()
@@ -101,6 +102,7 @@ func check_rack_purchases() -> void:
 	check(not session.expand_rack() and session.rack == original
 		and session.rack_capacity == Session.BASE_RACK_CAPACITY and session.rng.state == random_state,
 		"Unaffordable expansion keeps letters, capacity and random state")
+	session.coins = 1
 	check(session.reroll_cost() == 2 and not session.exchange(), "Opening reroll requires two coins")
 	session.coins = 2
 	check(session.exchange() and session.coins == 0 and session.reroll_cost() == 5,
@@ -149,10 +151,10 @@ func check_wave_income() -> void:
 	check(session.exchange() and session.start_wave(), "Bank test uses the first reroll")
 	check(Fixture.advance(session, 7200), "Bank test wave finishes within the tick budget")
 	check(not session.combat.active and session.combat.outcome.is_empty() and income > 0
-		and session.coins == income + 1 and session.reroll_cost() == 2,
+		and session.coins == mini(income, 2) + 2 and session.reroll_cost() == 2,
 		"A cleared wave deposits both rewards and resets the price")
-	check(session.exchange() and session.coins == income - 1, "First reroll spends two earned coins")
-	check(not session.step() and session.coins == income - 1, "Stepping between waves does not repay income")
+	check(session.exchange() and session.coins == mini(income, 2), "First reroll spends two earned coins")
+	check(not session.step() and session.coins == mini(income, 2), "Stepping between waves does not repay income")
 
 func check_upgrades(session: GameSession) -> void:
 	var cell := Vector2i.ZERO
@@ -260,7 +262,7 @@ func _test_alternate_level() -> void:
 	check(restarted.level == level and is_same(restarted.dictionary, session.dictionary)
 		and restarted.combat.core == 9 and restarted.combat.wave == 0
 		and restarted.combat.outcome.is_empty() and restarted.combat.enemies.is_empty()
-		and restarted.rack == opening and restarted.coins == 0 and restarted.towers.is_empty(),
+		and restarted.rack == opening and restarted.coins == 2 and restarted.towers.is_empty(),
 		"Restart reuses the level and corpus and resets mutable state")
 	check(first_trace == _alternate_campaign(restarted), "Restart reproduces draws, spawns and leaks")
 	var placement_run := restarted.restart()
@@ -303,7 +305,7 @@ func _alternate_campaign(session: GameSession) -> Array:
 				break
 		check(seen.size() == configured.count, "Wave spawns the configured enemy count")
 		check(session.combat.core == (6 if wave_index == 0 else 2), "All exits charge the same core")
-		check(session.combat.coins_earned == wave_index + 1, "Every clear including victory pays once")
+		check(session.combat.coins_earned == 2 * (wave_index + 1), "Every clear including victory pays once")
 		if wave_index == 0:
 			check(leak_ticks.size() == 3 and session.can_build(), "Distinct route leaks precede the next build")
 	check(session.combat.outcome == "won" and not session.start_wave(),
@@ -332,10 +334,10 @@ func _test_balance() -> void:
 	var defeat := Fixture.opening_session()
 	for wave in 2:
 		check(defeat.start_wave() and Fixture.advance(defeat, 7200), "Undefended wave ends")
-	check(defeat.combat.outcome == "lost" and defeat.coins == 1, "Defeat grants no reward")
+	check(defeat.combat.outcome == "lost" and defeat.coins == 4, "Defeat grants no reward")
 
 func _test_wordplay() -> void:
-	var run := Fixture.opening_session()
+	var run := Session.new(Session.DefaultLevel.create(CampaignBalance.parse("wordplay-v5")), Fixture.local_corpus())
 	var offers := run.offers()
 	if offers[0] == "Shorthand":
 		offers.reverse()
@@ -399,3 +401,52 @@ func _test_wordplay() -> void:
 		and is_equal_approx(enchanted.parameters_for("slow").duration,
 			attack.duration * chilling.effect_factors.slow.duration * 0.25),
 		"Crossed rate and control attachments scale independently")
+
+func _test_opportunity() -> void:
+	var run := Fixture.opening_session()
+	check(run.coins == 2 and run.choose_buff(run.offers()[0]), "Fund opening before buff selection")
+	run.coins = 50
+	for cost: int in [5, 10, 15, 20]:
+		var offers := run.perk_offers()
+		var restored := Session.from_build_snapshot(run.build_snapshot(), run.corpus)
+		check(offers.size() == 3 and restored.perk_offers() == offers and run.perk_cost() == cost,
+			"Restore the exact three choices and price")
+		var before := run.coins
+		for id: String in Session.Passives.PERKS:
+			if id not in offers:
+				check(not run.buy_perk(id) and run.coins == before, "Unlisted and owned perks are unavailable")
+		check(run.buy_perk(offers[1]) and run.coins == before - cost and offers[1] not in run.perk_offers(),
+			"Pay once and remove the selected perk")
+	check(run.perk_offers().is_empty() and run.coins == 0, "Four purchases finish the draft")
+	var saved := run.build_snapshot()
+	saved.perks[0] = "missing"
+	check(Session.from_build_snapshot(saved, run.corpus) == null, "Reject invalid draft history")
+
+	run = Fixture.opening_session()
+	for i in 3:
+		Fixture.place(run, "BANK", Vector2i(i, 0))
+	check(run.start_wave(), "Income test starts")
+	var combat := run.combat
+	combat.award_coins(run.towers[0], 10.5)
+	check(combat.coins_earned == 2 and combat.limited, "One producer has a two-coin ceiling")
+	combat.award_coins(run.towers[1], 2)
+	combat.award_coins(run.towers[2], 2)
+	check(combat.coins_earned == 4, "Multiple producers share the ceiling")
+	combat._spawn_remaining = 0
+	check(run.step() and combat.coins_earned == 6, "Clear reward bypasses both caps")
+	check(run.start_wave() and not combat.limited, "New wave resets limits")
+	combat.award_coins(run.towers[0], 0.5)
+	check(combat.coins_earned == 7, "Fraction survives without banking excess whole coins")
+	for seed_value in 32:
+		var level := LevelDefinition.create(Vector2i(8, 6), [[Vector2i(0, 5), Vector2i(7, 5)]],
+			Session.DefaultLevel.waves(), 10, "FIRESTONE", seed_value, {Vector2i.ZERO: LevelDefinition.Terrain.GOLD})
+		run = Session.new(level, run.corpus)
+		if "Patron" in run.offers():
+			break
+	check(run.choose_buff("Patron") and Fixture.place(run, "BANK", Vector2i.ZERO).is_empty(),
+		"Choose Patron and build on GOLD")
+	var copy := Session.from_build_snapshot(run.build_snapshot(), run.corpus)
+	check(copy.combat.producer_limit == 3 and copy.combat.pool_limit == 6 and copy.start_wave(),
+		"Patron limits survive restoration")
+	copy.combat._spawn_remaining = 0
+	check(copy.step() and copy.coins == 7, "Enhanced BANK pays up to Patron ceiling plus clear reward")

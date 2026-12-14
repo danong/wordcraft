@@ -1,0 +1,838 @@
+policy/config	seed	score	topology	outcome	core	leaks	first_leak	defeat	damage	towers	upgrades	letters	guaranteed	semantic	spent	coins	rerolls	expansions	unused_reroll	unused_expansion	income_racks	racks	visible	buff	formations	swaps	wildcards	perks	first_purchase	limited_waves	choices
+income/opportunity-v6	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	41	0	133	18	21	18	23	9	0	5	2	15	18	4	Shorthand	0	0	0	0	1	5	
+income/opportunity-v6	AIR	3	converging	won	1	9	3	0	0|0|9	13	0	43	6	9	6	11	3	0	1	0	6	6	1	Patron	0	0	0	0	1	3	
+income/opportunity-v6	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	39	0	125	16	30	16	32	8	0	6	4	14	16	0	Crosswords	1	0	0	0	1	8	
+income/opportunity-v6	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	45	0	152	20	2	20	4	10	0	0	0	18	20	4	Ballistics	2	0	0	0	1	1	
+income/opportunity-v6	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	42	0	136	20	24	20	26	10	0	7	4	19	20	5	Crosswords	0	0	0	0	1	10	
+income/opportunity-v6	BLIZZARD	29	independent	lost	0	10	1	8	5|3|0|0|0|0|0|2	34	0	116	14	25	16	25	8	0	5	3	16	16	4	Workshop	1	0	0	0	1	8	
+income/opportunity-v6	BOX	12	independent	won	1	9	3	0	0|0|9	14	0	46	6	6	6	8	3	0	0	0	6	6	2	Ballistics	2	0	0	0	1	3	
+income/opportunity-v6	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	38	0	125	18	6	18	8	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	2	
+income/opportunity-v6	CAT	5	converging	lost	0	10	3	3	0|0|10	15	0	45	4	4	6	4	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+income/opportunity-v6	DIAMOND	11	independent	won	9	1	1	0	1|0|0|0|0|0|0	30	0	95	14	20	14	22	7	0	4	2	11	14	5	Shorthand	0	0	0	0	1	7	
+income/opportunity-v6	ELEPHANT	13	independent	won	9	1	2	0	0|1|0|0|0|0|0|0	34	0	116	16	26	16	28	8	0	5	3	16	16	3	Epic	0	0	0	0	1	8	
+income/opportunity-v6	FIRE	7	branching	won	6	4	4	0	0|0|0|4	17	0	57	8	14	8	16	4	0	2	0	8	8	2	Workshop	0	0	0	0	1	4	
+income/opportunity-v6	FIRESTORMS	15	branching	won	9	1	1	0	1|0|0|0|0|0|0|0|0|0	48	0	156	20	36	20	38	10	0	8	6	20	20	8	Crosswords	1	0	0	0	1	10	
+income/opportunity-v6	GIZMO	17	branching	lost	0	10	1	5	2|0|0|4|4	22	0	71	8	16	10	16	5	0	2	1	9	10	3	Shorthand	0	0	0	0	1	4	
+income/opportunity-v6	JACKPOT	22	branching	lost	0	10	6	7	0|0|0|0|0|3|7	29	0	100	12	18	14	18	7	0	4	1	13	14	2	Epic	0	0	0	0	1	7	
+income/opportunity-v6	JAZZ	29	branching	lost	0	10	1	2	8|2	7	0	25	2	2	4	2	2	0	0	0	4	4	2	Workshop	0	0	0	0	1	0	
+income/opportunity-v6	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	32	0	101	14	13	14	15	7	0	2	0	14	14	5	Ballistics	0	0	0	0	1	4	
+income/opportunity-v6	LETTERS	7	converging	won	9	1	1	0	1|0|0|0|0|0|0	35	0	119	14	26	14	28	7	0	5	3	14	14	2	Workshop	0	0	0	0	1	7	
+income/opportunity-v6	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	32	0	106	16	18	16	20	8	0	6	3	14	16	4	Epic	1	0	0	0	1	8	
+income/opportunity-v6	ORANGE	7	branching	won	5	5	1	0	4|1|0|0|0|0	29	0	95	12	18	12	20	6	0	3	1	12	12	1	Workshop	0	0	0	0	1	6	
+income/opportunity-v6	PUZZLE	26	branching	lost	0	10	1	6	1|0|0|0|4|5	28	0	90	10	16	12	16	6	0	3	1	11	12	2	Epic	0	0	0	0	1	6	
+income/opportunity-v6	QUEEN	14	branching	lost	0	10	3	4	0|0|4|6	16	0	55	6	12	8	12	4	0	1	0	8	8	1	Shorthand	0	0	0	0	1	4	
+income/opportunity-v6	QUIZ	22	branching	lost	0	10	4	4	0|0|0|10	16	0	55	6	5	8	5	4	0	1	0	6	8	1	Ballistics	1	0	0	0	1	1	
+income/opportunity-v6	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	39	0	128	18	34	18	36	9	0	7	5	13	18	5	Ballistics	0	0	0	0	1	9	
+income/opportunity-v6	ROCKET	12	branching	won	5	5	5	0	0|0|0|0|2|3	30	0	95	12	14	12	16	6	0	3	0	12	12	2	Workshop	1	0	0	0	1	6	
+income/opportunity-v6	STONE	5	independent	won	1	9	3	0	0|0|1|2|6	25	0	79	10	19	10	21	5	0	3	1	10	10	2	Workshop	0	0	0	0	1	5	
+income/opportunity-v6	STREAM	8	branching	won	5	5	1	0	1|0|0|0|1|3	24	0	83	12	11	12	13	6	0	4	0	11	12	2	Crosswords	1	0	0	0	1	1	
+income/opportunity-v6	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	12	0	43	4	6	6	6	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+income/opportunity-v6	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	35	0	116	16	26	16	28	8	0	5	3	15	16	3	Crosswords	0	0	0	0	1	8	
+income/opportunity-v6	TREE	4	converging	won	10	0	0	0	0|0|0|0	19	0	62	8	14	8	16	4	0	2	0	8	8	0	Shorthand	0	0	0	0	1	4	
+income/opportunity-v6	WATER	8	branching	lost	0	10	4	5	0|0|0|6|4	24	0	77	8	20	10	20	5	0	3	2	10	10	2	Crosswords	1	0	0	0	1	5	
+income/opportunity-v6:producer=0:pool=0	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	41	0	133	18	0	18	2	9	0	0	0	15	18	4	Shorthand	0	0	0	0	1	9	
+income/opportunity-v6:producer=0:pool=0	AIR	3	converging	won	1	9	3	0	0|0|9	13	0	43	6	0	6	2	3	0	0	0	6	6	1	Patron	0	0	0	0	1	3	
+income/opportunity-v6:producer=0:pool=0	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	39	0	125	16	0	16	2	8	0	0	0	14	16	0	Crosswords	1	0	0	0	1	8	
+income/opportunity-v6:producer=0:pool=0	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	45	0	152	20	0	20	2	10	0	0	0	18	20	4	Ballistics	2	0	0	0	1	1	
+income/opportunity-v6:producer=0:pool=0	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	42	0	136	20	0	20	2	10	0	0	0	19	20	5	Crosswords	0	0	0	0	1	10	
+income/opportunity-v6:producer=0:pool=0	BLIZZARD	29	independent	lost	0	10	1	8	5|3|0|0|0|0|0|2	34	0	116	14	0	16	0	8	0	0	0	16	16	4	Workshop	1	0	0	0	1	8	
+income/opportunity-v6:producer=0:pool=0	BOX	12	independent	won	1	9	3	0	0|0|9	14	0	46	6	0	6	2	3	0	0	0	6	6	2	Ballistics	2	0	0	0	1	3	
+income/opportunity-v6:producer=0:pool=0	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	38	0	125	18	0	18	2	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	4	
+income/opportunity-v6:producer=0:pool=0	CAT	5	converging	lost	0	10	3	3	0|0|10	15	0	45	4	0	6	0	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	2	
+income/opportunity-v6:producer=0:pool=0	DIAMOND	11	independent	won	9	1	1	0	1|0|0|0|0|0|0	30	0	95	14	0	14	2	7	0	0	0	11	14	5	Shorthand	0	0	0	0	1	7	
+income/opportunity-v6:producer=0:pool=0	ELEPHANT	13	independent	won	9	1	2	0	0|1|0|0|0|0|0|0	34	0	116	16	0	16	2	8	0	0	0	16	16	3	Epic	0	0	0	0	1	8	
+income/opportunity-v6:producer=0:pool=0	FIRE	7	branching	won	6	4	4	0	0|0|0|4	17	0	57	8	0	8	2	4	0	0	0	8	8	2	Workshop	0	0	0	0	1	4	
+income/opportunity-v6:producer=0:pool=0	FIRESTORMS	15	branching	won	9	1	1	0	1|0|0|0|0|0|0|0|0|0	48	0	156	20	0	20	2	10	0	0	0	20	20	8	Crosswords	1	0	0	0	1	10	
+income/opportunity-v6:producer=0:pool=0	GIZMO	17	branching	lost	0	10	1	5	2|0|0|4|4	22	0	71	8	0	10	0	5	0	0	0	9	10	3	Shorthand	0	0	0	0	1	4	
+income/opportunity-v6:producer=0:pool=0	JACKPOT	22	branching	lost	0	10	6	7	0|0|0|0|0|3|7	29	0	100	12	0	14	0	7	0	0	0	13	14	2	Epic	0	0	0	0	1	7	
+income/opportunity-v6:producer=0:pool=0	JAZZ	29	branching	lost	0	10	1	2	8|2	7	0	25	2	0	4	0	2	0	0	0	4	4	2	Workshop	0	0	0	0	1	1	
+income/opportunity-v6:producer=0:pool=0	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	32	0	101	14	0	14	2	7	0	0	0	14	14	5	Ballistics	0	0	0	0	1	5	
+income/opportunity-v6:producer=0:pool=0	LETTERS	7	converging	won	9	1	1	0	1|0|0|0|0|0|0	35	0	119	14	0	14	2	7	0	0	0	14	14	2	Workshop	0	0	0	0	1	7	
+income/opportunity-v6:producer=0:pool=0	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	32	0	106	16	0	16	2	8	0	0	0	14	16	4	Epic	1	0	0	0	1	8	
+income/opportunity-v6:producer=0:pool=0	ORANGE	7	branching	won	5	5	1	0	4|1|0|0|0|0	29	0	95	12	0	12	2	6	0	0	0	12	12	1	Workshop	0	0	0	0	1	6	
+income/opportunity-v6:producer=0:pool=0	PUZZLE	26	branching	lost	0	10	1	6	1|0|0|0|4|5	28	0	90	10	0	12	0	6	0	0	0	11	12	2	Epic	0	0	0	0	1	6	
+income/opportunity-v6:producer=0:pool=0	QUEEN	14	branching	lost	0	10	3	4	0|0|4|6	16	0	55	6	0	8	0	4	0	0	0	8	8	1	Shorthand	0	0	0	0	1	4	
+income/opportunity-v6:producer=0:pool=0	QUIZ	22	branching	lost	0	10	4	4	0|0|0|10	16	0	55	6	0	8	0	4	0	0	0	6	8	1	Ballistics	1	0	0	0	1	3	
+income/opportunity-v6:producer=0:pool=0	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	39	0	128	18	0	18	2	9	0	0	0	13	18	5	Ballistics	0	0	0	0	1	9	
+income/opportunity-v6:producer=0:pool=0	ROCKET	12	branching	won	5	5	5	0	0|0|0|0|2|3	30	0	95	12	0	12	2	6	0	0	0	12	12	2	Workshop	1	0	0	0	1	6	
+income/opportunity-v6:producer=0:pool=0	STONE	5	independent	won	1	9	3	0	0|0|1|2|6	25	0	79	10	0	10	2	5	0	0	0	10	10	2	Workshop	0	0	0	0	1	5	
+income/opportunity-v6:producer=0:pool=0	STREAM	8	branching	won	5	5	1	0	1|0|0|0|1|3	24	0	83	12	0	12	2	6	0	0	0	11	12	2	Crosswords	1	0	0	0	1	6	
+income/opportunity-v6:producer=0:pool=0	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	12	0	43	4	0	6	0	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+income/opportunity-v6:producer=0:pool=0	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	35	0	116	16	0	16	2	8	0	0	0	15	16	3	Crosswords	0	0	0	0	1	8	
+income/opportunity-v6:producer=0:pool=0	TREE	4	converging	won	10	0	0	0	0|0|0|0	19	0	62	8	0	8	2	4	0	0	0	8	8	0	Shorthand	0	0	0	0	1	4	
+income/opportunity-v6:producer=0:pool=0	WATER	8	branching	lost	0	10	4	5	0|0|0|6|4	24	0	77	8	0	10	0	5	0	0	0	10	10	2	Crosswords	1	0	0	0	1	5	
+income/wordplay-v5	ADVENTURE	13	converging	won	5	5	1	0	5|0|0|0|0|0|0|0|0	39	0	127	9	14	16	7	8	0	1	0	17	17	6	Shorthand	1	0	0	0	2	0	
+income/wordplay-v5	AIR	3	converging	lost	0	10	1	3	3|5|2	10	0	34	2	120	4	118	2	0	2	2	5	5	3	Patron	0	0	0	0	2	0	
+income/wordplay-v5	AIRCRAFT	13	branching	won	2	8	1	0	8|0|0|0|0|0|0|0	39	0	123	8	113	14	107	7	0	7	7	14	15	2	Crosswords	0	0	0	0	2	0	
+income/wordplay-v5	ASSESSMENT	12	independent	won	5	5	1	0	5|0|0|0|0|0|0|0|0|0	40	0	135	10	125	18	117	9	0	8	5	19	19	6	Ballistics	0	0	0	0	2	0	
+income/wordplay-v5	BLACKBERRY	23	converging	won	4	6	1	0	6|0|0|0|0|0|0|0|0|0	42	0	140	10	170	18	162	9	0	9	9	19	19	4	Crosswords	0	0	0	0	2	0	
+income/wordplay-v5	BLIZZARD	29	independent	lost	0	10	1	2	6|4	5	0	18	1	50	2	49	1	0	1	1	2	3	1	Workshop	0	0	0	0	2	0	
+income/wordplay-v5	BOX	12	independent	lost	0	10	1	2	7|3	7	0	21	1	21	2	20	1	0	1	0	3	3	1	Ballistics	0	0	0	0	2	0	
+income/wordplay-v5	BUTTERFLY	17	independent	won	2	8	1	0	6|2|0|0|0|0|0|0|0	31	0	103	9	15	10	14	5	0	0	0	12	14	2	Shorthand	0	0	0	0	2	0	
+income/wordplay-v5	CAT	5	converging	lost	0	10	2	3	0|3|7	12	0	39	2	47	4	45	2	0	1	1	4	5	0	Workshop	0	0	0	0	2	0	
+income/wordplay-v5	DIAMOND	11	independent	won	8	2	1	0	1|1|0|0|0|0|0	28	0	94	7	226	12	221	6	0	6	6	13	13	5	Shorthand	0	0	0	0	2	0	
+income/wordplay-v5	ELEPHANT	13	independent	lost	0	10	1	3	4|3|3	11	0	41	2	78	4	76	2	0	2	2	4	5	0	Epic	1	0	0	0	2	0	
+income/wordplay-v5	FIRE	7	branching	lost	0	10	4	4	0|0|0|10	18	0	56	3	75	6	72	3	0	3	2	7	7	1	Workshop	0	0	0	0	2	0	
+income/wordplay-v5	FIRESTORMS	15	branching	lost	0	10	1	2	8|2	4	0	16	1	7	0	8	0	0	0	0	2	2	0	Crosswords	0	0	0	0	0	0	
+income/wordplay-v5	GIZMO	17	branching	lost	0	10	1	2	7|3	3	0	9	1	0	0	1	0	0	0	0	0	2	0	Shorthand	0	0	0	0	0	0	
+income/wordplay-v5	JACKPOT	22	branching	won	1	9	6	0	0|0|0|0|0|3|6	31	0	101	7	447	12	442	6	0	6	6	11	13	3	Epic	1	0	0	0	2	0	
+income/wordplay-v5	JAZZ	29	branching	lost	0	10	1	2	8|2	3	0	12	1	1	0	2	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+income/wordplay-v5	JOURNEY	17	branching	lost	0	10	1	6	6|0|0|0|3|1	21	0	65	5	129	6	128	3	0	2	2	9	9	5	Ballistics	0	0	0	0	3	0	
+income/wordplay-v5	LETTERS	7	converging	won	4	6	1	0	6|0|0|0|0|0|0	30	0	100	7	162	12	157	6	0	6	6	13	13	2	Workshop	1	0	0	0	2	0	
+income/wordplay-v5	MOUNTAIN	10	converging	won	4	6	1	0	5|0|0|0|0|0|0|1	35	0	108	8	253	14	247	7	0	7	7	14	15	2	Epic	0	0	0	0	2	0	
+income/wordplay-v5	ORANGE	7	branching	lost	0	10	1	6	6|2|0|0|1|1	24	0	79	5	72	10	67	5	0	5	4	9	11	2	Workshop	0	0	0	0	2	0	
+income/wordplay-v5	PUZZLE	26	branching	lost	0	10	1	4	7|2|0|1	17	0	54	3	39	6	36	3	0	3	3	7	7	5	Epic	0	0	0	0	2	0	
+income/wordplay-v5	QUEEN	14	branching	lost	0	10	1	4	4|0|5|1	15	0	53	3	111	6	108	3	0	3	3	6	7	2	Shorthand	0	0	0	0	2	0	
+income/wordplay-v5	QUIZ	22	branching	lost	0	10	1	3	2|6|2	7	0	23	2	19	2	19	1	0	0	0	1	4	0	Ballistics	0	0	0	0	3	0	
+income/wordplay-v5	QUIZZICAL	38	independent	lost	0	10	1	3	2|6|2	5	0	21	2	12	2	12	1	0	0	0	1	4	0	Ballistics	0	0	0	0	3	0	
+income/wordplay-v5	ROCKET	12	branching	lost	0	10	1	3	5|1|4	11	0	35	2	10	2	10	1	0	1	0	4	4	0	Workshop	0	0	0	0	3	0	
+income/wordplay-v5	STONE	5	independent	lost	0	10	1	4	2|2|4|2	16	0	51	3	46	6	43	3	0	2	1	7	7	1	Workshop	0	0	0	0	2	0	
+income/wordplay-v5	STREAM	8	branching	lost	0	10	1	6	3|2|0|0|0|5	23	0	75	5	7	10	2	5	0	0	0	9	11	2	Crosswords	1	0	0	0	2	0	
+income/wordplay-v5	TRAMPOLINE	14	independent	lost	0	10	1	2	8|2	5	0	20	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+income/wordplay-v5	TREASURE	8	independent	won	7	3	1	0	3|0|0|0|0|0|0|0	28	0	98	8	313	14	307	7	0	7	7	13	15	4	Crosswords	3	0	0	0	2	0	
+income/wordplay-v5	TREE	4	converging	lost	0	10	1	3	3|6|1	10	0	35	2	13	4	11	2	0	1	0	5	5	1	Shorthand	0	0	0	0	2	0	
+income/wordplay-v5	WATER	8	branching	lost	0	10	1	5	4|0|0|3|3	20	0	65	4	35	8	31	4	0	3	2	8	9	1	Crosswords	0	0	0	0	2	0	
+naive/opportunity-v6	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	0	133	18	26	18	28	9	0	6	4	15	18	4	Shorthand	0	0	0	0	1	8	
+naive/opportunity-v6	AIR	3	converging	lost	0	10	3	3	0|0|10	14	0	45	4	9	6	9	3	0	1	0	6	6	1	Patron	0	0	0	0	1	3	
+naive/opportunity-v6	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	40	0	126	16	14	16	16	8	0	4	1	14	16	0	Crosswords	0	0	0	0	1	7	
+naive/opportunity-v6	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	46	0	148	20	4	20	6	10	0	0	0	18	20	4	Ballistics	1	0	0	0	1	2	
+naive/opportunity-v6	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	43	0	136	20	4	20	6	10	0	0	0	19	20	5	Crosswords	0	0	0	0	1	2	
+naive/opportunity-v6	BLIZZARD	29	independent	won	6	4	1	0	3|1|0|0|0|0|0|0	35	0	116	16	13	16	15	8	0	2	0	16	16	4	Workshop	1	0	0	0	1	3	
+naive/opportunity-v6	BOX	12	independent	lost	0	10	3	3	0|0|10	14	0	46	4	6	6	6	3	0	0	0	6	6	2	Ballistics	1	0	0	0	1	3	
+naive/opportunity-v6	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	39	0	127	18	5	18	7	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	0	
+naive/opportunity-v6	CAT	5	converging	lost	0	10	2	3	0|2|8	15	0	45	4	1	6	1	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+naive/opportunity-v6	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	31	0	96	14	20	14	22	7	0	4	2	11	14	5	Shorthand	1	0	0	0	1	7	
+naive/opportunity-v6	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	35	0	116	16	13	16	15	8	0	2	0	16	16	3	Epic	0	0	0	0	1	3	
+naive/opportunity-v6	FIRE	7	branching	won	3	7	4	0	0|0|0|7	17	0	56	8	6	8	8	4	0	0	0	8	8	2	Workshop	0	0	0	0	1	3	
+naive/opportunity-v6	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	48	0	156	20	20	20	22	10	0	4	2	20	20	8	Crosswords	1	0	0	0	1	6	
+naive/opportunity-v6	GIZMO	17	branching	lost	0	10	1	5	1|0|0|4|5	24	0	79	8	14	10	14	5	0	2	0	9	10	1	Shorthand	0	0	0	0	1	4	
+naive/opportunity-v6	JACKPOT	22	branching	won	8	2	7	0	0|0|0|0|0|0|2	30	0	100	14	4	14	6	7	0	0	0	13	14	2	Epic	1	0	0	0	1	2	
+naive/opportunity-v6	JAZZ	29	branching	lost	0	10	3	3	0|0|10	12	0	41	4	2	6	2	3	0	0	0	6	6	2	Workshop	0	0	0	0	1	1	
+naive/opportunity-v6	JOURNEY	17	branching	won	9	1	7	0	0|0|0|0|0|0|1	33	0	105	14	19	14	21	7	0	3	1	14	14	5	Ballistics	1	0	0	0	1	5	
+naive/opportunity-v6	LETTERS	7	converging	won	9	1	1	0	1|0|0|0|0|0|0	36	0	118	14	14	14	16	7	0	3	0	14	14	2	Workshop	0	0	0	0	1	4	
+naive/opportunity-v6	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	32	0	105	16	16	16	18	8	0	5	2	14	16	4	Epic	1	0	0	0	1	8	
+naive/opportunity-v6	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	30	0	96	12	5	12	7	6	0	0	0	12	12	1	Workshop	0	0	0	0	1	2	
+naive/opportunity-v6	PUZZLE	26	branching	won	7	3	6	0	0|0|0|0|0|3	28	0	90	12	4	12	6	6	0	0	0	11	12	2	Epic	0	0	0	0	1	2	
+naive/opportunity-v6	QUEEN	14	branching	lost	0	10	3	5	0|0|5|3|2	22	0	70	8	12	10	12	5	0	1	0	10	10	2	Shorthand	0	0	0	0	1	3	
+naive/opportunity-v6	QUIZ	22	branching	lost	0	10	3	4	0|0|2|8	17	0	56	6	6	8	6	4	0	1	0	7	8	0	Ballistics	0	0	0	0	1	2	
+naive/opportunity-v6	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	40	0	128	18	28	18	30	9	0	5	4	13	18	5	Ballistics	1	0	0	0	1	8	
+naive/opportunity-v6	ROCKET	12	branching	won	8	2	6	0	0|0|0|0|0|2	29	0	93	12	0	12	2	6	0	0	0	12	12	2	Workshop	1	0	0	0	1	0	
+naive/opportunity-v6	STONE	5	independent	lost	0	10	1	5	3|2|2|1|2	25	0	77	8	12	10	12	5	0	2	0	10	10	2	Workshop	0	0	0	0	1	5	
+naive/opportunity-v6	STREAM	8	branching	won	4	6	1	0	2|3|0|0|0|1	25	0	83	12	7	12	9	6	0	1	0	11	12	2	Crosswords	0	0	0	0	1	0	
+naive/opportunity-v6	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	13	0	42	4	6	6	6	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+naive/opportunity-v6	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	37	0	117	16	17	16	19	8	0	3	1	15	16	3	Crosswords	2	0	0	0	1	5	
+naive/opportunity-v6	TREE	4	converging	won	10	0	0	0	0|0|0|0	20	0	63	8	6	8	8	4	0	0	0	8	8	0	Shorthand	1	0	0	0	1	3	
+naive/opportunity-v6	WATER	8	branching	won	1	9	4	0	0|0|0|2|7	25	0	78	10	10	10	12	5	0	1	0	10	10	2	Crosswords	1	0	0	0	1	4	
+naive/opportunity-v6:producer=0:pool=0	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	0	133	18	0	18	2	9	0	0	0	15	18	4	Shorthand	0	0	0	0	1	9	
+naive/opportunity-v6:producer=0:pool=0	AIR	3	converging	lost	0	10	3	3	0|0|10	14	0	45	4	0	6	0	3	0	0	0	6	6	1	Patron	0	0	0	0	1	3	
+naive/opportunity-v6:producer=0:pool=0	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	40	0	126	16	0	16	2	8	0	0	0	14	16	0	Crosswords	0	0	0	0	1	7	
+naive/opportunity-v6:producer=0:pool=0	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	46	0	148	20	0	20	2	10	0	0	0	18	20	4	Ballistics	1	0	0	0	1	2	
+naive/opportunity-v6:producer=0:pool=0	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	43	0	136	20	0	20	2	10	0	0	0	19	20	5	Crosswords	0	0	0	0	1	2	
+naive/opportunity-v6:producer=0:pool=0	BLIZZARD	29	independent	won	6	4	1	0	3|1|0|0|0|0|0|0	35	0	116	16	0	16	2	8	0	0	0	16	16	4	Workshop	1	0	0	0	1	4	
+naive/opportunity-v6:producer=0:pool=0	BOX	12	independent	lost	0	10	3	3	0|0|10	14	0	46	4	0	6	0	3	0	0	0	6	6	2	Ballistics	1	0	0	0	1	3	
+naive/opportunity-v6:producer=0:pool=0	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	39	0	127	18	0	18	2	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	4	
+naive/opportunity-v6:producer=0:pool=0	CAT	5	converging	lost	0	10	2	3	0|2|8	15	0	45	4	0	6	0	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	1	
+naive/opportunity-v6:producer=0:pool=0	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	31	0	96	14	0	14	2	7	0	0	0	11	14	5	Shorthand	1	0	0	0	1	7	
+naive/opportunity-v6:producer=0:pool=0	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	35	0	116	16	0	16	2	8	0	0	0	16	16	3	Epic	0	0	0	0	1	4	
+naive/opportunity-v6:producer=0:pool=0	FIRE	7	branching	won	3	7	4	0	0|0|0|7	17	0	56	8	0	8	2	4	0	0	0	8	8	2	Workshop	0	0	0	0	1	3	
+naive/opportunity-v6:producer=0:pool=0	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	48	0	156	20	0	20	2	10	0	0	0	20	20	8	Crosswords	1	0	0	0	1	7	
+naive/opportunity-v6:producer=0:pool=0	GIZMO	17	branching	lost	0	10	1	5	1|0|0|4|5	24	0	79	8	0	10	0	5	0	0	0	9	10	1	Shorthand	0	0	0	0	1	4	
+naive/opportunity-v6:producer=0:pool=0	JACKPOT	22	branching	won	8	2	7	0	0|0|0|0|0|0|2	30	0	100	14	0	14	2	7	0	0	0	13	14	2	Epic	1	0	0	0	1	2	
+naive/opportunity-v6:producer=0:pool=0	JAZZ	29	branching	lost	0	10	3	3	0|0|10	12	0	41	4	0	6	0	3	0	0	0	6	6	2	Workshop	0	0	0	0	1	1	
+naive/opportunity-v6:producer=0:pool=0	JOURNEY	17	branching	won	9	1	7	0	0|0|0|0|0|0|1	33	0	105	14	0	14	2	7	0	0	0	14	14	5	Ballistics	1	0	0	0	1	5	
+naive/opportunity-v6:producer=0:pool=0	LETTERS	7	converging	won	9	1	1	0	1|0|0|0|0|0|0	36	0	118	14	0	14	2	7	0	0	0	14	14	2	Workshop	0	0	0	0	1	6	
+naive/opportunity-v6:producer=0:pool=0	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	32	0	105	16	0	16	2	8	0	0	0	14	16	4	Epic	1	0	0	0	1	8	
+naive/opportunity-v6:producer=0:pool=0	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	30	0	96	12	0	12	2	6	0	0	0	12	12	1	Workshop	0	0	0	0	1	3	
+naive/opportunity-v6:producer=0:pool=0	PUZZLE	26	branching	won	7	3	6	0	0|0|0|0|0|3	28	0	90	12	0	12	2	6	0	0	0	11	12	2	Epic	0	0	0	0	1	2	
+naive/opportunity-v6:producer=0:pool=0	QUEEN	14	branching	lost	0	10	3	5	0|0|5|3|2	22	0	70	8	0	10	0	5	0	0	0	10	10	2	Shorthand	0	0	0	0	1	3	
+naive/opportunity-v6:producer=0:pool=0	QUIZ	22	branching	lost	0	10	3	4	0|0|2|8	17	0	56	6	0	8	0	4	0	0	0	7	8	0	Ballistics	0	0	0	0	1	3	
+naive/opportunity-v6:producer=0:pool=0	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	40	0	128	18	0	18	2	9	0	0	0	13	18	5	Ballistics	1	0	0	0	1	8	
+naive/opportunity-v6:producer=0:pool=0	ROCKET	12	branching	won	8	2	6	0	0|0|0|0|0|2	29	0	93	12	0	12	2	6	0	0	0	12	12	2	Workshop	1	0	0	0	1	0	
+naive/opportunity-v6:producer=0:pool=0	STONE	5	independent	lost	0	10	1	5	3|2|2|1|2	25	0	77	8	0	10	0	5	0	0	0	10	10	2	Workshop	0	0	0	0	1	5	
+naive/opportunity-v6:producer=0:pool=0	STREAM	8	branching	won	4	6	1	0	2|3|0|0|0|1	25	0	83	12	0	12	2	6	0	0	0	11	12	2	Crosswords	0	0	0	0	1	6	
+naive/opportunity-v6:producer=0:pool=0	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	13	0	42	4	0	6	0	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+naive/opportunity-v6:producer=0:pool=0	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	37	0	117	16	0	16	2	8	0	0	0	15	16	3	Crosswords	2	0	0	0	1	5	
+naive/opportunity-v6:producer=0:pool=0	TREE	4	converging	won	10	0	0	0	0|0|0|0	20	0	63	8	0	8	2	4	0	0	0	8	8	0	Shorthand	1	0	0	0	1	3	
+naive/opportunity-v6:producer=0:pool=0	WATER	8	branching	won	1	9	4	0	0|0|0|2|7	25	0	78	10	0	10	2	5	0	0	0	10	10	2	Crosswords	1	0	0	0	1	4	
+naive/opportunity-v6:producer=1:pool=3	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	0	133	18	13	18	15	9	0	4	0	15	18	4	Shorthand	0	0	0	0	1	9	
+naive/opportunity-v6:producer=1:pool=3	AIR	3	converging	lost	0	10	3	3	0|0|10	14	0	45	4	6	6	6	3	0	0	0	6	6	1	Patron	0	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	40	0	126	16	7	16	9	8	0	2	0	14	16	0	Crosswords	0	0	0	0	1	7	
+naive/opportunity-v6:producer=1:pool=3	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	46	0	148	20	2	20	4	10	0	0	0	18	20	4	Ballistics	1	0	0	0	1	2	
+naive/opportunity-v6:producer=1:pool=3	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	43	0	136	20	2	20	4	10	0	0	0	19	20	5	Crosswords	0	0	0	0	1	2	
+naive/opportunity-v6:producer=1:pool=3	BLIZZARD	29	independent	won	6	4	1	0	3|1|0|0|0|0|0|0	35	0	116	16	8	16	10	8	0	1	0	16	16	4	Workshop	1	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	BOX	12	independent	lost	0	10	3	3	0|0|10	14	0	46	4	3	6	3	3	0	0	0	6	6	2	Ballistics	1	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	39	0	127	18	4	18	6	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	1	
+naive/opportunity-v6:producer=1:pool=3	CAT	5	converging	lost	0	10	2	3	0|2|8	15	0	45	4	1	6	1	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+naive/opportunity-v6:producer=1:pool=3	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	31	0	96	14	13	14	15	7	0	2	0	11	14	5	Shorthand	1	0	0	0	1	7	
+naive/opportunity-v6:producer=1:pool=3	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	35	0	116	16	8	16	10	8	0	1	0	16	16	3	Epic	0	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	FIRE	7	branching	won	3	7	4	0	0|0|0|7	17	0	56	8	3	8	5	4	0	0	0	8	8	2	Workshop	0	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	48	0	156	20	12	20	14	10	0	3	0	20	20	8	Crosswords	1	0	0	0	1	6	
+naive/opportunity-v6:producer=1:pool=3	GIZMO	17	branching	lost	0	10	1	5	1|0|0|4|5	24	0	79	8	9	10	9	5	0	1	0	9	10	1	Shorthand	0	0	0	0	1	4	
+naive/opportunity-v6:producer=1:pool=3	JACKPOT	22	branching	won	8	2	7	0	0|0|0|0|0|0|2	30	0	100	14	2	14	4	7	0	0	0	13	14	2	Epic	1	0	0	0	1	2	
+naive/opportunity-v6:producer=1:pool=3	JAZZ	29	branching	lost	0	10	3	3	0|0|10	12	0	41	4	1	6	1	3	0	0	0	6	6	2	Workshop	0	0	0	0	1	1	
+naive/opportunity-v6:producer=1:pool=3	JOURNEY	17	branching	won	9	1	7	0	0|0|0|0|0|0|1	33	0	105	14	11	14	13	7	0	2	0	14	14	5	Ballistics	1	0	0	0	1	5	
+naive/opportunity-v6:producer=1:pool=3	LETTERS	7	converging	won	9	1	1	0	1|0|0|0|0|0|0	36	0	118	14	8	14	10	7	0	1	0	14	14	2	Workshop	0	0	0	0	1	4	
+naive/opportunity-v6:producer=1:pool=3	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	32	0	105	16	8	16	10	8	0	3	0	14	16	4	Epic	1	0	0	0	1	8	
+naive/opportunity-v6:producer=1:pool=3	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	30	0	96	12	3	12	5	6	0	0	0	12	12	1	Workshop	0	0	0	0	1	2	
+naive/opportunity-v6:producer=1:pool=3	PUZZLE	26	branching	won	7	3	6	0	0|0|0|0|0|3	28	0	90	12	2	12	4	6	0	0	0	11	12	2	Epic	0	0	0	0	1	2	
+naive/opportunity-v6:producer=1:pool=3	QUEEN	14	branching	lost	0	10	3	5	0|0|5|3|2	22	0	70	8	8	10	8	5	0	1	0	10	10	2	Shorthand	0	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	QUIZ	22	branching	lost	0	10	3	4	0|0|2|8	17	0	56	6	3	8	3	4	0	0	0	7	8	0	Ballistics	0	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	40	0	128	18	19	18	21	9	0	4	2	13	18	5	Ballistics	1	0	0	0	1	8	
+naive/opportunity-v6:producer=1:pool=3	ROCKET	12	branching	won	8	2	6	0	0|0|0|0|0|2	29	0	93	12	0	12	2	6	0	0	0	12	12	2	Workshop	1	0	0	0	1	0	
+naive/opportunity-v6:producer=1:pool=3	STONE	5	independent	lost	0	10	1	5	3|2|2|1|2	25	0	77	8	7	10	7	5	0	1	0	10	10	2	Workshop	0	0	0	0	1	5	
+naive/opportunity-v6:producer=1:pool=3	STREAM	8	branching	won	4	6	1	0	2|3|0|0|0|1	25	0	83	12	6	12	8	6	0	1	0	11	12	2	Crosswords	0	0	0	0	1	1	
+naive/opportunity-v6:producer=1:pool=3	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	13	0	42	4	3	6	3	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	37	0	117	16	9	16	11	8	0	2	0	15	16	3	Crosswords	2	0	0	0	1	5	
+naive/opportunity-v6:producer=1:pool=3	TREE	4	converging	won	10	0	0	0	0|0|0|0	20	0	63	8	3	8	5	4	0	0	0	8	8	0	Shorthand	1	0	0	0	1	3	
+naive/opportunity-v6:producer=1:pool=3	WATER	8	branching	won	1	9	4	0	0|0|0|2|7	25	0	78	10	5	10	7	5	0	0	0	10	10	2	Crosswords	1	0	0	0	1	4	
+naive/opportunity-v6:reward=1	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	0	133	9	26	18	19	9	0	4	2	15	18	4	Shorthand	0	0	0	0	1	8	
+naive/opportunity-v6:reward=1	AIR	3	converging	lost	0	10	3	3	0|0|10	14	0	45	2	9	6	7	3	0	0	0	6	6	1	Patron	0	0	0	0	1	3	
+naive/opportunity-v6:reward=1	AIRCRAFT	13	branching	won	7	3	8	0	0|0|0|0|0|0|0|3	27	0	85	8	0	8	2	4	0	0	0	11	12	2	Crosswords	1	0	0	0	1	0	
+naive/opportunity-v6:reward=1	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	42	0	134	10	24	18	18	9	0	3	1	17	19	6	Ballistics	2	0	0	0	1	7	
+naive/opportunity-v6:reward=1	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	40	0	128	10	5	14	3	7	0	0	0	17	17	5	Crosswords	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	BLIZZARD	29	independent	lost	0	10	1	3	3|4|3	12	0	37	2	0	4	0	2	0	0	0	5	5	2	Workshop	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	BOX	12	independent	lost	0	10	3	3	0|0|10	14	0	46	2	6	6	4	3	0	0	0	6	6	2	Ballistics	1	0	0	0	1	3	
+naive/opportunity-v6:reward=1	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	32	0	105	9	2	10	3	5	0	0	0	13	14	2	Shorthand	0	0	0	0	1	1	
+naive/opportunity-v6:reward=1	CAT	5	converging	lost	0	10	2	3	0|3|7	14	0	43	2	0	4	0	2	0	0	0	5	5	0	Workshop	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	31	0	96	7	20	14	15	7	0	2	0	11	14	5	Shorthand	1	0	0	0	1	7	
+naive/opportunity-v6:reward=1	ELEPHANT	13	independent	lost	0	10	2	6	0|2|0|0|0|8	20	0	64	5	0	6	1	3	0	0	0	9	9	1	Epic	1	0	0	0	1	0	
+naive/opportunity-v6:reward=1	FIRE	7	branching	lost	0	10	3	4	0|0|3|7	13	0	42	3	0	4	1	2	0	0	0	6	6	2	Workshop	1	0	0	0	1	0	
+naive/opportunity-v6:reward=1	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	45	0	145	10	17	16	13	8	0	2	0	18	18	8	Crosswords	2	0	0	0	1	5	
+naive/opportunity-v6:reward=1	GIZMO	17	branching	lost	0	10	1	5	1|0|0|8|1	19	0	63	4	10	8	8	4	0	0	0	8	9	1	Shorthand	0	0	0	0	1	4	
+naive/opportunity-v6:reward=1	JACKPOT	22	branching	lost	0	10	4	5	0|0|0|8|2	16	0	53	4	4	6	4	3	0	0	0	8	8	2	Epic	0	0	0	0	1	2	
+naive/opportunity-v6:reward=1	JAZZ	29	branching	lost	0	10	2	3	0|5|5	12	0	38	2	4	4	4	2	0	0	0	5	5	2	Workshop	1	0	0	0	1	1	
+naive/opportunity-v6:reward=1	JOURNEY	17	branching	won	9	1	7	0	0|0|0|0|0|0|1	22	0	73	7	0	8	1	4	0	0	0	11	11	2	Ballistics	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	LETTERS	7	converging	won	9	1	1	0	1|0|0|0|0|0|0	31	0	95	7	9	12	6	6	0	0	0	13	13	3	Workshop	0	0	0	0	1	4	
+naive/opportunity-v6:reward=1	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	32	0	105	8	16	16	10	8	0	3	0	14	16	4	Epic	1	0	0	0	1	8	
+naive/opportunity-v6:reward=1	ORANGE	7	branching	won	5	5	6	0	0|0|0|0|0|5	22	0	68	6	0	6	2	3	0	0	0	9	9	2	Workshop	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	PUZZLE	26	branching	lost	0	10	4	6	0|0|0|1|7|2	20	0	63	5	0	6	1	3	0	0	0	8	9	2	Epic	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	QUEEN	14	branching	lost	0	10	2	4	0|5|3|2	14	0	45	3	0	4	1	2	0	0	0	6	6	3	Shorthand	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	QUIZ	22	branching	lost	0	10	3	4	0|0|2|8	17	0	56	3	6	8	3	4	0	0	0	7	8	0	Ballistics	0	0	0	0	1	2	
+naive/opportunity-v6:reward=1	QUIZZICAL	38	independent	won	1	9	1	0	2|2|0|0|0|0|0|2|3	31	0	99	9	0	10	1	5	0	0	0	12	14	3	Ballistics	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	ROCKET	12	branching	lost	0	10	3	4	0|0|5|5	12	0	39	3	0	4	1	2	0	0	0	5	6	0	Workshop	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	STONE	5	independent	lost	0	10	1	5	3|2|2|1|2	25	0	77	4	12	10	8	5	0	1	0	10	10	2	Workshop	0	0	0	0	1	5	
+naive/opportunity-v6:reward=1	STREAM	8	branching	won	4	6	1	0	2|3|0|0|0|1	25	0	83	6	7	12	3	6	0	0	0	11	12	2	Crosswords	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	13	0	42	2	6	6	4	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+naive/opportunity-v6:reward=1	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	29	0	95	8	10	12	8	6	0	0	0	13	14	2	Crosswords	4	0	0	0	1	4	
+naive/opportunity-v6:reward=1	TREE	4	converging	won	4	6	4	0	0|0|0|6	13	0	41	4	0	4	2	2	0	0	0	5	6	1	Shorthand	0	0	0	0	1	0	
+naive/opportunity-v6:reward=1	WATER	8	branching	lost	0	10	4	5	0|0|0|3|7	20	0	62	4	14	8	12	4	0	2	0	8	9	0	Crosswords	0	0	0	0	1	4	
+naive/wordplay-v5	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	40	0	127	9	32	16	25	8	0	8	8	17	17	6	Shorthand	1	0	0	0	2	0	
+naive/wordplay-v5	AIR	3	converging	lost	0	10	1	3	3|3|4	12	0	38	2	58	4	56	2	0	2	1	5	5	1	Patron	0	0	0	0	2	0	
+naive/wordplay-v5	AIRCRAFT	13	branching	lost	0	10	1	4	3|4|0|3	12	0	36	3	0	2	1	1	0	0	0	4	5	0	Crosswords	0	0	0	0	3	0	
+naive/wordplay-v5	ASSESSMENT	12	independent	won	3	7	1	0	7|0|0|0|0|0|0|0|0|0	41	0	132	10	52	18	44	9	0	9	9	18	19	6	Ballistics	4	0	0	0	2	0	
+naive/wordplay-v5	BLACKBERRY	23	converging	lost	0	10	1	2	8|2	5	0	15	1	10	0	11	0	0	0	0	2	2	1	Crosswords	0	0	0	0	0	0	
+naive/wordplay-v5	BLIZZARD	29	independent	lost	0	10	1	3	3|5|2	6	0	18	2	0	2	0	1	0	0	0	2	4	0	Workshop	0	0	0	0	3	0	
+naive/wordplay-v5	BOX	12	independent	lost	0	10	1	3	5|4|1	12	0	40	2	31	4	29	2	0	2	1	5	5	1	Ballistics	0	0	0	0	2	0	
+naive/wordplay-v5	BUTTERFLY	17	independent	lost	0	10	1	2	4|6	5	0	17	1	0	0	1	0	0	0	0	2	2	1	Shorthand	0	0	0	0	0	0	
+naive/wordplay-v5	CAT	5	converging	lost	0	10	2	2	0|10	5	0	16	1	0	0	1	0	0	0	0	1	2	0	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	28	0	89	7	374	12	369	6	0	6	6	13	13	4	Shorthand	1	0	0	0	2	0	
+naive/wordplay-v5	ELEPHANT	13	independent	lost	0	10	1	2	4|6	5	0	17	1	0	0	1	0	0	0	0	2	2	0	Epic	0	0	0	0	0	0	
+naive/wordplay-v5	FIRE	7	branching	lost	0	10	1	2	4|6	3	0	9	1	0	0	1	0	0	0	0	1	2	0	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5	FIRESTORMS	15	branching	won	5	5	1	0	2|3|0|0|0|0|0|0|0|0	39	0	124	10	56	12	54	6	0	3	2	14	16	2	Crosswords	0	0	0	0	3	0	
+naive/wordplay-v5	GIZMO	17	branching	lost	0	10	1	2	7|3	3	0	9	1	0	0	1	0	0	0	0	0	2	0	Shorthand	0	0	0	0	0	0	
+naive/wordplay-v5	JACKPOT	22	branching	won	2	8	6	0	0|0|0|0|0|4|4	28	0	89	7	130	10	127	5	0	5	5	12	12	5	Epic	0	0	0	0	3	0	
+naive/wordplay-v5	JAZZ	29	branching	lost	0	10	1	2	4|6	4	0	12	1	0	0	1	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5	JOURNEY	17	branching	won	6	4	7	0	0|0|0|0|0|0|4	30	0	98	7	146	10	143	5	0	5	5	10	12	3	Ballistics	1	0	0	0	3	0	
+naive/wordplay-v5	LETTERS	7	converging	won	4	6	1	0	6|0|0|0|0|0|0	24	0	83	7	48	8	47	4	0	1	0	10	11	4	Workshop	0	0	0	0	3	0	
+naive/wordplay-v5	MOUNTAIN	10	converging	won	4	6	1	0	6|0|0|0|0|0|0|0	34	0	105	8	163	14	157	7	0	7	7	14	15	1	Epic	0	0	0	0	2	0	
+naive/wordplay-v5	ORANGE	7	branching	lost	0	10	1	6	1|5|0|0|0|4	22	0	69	5	14	6	13	3	0	0	0	9	9	3	Workshop	0	0	0	0	3	0	
+naive/wordplay-v5	PUZZLE	26	branching	lost	0	10	1	2	8|2	4	0	12	1	0	0	1	0	0	0	0	2	2	1	Epic	0	0	0	0	0	0	
+naive/wordplay-v5	QUEEN	14	branching	lost	0	10	1	2	5|5	4	0	13	1	0	0	1	0	0	0	0	2	2	0	Shorthand	0	0	0	0	0	0	
+naive/wordplay-v5	QUIZ	22	branching	lost	0	10	1	3	2|6|2	8	0	25	2	0	2	0	1	0	0	0	1	4	0	Ballistics	0	0	0	0	3	0	
+naive/wordplay-v5	QUIZZICAL	38	independent	lost	0	10	1	3	2|6|2	7	0	22	2	0	2	0	1	0	0	0	1	4	0	Ballistics	0	0	0	0	3	0	
+naive/wordplay-v5	ROCKET	12	branching	lost	0	10	1	2	8|2	4	0	13	1	0	0	1	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5	STONE	5	independent	lost	0	10	1	2	6|4	5	0	16	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5	STREAM	8	branching	lost	0	10	1	2	5|5	5	0	16	1	0	0	1	0	0	0	0	2	2	1	Crosswords	0	0	0	0	0	0	
+naive/wordplay-v5	TRAMPOLINE	14	independent	lost	0	10	1	3	6|3|1	11	0	33	2	0	2	0	1	0	0	0	4	4	0	Workshop	0	0	0	0	3	0	
+naive/wordplay-v5	TREASURE	8	independent	won	9	1	1	0	1|0|0|0|0|0|0|0	33	0	106	8	330	12	326	6	0	6	6	14	14	2	Crosswords	3	0	0	0	3	0	
+naive/wordplay-v5	TREE	4	converging	lost	0	10	2	4	0|1|4|5	12	0	39	3	68	4	67	2	0	1	1	6	6	2	Shorthand	0	0	0	0	3	0	
+naive/wordplay-v5	WATER	8	branching	lost	0	10	2	4	0|5|4|1	11	0	35	3	0	2	1	1	0	0	0	4	5	1	Crosswords	0	0	0	0	3	0	
+naive/wordplay-v5:opening=2:reward=2	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	0	133	18	277	18	279	9	0	8	7	15	18	4	Shorthand	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	AIR	3	converging	lost	0	10	3	3	0|0|10	14	0	45	4	38	6	38	3	0	2	1	6	6	1	Patron	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	40	0	126	16	70	16	72	8	0	6	5	14	16	0	Crosswords	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	46	0	148	20	24	20	26	10	0	9	9	18	20	4	Ballistics	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	43	0	136	20	65	20	67	10	0	1	1	19	20	5	Crosswords	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	BLIZZARD	29	independent	won	6	4	1	0	3|1|0|0|0|0|0|0	35	0	116	16	72	16	74	8	0	2	2	16	16	4	Workshop	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	BOX	12	independent	lost	0	10	3	3	0|0|10	14	0	46	4	31	6	31	3	0	2	1	6	6	2	Ballistics	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	39	0	127	18	5	18	7	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	CAT	5	converging	lost	0	10	2	3	0|2|8	15	0	45	4	1	6	1	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	31	0	96	14	322	14	324	7	0	6	6	11	14	5	Shorthand	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	35	0	116	16	37	16	39	8	0	2	1	16	16	3	Epic	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	FIRE	7	branching	won	3	7	4	0	0|0|0|7	17	0	56	8	85	8	87	4	0	2	2	8	8	2	Workshop	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	48	0	156	20	161	20	163	10	0	4	4	20	20	8	Crosswords	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	GIZMO	17	branching	lost	0	10	1	5	1|0|0|4|5	24	0	79	8	84	10	84	5	0	3	3	9	10	1	Shorthand	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	JACKPOT	22	branching	won	8	2	7	0	0|0|0|0|0|0|2	30	0	100	14	24	14	26	7	0	1	1	13	14	2	Epic	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	JAZZ	29	branching	lost	0	10	3	3	0|0|10	12	0	41	4	5	6	5	3	0	1	0	6	6	2	Workshop	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	JOURNEY	17	branching	won	9	1	7	0	0|0|0|0|0|0|1	33	0	105	14	99	14	101	7	0	4	3	14	14	5	Ballistics	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	LETTERS	7	converging	won	9	1	1	0	1|0|0|0|0|0|0	36	0	118	14	82	14	84	7	0	4	1	14	14	2	Workshop	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	32	0	105	16	90	16	92	8	0	7	7	14	16	4	Epic	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	30	0	96	12	67	12	69	6	0	1	1	12	12	1	Workshop	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	PUZZLE	26	branching	won	7	3	6	0	0|0|0|0|0|3	28	0	90	12	83	12	85	6	0	1	1	11	12	2	Epic	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	QUEEN	14	branching	lost	0	10	3	5	0|0|5|3|2	22	0	70	8	276	10	276	5	0	2	2	10	10	2	Shorthand	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	QUIZ	22	branching	lost	0	10	3	4	0|0|2|8	17	0	56	6	9	8	9	4	0	2	0	7	8	0	Ballistics	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	40	0	128	18	433	18	435	9	0	7	7	13	18	5	Ballistics	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	ROCKET	12	branching	won	8	2	6	0	0|0|0|0|0|2	29	0	93	12	0	12	2	6	0	0	0	12	12	2	Workshop	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	STONE	5	independent	lost	0	10	1	5	3|2|2|1|2	25	0	77	8	76	10	76	5	0	4	3	10	10	2	Workshop	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	STREAM	8	branching	won	4	6	1	0	2|3|0|0|0|1	25	0	83	12	7	12	9	6	0	1	0	11	12	2	Crosswords	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	13	0	42	4	46	6	46	3	0	2	2	5	6	2	Workshop	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	37	0	117	16	108	16	110	8	0	3	3	15	16	3	Crosswords	2	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	TREE	4	converging	won	10	0	0	0	0|0|0|0	20	0	63	8	54	8	56	4	0	2	2	8	8	0	Shorthand	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2	WATER	8	branching	won	1	9	4	0	0|0|0|2|7	25	0	78	10	87	10	89	5	0	3	2	10	10	2	Crosswords	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	0	133	18	26	18	28	9	0	6	4	15	18	4	Shorthand	0	0	0	0	1	8	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	AIR	3	converging	lost	0	10	3	3	0|0|10	14	0	45	4	9	6	9	3	0	1	0	6	6	1	Patron	0	0	0	0	1	3	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	40	0	126	16	14	16	16	8	0	4	1	14	16	0	Crosswords	0	0	0	0	1	7	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	46	0	148	20	4	20	6	10	0	0	0	18	20	4	Ballistics	1	0	0	0	1	2	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	43	0	136	20	4	20	6	10	0	0	0	19	20	5	Crosswords	0	0	0	0	1	2	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	BLIZZARD	29	independent	won	6	4	1	0	3|1|0|0|0|0|0|0	35	0	116	16	13	16	15	8	0	2	0	16	16	4	Workshop	1	0	0	0	1	3	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	BOX	12	independent	lost	0	10	3	3	0|0|10	14	0	46	4	6	6	6	3	0	0	0	6	6	2	Ballistics	1	0	0	0	1	3	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	39	0	127	18	5	18	7	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	CAT	5	converging	lost	0	10	2	3	0|2|8	15	0	45	4	1	6	1	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	31	0	96	14	20	14	22	7	0	4	2	11	14	5	Shorthand	1	0	0	0	1	7	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	35	0	116	16	13	16	15	8	0	2	0	16	16	3	Epic	0	0	0	0	1	3	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	FIRE	7	branching	won	3	7	4	0	0|0|0|7	17	0	56	8	6	8	8	4	0	0	0	8	8	2	Workshop	0	0	0	0	1	3	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	48	0	156	20	20	20	22	10	0	4	2	20	20	8	Crosswords	1	0	0	0	1	6	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	GIZMO	17	branching	lost	0	10	1	5	1|0|0|4|5	24	0	79	8	14	10	14	5	0	2	0	9	10	1	Shorthand	0	0	0	0	1	4	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	JACKPOT	22	branching	won	8	2	7	0	0|0|0|0|0|0|2	30	0	100	14	4	14	6	7	0	0	0	13	14	2	Epic	1	0	0	0	1	2	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	JAZZ	29	branching	lost	0	10	3	3	0|0|10	12	0	41	4	2	6	2	3	0	0	0	6	6	2	Workshop	0	0	0	0	1	1	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	JOURNEY	17	branching	won	9	1	7	0	0|0|0|0|0|0|1	33	0	105	14	19	14	21	7	0	3	1	14	14	5	Ballistics	1	0	0	0	1	5	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	LETTERS	7	converging	won	9	1	1	0	1|0|0|0|0|0|0	36	0	118	14	14	14	16	7	0	3	0	14	14	2	Workshop	0	0	0	0	1	4	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	32	0	105	16	16	16	18	8	0	5	2	14	16	4	Epic	1	0	0	0	1	8	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	30	0	96	12	5	12	7	6	0	0	0	12	12	1	Workshop	0	0	0	0	1	2	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	PUZZLE	26	branching	won	7	3	6	0	0|0|0|0|0|3	28	0	90	12	4	12	6	6	0	0	0	11	12	2	Epic	0	0	0	0	1	2	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	QUEEN	14	branching	lost	0	10	3	5	0|0|5|3|2	22	0	70	8	12	10	12	5	0	1	0	10	10	2	Shorthand	0	0	0	0	1	3	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	QUIZ	22	branching	lost	0	10	3	4	0|0|2|8	17	0	56	6	6	8	6	4	0	1	0	7	8	0	Ballistics	0	0	0	0	1	2	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	40	0	128	18	28	18	30	9	0	5	4	13	18	5	Ballistics	1	0	0	0	1	8	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ROCKET	12	branching	won	8	2	6	0	0|0|0|0|0|2	29	0	93	12	0	12	2	6	0	0	0	12	12	2	Workshop	1	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	STONE	5	independent	lost	0	10	1	5	3|2|2|1|2	25	0	77	8	12	10	12	5	0	2	0	10	10	2	Workshop	0	0	0	0	1	5	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	STREAM	8	branching	won	4	6	1	0	2|3|0|0|0|1	25	0	83	12	7	12	9	6	0	1	0	11	12	2	Crosswords	0	0	0	0	1	0	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	13	0	42	4	6	6	6	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	37	0	117	16	17	16	19	8	0	3	1	15	16	3	Crosswords	2	0	0	0	1	5	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	TREE	4	converging	won	10	0	0	0	0|0|0|0	20	0	63	8	6	8	8	4	0	0	0	8	8	0	Shorthand	1	0	0	0	1	3	
+naive/wordplay-v5:opening=2:reward=2:producer=2:pool=4	WATER	8	branching	won	1	9	4	0	0|0|0|2|7	25	0	78	10	10	10	12	5	0	1	0	10	10	2	Crosswords	1	0	0	0	1	4	
+naive/wordplay-v5:producer=2:pool=4	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	40	0	124	9	10	14	5	7	0	0	0	16	16	5	Shorthand	1	0	0	0	2	4	
+naive/wordplay-v5:producer=2:pool=4	AIR	3	converging	lost	0	10	1	3	3|3|4	12	0	38	2	12	4	10	2	0	0	0	5	5	1	Patron	0	0	0	0	2	3	
+naive/wordplay-v5:producer=2:pool=4	AIRCRAFT	13	branching	lost	0	10	1	4	3|4|0|3	12	0	36	3	0	2	1	1	0	0	0	4	5	0	Crosswords	0	0	0	0	3	0	
+naive/wordplay-v5:producer=2:pool=4	ASSESSMENT	12	independent	won	3	7	1	0	7|0|0|0|0|0|0|0|0|0	39	0	125	10	11	16	5	8	0	0	0	17	18	5	Ballistics	2	0	0	0	2	5	
+naive/wordplay-v5:producer=2:pool=4	BLACKBERRY	23	converging	lost	0	10	1	2	8|2	5	0	15	1	2	0	3	0	0	0	0	2	2	1	Crosswords	0	0	0	0	0	1	
+naive/wordplay-v5:producer=2:pool=4	BLIZZARD	29	independent	lost	0	10	1	3	3|5|2	6	0	18	2	0	2	0	1	0	0	0	2	4	0	Workshop	0	0	0	0	3	0	
+naive/wordplay-v5:producer=2:pool=4	BOX	12	independent	lost	0	10	1	3	5|4|1	12	0	40	2	6	4	4	2	0	0	0	5	5	1	Ballistics	0	0	0	0	2	3	
+naive/wordplay-v5:producer=2:pool=4	BUTTERFLY	17	independent	lost	0	10	1	2	4|6	5	0	17	1	0	0	1	0	0	0	0	2	2	1	Shorthand	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	CAT	5	converging	lost	0	10	2	2	0|10	5	0	16	1	0	0	1	0	0	0	0	1	2	0	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	28	0	89	7	24	12	19	6	0	4	1	13	13	4	Shorthand	1	0	0	0	2	7	
+naive/wordplay-v5:producer=2:pool=4	ELEPHANT	13	independent	lost	0	10	1	2	4|6	5	0	17	1	0	0	1	0	0	0	0	2	2	0	Epic	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	FIRE	7	branching	lost	0	10	1	2	4|6	3	0	9	1	0	0	1	0	0	0	0	1	2	0	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	FIRESTORMS	15	branching	won	5	5	1	0	2|3|0|0|0|0|0|0|0|0	39	0	124	10	13	12	11	6	0	1	0	14	16	2	Crosswords	0	0	0	0	3	4	
+naive/wordplay-v5:producer=2:pool=4	GIZMO	17	branching	lost	0	10	1	2	7|3	3	0	9	1	0	0	1	0	0	0	0	0	2	0	Shorthand	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	JACKPOT	22	branching	won	2	8	6	0	0|0|0|0|0|4|4	28	0	89	7	12	10	9	5	0	2	0	12	12	5	Epic	0	0	0	0	3	6	
+naive/wordplay-v5:producer=2:pool=4	JAZZ	29	branching	lost	0	10	1	2	4|6	4	0	12	1	0	0	1	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	JOURNEY	17	branching	won	6	4	7	0	0|0|0|0|0|0|4	30	0	98	7	12	10	9	5	0	2	0	10	12	3	Ballistics	1	0	0	0	3	6	
+naive/wordplay-v5:producer=2:pool=4	LETTERS	7	converging	won	4	6	1	0	6|0|0|0|0|0|0	24	0	83	7	10	8	9	4	0	0	0	10	11	4	Workshop	0	0	0	0	3	2	
+naive/wordplay-v5:producer=2:pool=4	MOUNTAIN	10	converging	won	4	6	1	0	6|0|0|0|0|0|0|0	34	0	105	8	16	14	10	7	0	3	0	14	15	1	Epic	0	0	0	0	2	8	
+naive/wordplay-v5:producer=2:pool=4	ORANGE	7	branching	lost	0	10	1	6	1|5|0|0|0|4	22	0	69	5	4	6	3	3	0	0	0	9	9	3	Workshop	0	0	0	0	3	1	
+naive/wordplay-v5:producer=2:pool=4	PUZZLE	26	branching	lost	0	10	1	2	8|2	4	0	12	1	0	0	1	0	0	0	0	2	2	1	Epic	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	QUEEN	14	branching	lost	0	10	1	2	5|5	4	0	13	1	0	0	1	0	0	0	0	2	2	0	Shorthand	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	QUIZ	22	branching	lost	0	10	1	3	2|6|2	8	0	25	2	0	2	0	1	0	0	0	1	4	0	Ballistics	0	0	0	0	3	0	
+naive/wordplay-v5:producer=2:pool=4	QUIZZICAL	38	independent	lost	0	10	1	3	2|6|2	7	0	22	2	0	2	0	1	0	0	0	1	4	0	Ballistics	0	0	0	0	3	0	
+naive/wordplay-v5:producer=2:pool=4	ROCKET	12	branching	lost	0	10	1	2	8|2	4	0	13	1	0	0	1	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	STONE	5	independent	lost	0	10	1	2	6|4	5	0	16	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	STREAM	8	branching	lost	0	10	1	2	5|5	5	0	16	1	0	0	1	0	0	0	0	2	2	1	Crosswords	0	0	0	0	0	0	
+naive/wordplay-v5:producer=2:pool=4	TRAMPOLINE	14	independent	lost	0	10	1	3	6|3|1	11	0	33	2	0	2	0	1	0	0	0	4	4	0	Workshop	0	0	0	0	3	0	
+naive/wordplay-v5:producer=2:pool=4	TREASURE	8	independent	won	9	1	1	0	1|0|0|0|0|0|0|0	33	0	106	8	28	12	24	6	0	5	3	14	14	2	Crosswords	3	0	0	0	3	7	
+naive/wordplay-v5:producer=2:pool=4	TREE	4	converging	lost	0	10	2	4	0|1|4|5	12	0	39	3	6	4	5	2	0	0	0	6	6	2	Shorthand	0	0	0	0	3	2	
+naive/wordplay-v5:producer=2:pool=4	WATER	8	branching	lost	0	10	2	4	0|5|4|1	11	0	35	3	0	2	1	1	0	0	0	4	5	1	Crosswords	0	0	0	0	3	0	
+planner/opportunity-v6	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	46	2	159	18	28	42	6	10	0	2	0	17	19	4	Shorthand	2	1	0	2	1	9	Edge|Tempo
+planner/opportunity-v6	AIR	3	converging	won	10	0	0	0	0|0|0	16	0	51	6	15	15	8	3	0	0	0	6	6	2	Patron	2	1	1	1	1	3	Edge
+planner/opportunity-v6	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	37	4	135	16	12	25	5	8	0	0	0	15	16	4	Crosswords	1	1	0	1	1	5	Focus
+planner/opportunity-v6	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	37	0	145	20	17	29	10	8	0	0	0	17	18	6	Ballistics	1	2	2	1	1	4	Tempo
+planner/opportunity-v6	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	44	0	152	20	10	25	7	10	0	0	0	19	20	4	Crosswords	3	2	0	0	1	3	
+planner/opportunity-v6	BLIZZARD	29	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	30	7	121	16	0	16	2	8	0	0	0	16	16	4	Workshop	1	0	0	0	1	0	
+planner/opportunity-v6	BOX	12	independent	won	5	5	3	0	0|0|5	15	0	49	6	6	9	5	3	0	0	0	6	6	2	Ballistics	1	0	1	0	1	3	
+planner/opportunity-v6	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	2	138	18	18	27	11	9	0	1	0	17	18	3	Shorthand	2	0	2	0	1	5	
+planner/opportunity-v6	CAT	5	converging	won	2	8	3	0	0|0|8	13	0	47	6	0	6	2	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+planner/opportunity-v6	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	30	2	101	14	16	21	11	6	0	1	0	12	13	4	Shorthand	3	1	1	1	1	7	Tempo
+planner/opportunity-v6	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	28	0	119	16	0	16	2	8	0	0	0	16	16	5	Epic	2	0	0	0	1	0	
+planner/opportunity-v6	FIRE	7	branching	won	10	0	0	0	0|0|0|0	17	2	62	8	4	10	4	4	0	0	0	8	8	2	Workshop	3	2	0	0	1	2	
+planner/opportunity-v6	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	42	10	174	20	26	37	11	10	0	4	1	18	20	4	Crosswords	3	0	4	1	1	7	Tempo
+planner/opportunity-v6	GIZMO	17	branching	won	10	0	0	0	0|0|0|0|0	20	2	79	10	0	10	2	5	0	0	0	9	10	4	Shorthand	0	0	0	0	1	0	
+planner/opportunity-v6	JACKPOT	22	branching	won	2	8	6	0	0|0|0|0|0|5|3	29	2	112	14	10	19	7	7	0	0	0	13	14	2	Epic	0	2	1	0	1	3	
+planner/opportunity-v6	JAZZ	29	branching	lost	0	10	3	4	0|0|5|5	14	0	61	6	4	8	4	4	0	0	0	8	8	1	Workshop	0	0	0	0	1	0	
+planner/opportunity-v6	JOURNEY	17	branching	won	8	2	7	0	0|0|0|0|0|0|2	30	5	113	14	17	26	7	7	0	0	0	14	14	6	Ballistics	0	1	1	1	1	5	Orbit
+planner/opportunity-v6	LETTERS	7	converging	won	10	0	0	0	0|0|0|0|0|0|0	36	0	120	14	13	22	7	7	0	0	0	14	14	3	Workshop	0	0	0	1	1	4	Tempo
+planner/opportunity-v6	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	25	0	105	16	0	16	2	8	0	0	0	14	16	3	Epic	0	0	0	0	1	0	
+planner/opportunity-v6	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	19	5	83	12	0	12	2	4	0	0	0	10	10	1	Workshop	0	1	1	0	1	0	
+planner/opportunity-v6	PUZZLE	26	branching	won	10	0	0	0	0|0|0|0|0|0	20	3	96	12	10	18	6	6	0	0	0	10	12	3	Epic	0	0	1	0	1	4	
+planner/opportunity-v6	QUEEN	14	branching	won	10	0	0	0	0|0|0|0|0	20	0	72	10	10	15	7	4	0	0	0	8	9	5	Shorthand	0	2	0	1	1	5	Tempo
+planner/opportunity-v6	QUIZ	22	branching	lost	0	10	4	4	0|0|0|10	13	0	59	6	2	8	2	4	0	0	0	7	8	2	Ballistics	0	0	0	0	1	1	
+planner/opportunity-v6	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	45	2	147	18	14	29	5	8	0	0	0	14	17	2	Ballistics	2	8	0	1	1	7	Orbit
+planner/opportunity-v6	ROCKET	12	branching	won	9	1	6	0	0|0|0|0|0|1	29	0	96	12	0	12	2	6	0	0	0	12	12	4	Workshop	1	0	0	0	1	0	
+planner/opportunity-v6	STONE	5	independent	won	8	2	1	0	2|0|0|0|0	19	0	83	10	0	10	2	5	0	0	0	10	10	1	Workshop	0	0	0	0	1	0	
+planner/opportunity-v6	STREAM	8	branching	won	5	5	2	0	0|2|0|0|2|1	26	0	79	12	0	11	3	5	0	0	0	10	11	1	Crosswords	2	1	0	0	1	0	
+planner/opportunity-v6	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	13	2	48	4	10	8	8	3	0	0	0	5	6	2	Workshop	1	2	0	0	1	3	
+planner/opportunity-v6	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	35	0	120	16	20	32	6	7	0	0	0	14	15	0	Crosswords	1	0	0	2	1	6	Tempo|Focus
+planner/opportunity-v6	TREE	4	converging	won	10	0	0	0	0|0|0|0	21	0	65	8	6	8	8	4	0	0	0	8	8	0	Shorthand	1	0	0	0	1	3	
+planner/opportunity-v6	WATER	8	branching	won	10	0	0	0	0|0|0|0|0	29	0	88	10	10	15	7	6	0	0	0	10	11	2	Crosswords	1	0	0	0	1	3	
+planner/opportunity-v6:producer=0:pool=0	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	32	2	128	18	0	18	2	7	0	0	0	14	16	2	Shorthand	3	1	1	0	1	9	
+planner/opportunity-v6:producer=0:pool=0	AIR	3	converging	won	4	6	3	0	0|0|6	14	0	50	6	0	6	2	3	0	0	0	6	6	1	Patron	0	0	0	0	1	3	
+planner/opportunity-v6:producer=0:pool=0	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	33	5	127	16	0	15	3	7	0	0	0	14	15	3	Crosswords	3	1	0	0	1	6	
+planner/opportunity-v6:producer=0:pool=0	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	36	4	147	20	0	20	2	10	0	0	0	18	20	5	Ballistics	0	0	0	0	1	5	
+planner/opportunity-v6:producer=0:pool=0	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	41	0	143	20	0	20	2	9	0	0	0	18	19	4	Crosswords	3	2	0	0	1	3	
+planner/opportunity-v6:producer=0:pool=0	BLIZZARD	29	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	30	7	121	16	0	16	2	8	0	0	0	16	16	4	Workshop	1	0	0	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	BOX	12	independent	won	4	6	3	0	0|0|6	15	0	48	6	0	6	2	3	0	0	0	6	6	2	Ballistics	1	0	0	0	1	3	
+planner/opportunity-v6:producer=0:pool=0	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	2	135	18	0	18	2	9	0	0	0	17	18	3	Shorthand	2	0	0	0	1	5	
+planner/opportunity-v6:producer=0:pool=0	CAT	5	converging	won	2	8	3	0	0|0|8	13	0	47	6	0	6	2	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	27	0	97	14	0	13	3	6	0	0	0	12	13	3	Shorthand	0	1	0	0	1	7	
+planner/opportunity-v6:producer=0:pool=0	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	28	0	119	16	0	16	2	8	0	0	0	16	16	5	Epic	2	0	0	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	FIRE	7	branching	won	10	0	0	0	0|0|0|0	15	2	56	8	0	8	2	4	0	0	0	8	8	2	Workshop	2	0	0	0	1	2	
+planner/opportunity-v6:producer=0:pool=0	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	38	10	162	20	0	20	2	10	0	0	0	18	20	4	Crosswords	3	0	0	0	1	7	
+planner/opportunity-v6:producer=0:pool=0	GIZMO	17	branching	won	10	0	0	0	0|0|0|0|0	20	2	79	10	0	10	2	5	0	0	0	9	10	4	Shorthand	0	0	0	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	JACKPOT	22	branching	lost	0	10	6	7	0|0|0|0|0|6|4	25	2	99	12	0	13	1	6	0	0	0	12	13	2	Epic	0	1	0	0	1	3	
+planner/opportunity-v6:producer=0:pool=0	JAZZ	29	branching	lost	0	10	3	4	0|0|5|5	14	0	61	6	0	8	0	4	0	0	0	8	8	1	Workshop	0	0	0	0	1	2	
+planner/opportunity-v6:producer=0:pool=0	JOURNEY	17	branching	won	7	3	7	0	0|0|0|0|0|0|3	26	7	105	14	0	14	2	7	0	0	0	14	14	5	Ballistics	0	0	0	0	1	5	
+planner/opportunity-v6:producer=0:pool=0	LETTERS	7	converging	won	10	0	0	0	0|0|0|0|0|0|0	35	0	116	14	0	14	2	7	0	0	0	14	14	2	Workshop	0	0	0	0	1	5	
+planner/opportunity-v6:producer=0:pool=0	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	25	0	105	16	0	16	2	8	0	0	0	14	16	3	Epic	0	0	0	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	19	5	83	12	0	12	2	4	0	0	0	10	10	1	Workshop	0	1	1	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	PUZZLE	26	branching	won	10	0	0	0	0|0|0|0|0|0	15	1	86	12	0	12	2	6	0	0	0	11	12	2	Epic	2	0	0	0	1	4	
+planner/opportunity-v6:producer=0:pool=0	QUEEN	14	branching	won	5	5	4	0	0|0|0|1|4	17	2	68	10	0	9	3	4	0	0	0	8	9	3	Shorthand	0	1	0	0	1	4	
+planner/opportunity-v6:producer=0:pool=0	QUIZ	22	branching	lost	0	10	4	4	0|0|0|10	13	0	59	6	0	8	0	4	0	0	0	7	8	2	Ballistics	0	0	0	0	1	1	
+planner/opportunity-v6:producer=0:pool=0	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	37	0	125	18	0	18	2	8	0	0	0	14	17	2	Ballistics	2	2	0	0	1	7	
+planner/opportunity-v6:producer=0:pool=0	ROCKET	12	branching	won	9	1	6	0	0|0|0|0|0|1	29	0	96	12	0	12	2	6	0	0	0	12	12	4	Workshop	1	0	0	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	STONE	5	independent	won	8	2	1	0	2|0|0|0|0	19	0	83	10	0	10	2	5	0	0	0	10	10	1	Workshop	0	0	0	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	STREAM	8	branching	won	5	5	2	0	0|2|0|0|2|1	26	0	79	12	0	11	3	5	0	0	0	10	11	1	Crosswords	2	1	0	0	1	0	
+planner/opportunity-v6:producer=0:pool=0	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	12	2	42	4	0	6	0	3	0	0	0	5	6	1	Workshop	0	0	0	0	1	3	
+planner/opportunity-v6:producer=0:pool=0	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	37	0	123	16	0	16	2	8	0	0	0	14	16	2	Crosswords	1	0	0	0	1	5	
+planner/opportunity-v6:producer=0:pool=0	TREE	4	converging	won	10	0	0	0	0|0|0|0	21	0	65	8	0	8	2	4	0	0	0	8	8	0	Shorthand	1	0	0	0	1	3	
+planner/opportunity-v6:producer=0:pool=0	WATER	8	branching	won	10	0	0	0	0|0|0|0|0	26	0	86	10	0	10	2	5	0	0	0	9	10	1	Crosswords	1	0	0	0	1	3	
+planner/opportunity-v6:producer=1:pool=3	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	38	0	128	18	8	24	4	7	0	0	0	14	16	2	Shorthand	1	2	1	1	1	8	Edge
+planner/opportunity-v6:producer=1:pool=3	AIR	3	converging	won	7	3	3	0	0|0|3	15	0	47	6	10	12	6	3	0	0	0	6	6	2	Patron	1	1	0	1	1	3	Edge
+planner/opportunity-v6:producer=1:pool=3	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	39	2	136	16	6	20	4	8	0	0	0	14	16	2	Crosswords	5	1	1	0	1	6	
+planner/opportunity-v6:producer=1:pool=3	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	39	2	154	20	5	24	3	10	0	0	0	17	20	5	Ballistics	0	1	0	0	1	3	
+planner/opportunity-v6:producer=1:pool=3	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	42	0	146	20	5	23	4	9	0	0	0	18	19	4	Crosswords	3	2	1	0	1	3	
+planner/opportunity-v6:producer=1:pool=3	BLIZZARD	29	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	30	7	121	16	0	16	2	8	0	0	0	16	16	4	Workshop	1	0	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	BOX	12	independent	won	6	4	3	0	0|0|4	16	0	52	6	3	8	3	3	0	0	0	6	6	2	Ballistics	2	2	0	0	1	3	
+planner/opportunity-v6:producer=1:pool=3	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	46	2	147	18	9	23	6	10	0	0	0	18	19	4	Shorthand	1	0	0	0	1	5	
+planner/opportunity-v6:producer=1:pool=3	CAT	5	converging	won	2	8	3	0	0|0|8	13	0	47	6	0	6	2	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	31	0	101	14	9	19	6	6	0	0	0	11	13	4	Shorthand	0	2	0	1	1	7	Tempo
+planner/opportunity-v6:producer=1:pool=3	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	28	0	119	16	0	16	2	8	0	0	0	16	16	5	Epic	2	0	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	FIRE	7	branching	won	10	0	0	0	0|0|0|0	16	2	59	8	2	9	3	4	0	0	0	8	8	2	Workshop	3	1	0	0	1	2	
+planner/opportunity-v6:producer=1:pool=3	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	47	5	171	20	18	33	7	11	0	0	0	19	21	3	Crosswords	3	0	0	1	1	7	Tempo
+planner/opportunity-v6:producer=1:pool=3	GIZMO	17	branching	won	10	0	0	0	0|0|0|0|0	20	2	79	10	0	10	2	5	0	0	0	9	10	4	Shorthand	0	0	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	JACKPOT	22	branching	lost	0	10	6	7	0|0|0|0|0|6|4	24	2	96	12	5	17	2	6	0	0	0	12	13	2	Epic	0	0	0	1	1	3	Tempo
+planner/opportunity-v6:producer=1:pool=3	JAZZ	29	branching	lost	0	10	3	4	0|0|5|5	14	0	61	6	4	8	4	4	0	0	0	8	8	1	Workshop	0	0	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	27	7	107	14	9	19	6	6	0	0	0	13	13	6	Ballistics	0	2	0	1	1	5	Orbit
+planner/opportunity-v6:producer=1:pool=3	LETTERS	7	converging	won	10	0	0	0	0|0|0|0|0|0|0	36	0	119	14	9	17	8	7	0	0	0	14	14	2	Workshop	0	0	1	0	1	4	
+planner/opportunity-v6:producer=1:pool=3	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	25	0	105	16	0	16	2	8	0	0	0	14	16	3	Epic	0	0	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	19	5	83	12	0	12	2	4	0	0	0	10	10	1	Workshop	0	1	1	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	PUZZLE	26	branching	won	10	0	0	0	0|0|0|0|0|0	17	3	87	12	4	13	5	5	0	0	0	9	11	2	Epic	0	0	1	0	1	4	
+planner/opportunity-v6:producer=1:pool=3	QUEEN	14	branching	won	10	0	0	0	0|0|0|0|0	20	3	78	10	5	12	5	5	0	0	0	10	10	2	Shorthand	0	2	0	0	1	5	
+planner/opportunity-v6:producer=1:pool=3	QUIZ	22	branching	lost	0	10	4	4	0|0|0|10	13	0	59	6	1	8	1	4	0	0	0	7	8	2	Ballistics	0	0	0	0	1	1	
+planner/opportunity-v6:producer=1:pool=3	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	42	0	130	18	8	24	4	7	0	0	0	12	16	1	Ballistics	4	5	0	1	1	7	Orbit
+planner/opportunity-v6:producer=1:pool=3	ROCKET	12	branching	won	9	1	6	0	0|0|0|0|0|1	29	0	96	12	0	12	2	6	0	0	0	12	12	4	Workshop	1	0	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	STONE	5	independent	won	8	2	1	0	2|0|0|0|0	19	0	83	10	0	10	2	5	0	0	0	10	10	1	Workshop	0	0	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	STREAM	8	branching	won	5	5	2	0	0|2|0|0|2|1	26	0	79	12	0	11	3	5	0	0	0	10	11	1	Crosswords	2	1	0	0	1	0	
+planner/opportunity-v6:producer=1:pool=3	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	14	2	48	4	3	8	1	3	0	0	0	5	6	1	Workshop	0	2	0	0	1	3	
+planner/opportunity-v6:producer=1:pool=3	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	35	0	121	16	7	21	4	6	0	0	0	14	14	2	Crosswords	0	1	1	1	1	5	Tempo
+planner/opportunity-v6:producer=1:pool=3	TREE	4	converging	won	10	0	0	0	0|0|0|0	21	0	65	8	3	8	5	4	0	0	0	8	8	0	Shorthand	1	0	0	0	1	3	
+planner/opportunity-v6:producer=1:pool=3	WATER	8	branching	won	10	0	0	0	0|0|0|0|0	26	0	86	10	5	10	7	5	0	0	0	9	10	1	Crosswords	1	0	0	0	1	3	
+planner/opportunity-v6:reward=1	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	38	0	128	9	16	24	3	7	0	0	0	14	16	2	Shorthand	1	2	1	1	1	8	Edge
+planner/opportunity-v6:reward=1	AIR	3	converging	won	9	1	3	0	0|0|1	16	0	50	3	15	13	7	3	0	0	0	6	6	2	Patron	3	2	0	1	1	3	Edge
+planner/opportunity-v6:reward=1	AIRCRAFT	13	branching	won	2	8	7	0	0|0|0|0|0|0|3|5	29	0	94	8	3	9	4	4	0	0	0	12	12	4	Crosswords	1	1	0	0	1	0	
+planner/opportunity-v6:reward=1	ASSESSMENT	12	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	39	2	150	10	13	23	2	10	0	0	0	18	20	5	Ballistics	0	0	0	0	1	2	
+planner/opportunity-v6:reward=1	BLACKBERRY	23	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	34	0	125	10	14	21	5	6	0	0	0	15	16	7	Crosswords	1	4	0	1	1	3	Fortune
+planner/opportunity-v6:reward=1	BLIZZARD	29	independent	won	9	1	2	0	0|1|0|0|0|0|0|0	26	0	92	8	8	15	3	5	0	0	0	11	13	3	Workshop	0	0	0	1	1	4	Tempo
+planner/opportunity-v6:reward=1	BOX	12	independent	won	6	4	3	0	0|0|4	16	0	52	3	6	8	3	3	0	0	0	6	6	2	Ballistics	2	2	0	0	1	3	
+planner/opportunity-v6:reward=1	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	36	2	117	9	2	12	1	5	0	0	0	14	14	3	Shorthand	0	2	0	0	1	1	
+planner/opportunity-v6:reward=1	CAT	5	converging	lost	0	10	2	3	0|2|8	11	1	36	2	2	3	3	1	0	0	0	4	4	0	Workshop	0	1	0	0	1	1	
+planner/opportunity-v6:reward=1	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	30	0	100	7	18	22	5	6	0	0	0	11	13	4	Shorthand	0	2	1	1	1	7	Tempo
+planner/opportunity-v6:reward=1	ELEPHANT	13	independent	won	6	4	2	0	0|2|0|1|0|0|0|1	24	0	100	8	10	11	9	5	0	0	0	13	13	5	Epic	0	1	0	0	1	3	
+planner/opportunity-v6:reward=1	FIRE	7	branching	lost	0	10	3	4	0|0|1|9	14	0	45	3	0	5	0	2	0	0	0	6	6	2	Workshop	1	1	0	0	1	0	
+planner/opportunity-v6:reward=1	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	43	2	155	10	28	33	7	9	0	0	0	18	19	5	Crosswords	5	4	0	1	1	8	Tempo
+planner/opportunity-v6:reward=1	GIZMO	17	branching	won	1	9	5	0	0|0|0|0|9	17	0	55	5	0	6	1	3	0	0	0	6	8	1	Shorthand	1	0	0	0	1	0	
+planner/opportunity-v6:reward=1	JACKPOT	22	branching	won	6	4	7	0	0|0|0|0|0|0|4	19	1	75	7	0	7	2	3	0	0	0	9	10	3	Epic	0	1	0	0	1	0	
+planner/opportunity-v6:reward=1	JAZZ	29	branching	lost	0	10	2	4	0|1|8|1	15	2	52	3	6	7	4	3	0	0	0	7	7	3	Workshop	0	1	0	0	1	2	
+planner/opportunity-v6:reward=1	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	26	0	82	7	0	8	1	3	0	0	0	9	10	2	Ballistics	1	2	0	0	1	0	
+planner/opportunity-v6:reward=1	LETTERS	7	converging	won	10	0	0	0	0|0|0|0|0|0|0	20	0	91	7	9	14	4	5	0	0	0	11	12	3	Workshop	0	1	1	0	1	3	
+planner/opportunity-v6:reward=1	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	17	0	85	8	0	8	2	3	0	0	0	11	11	3	Epic	1	2	0	0	1	0	
+planner/opportunity-v6:reward=1	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	23	2	80	6	8	12	4	3	0	0	0	9	9	2	Workshop	0	1	0	1	1	4	Edge
+planner/opportunity-v6:reward=1	PUZZLE	26	branching	won	9	1	6	0	0|0|0|0|0|1	15	0	70	6	10	13	5	4	0	0	0	9	10	0	Epic	0	0	0	1	1	5	Tempo
+planner/opportunity-v6:reward=1	QUEEN	14	branching	won	10	0	0	0	0|0|0|0|0	20	3	78	5	10	12	5	5	0	0	0	10	10	2	Shorthand	0	2	0	0	1	5	
+planner/opportunity-v6:reward=1	QUIZ	22	branching	lost	0	10	2	4	0|2|4|4	12	0	53	3	4	6	3	3	0	0	0	6	7	1	Ballistics	0	0	0	0	1	2	
+planner/opportunity-v6:reward=1	QUIZZICAL	38	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0	26	0	99	9	0	9	2	4	0	0	0	11	13	1	Ballistics	1	1	0	0	1	0	
+planner/opportunity-v6:reward=1	ROCKET	12	branching	lost	0	10	4	5	0|0|0|6|4	17	1	57	4	2	6	2	2	0	0	0	6	7	1	Workshop	2	2	0	0	1	1	
+planner/opportunity-v6:reward=1	STONE	5	independent	won	5	5	1	0	2|0|0|0|3	17	0	65	5	0	5	2	2	0	0	0	6	7	1	Workshop	2	1	0	0	1	0	
+planner/opportunity-v6:reward=1	STREAM	8	branching	lost	0	10	2	4	0|3|2|5	12	1	39	3	0	4	1	2	0	0	0	4	6	2	Crosswords	0	0	0	0	1	0	
+planner/opportunity-v6:reward=1	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	14	2	48	2	6	8	2	3	0	0	0	5	6	1	Workshop	0	2	0	0	1	3	
+planner/opportunity-v6:reward=1	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	37	2	131	8	24	24	10	8	0	1	0	14	16	3	Crosswords	2	0	0	1	1	7	Tempo
+planner/opportunity-v6:reward=1	TREE	4	converging	won	9	1	4	0	0|0|0|1	14	0	43	4	0	5	1	1	0	0	0	4	5	0	Shorthand	2	3	0	0	1	0	
+planner/opportunity-v6:reward=1	WATER	8	branching	won	7	3	5	0	0|0|0|0|3	21	0	68	5	14	16	5	4	0	0	0	8	9	1	Crosswords	1	0	1	1	1	4	Embers
+planner/wordplay-v5	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	59	0	197	9	291	58	242	15	0	8	8	23	24	4	Shorthand	2	2	0	1	2	0	Tempo
+planner/wordplay-v5	AIR	3	converging	won	1	9	1	0	3|0|6	16	0	49	3	78	18	63	3	0	1	0	6	6	1	Patron	0	0	3	0	2	0	
+planner/wordplay-v5	AIRCRAFT	13	branching	won	1	9	1	0	3|3|3|0|0|0|0|0	44	0	135	8	143	32	119	8	0	4	3	15	16	4	Crosswords	1	2	0	1	2	0	Tempo
+planner/wordplay-v5	ASSESSMENT	12	independent	won	5	5	1	0	5|0|0|0|0|0|0|0|0|0	51	0	175	10	99	74	35	10	0	8	5	20	20	7	Ballistics	0	6	4	3	2	0	Tempo|Focus|Edge
+planner/wordplay-v5	BLACKBERRY	23	converging	won	7	3	1	0	3|0|0|0|0|0|0|0|0|0	32	2	133	10	28	22	16	6	0	2	0	15	16	6	Crosswords	0	2	0	1	3	0	Tempo
+planner/wordplay-v5	BLIZZARD	29	independent	won	4	6	1	0	2|3|1|0|0|0|0|0	32	0	112	8	273	63	218	5	0	5	5	12	13	2	Workshop	1	3	0	4	2	0	Tempo|Focus|Edge|Fortune
+planner/wordplay-v5	BOX	12	independent	lost	0	10	1	2	5|5	2	0	12	1	0	0	1	0	0	0	0	2	2	1	Ballistics	0	0	0	0	0	0	
+planner/wordplay-v5	BUTTERFLY	17	independent	lost	0	10	1	2	4|6	5	0	17	1	0	0	1	0	0	0	0	2	2	1	Shorthand	0	0	0	0	0	0	
+planner/wordplay-v5	CAT	5	converging	lost	0	10	2	3	0|9|1	9	0	28	2	9	1	10	0	0	0	0	2	3	0	Workshop	1	1	0	0	2	0	
+planner/wordplay-v5	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	40	0	126	7	124	58	73	8	0	6	6	15	15	5	Shorthand	3	3	1	3	2	0	Tempo|Focus|Edge
+planner/wordplay-v5	ELEPHANT	13	independent	won	3	7	1	0	4|3|0|0|0|0|0|0	31	0	121	8	342	33	317	6	0	4	4	12	14	3	Epic	0	3	0	2	2	0	Tempo|Focus
+planner/wordplay-v5	FIRE	7	branching	lost	0	10	1	2	3|7	3	0	10	1	0	0	1	0	0	0	0	1	2	0	Workshop	0	0	0	0	0	0	
+planner/wordplay-v5	FIRESTORMS	15	branching	won	9	1	1	0	1|0|0|0|0|0|0|0|0|0	24	5	103	10	19	14	15	4	0	0	0	10	14	2	Crosswords	3	1	0	1	3	0	Tempo
+planner/wordplay-v5	GIZMO	17	branching	lost	0	10	1	2	7|3	3	0	10	1	0	0	1	0	0	0	0	0	2	0	Shorthand	0	0	0	0	0	0	
+planner/wordplay-v5	JACKPOT	22	branching	won	10	0	0	0	0|0|0|0|0|0|0	27	3	106	7	281	32	256	6	0	6	6	10	13	3	Epic	0	0	5	1	2	0	Tempo
+planner/wordplay-v5	JAZZ	29	branching	lost	0	10	1	2	4|6	4	0	14	1	0	0	1	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+planner/wordplay-v5	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	32	3	113	7	116	68	55	5	0	5	2	12	12	2	Ballistics	2	8	0	4	3	0	Tempo|Focus|Edge|Fortune
+planner/wordplay-v5	LETTERS	7	converging	won	6	4	1	0	4|0|0|0|0|0|0	31	0	96	7	16	19	4	4	0	0	0	11	11	2	Workshop	2	3	0	1	2	0	Tempo
+planner/wordplay-v5	MOUNTAIN	10	converging	won	10	0	0	0	0|0|0|0|0|0|0|0	30	0	109	8	29	21	16	6	0	4	0	11	14	5	Epic	2	1	0	1	2	0	Tempo
+planner/wordplay-v5	ORANGE	7	branching	lost	0	10	5	6	0|0|0|0|6|4	14	2	49	5	0	4	1	0	0	0	0	4	6	1	Workshop	0	4	0	0	2	0	
+planner/wordplay-v5	PUZZLE	26	branching	won	2	8	5	0	0|0|0|0|2|6	14	1	51	6	0	5	1	2	0	0	0	7	8	1	Epic	0	1	0	0	3	0	
+planner/wordplay-v5	QUEEN	14	branching	lost	0	10	1	3	4|3|3	6	0	23	2	0	1	1	0	0	0	0	3	3	0	Shorthand	0	1	0	0	2	0	
+planner/wordplay-v5	QUIZ	22	branching	lost	0	10	1	4	1|0|0|9	8	1	32	3	0	2	1	1	0	0	0	3	5	1	Ballistics	0	0	0	0	3	0	
+planner/wordplay-v5	QUIZZICAL	38	independent	won	2	8	1	0	2|1|0|0|0|0|0|1|4	25	0	80	9	40	7	42	2	0	0	0	8	11	2	Ballistics	0	3	0	0	3	0	
+planner/wordplay-v5	ROCKET	12	branching	lost	0	10	1	5	3|0|1|4|2	14	1	46	4	0	4	0	1	0	0	0	6	6	1	Workshop	0	2	0	0	2	0	
+planner/wordplay-v5	STONE	5	independent	lost	0	10	1	2	6|4	5	0	16	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+planner/wordplay-v5	STREAM	8	branching	lost	0	10	1	4	3|5|0|2	9	0	39	3	0	3	0	1	0	0	0	4	5	0	Crosswords	0	1	0	0	3	0	
+planner/wordplay-v5	TRAMPOLINE	14	independent	lost	0	10	1	3	5|3|2	9	0	36	2	8	2	8	1	0	0	0	4	4	0	Workshop	1	0	0	0	3	0	
+planner/wordplay-v5	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	42	0	135	8	160	72	96	7	0	6	6	15	15	3	Crosswords	3	5	0	4	3	0	Tempo|Focus|Edge|Fortune
+planner/wordplay-v5	TREE	4	converging	lost	0	10	4	4	0|0|0|10	12	0	37	3	0	3	0	1	0	0	0	5	5	2	Shorthand	0	1	0	0	2	0	
+planner/wordplay-v5	WATER	8	branching	lost	0	10	4	5	0|0|0|3|7	14	0	48	4	13	3	14	1	0	0	0	5	6	1	Crosswords	1	1	0	0	3	0	
+shop/opportunity-v6	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	47	0	146	18	16	31	5	7	0	0	0	12	16	2	Shorthand	5	9	1	1	1	7	Edge
+shop/opportunity-v6	AIR	3	converging	lost	0	10	1	2	3|7	5	0	16	2	6	7	3	0	0	0	0	2	2	1	Patron	1	2	0	1	1	2	Edge
+shop/opportunity-v6	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	44	0	140	16	14	28	4	7	0	0	0	15	15	3	Crosswords	4	3	2	1	1	7	Focus
+shop/opportunity-v6	ASSESSMENT	12	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0|0	50	0	157	20	38	47	13	7	0	4	0	17	17	5	Ballistics	1	12	2	2	1	10	Tempo|Focus
+shop/opportunity-v6	BLACKBERRY	23	converging	won	4	6	1	0	6|0|0|0|0|0|0|0|0|0	46	0	142	20	8	24	6	6	0	0	0	15	16	2	Crosswords	4	7	0	1	1	3	Fortune
+shop/opportunity-v6	BLIZZARD	29	independent	won	2	8	1	0	2|2|1|3|0|0|0|0	36	0	110	16	9	21	6	4	0	0	0	11	12	3	Workshop	3	8	0	1	1	2	Tempo
+shop/opportunity-v6	BOX	12	independent	lost	0	10	3	3	0|0|10	13	0	43	4	6	10	2	2	0	0	0	5	5	2	Ballistics	3	1	0	1	1	3	Fortune
+shop/opportunity-v6	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	35	0	114	18	0	17	3	4	0	0	0	11	13	4	Shorthand	1	9	0	0	1	0	
+shop/opportunity-v6	CAT	5	converging	won	4	6	3	0	0|0|6	15	0	45	6	2	5	5	2	0	0	0	5	5	1	Workshop	2	1	0	0	1	1	
+shop/opportunity-v6	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	37	0	114	14	20	27	9	6	0	0	0	11	13	4	Shorthand	3	10	0	1	1	7	Tempo
+shop/opportunity-v6	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	40	0	125	16	12	25	5	6	0	0	0	14	14	3	Epic	3	8	0	1	1	6	Fortune
+shop/opportunity-v6	FIRE	7	branching	lost	0	10	2	3	0|2|8	12	0	36	4	0	5	1	1	0	0	0	4	4	1	Workshop	3	3	0	0	1	0	
+shop/opportunity-v6	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	50	0	159	20	12	27	7	8	0	0	0	17	18	8	Crosswords	6	6	0	1	1	5	Tempo
+shop/opportunity-v6	GIZMO	17	branching	lost	0	10	1	2	6|4	6	0	19	2	0	3	1	0	0	0	0	1	2	1	Shorthand	0	3	0	0	1	0	
+shop/opportunity-v6	JACKPOT	22	branching	lost	0	10	5	6	0|0|0|0|5|5	24	0	76	10	4	14	2	3	0	0	0	9	9	1	Epic	2	3	0	1	1	2	Tempo
+shop/opportunity-v6	JAZZ	29	branching	lost	0	10	2	4	0|3|0|7	15	0	48	6	0	8	0	2	0	0	0	5	6	2	Workshop	1	4	0	0	1	0	
+shop/opportunity-v6	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	31	0	98	14	0	13	3	4	0	0	0	11	11	2	Ballistics	2	5	0	0	1	0	
+shop/opportunity-v6	LETTERS	7	converging	won	7	3	1	0	3|0|0|0|0|0|0	29	0	97	14	0	14	2	4	0	0	0	10	11	2	Workshop	0	3	1	0	1	0	
+shop/opportunity-v6	MOUNTAIN	10	converging	won	6	4	1	0	4|0|0|0|0|0|0|0	42	0	134	16	24	31	11	6	0	1	0	13	14	5	Epic	2	8	2	1	1	8	Focus
+shop/opportunity-v6	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	30	0	94	12	14	19	9	4	0	0	0	10	10	3	Workshop	0	6	0	1	1	4	Edge
+shop/opportunity-v6	PUZZLE	26	branching	lost	0	10	1	6	4|0|0|0|2|4	27	0	84	10	9	17	4	3	0	0	0	9	9	4	Epic	3	6	0	1	1	2	Tempo
+shop/opportunity-v6	QUEEN	14	branching	won	10	0	0	0	0|0|0|0|0	27	0	82	10	0	10	2	4	0	0	0	9	9	3	Shorthand	2	2	0	0	1	0	
+shop/opportunity-v6	QUIZ	22	branching	lost	0	10	1	4	2|6|0|2	17	0	54	6	0	8	0	2	0	0	0	4	6	0	Ballistics	2	4	0	0	1	0	
+shop/opportunity-v6	QUIZZICAL	38	independent	won	5	5	1	0	2|3|0|0|0|0|0|0|0	44	0	140	18	19	28	11	6	0	1	0	12	15	3	Ballistics	4	8	1	1	1	7	Orbit
+shop/opportunity-v6	ROCKET	12	branching	lost	0	10	2	5	0|1|5|2|2	21	0	68	8	0	9	1	2	0	0	0	7	7	0	Workshop	0	2	1	0	1	0	
+shop/opportunity-v6	STONE	5	independent	lost	0	10	1	5	5|0|4|0|1	24	0	77	8	12	17	5	3	0	0	0	8	8	1	Workshop	3	3	1	1	1	4	Orbit
+shop/opportunity-v6	STREAM	8	branching	won	7	3	1	0	2|1|0|0|0|0	31	0	98	12	9	17	6	5	0	0	0	10	11	2	Crosswords	5	7	0	0	1	1	
+shop/opportunity-v6	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	17	0	54	4	6	10	2	3	0	0	0	5	6	2	Workshop	1	4	0	0	1	2	
+shop/opportunity-v6	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	40	0	128	16	8	19	7	6	0	0	0	13	14	1	Crosswords	4	7	0	0	1	3	
+shop/opportunity-v6	TREE	4	converging	won	10	0	0	0	0|0|0|0	18	0	56	8	0	7	3	2	0	0	0	6	6	0	Shorthand	1	3	0	0	1	0	
+shop/opportunity-v6	WATER	8	branching	lost	0	10	3	5	0|0|1|2|7	22	0	68	8	9	15	4	3	0	0	0	7	8	0	Crosswords	2	4	0	1	1	4	Embers
+shop/opportunity-v6:producer=0:pool=0	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	41	0	124	18	0	17	3	5	0	0	0	12	14	3	Shorthand	5	7	0	0	1	7	
+shop/opportunity-v6:producer=0:pool=0	AIR	3	converging	lost	0	10	1	2	3|7	6	0	19	2	0	3	1	0	0	0	0	2	2	1	Patron	1	3	0	0	1	2	
+shop/opportunity-v6:producer=0:pool=0	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	41	0	128	16	0	15	3	6	0	0	0	14	14	0	Crosswords	4	3	0	0	1	7	
+shop/opportunity-v6:producer=0:pool=0	ASSESSMENT	12	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0|0	43	0	136	20	0	20	2	5	0	0	0	14	15	6	Ballistics	1	10	0	0	1	10	
+shop/opportunity-v6:producer=0:pool=0	BLACKBERRY	23	converging	won	4	6	1	0	6|0|0|0|0|0|0|0|0|0	43	0	133	20	0	19	3	5	0	0	0	13	15	2	Crosswords	4	9	0	0	1	3	
+shop/opportunity-v6:producer=0:pool=0	BLIZZARD	29	independent	lost	0	10	1	8	2|2|1|3|0|0|0|2	33	0	102	14	0	15	1	3	0	0	0	11	11	4	Workshop	3	9	0	0	1	3	
+shop/opportunity-v6:producer=0:pool=0	BOX	12	independent	lost	0	10	2	3	0|4|6	14	0	46	4	0	6	0	2	0	0	0	5	5	2	Ballistics	3	2	0	0	1	3	
+shop/opportunity-v6:producer=0:pool=0	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	35	0	114	18	0	17	3	4	0	0	0	11	13	4	Shorthand	1	9	0	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	CAT	5	converging	won	4	6	3	0	0|0|6	15	0	45	6	0	5	3	2	0	0	0	5	5	1	Workshop	2	1	0	0	1	1	
+shop/opportunity-v6:producer=0:pool=0	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	34	0	106	14	0	14	2	5	0	0	0	10	12	5	Shorthand	2	4	0	0	1	7	
+shop/opportunity-v6:producer=0:pool=0	ELEPHANT	13	independent	won	3	7	2	0	0|2|0|0|0|0|4|1	36	0	114	16	0	16	2	5	0	0	0	13	13	5	Epic	2	6	0	0	1	6	
+shop/opportunity-v6:producer=0:pool=0	FIRE	7	branching	lost	0	10	2	3	0|2|8	12	0	36	4	0	5	1	1	0	0	0	4	4	1	Workshop	3	3	0	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	46	0	150	20	0	20	2	7	0	0	0	16	17	5	Crosswords	4	6	0	0	1	7	
+shop/opportunity-v6:producer=0:pool=0	GIZMO	17	branching	lost	0	10	1	2	6|4	6	0	19	2	0	3	1	0	0	0	0	1	2	1	Shorthand	0	3	0	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	JACKPOT	22	branching	lost	0	10	5	7	0|0|0|0|5|4|1	33	0	106	12	0	14	0	5	0	0	0	12	12	2	Epic	2	4	0	0	1	3	
+shop/opportunity-v6:producer=0:pool=0	JAZZ	29	branching	lost	0	10	2	4	0|3|0|7	15	0	48	6	0	8	0	2	0	0	0	5	6	2	Workshop	1	4	0	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	31	0	98	14	0	13	3	4	0	0	0	11	11	2	Ballistics	2	5	0	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	LETTERS	7	converging	won	7	3	1	0	3|0|0|0|0|0|0	29	0	97	14	0	14	2	4	0	0	0	10	11	2	Workshop	0	3	1	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	MOUNTAIN	10	converging	won	6	4	1	0	4|0|0|0|0|0|0|0	32	0	102	16	0	15	3	3	0	0	0	9	11	2	Epic	4	9	0	0	1	8	
+shop/opportunity-v6:producer=0:pool=0	ORANGE	7	branching	won	7	3	6	0	0|0|0|0|0|3	27	0	84	12	0	11	3	3	0	0	0	9	9	3	Workshop	0	5	0	0	1	4	
+shop/opportunity-v6:producer=0:pool=0	PUZZLE	26	branching	lost	0	10	1	6	4|0|0|0|3|3	26	0	81	10	0	12	0	3	0	0	0	8	9	3	Epic	4	6	0	0	1	3	
+shop/opportunity-v6:producer=0:pool=0	QUEEN	14	branching	won	10	0	0	0	0|0|0|0|0	27	0	82	10	0	10	2	4	0	0	0	9	9	3	Shorthand	2	2	0	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	QUIZ	22	branching	lost	0	10	1	4	2|6|0|2	17	0	54	6	0	8	0	2	0	0	0	4	6	0	Ballistics	2	4	0	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	QUIZZICAL	38	independent	won	5	5	1	0	2|3|0|0|0|0|0|0|0	40	0	128	18	0	18	2	5	0	0	0	11	14	4	Ballistics	2	8	0	0	1	7	
+shop/opportunity-v6:producer=0:pool=0	ROCKET	12	branching	lost	0	10	2	5	0|1|5|2|2	21	0	68	8	0	9	1	2	0	0	0	7	7	0	Workshop	0	2	1	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	STONE	5	independent	won	5	5	1	0	5|0|0|0|0	27	0	84	10	0	10	2	4	0	0	0	9	9	2	Workshop	3	2	0	0	1	4	
+shop/opportunity-v6:producer=0:pool=0	STREAM	8	branching	won	6	4	1	0	2|1|0|0|0|1	25	0	84	12	0	12	2	3	0	0	0	8	9	3	Crosswords	2	6	0	0	1	6	
+shop/opportunity-v6:producer=0:pool=0	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	14	0	44	4	0	6	0	2	0	0	0	4	5	2	Workshop	1	2	0	0	1	3	
+shop/opportunity-v6:producer=0:pool=0	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	36	0	114	16	0	16	2	5	0	0	0	12	13	2	Crosswords	7	6	0	0	1	4	
+shop/opportunity-v6:producer=0:pool=0	TREE	4	converging	won	10	0	0	0	0|0|0|0	18	0	56	8	0	7	3	2	0	0	0	6	6	0	Shorthand	1	3	0	0	1	0	
+shop/opportunity-v6:producer=0:pool=0	WATER	8	branching	won	6	4	5	0	0|0|0|0|4	25	0	79	10	0	10	2	4	0	0	0	8	9	0	Crosswords	2	2	0	0	1	4	
+shop/opportunity-v6:producer=1:pool=3	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	42	0	129	18	4	20	4	6	0	0	0	13	15	3	Shorthand	5	8	0	0	1	4	
+shop/opportunity-v6:producer=1:pool=3	AIR	3	converging	lost	0	10	1	2	3|7	4	0	13	2	4	6	2	0	0	0	0	2	2	1	Patron	1	1	0	1	1	2	Edge
+shop/opportunity-v6:producer=1:pool=3	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	45	0	139	16	7	21	4	7	0	0	0	13	15	0	Crosswords	8	7	0	0	1	7	
+shop/opportunity-v6:producer=1:pool=3	ASSESSMENT	12	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0|0	52	0	162	20	12	31	3	8	0	0	0	17	18	6	Ballistics	3	10	0	1	1	10	Tempo
+shop/opportunity-v6:producer=1:pool=3	BLACKBERRY	23	converging	won	4	6	1	0	6|0|0|0|0|0|0|0|0|0	49	0	152	20	4	21	5	7	0	0	0	16	17	2	Crosswords	5	7	0	0	1	3	
+shop/opportunity-v6:producer=1:pool=3	BLIZZARD	29	independent	lost	0	10	1	8	2|2|1|3|0|0|0|2	39	0	119	14	5	18	3	5	0	0	0	12	13	3	Workshop	4	8	0	0	1	2	
+shop/opportunity-v6:producer=1:pool=3	BOX	12	independent	won	1	9	3	0	0|0|9	16	0	52	6	3	8	3	3	0	0	0	6	6	2	Ballistics	4	2	0	0	1	3	
+shop/opportunity-v6:producer=1:pool=3	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	35	0	114	18	0	17	3	4	0	0	0	11	13	4	Shorthand	1	9	0	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	CAT	5	converging	won	4	6	3	0	0|0|6	15	0	45	6	1	5	4	2	0	0	0	5	5	1	Workshop	2	1	0	0	1	1	
+shop/opportunity-v6:producer=1:pool=3	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	31	0	97	14	9	21	4	4	0	0	0	9	11	4	Shorthand	2	8	0	1	1	7	Tempo
+shop/opportunity-v6:producer=1:pool=3	ELEPHANT	13	independent	won	7	3	2	0	0|2|0|0|0|0|0|1	39	0	122	16	9	22	5	6	0	0	0	13	14	3	Epic	3	5	0	1	1	6	Fortune
+shop/opportunity-v6:producer=1:pool=3	FIRE	7	branching	lost	0	10	2	3	0|2|8	12	0	36	4	0	5	1	1	0	0	0	4	4	1	Workshop	3	3	0	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	48	0	157	20	8	26	4	8	0	0	0	17	18	10	Crosswords	6	5	0	1	1	5	Tempo
+shop/opportunity-v6:producer=1:pool=3	GIZMO	17	branching	lost	0	10	1	2	6|4	6	0	19	2	0	3	1	0	0	0	0	1	2	1	Shorthand	0	3	0	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	JACKPOT	22	branching	lost	0	10	5	7	0|0|0|0|5|4|1	30	0	96	12	5	17	2	4	0	0	0	11	11	2	Epic	2	4	0	1	1	3	Tempo
+shop/opportunity-v6:producer=1:pool=3	JAZZ	29	branching	lost	0	10	2	4	0|3|0|7	15	0	48	6	0	8	0	2	0	0	0	5	6	2	Workshop	1	4	0	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	31	0	98	14	0	13	3	4	0	0	0	11	11	2	Ballistics	2	5	0	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	LETTERS	7	converging	won	7	3	1	0	3|0|0|0|0|0|0	29	0	97	14	0	14	2	4	0	0	0	10	11	2	Workshop	0	3	1	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	MOUNTAIN	10	converging	won	6	4	1	0	4|0|0|0|0|0|0|0	39	0	125	16	9	23	4	6	0	0	0	14	14	4	Epic	2	6	0	1	1	8	Focus
+shop/opportunity-v6:producer=1:pool=3	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	30	0	95	12	7	17	4	4	0	0	0	10	10	3	Workshop	0	4	0	1	1	4	Edge
+shop/opportunity-v6:producer=1:pool=3	PUZZLE	26	branching	lost	0	10	1	6	4|0|0|0|2|4	26	0	81	10	7	16	3	3	0	0	0	9	9	4	Epic	3	5	0	1	1	2	Tempo
+shop/opportunity-v6:producer=1:pool=3	QUEEN	14	branching	won	10	0	0	0	0|0|0|0|0	27	0	82	10	0	10	2	4	0	0	0	9	9	3	Shorthand	2	2	0	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	QUIZ	22	branching	lost	0	10	1	4	2|6|0|2	17	0	54	6	0	8	0	2	0	0	0	4	6	0	Ballistics	2	4	0	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	QUIZZICAL	38	independent	won	5	5	1	0	2|3|0|0|0|0|0|0|0	41	0	129	18	12	25	7	5	0	0	0	10	14	4	Ballistics	3	10	0	1	1	7	Orbit
+shop/opportunity-v6:producer=1:pool=3	ROCKET	12	branching	lost	0	10	2	5	0|1|5|2|2	21	0	68	8	0	9	1	2	0	0	0	7	7	0	Workshop	0	2	1	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	STONE	5	independent	won	5	5	1	0	5|0|0|0|0	27	0	84	10	10	15	7	4	0	0	0	9	9	2	Workshop	3	2	0	1	1	4	Orbit
+shop/opportunity-v6:producer=1:pool=3	STREAM	8	branching	won	7	3	1	0	2|1|0|0|0|0	31	0	98	12	7	17	4	5	0	0	0	10	11	2	Crosswords	5	7	0	0	1	1	
+shop/opportunity-v6:producer=1:pool=3	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	11	0	35	4	3	7	2	1	0	0	0	3	4	2	Workshop	1	2	1	0	1	3	
+shop/opportunity-v6:producer=1:pool=3	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	36	0	115	16	3	16	5	5	0	0	0	12	13	2	Crosswords	6	6	0	0	1	3	
+shop/opportunity-v6:producer=1:pool=3	TREE	4	converging	won	10	0	0	0	0|0|0|0	18	0	56	8	0	7	3	2	0	0	0	6	6	0	Shorthand	1	3	0	0	1	0	
+shop/opportunity-v6:producer=1:pool=3	WATER	8	branching	won	8	2	5	0	0|0|0|0|2	23	0	72	10	4	13	3	3	0	0	0	7	8	0	Crosswords	1	2	0	1	1	4	Embers
+shop/opportunity-v6:reward=1	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	38	0	116	9	15	23	3	5	0	0	0	11	14	2	Shorthand	3	8	0	1	1	5	Edge
+shop/opportunity-v6:reward=1	AIR	3	converging	lost	0	10	1	2	3|7	4	0	13	1	6	6	3	0	0	0	0	2	2	1	Patron	1	1	0	1	1	2	Edge
+shop/opportunity-v6:reward=1	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	31	0	98	8	4	11	3	3	0	0	0	10	11	0	Crosswords	2	5	0	0	1	2	
+shop/opportunity-v6:reward=1	ASSESSMENT	12	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0|0	50	0	159	10	34	35	11	7	0	1	0	16	17	6	Ballistics	2	13	1	1	1	10	Tempo
+shop/opportunity-v6:reward=1	BLACKBERRY	23	converging	lost	0	10	1	2	6|4	6	0	18	1	0	2	1	0	0	0	0	1	2	1	Crosswords	0	2	0	0	1	0	
+shop/opportunity-v6:reward=1	BLIZZARD	29	independent	lost	0	10	1	6	2|2|1|3|0|2	17	0	54	5	0	7	0	0	0	0	0	5	6	1	Workshop	4	7	0	0	1	0	
+shop/opportunity-v6:reward=1	BOX	12	independent	won	1	9	3	0	0|0|9	16	0	52	3	6	8	3	3	0	0	0	6	6	2	Ballistics	4	2	0	0	1	3	
+shop/opportunity-v6:reward=1	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	34	0	107	9	5	12	4	4	0	0	0	13	13	4	Shorthand	0	4	0	0	1	2	
+shop/opportunity-v6:reward=1	CAT	5	converging	lost	0	10	3	3	0|0|10	12	0	36	2	2	3	3	1	0	0	0	4	4	0	Workshop	2	1	0	0	1	1	
+shop/opportunity-v6:reward=1	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	32	0	100	7	18	22	5	4	0	0	0	9	11	4	Shorthand	2	9	0	1	1	7	Tempo
+shop/opportunity-v6:reward=1	ELEPHANT	13	independent	won	1	9	2	0	0|2|4|0|0|0|3|0	39	0	122	8	22	23	9	5	0	0	0	12	13	4	Epic	1	8	0	1	1	6	Fortune
+shop/opportunity-v6:reward=1	FIRE	7	branching	lost	0	10	2	3	0|5|5	10	0	33	2	2	4	2	1	0	0	0	4	4	3	Workshop	1	2	0	0	1	1	
+shop/opportunity-v6:reward=1	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	48	0	153	10	21	24	9	7	0	0	0	17	17	4	Crosswords	6	5	0	1	1	5	Tempo
+shop/opportunity-v6:reward=1	GIZMO	17	branching	lost	0	10	1	2	6|4	6	0	19	1	0	3	0	0	0	0	0	1	2	1	Shorthand	0	3	0	0	1	0	
+shop/opportunity-v6:reward=1	JACKPOT	22	branching	lost	0	10	5	6	0|0|0|0|8|2	21	0	67	5	0	7	0	1	0	0	0	7	7	0	Epic	2	5	0	0	1	0	
+shop/opportunity-v6:reward=1	JAZZ	29	branching	lost	0	10	2	4	0|3|4|3	12	0	38	3	0	5	0	1	0	0	0	4	5	2	Workshop	0	3	0	0	1	0	
+shop/opportunity-v6:reward=1	JOURNEY	17	branching	won	9	1	7	0	0|0|0|0|0|0|1	28	0	88	7	6	12	3	3	0	0	0	10	10	3	Ballistics	0	6	0	0	1	3	
+shop/opportunity-v6:reward=1	LETTERS	7	converging	won	7	3	1	0	3|0|0|0|0|0|0	27	0	90	7	4	10	3	3	0	0	0	10	10	2	Workshop	1	4	0	0	1	2	
+shop/opportunity-v6:reward=1	MOUNTAIN	10	converging	won	6	4	1	0	4|0|0|0|0|0|0|0	39	0	125	8	18	23	5	6	0	0	0	14	14	4	Epic	2	6	0	1	1	8	Focus
+shop/opportunity-v6:reward=1	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	27	0	85	6	8	13	3	3	0	0	0	8	9	2	Workshop	0	2	0	1	1	4	Edge
+shop/opportunity-v6:reward=1	PUZZLE	26	branching	won	3	7	1	0	4|0|0|0|0|3	25	0	79	6	6	11	3	3	0	0	0	8	9	1	Epic	5	5	0	0	1	3	
+shop/opportunity-v6:reward=1	QUEEN	14	branching	won	2	8	5	0	0|0|0|0|8	17	0	52	5	0	6	1	1	0	0	0	6	6	2	Shorthand	2	4	0	0	1	0	
+shop/opportunity-v6:reward=1	QUIZ	22	branching	lost	0	10	1	3	2|6|2	9	0	28	2	0	3	1	0	0	0	0	1	3	0	Ballistics	1	3	0	0	1	0	
+shop/opportunity-v6:reward=1	QUIZZICAL	38	independent	lost	0	10	1	9	2|3|1|3|0|0|0|0|1	38	0	119	8	18	22	6	4	0	0	0	10	13	3	Ballistics	1	9	0	1	1	6	Orbit
+shop/opportunity-v6:reward=1	ROCKET	12	branching	lost	0	10	3	4	0|0|5|5	15	0	52	3	0	5	0	2	0	0	0	6	6	1	Workshop	1	1	0	0	1	0	
+shop/opportunity-v6:reward=1	STONE	5	independent	lost	0	10	1	5	5|0|0|0|5	24	0	74	4	13	13	6	3	0	0	0	8	8	1	Workshop	4	2	0	1	1	4	Orbit
+shop/opportunity-v6:reward=1	STREAM	8	branching	won	6	4	1	0	2|1|0|0|0|1	25	0	84	6	7	12	3	3	0	0	0	8	9	3	Crosswords	2	6	0	0	1	0	
+shop/opportunity-v6:reward=1	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	11	0	35	2	6	7	3	1	0	0	0	3	4	2	Workshop	1	2	1	0	1	2	
+shop/opportunity-v6:reward=1	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	29	0	93	8	0	9	1	3	0	0	0	11	11	3	Crosswords	3	3	0	0	1	0	
+shop/opportunity-v6:reward=1	TREE	4	converging	won	4	6	4	0	0|0|0|6	14	0	43	4	0	5	1	1	0	0	0	4	5	0	Shorthand	0	3	0	0	1	0	
+shop/opportunity-v6:reward=1	WATER	8	branching	won	7	3	5	0	0|0|0|0|3	26	0	82	5	8	11	4	4	0	0	0	8	9	0	Crosswords	2	3	0	0	1	4	
+shop/wordplay-v5	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	41	0	127	9	31	33	7	5	0	1	1	13	14	1	Shorthand	4	8	0	2	2	0	Tempo|Focus
+shop/wordplay-v5	AIR	3	converging	lost	0	10	1	3	3|0|7	13	0	41	2	66	20	48	2	0	2	0	5	5	1	Patron	0	1	0	2	2	0	Tempo|Focus
+shop/wordplay-v5	AIRCRAFT	13	branching	lost	0	10	1	4	3|3|3|1	12	0	36	3	0	2	1	0	0	0	0	3	4	1	Crosswords	1	2	0	0	2	0	
+shop/wordplay-v5	ASSESSMENT	12	independent	won	3	7	1	0	7|0|0|0|0|0|0|0|0|0	55	0	173	10	118	78	50	9	0	9	8	19	19	4	Ballistics	5	10	0	4	2	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5	BLACKBERRY	23	converging	lost	0	10	1	2	8|2	5	0	15	1	10	0	11	0	0	0	0	2	2	1	Crosswords	0	0	0	0	0	0	
+shop/wordplay-v5	BLIZZARD	29	independent	lost	0	10	1	3	3|5|2	7	0	21	2	16	2	16	0	0	0	0	2	3	0	Workshop	0	2	0	0	2	0	
+shop/wordplay-v5	BOX	12	independent	won	4	6	1	0	5|0|1	15	0	46	3	41	22	22	2	0	0	0	5	5	2	Ballistics	1	3	0	2	2	0	Tempo|Focus
+shop/wordplay-v5	BUTTERFLY	17	independent	lost	0	10	1	2	4|6	5	0	17	1	0	0	1	0	0	0	0	2	2	1	Shorthand	0	0	0	0	0	0	
+shop/wordplay-v5	CAT	5	converging	lost	0	10	2	3	0|7|3	9	0	28	2	11	1	12	0	0	0	0	2	3	0	Workshop	2	1	0	0	2	0	
+shop/wordplay-v5	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	38	0	120	7	442	70	379	6	0	6	6	12	13	4	Shorthand	2	8	0	4	2	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5	ELEPHANT	13	independent	lost	0	10	1	3	4|1|5	9	0	29	2	0	1	1	0	0	0	0	3	3	0	Epic	0	1	0	0	2	0	
+shop/wordplay-v5	FIRE	7	branching	lost	0	10	1	2	4|6	4	0	12	1	0	1	0	0	0	0	0	1	2	0	Workshop	0	1	0	0	2	0	
+shop/wordplay-v5	FIRESTORMS	15	branching	lost	0	10	1	7	2|1|0|0|0|4|3	22	0	72	6	12	5	13	1	0	0	0	8	8	2	Crosswords	1	3	0	0	2	0	
+shop/wordplay-v5	GIZMO	17	branching	lost	0	10	1	2	7|3	4	0	12	1	0	1	0	0	0	0	0	0	2	0	Shorthand	0	1	0	0	2	0	
+shop/wordplay-v5	JACKPOT	22	branching	won	10	0	0	0	0|0|0|0|0|0|0	35	0	113	7	157	68	96	5	0	5	2	12	12	5	Epic	1	8	0	4	2	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5	JAZZ	29	branching	lost	0	10	1	2	4|6	5	0	15	1	0	1	0	0	0	0	0	2	2	1	Workshop	0	1	0	0	2	0	
+shop/wordplay-v5	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	36	0	116	7	116	69	54	5	0	5	1	12	12	2	Ballistics	3	9	0	4	3	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5	LETTERS	7	converging	won	4	6	1	0	6|0|0|0|0|0|0	22	0	71	7	0	6	1	1	0	0	0	8	8	0	Workshop	1	4	0	0	2	0	
+shop/wordplay-v5	MOUNTAIN	10	converging	won	4	6	1	0	6|0|0|0|0|0|0|0	42	0	135	8	104	82	30	7	0	5	4	13	15	2	Epic	2	12	2	4	2	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5	ORANGE	7	branching	won	7	3	1	0	1|0|0|0|0|2	18	0	54	6	0	4	2	0	0	0	0	4	6	1	Workshop	1	4	0	0	2	0	
+shop/wordplay-v5	PUZZLE	26	branching	lost	0	10	1	2	8|2	5	0	15	1	11	1	11	0	0	0	0	2	2	1	Epic	0	1	0	0	2	0	
+shop/wordplay-v5	QUEEN	14	branching	lost	0	10	1	3	5|4|1	8	0	25	2	0	1	1	0	0	0	0	3	3	0	Shorthand	0	1	0	0	2	0	
+shop/wordplay-v5	QUIZ	22	branching	lost	0	10	1	3	2|5|3	7	0	22	2	14	1	15	0	0	0	0	1	3	0	Ballistics	1	1	0	0	2	0	
+shop/wordplay-v5	QUIZZICAL	38	independent	lost	0	10	1	3	2|4|4	7	0	22	2	0	2	0	0	0	0	0	1	3	0	Ballistics	0	2	0	0	2	0	
+shop/wordplay-v5	ROCKET	12	branching	lost	0	10	1	5	8|0|0|0|2	17	0	53	4	1	4	1	1	0	0	0	6	6	2	Workshop	1	2	0	0	2	0	
+shop/wordplay-v5	STONE	5	independent	lost	0	10	1	2	6|4	5	0	16	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+shop/wordplay-v5	STREAM	8	branching	lost	0	10	1	3	5|4|1	9	0	28	2	0	1	1	0	0	0	0	3	3	2	Crosswords	0	1	0	0	2	0	
+shop/wordplay-v5	TRAMPOLINE	14	independent	lost	0	10	1	3	6|3|1	9	0	27	2	0	1	1	0	0	0	0	3	3	0	Workshop	1	1	0	0	3	0	
+shop/wordplay-v5	TREASURE	8	independent	won	9	1	1	0	1|0|0|0|0|0|0|0	41	0	131	8	256	68	196	6	0	6	6	13	14	2	Crosswords	9	6	0	4	3	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5	TREE	4	converging	lost	0	10	3	4	0|0|6|4	12	0	39	3	19	2	20	0	0	0	0	4	4	1	Shorthand	2	2	0	0	2	0	
+shop/wordplay-v5	WATER	8	branching	lost	0	10	3	4	0|0|7|3	15	0	46	3	24	8	19	1	0	1	0	5	5	0	Crosswords	1	1	0	1	2	0	Tempo
+shop/wordplay-v5:opening=2:reward=2	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	51	0	159	18	202	76	146	8	0	4	4	15	17	6	Shorthand	4	10	0	4	1	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5:opening=2:reward=2	AIR	3	converging	lost	0	10	1	3	3|0|7	15	0	47	4	85	23	68	2	0	2	1	5	5	2	Patron	1	4	0	2	1	0	Tempo|Focus
+shop/wordplay-v5:opening=2:reward=2	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	44	0	140	16	70	73	15	7	0	2	1	15	15	3	Crosswords	4	3	2	4	1	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5:opening=2:reward=2	ASSESSMENT	12	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0|0	56	0	175	20	321	81	262	9	0	9	8	19	19	3	Ballistics	7	13	0	4	1	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5:opening=2:reward=2	BLACKBERRY	23	converging	won	4	6	1	0	6|0|0|0|0|0|0|0|0|0	49	0	152	20	59	36	45	7	0	1	1	16	17	2	Crosswords	5	7	0	2	1	0	Tempo|Focus
+shop/wordplay-v5:opening=2:reward=2	BLIZZARD	29	independent	lost	0	10	1	8	2|2|1|3|0|0|0|2	39	0	119	14	37	23	30	5	0	1	1	12	13	3	Workshop	4	8	0	1	1	0	Tempo
+shop/wordplay-v5:opening=2:reward=2	BOX	12	independent	won	10	0	0	0	0|0|0	17	0	55	6	40	24	24	3	0	0	0	6	6	2	Ballistics	4	3	0	2	1	0	Tempo|Focus
+shop/wordplay-v5:opening=2:reward=2	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	35	0	114	18	0	17	3	4	0	0	0	11	13	4	Shorthand	1	9	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	CAT	5	converging	won	4	6	3	0	0|0|6	15	0	45	6	16	5	19	2	0	0	0	5	5	1	Workshop	2	1	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	41	0	133	14	278	78	216	7	0	6	5	13	14	5	Shorthand	1	8	2	4	1	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5:opening=2:reward=2	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	42	0	132	16	170	69	119	7	0	5	4	14	15	3	Epic	3	5	0	4	1	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5:opening=2:reward=2	FIRE	7	branching	lost	0	10	2	3	0|2|8	12	0	36	4	0	5	1	1	0	0	0	4	4	1	Workshop	3	3	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	51	0	167	20	52	40	34	9	0	0	0	18	19	10	Crosswords	7	7	0	2	1	0	Tempo|Focus
+shop/wordplay-v5:opening=2:reward=2	GIZMO	17	branching	lost	0	10	1	2	6|4	6	0	19	2	0	3	1	0	0	0	0	1	2	1	Shorthand	0	3	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	JACKPOT	22	branching	won	3	7	5	0	0|0|0|0|5|0|2	34	0	110	14	126	33	109	5	0	2	2	12	12	2	Epic	2	5	1	2	1	0	Tempo|Focus
+shop/wordplay-v5:opening=2:reward=2	JAZZ	29	branching	lost	0	10	2	4	0|3|0|7	15	0	48	6	0	8	0	2	0	0	0	5	6	2	Workshop	1	4	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	31	0	98	14	0	13	3	4	0	0	0	11	11	2	Ballistics	2	5	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	LETTERS	7	converging	won	7	3	1	0	3|0|0|0|0|0|0	29	0	97	14	0	14	2	4	0	0	0	10	11	2	Workshop	0	3	1	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	MOUNTAIN	10	converging	won	6	4	1	0	4|0|0|0|0|0|0|0	41	0	132	16	85	72	31	6	0	4	0	13	14	3	Epic	3	10	0	4	1	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5:opening=2:reward=2	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	33	0	104	12	121	45	90	5	0	2	2	11	11	3	Workshop	0	5	0	3	1	0	Tempo|Focus|Edge
+shop/wordplay-v5:opening=2:reward=2	PUZZLE	26	branching	won	4	6	1	0	4|0|0|0|2|0	30	0	93	12	106	20	100	4	0	1	1	10	10	4	Epic	4	7	0	1	1	0	Tempo
+shop/wordplay-v5:opening=2:reward=2	QUEEN	14	branching	won	10	0	0	0	0|0|0|0|0	27	0	82	10	0	10	2	4	0	0	0	9	9	3	Shorthand	2	2	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	QUIZ	22	branching	lost	0	10	1	4	2|6|0|2	17	0	54	6	0	8	0	2	0	0	0	4	6	0	Ballistics	2	4	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	QUIZZICAL	38	independent	won	5	5	1	0	2|3|0|0|0|0|0|0|0	48	0	151	18	87	73	34	7	0	4	2	12	16	5	Ballistics	4	6	1	4	1	0	Tempo|Focus|Edge|Fortune
+shop/wordplay-v5:opening=2:reward=2	ROCKET	12	branching	lost	0	10	2	5	0|1|5|2|2	21	0	68	8	0	9	1	2	0	0	0	7	7	0	Workshop	0	2	1	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	STONE	5	independent	won	5	5	1	0	5|0|0|0|0	27	0	84	10	114	40	86	4	0	3	2	9	9	2	Workshop	3	2	0	3	1	0	Tempo|Focus|Edge
+shop/wordplay-v5:opening=2:reward=2	STREAM	8	branching	won	7	3	1	0	2|1|0|0|0|0	31	0	98	12	30	17	27	5	0	0	0	10	11	2	Crosswords	5	7	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	17	0	54	4	27	15	18	3	0	0	0	5	6	2	Workshop	1	4	0	1	1	0	Tempo
+shop/wordplay-v5:opening=2:reward=2	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	40	0	128	16	29	24	23	6	0	1	0	13	14	1	Crosswords	4	7	0	1	1	0	Tempo
+shop/wordplay-v5:opening=2:reward=2	TREE	4	converging	won	10	0	0	0	0|0|0|0	18	0	56	8	0	7	3	2	0	0	0	6	6	0	Shorthand	1	3	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2	WATER	8	branching	won	10	0	0	0	0|0|0|0|0	26	0	82	10	62	41	33	4	0	1	0	8	9	0	Crosswords	2	3	0	3	1	0	Tempo|Focus|Edge
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	46	0	143	18	14	30	4	7	0	0	0	12	16	2	Shorthand	5	8	1	1	1	7	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	AIR	3	converging	lost	0	10	1	2	3|7	5	0	16	2	6	7	3	0	0	0	0	2	2	1	Patron	1	2	0	1	1	2	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	AIRCRAFT	13	branching	won	10	0	0	0	0|0|0|0|0|0|0|0	44	0	140	16	14	28	4	7	0	0	0	15	15	3	Crosswords	4	3	2	1	1	7	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ASSESSMENT	12	independent	won	8	2	1	0	2|0|0|0|0|0|0|0|0|0	50	0	157	20	38	47	13	7	0	4	0	17	17	5	Ballistics	1	12	2	2	1	10	Tempo|Focus
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	BLACKBERRY	23	converging	won	4	6	1	0	6|0|0|0|0|0|0|0|0|0	46	0	142	20	8	24	6	6	0	0	0	15	16	2	Crosswords	4	7	0	1	1	3	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	BLIZZARD	29	independent	won	2	8	1	0	2|2|1|3|0|0|0|0	36	0	110	16	9	21	6	4	0	0	0	11	12	3	Workshop	3	8	0	1	1	2	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	BOX	12	independent	lost	0	10	3	3	0|0|10	13	0	43	4	6	10	2	2	0	0	0	5	5	2	Ballistics	3	1	0	1	1	3	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	BUTTERFLY	17	independent	won	10	0	0	0	0|0|0|0|0|0|0|0|0	35	0	114	18	0	17	3	4	0	0	0	11	13	4	Shorthand	1	9	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	CAT	5	converging	won	4	6	3	0	0|0|6	15	0	45	6	2	5	5	2	0	0	0	5	5	1	Workshop	2	1	0	0	1	1	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	37	0	114	14	20	27	9	6	0	0	0	11	13	4	Shorthand	3	10	0	1	1	7	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ELEPHANT	13	independent	won	8	2	2	0	0|2|0|0|0|0|0|0	40	0	125	16	14	25	7	6	0	0	0	14	14	3	Epic	3	8	0	1	1	6	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	FIRE	7	branching	lost	0	10	2	3	0|2|8	12	0	36	4	0	5	1	1	0	0	0	4	4	1	Workshop	3	3	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	FIRESTORMS	15	branching	won	10	0	0	0	0|0|0|0|0|0|0|0|0|0	50	0	159	20	12	27	7	8	0	0	0	17	18	8	Crosswords	6	6	0	1	1	5	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	GIZMO	17	branching	lost	0	10	1	2	6|4	6	0	19	2	0	3	1	0	0	0	0	1	2	1	Shorthand	0	3	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	JACKPOT	22	branching	lost	0	10	5	6	0|0|0|0|5|5	24	0	76	10	4	14	2	3	0	0	0	9	9	1	Epic	2	3	0	1	1	2	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	JAZZ	29	branching	lost	0	10	2	4	0|3|0|7	15	0	48	6	0	8	0	2	0	0	0	5	6	2	Workshop	1	4	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	31	0	98	14	0	13	3	4	0	0	0	11	11	2	Ballistics	2	5	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	LETTERS	7	converging	won	7	3	1	0	3|0|0|0|0|0|0	29	0	97	14	0	14	2	4	0	0	0	10	11	2	Workshop	0	3	1	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	MOUNTAIN	10	converging	won	6	4	1	0	4|0|0|0|0|0|0|0	42	0	134	16	24	31	11	6	0	1	0	13	14	5	Epic	2	8	2	1	1	8	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	30	0	94	12	14	19	9	4	0	0	0	10	10	3	Workshop	0	6	0	1	1	4	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	PUZZLE	26	branching	lost	0	10	1	6	4|0|0|0|2|4	27	0	84	10	9	17	4	3	0	0	0	9	9	4	Epic	3	6	0	1	1	2	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	QUEEN	14	branching	won	10	0	0	0	0|0|0|0|0	27	0	82	10	0	10	2	4	0	0	0	9	9	3	Shorthand	2	2	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	QUIZ	22	branching	lost	0	10	1	4	2|6|0|2	17	0	54	6	0	8	0	2	0	0	0	4	6	0	Ballistics	2	4	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	QUIZZICAL	38	independent	won	5	5	1	0	2|3|0|0|0|0|0|0|0	44	0	140	18	19	28	11	6	0	1	0	12	15	3	Ballistics	4	8	1	1	1	7	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	ROCKET	12	branching	lost	0	10	2	5	0|1|5|2|2	21	0	68	8	0	9	1	2	0	0	0	7	7	0	Workshop	0	2	1	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	STONE	5	independent	won	4	6	1	0	5|0|0|0|1	23	0	74	10	9	14	7	3	0	0	0	8	8	1	Workshop	2	3	0	1	1	4	Tempo
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	STREAM	8	branching	won	7	3	1	0	2|1|0|0|0|0	31	0	98	12	9	17	6	5	0	0	0	10	11	2	Crosswords	5	7	0	0	1	1	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	17	0	54	4	6	10	2	3	0	0	0	5	6	2	Workshop	1	4	0	0	1	2	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	TREASURE	8	independent	won	10	0	0	0	0|0|0|0|0|0|0|0	40	0	128	16	8	19	7	6	0	0	0	13	14	1	Crosswords	4	7	0	0	1	3	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	TREE	4	converging	won	10	0	0	0	0|0|0|0	18	0	56	8	0	7	3	2	0	0	0	6	6	0	Shorthand	1	3	0	0	1	0	
+shop/wordplay-v5:opening=2:reward=2:producer=2:pool=4	WATER	8	branching	won	6	4	5	0	0|0|0|0|4	22	0	68	10	12	15	9	3	0	0	0	7	8	0	Crosswords	2	4	0	1	1	4	Tempo
+shop/wordplay-v5:producer=2:pool=4	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	43	0	135	9	10	16	3	6	0	0	0	15	15	4	Shorthand	3	4	0	0	2	5	
+shop/wordplay-v5:producer=2:pool=4	AIR	3	converging	lost	0	10	1	3	3|1|6	10	0	32	2	9	8	3	1	0	0	0	4	4	1	Patron	0	1	0	1	2	3	Tempo
+shop/wordplay-v5:producer=2:pool=4	AIRCRAFT	13	branching	lost	0	10	1	4	3|3|3|1	12	0	36	3	0	2	1	0	0	0	0	3	4	1	Crosswords	1	2	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	ASSESSMENT	12	independent	won	3	7	1	0	7|0|0|0|0|0|0|0|0|0	46	0	143	10	19	26	3	6	0	0	0	15	16	3	Ballistics	5	9	0	1	2	6	Tempo
+shop/wordplay-v5:producer=2:pool=4	BLACKBERRY	23	converging	lost	0	10	1	2	8|2	5	0	15	1	2	0	3	0	0	0	0	2	2	1	Crosswords	0	0	0	0	0	1	
+shop/wordplay-v5:producer=2:pool=4	BLIZZARD	29	independent	lost	0	10	1	3	3|5|2	7	0	21	2	4	2	4	0	0	0	0	2	3	0	Workshop	0	2	0	0	2	1	
+shop/wordplay-v5:producer=2:pool=4	BOX	12	independent	lost	0	10	1	3	5|3|2	13	0	43	2	6	5	3	2	0	0	0	5	5	1	Ballistics	2	1	0	0	2	3	
+shop/wordplay-v5:producer=2:pool=4	BUTTERFLY	17	independent	lost	0	10	1	2	4|6	5	0	17	1	0	0	1	0	0	0	0	2	2	1	Shorthand	0	0	0	0	0	0	
+shop/wordplay-v5:producer=2:pool=4	CAT	5	converging	lost	0	10	2	3	0|7|3	9	0	28	2	2	1	3	0	0	0	0	2	3	0	Workshop	2	1	0	0	2	1	
+shop/wordplay-v5:producer=2:pool=4	DIAMOND	11	independent	won	10	0	0	0	0|0|0|0|0|0|0	36	0	111	7	17	19	5	6	0	0	0	13	13	5	Shorthand	2	7	0	0	2	7	
+shop/wordplay-v5:producer=2:pool=4	ELEPHANT	13	independent	lost	0	10	1	3	4|1|5	9	0	29	2	0	1	1	0	0	0	0	3	3	0	Epic	0	1	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	FIRE	7	branching	lost	0	10	1	2	4|6	4	0	12	1	0	1	0	0	0	0	0	1	2	0	Workshop	0	1	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	FIRESTORMS	15	branching	lost	0	10	1	7	2|1|0|0|0|4|3	22	0	72	6	2	5	3	1	0	0	0	8	8	2	Crosswords	1	3	0	0	2	1	
+shop/wordplay-v5:producer=2:pool=4	GIZMO	17	branching	lost	0	10	1	2	7|3	4	0	12	1	0	1	0	0	0	0	0	0	2	0	Shorthand	0	1	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	JACKPOT	22	branching	won	5	5	6	0	0|0|0|0|0|3|2	29	0	94	7	16	18	5	4	0	0	0	11	11	5	Epic	1	5	0	1	2	6	Tempo
+shop/wordplay-v5:producer=2:pool=4	JAZZ	29	branching	lost	0	10	1	2	4|6	5	0	15	1	0	1	0	0	0	0	0	2	2	1	Workshop	0	1	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	JOURNEY	17	branching	won	10	0	0	0	0|0|0|0|0|0|0	35	0	114	7	12	15	4	5	0	0	0	11	12	2	Ballistics	4	5	0	0	3	6	
+shop/wordplay-v5:producer=2:pool=4	LETTERS	7	converging	won	4	6	1	0	6|0|0|0|0|0|0	22	0	71	7	0	6	1	1	0	0	0	8	8	0	Workshop	1	4	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	MOUNTAIN	10	converging	won	4	6	1	0	6|0|0|0|0|0|0|0	34	0	105	8	28	31	5	5	0	1	0	10	13	1	Epic	2	6	0	2	2	8	Tempo|Focus
+shop/wordplay-v5:producer=2:pool=4	ORANGE	7	branching	won	7	3	1	0	1|0|0|0|0|2	18	0	54	6	0	4	2	0	0	0	0	4	6	1	Workshop	1	4	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	PUZZLE	26	branching	lost	0	10	1	2	8|2	5	0	15	1	2	1	2	0	0	0	0	2	2	1	Epic	0	1	0	0	2	1	
+shop/wordplay-v5:producer=2:pool=4	QUEEN	14	branching	lost	0	10	1	3	5|4|1	8	0	25	2	0	1	1	0	0	0	0	3	3	0	Shorthand	0	1	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	QUIZ	22	branching	lost	0	10	1	3	2|5|3	7	0	22	2	2	1	3	0	0	0	0	1	3	0	Ballistics	1	1	0	0	2	1	
+shop/wordplay-v5:producer=2:pool=4	QUIZZICAL	38	independent	lost	0	10	1	3	2|4|4	7	0	22	2	0	2	0	0	0	0	0	1	3	0	Ballistics	0	2	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	ROCKET	12	branching	lost	0	10	1	5	8|0|0|0|2	17	0	53	4	1	4	1	1	0	0	0	6	6	2	Workshop	1	2	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	STONE	5	independent	lost	0	10	1	2	6|4	5	0	16	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+shop/wordplay-v5:producer=2:pool=4	STREAM	8	branching	lost	0	10	1	3	5|4|1	9	0	28	2	0	1	1	0	0	0	0	3	3	2	Crosswords	0	1	0	0	2	0	
+shop/wordplay-v5:producer=2:pool=4	TRAMPOLINE	14	independent	lost	0	10	1	3	6|3|1	9	0	27	2	0	1	1	0	0	0	0	3	3	0	Workshop	1	1	0	0	3	0	
+shop/wordplay-v5:producer=2:pool=4	TREASURE	8	independent	won	9	1	1	0	1|0|0|0|0|0|0|0	38	0	123	8	28	26	10	5	0	1	0	13	13	2	Crosswords	8	5	2	1	3	7	Tempo
+shop/wordplay-v5:producer=2:pool=4	TREE	4	converging	lost	0	10	3	4	0|0|6|4	12	0	39	3	2	2	3	0	0	0	0	4	4	1	Shorthand	2	2	0	0	2	1	
+shop/wordplay-v5:producer=2:pool=4	WATER	8	branching	lost	0	10	3	4	0|0|7|3	15	0	46	3	4	3	4	1	0	0	0	5	5	0	Crosswords	1	1	0	0	2	2	
+upgrade/opportunity-v6	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	23	19	133	18	2	18	4	9	0	0	0	15	18	4	Shorthand	0	0	0	0	1	0	
+upgrade/opportunity-v6	AIR	3	converging	lost	0	10	1	3	2|7|1	7	7	45	4	8	6	8	3	0	1	0	6	6	1	Patron	0	0	0	0	1	1	
+upgrade/opportunity-v6	AIRCRAFT	13	branching	lost	0	10	1	8	5|0|0|0|0|0|3|2	21	19	126	14	14	16	14	8	0	4	1	14	16	0	Crosswords	0	0	0	0	1	7	
+upgrade/opportunity-v6	ASSESSMENT	12	independent	won	4	6	1	0	6|0|0|0|0|0|0|0|0|0	24	22	148	20	0	20	2	10	0	0	0	18	20	4	Ballistics	1	0	0	0	1	0	
+upgrade/opportunity-v6	BLACKBERRY	23	converging	lost	0	10	1	2	7|3	5	5	30	2	0	4	0	2	0	0	0	3	4	1	Crosswords	0	0	0	0	1	0	
+upgrade/opportunity-v6	BLIZZARD	29	independent	lost	0	10	1	3	6|3|1	7	6	42	4	0	6	0	3	0	0	0	6	6	1	Workshop	0	0	0	0	1	0	
+upgrade/opportunity-v6	BOX	12	independent	lost	0	10	2	3	0|8|2	7	7	46	4	6	6	6	3	0	0	0	6	6	2	Ballistics	0	0	0	0	1	3	
+upgrade/opportunity-v6	BUTTERFLY	17	independent	won	2	8	1	0	3|0|0|0|0|0|0|1|4	22	17	127	18	5	18	7	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	2	
+upgrade/opportunity-v6	CAT	5	converging	lost	0	10	2	3	0|2|8	8	7	45	4	0	6	0	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+upgrade/opportunity-v6	DIAMOND	11	independent	lost	0	10	1	6	1|0|3|1|2|3	16	9	78	10	16	12	16	6	0	3	1	9	12	4	Shorthand	1	0	0	0	1	6	
+upgrade/opportunity-v6	ELEPHANT	13	independent	lost	0	10	1	3	3|3|4	8	6	46	4	0	6	0	3	0	0	0	6	6	1	Epic	0	0	0	0	1	0	
+upgrade/opportunity-v6	FIRE	7	branching	lost	0	10	1	4	3|0|6|1	8	9	56	6	6	8	6	4	0	0	0	8	8	2	Workshop	0	0	0	0	1	3	
+upgrade/opportunity-v6	FIRESTORMS	15	branching	won	7	3	1	0	3|0|0|0|0|0|0|0|0|0	27	21	156	20	26	20	28	10	0	6	4	20	20	8	Crosswords	0	0	0	0	1	9	
+upgrade/opportunity-v6	GIZMO	17	branching	lost	0	10	1	4	8|0|0|2	12	8	64	6	7	8	7	4	0	1	0	7	8	1	Shorthand	0	0	0	0	1	3	
+upgrade/opportunity-v6	JACKPOT	22	branching	lost	0	10	4	5	0|0|0|1|9	10	12	74	8	0	10	0	5	0	0	0	10	10	1	Epic	0	0	0	0	1	0	
+upgrade/opportunity-v6	JAZZ	29	branching	lost	0	10	1	2	6|4	4	4	26	2	1	4	1	2	0	0	0	4	4	2	Workshop	0	0	0	0	1	0	
+upgrade/opportunity-v6	JOURNEY	17	branching	lost	0	10	1	6	1|0|0|1|0|8	14	14	89	10	15	12	15	6	0	2	0	12	12	5	Ballistics	0	0	0	0	1	4	
+upgrade/opportunity-v6	LETTERS	7	converging	won	2	8	1	0	5|3|0|0|0|0|0	17	19	118	14	21	14	23	7	0	4	2	14	14	2	Workshop	0	0	0	0	1	6	
+upgrade/opportunity-v6	MOUNTAIN	10	converging	lost	0	10	1	8	5|0|0|0|0|0|0|5	17	15	105	14	16	16	16	8	0	5	2	14	16	4	Epic	0	0	0	0	1	8	
+upgrade/opportunity-v6	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	18	12	96	12	8	12	10	6	0	1	0	12	12	1	Workshop	0	0	0	0	1	4	
+upgrade/opportunity-v6	PUZZLE	26	branching	won	3	7	1	0	2|1|0|0|0|4	13	15	90	12	4	12	6	6	0	0	0	11	12	2	Epic	0	0	0	0	1	2	
+upgrade/opportunity-v6	QUEEN	14	branching	lost	0	10	1	3	2|7|1	7	6	42	4	4	6	4	3	0	0	0	6	6	1	Shorthand	0	0	0	0	1	1	
+upgrade/opportunity-v6	QUIZ	22	branching	lost	0	10	1	2	4|6	4	4	26	2	1	4	1	2	0	0	0	3	4	0	Ballistics	0	0	0	0	1	0	
+upgrade/opportunity-v6	QUIZZICAL	38	independent	lost	0	10	1	4	2|3|3|2	8	7	51	6	8	8	8	4	0	0	0	6	8	2	Ballistics	0	0	0	0	1	3	
+upgrade/opportunity-v6	ROCKET	12	branching	won	10	0	0	0	0|0|0|0|0|0	14	15	93	12	4	12	6	6	0	0	0	12	12	2	Workshop	0	0	0	0	1	1	
+upgrade/opportunity-v6	STONE	5	independent	lost	0	10	1	4	3|1|3|3	12	9	65	6	10	8	10	4	0	1	0	8	8	2	Workshop	0	0	0	0	1	4	
+upgrade/opportunity-v6	STREAM	8	branching	lost	0	10	1	2	6|4	6	3	32	2	1	4	1	2	0	0	0	3	4	2	Crosswords	0	0	0	0	1	0	
+upgrade/opportunity-v6	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	8	5	42	4	6	6	6	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+upgrade/opportunity-v6	TREASURE	8	independent	won	2	8	1	0	1|0|0|0|0|0|4|3	19	18	117	16	18	16	20	8	0	3	1	15	16	3	Crosswords	0	0	0	0	1	5	
+upgrade/opportunity-v6	TREE	4	converging	won	2	8	4	0	0|0|0|8	11	9	63	8	6	8	8	4	0	0	0	8	8	0	Shorthand	0	0	0	0	1	3	
+upgrade/opportunity-v6	WATER	8	branching	lost	0	10	2	3	0|5|5	8	6	45	4	6	6	6	3	0	0	0	6	6	1	Crosswords	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	ADVENTURE	13	converging	won	10	0	0	0	0|0|0|0|0|0|0|0|0	23	19	133	18	0	18	2	9	0	0	0	15	18	4	Shorthand	0	0	0	0	1	1	
+upgrade/opportunity-v6:producer=0:pool=0	AIR	3	converging	lost	0	10	1	3	2|7|1	7	7	45	4	0	6	0	3	0	0	0	6	6	1	Patron	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	AIRCRAFT	13	branching	lost	0	10	1	8	5|0|0|0|0|0|3|2	21	19	126	14	0	16	0	8	0	0	0	14	16	0	Crosswords	0	0	0	0	1	7	
+upgrade/opportunity-v6:producer=0:pool=0	ASSESSMENT	12	independent	won	4	6	1	0	6|0|0|0|0|0|0|0|0|0	24	22	148	20	0	20	2	10	0	0	0	18	20	4	Ballistics	1	0	0	0	1	0	
+upgrade/opportunity-v6:producer=0:pool=0	BLACKBERRY	23	converging	lost	0	10	1	2	7|3	5	5	30	2	0	4	0	2	0	0	0	3	4	1	Crosswords	0	0	0	0	1	0	
+upgrade/opportunity-v6:producer=0:pool=0	BLIZZARD	29	independent	lost	0	10	1	3	6|3|1	7	6	42	4	0	6	0	3	0	0	0	6	6	1	Workshop	0	0	0	0	1	0	
+upgrade/opportunity-v6:producer=0:pool=0	BOX	12	independent	lost	0	10	2	3	0|8|2	7	7	46	4	0	6	0	3	0	0	0	6	6	2	Ballistics	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	BUTTERFLY	17	independent	won	2	8	1	0	3|0|0|0|0|0|0|1|4	22	17	127	18	0	18	2	9	0	0	0	17	18	4	Shorthand	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	CAT	5	converging	lost	0	10	2	3	0|2|8	8	7	45	4	0	6	0	3	0	0	0	6	6	0	Workshop	0	0	0	0	1	0	
+upgrade/opportunity-v6:producer=0:pool=0	DIAMOND	11	independent	lost	0	10	1	6	1|0|3|1|2|3	16	9	78	10	0	12	0	6	0	0	0	9	12	4	Shorthand	1	0	0	0	1	6	
+upgrade/opportunity-v6:producer=0:pool=0	ELEPHANT	13	independent	lost	0	10	1	3	3|3|4	8	6	46	4	0	6	0	3	0	0	0	6	6	1	Epic	0	0	0	0	1	0	
+upgrade/opportunity-v6:producer=0:pool=0	FIRE	7	branching	lost	0	10	1	4	3|0|6|1	8	9	56	6	0	8	0	4	0	0	0	8	8	2	Workshop	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	FIRESTORMS	15	branching	won	7	3	1	0	3|0|0|0|0|0|0|0|0|0	27	21	156	20	0	20	2	10	0	0	0	20	20	8	Crosswords	0	0	0	0	1	9	
+upgrade/opportunity-v6:producer=0:pool=0	GIZMO	17	branching	lost	0	10	1	4	8|0|0|2	12	8	64	6	0	8	0	4	0	0	0	7	8	1	Shorthand	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	JACKPOT	22	branching	lost	0	10	4	5	0|0|0|1|9	10	12	74	8	0	10	0	5	0	0	0	10	10	1	Epic	0	0	0	0	1	0	
+upgrade/opportunity-v6:producer=0:pool=0	JAZZ	29	branching	lost	0	10	1	2	6|4	4	4	26	2	0	4	0	2	0	0	0	4	4	2	Workshop	0	0	0	0	1	1	
+upgrade/opportunity-v6:producer=0:pool=0	JOURNEY	17	branching	lost	0	10	1	6	1|0|0|1|0|8	14	14	89	10	0	12	0	6	0	0	0	12	12	5	Ballistics	0	0	0	0	1	4	
+upgrade/opportunity-v6:producer=0:pool=0	LETTERS	7	converging	won	2	8	1	0	5|3|0|0|0|0|0	17	19	118	14	0	14	2	7	0	0	0	14	14	2	Workshop	0	0	0	0	1	6	
+upgrade/opportunity-v6:producer=0:pool=0	MOUNTAIN	10	converging	lost	0	10	1	8	5|0|0|0|0|0|0|5	17	15	105	14	0	16	0	8	0	0	0	14	16	4	Epic	0	0	0	0	1	8	
+upgrade/opportunity-v6:producer=0:pool=0	ORANGE	7	branching	won	10	0	0	0	0|0|0|0|0|0	18	12	96	12	0	12	2	6	0	0	0	12	12	1	Workshop	0	0	0	0	1	4	
+upgrade/opportunity-v6:producer=0:pool=0	PUZZLE	26	branching	won	3	7	1	0	2|1|0|0|0|4	13	15	90	12	0	12	2	6	0	0	0	11	12	2	Epic	0	0	0	0	1	2	
+upgrade/opportunity-v6:producer=0:pool=0	QUEEN	14	branching	lost	0	10	1	3	2|7|1	7	6	42	4	0	6	0	3	0	0	0	6	6	1	Shorthand	0	0	0	0	1	1	
+upgrade/opportunity-v6:producer=0:pool=0	QUIZ	22	branching	lost	0	10	1	2	4|6	4	4	26	2	0	4	0	2	0	0	0	3	4	0	Ballistics	0	0	0	0	1	1	
+upgrade/opportunity-v6:producer=0:pool=0	QUIZZICAL	38	independent	lost	0	10	1	4	2|3|3|2	8	7	51	6	0	8	0	4	0	0	0	6	8	2	Ballistics	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	ROCKET	12	branching	won	10	0	0	0	0|0|0|0|0|0	14	15	93	12	0	12	2	6	0	0	0	12	12	2	Workshop	0	0	0	0	1	1	
+upgrade/opportunity-v6:producer=0:pool=0	STONE	5	independent	lost	0	10	1	4	3|1|3|3	12	9	65	6	0	8	0	4	0	0	0	8	8	2	Workshop	0	0	0	0	1	4	
+upgrade/opportunity-v6:producer=0:pool=0	STREAM	8	branching	lost	0	10	1	2	6|4	6	3	32	2	0	4	0	2	0	0	0	3	4	2	Crosswords	0	0	0	0	1	1	
+upgrade/opportunity-v6:producer=0:pool=0	TRAMPOLINE	14	independent	lost	0	10	1	3	3|3|4	8	5	42	4	0	6	0	3	0	0	0	5	6	2	Workshop	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	TREASURE	8	independent	won	2	8	1	0	1|0|0|0|0|0|4|3	19	18	117	16	0	16	2	8	0	0	0	15	16	3	Crosswords	0	0	0	0	1	5	
+upgrade/opportunity-v6:producer=0:pool=0	TREE	4	converging	won	2	8	4	0	0|0|0|8	11	9	63	8	0	8	2	4	0	0	0	8	8	0	Shorthand	0	0	0	0	1	3	
+upgrade/opportunity-v6:producer=0:pool=0	WATER	8	branching	lost	0	10	2	3	0|5|5	8	6	45	4	0	6	0	3	0	0	0	6	6	1	Crosswords	0	0	0	0	1	3	
+upgrade/wordplay-v5	ADVENTURE	13	converging	won	6	4	1	0	4|0|0|0|0|0|0|0|0	20	20	127	9	202	16	195	8	0	8	8	17	17	6	Shorthand	0	0	0	0	2	0	
+upgrade/wordplay-v5	AIR	3	converging	lost	0	10	1	2	3|7	3	4	22	1	11	2	10	1	0	0	0	3	3	1	Patron	0	0	0	0	2	0	
+upgrade/wordplay-v5	AIRCRAFT	13	branching	lost	0	10	1	2	7|3	3	2	15	1	0	0	1	0	0	0	0	2	2	0	Crosswords	0	0	0	0	0	0	
+upgrade/wordplay-v5	ASSESSMENT	12	independent	lost	0	10	1	2	8|2	2	2	12	1	0	0	1	0	0	0	0	2	2	1	Ballistics	0	0	0	0	0	0	
+upgrade/wordplay-v5	BLACKBERRY	23	converging	lost	0	10	1	2	8|2	3	2	15	1	10	0	11	0	0	0	0	2	2	1	Crosswords	0	0	0	0	0	0	
+upgrade/wordplay-v5	BLIZZARD	29	independent	lost	0	10	1	2	8|2	2	1	9	1	0	0	1	0	0	0	0	1	2	0	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	BOX	12	independent	lost	0	10	1	2	6|4	4	3	21	1	9	2	8	1	0	0	0	3	3	1	Ballistics	0	0	0	0	2	0	
+upgrade/wordplay-v5	BUTTERFLY	17	independent	lost	0	10	1	2	4|6	3	2	17	1	0	0	1	0	0	0	0	2	2	1	Shorthand	0	0	0	0	0	0	
+upgrade/wordplay-v5	CAT	5	converging	lost	0	10	1	2	1|9	3	2	16	1	0	0	1	0	0	0	0	1	2	0	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	DIAMOND	11	independent	won	6	4	1	0	3|0|0|0|0|0|1	16	12	89	7	480	12	475	6	0	6	5	13	13	4	Shorthand	1	0	0	0	2	0	
+upgrade/wordplay-v5	ELEPHANT	13	independent	lost	0	10	1	2	5|5	3	2	17	1	0	0	1	0	0	0	0	2	2	0	Epic	0	0	0	0	0	0	
+upgrade/wordplay-v5	FIRE	7	branching	lost	0	10	1	2	6|4	2	1	9	1	0	0	1	0	0	0	0	1	2	0	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	FIRESTORMS	15	branching	lost	0	10	1	2	7|3	2	2	15	1	0	0	1	0	0	0	0	2	2	0	Crosswords	0	0	0	0	0	0	
+upgrade/wordplay-v5	GIZMO	17	branching	lost	0	10	1	2	8|2	2	1	9	1	0	0	1	0	0	0	0	0	2	0	Shorthand	0	0	0	0	0	0	
+upgrade/wordplay-v5	JACKPOT	22	branching	lost	0	10	1	2	5|5	2	2	14	1	13	0	14	0	0	0	0	2	2	1	Epic	0	0	0	0	0	0	
+upgrade/wordplay-v5	JAZZ	29	branching	lost	0	10	1	2	8|2	2	2	12	1	0	0	1	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	JOURNEY	17	branching	lost	0	10	1	2	7|3	4	2	20	1	11	0	12	0	0	0	0	2	2	1	Ballistics	0	0	0	0	0	0	
+upgrade/wordplay-v5	LETTERS	7	converging	lost	0	10	1	2	6|4	2	2	14	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	MOUNTAIN	10	converging	lost	0	10	1	2	8|2	3	4	22	1	13	2	12	1	0	1	0	3	3	1	Epic	0	0	0	0	2	0	
+upgrade/wordplay-v5	ORANGE	7	branching	lost	0	10	1	2	3|7	3	2	15	1	0	0	1	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	PUZZLE	26	branching	lost	0	10	1	2	8|2	2	2	12	1	0	0	1	0	0	0	0	2	2	1	Epic	0	0	0	0	0	0	
+upgrade/wordplay-v5	QUEEN	14	branching	lost	0	10	1	2	7|3	2	2	13	1	0	0	1	0	0	0	0	2	2	0	Shorthand	0	0	0	0	0	0	
+upgrade/wordplay-v5	QUIZ	22	branching	lost	0	10	1	2	7|3	2	1	10	1	0	0	1	0	0	0	0	0	2	0	Ballistics	0	0	0	0	0	0	
+upgrade/wordplay-v5	QUIZZICAL	38	independent	lost	0	10	1	3	4|5|1	5	2	22	2	0	2	0	1	0	0	0	1	4	0	Ballistics	0	0	0	0	3	0	
+upgrade/wordplay-v5	ROCKET	12	branching	lost	0	10	1	2	8|2	2	2	13	1	0	0	1	0	0	0	0	2	2	1	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	STONE	5	independent	lost	0	10	1	2	6|4	3	2	16	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	STREAM	8	branching	lost	0	10	1	2	6|4	3	2	16	1	0	0	1	0	0	0	0	2	2	1	Crosswords	0	0	0	0	0	0	
+upgrade/wordplay-v5	TRAMPOLINE	14	independent	lost	0	10	1	2	8|2	4	2	18	1	0	0	1	0	0	0	0	2	2	0	Workshop	0	0	0	0	0	0	
+upgrade/wordplay-v5	TREASURE	8	independent	lost	0	10	1	8	5|0|0|0|0|0|0|5	19	14	106	7	364	12	359	6	0	6	6	14	14	2	Crosswords	0	0	0	0	3	0	
+upgrade/wordplay-v5	TREE	4	converging	lost	0	10	1	2	5|5	3	2	16	1	0	0	1	0	0	0	0	2	2	0	Shorthand	0	0	0	0	0	0	
+upgrade/wordplay-v5	WATER	8	branching	lost	0	10	1	3	1|7|2	5	4	29	2	0	2	0	1	0	0	0	4	4	1	Crosswords	0	0	0	0	3	0	

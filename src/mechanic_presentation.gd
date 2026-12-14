@@ -114,7 +114,7 @@ static func stat_description(resolved: ResolvedBehavior, id: String, effect: Str
 		"interval":
 			return "%.2f seconds between periodic activations during combat." % parameters.interval
 		"critical":
-			return "%.1f%% chance per attack to multiply physical impact by %.2f." % [
+			return "%.1f%% chance per attack to multiply physical impact by %.2f. Bonuses add directly to this chance." % [
 				parameters.critical * 100.0, BehaviorExecution.CRITICAL_FACTOR]
 		"pierce":
 			return "The projectile can hit up to two additional enemies behind its target."
@@ -205,7 +205,7 @@ static func upgrade_lines(upgrade: UpgradeDefinition) -> PackedStringArray:
 		var bonus := upgrade.modifiers[key] * 100.0
 		match key:
 			"interval": lines.append("Activation rate  %+.1f%%" % bonus)
-			"critical": lines.append("Critical chance  %+.1f pp" % bonus)
+			"critical": lines.append("Critical chance  %+.1f%%" % bonus)
 			_: lines.append("%s  %+.1f%%" % [key.capitalize(), bonus])
 	if upgrade.piercing:
 		lines.append("Projectiles  +2 targets")

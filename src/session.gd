@@ -1,7 +1,7 @@
 class_name GameSession
 extends RefCounted
 
-const RULESET := 5
+const RULESET := 6
 const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested
@@ -45,6 +45,35 @@ var buff := ""
 var perks: Array[String] = []
 var _effects := {}
 
+func buff_description(id: String) -> String:
+	return Passives.buff_entry(id, level.balance)[0]
+
+func perk_offers() -> Array[String]:
+	if perk_cost() < 0:
+		return []
+	var pool: Array[String] = []
+	pool.assign(Passives.PERKS.keys())
+	for owned in perks:
+		pool.erase(owned)
+	if not level.balance.draft:
+		return pool
+	var random := RandomNumberGenerator.new()
+	random.seed = level.seed ^ (0x5045524b + perks.size())
+	var choices: Array[String] = []
+	for i in mini(3, pool.size()):
+		choices.append(pool.pop_at(random.randi_range(0, pool.size() - 1)))
+	return choices
+
+func _apply_passives() -> void:
+	var rules := level.balance
+	_effects = Passives.effects(buff, perks, rules)
+	combat.producer_limit = rules.producer
+	combat.pool_limit = rules.pool
+	if rules.producer > 0:
+		combat.producer_limit += int(_effects.get("producer", 0))
+	if rules.pool > 0:
+		combat.pool_limit += int(_effects.get("pool", 0))
+
 func offers() -> Array[String]:
 	return Passives.offers(level.seed)
 
@@ -52,7 +81,7 @@ func choose_buff(id: String) -> bool:
 	if not level.balance.wordplay or not can_build() or not buff.is_empty() or combat.wave or not towers.is_empty() or id not in offers():
 		return false
 	buff = id
-	_effects = Passives.effects(buff, perks)
+	_apply_passives()
 	checkpoint_requested.emit()
 	return true
 
@@ -61,11 +90,11 @@ func perk_cost() -> int:
 
 func buy_perk(id: String) -> bool:
 	var cost := perk_cost()
-	if not can_build() or buff.is_empty() or cost < 0 or coins < cost or id not in Passives.PERKS or id in perks:
+	if not can_build() or buff.is_empty() or cost < 0 or coins < cost or id not in perk_offers():
 		return false
 	coins -= cost
 	perks.append(id)
-	_effects = Passives.effects(buff, perks)
+	_apply_passives()
 	for tower in towers:
 		tower.passives = _effects
 	_refresh_words()
@@ -94,6 +123,8 @@ func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = n
 		initialize_rack := true) -> void:
 	_level = definition if definition != null else DefaultLevel.create()
 	assert(level.is_valid, "GameSession requires a valid level.")
+	coins = level.balance.opening
+	_apply_passives()
 	rng.seed = level.rack_seed
 	var routes: Array[PackedVector2Array] = []
 	var waves: Array[LevelDefinition.Wave] = []
@@ -480,10 +511,10 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 		return null
 	run.buff = selected
 	for id: Variant in bought:
-		if selected == "" or not id is String or id not in Passives.PERKS or id in run.perks:
+		if selected == "" or not id is String or id not in run.perk_offers():
 			return null
 		run.perks.append(id)
-	run._effects = Passives.effects(run.buff, run.perks)
+	run._apply_passives()
 	for record: Variant in placed:
 		if not run._restore_tower(record):
 			return null

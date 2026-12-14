@@ -31,7 +31,7 @@ New run opens seed selection. Show validation and a valid word's length, Scrabbl
 
 Use a dimmed board behind the pause and outcome overlays. Focus Resume on pause. Restart run opens a confirmation with Cancel focused. Victory and defeat show waves cleared, core health, and a bounded list of new discoveries, followed by Replay seed, New run, and Main menu. Settings uses the shared palette, panel, controls, and focus indicators. Back returns to the screen that opened it. Reduced motion suppresses core flashes and floating coin glyphs, simplifies splash rings, and uses stationary impact glyphs while preserving health, status, and attack feedback.
 
-Shop opens a dimmed modal from the build sidebar. Keep prices beside actions and the active buff above the perks. Highlight owned perks. Swap opens the rack followed by an alphabet grid. Clicking a wildcard uses the same grid. Escape closes the modal before clearing a draft.
+Shop opens a dimmed modal from the build sidebar. Keep prices beside actions and the active buff above the perks. Show owned perks in a compact line with details on hover. Both buff and perk choices use padded name and description columns. Start the buff screen without focus and show focus on keyboard navigation. Hover highlights the row under the pointer. Swap opens the rack followed by an alphabet grid. Clicking a wildcard uses the same grid. Escape closes the modal before clearing a draft.
 
 ## Inspector and previews
 

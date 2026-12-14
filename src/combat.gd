@@ -55,6 +55,11 @@ var attacks: Array[Attack] = []
 var fields: Array[GroundField] = []
 var _death_blasts: Array[DeathBlast] = []
 var events: Array[GameplayEvent] = []
+var producer_limit := -1
+var pool_limit := -1
+var limited := false
+var _paid: Dictionary[TowerInstance, int] = {}
+var _distributed := 0
 var coins_earned: int = 0
 var _coin_remainders: Dictionary[TowerInstance, float] = {}
 var wave: int = 0
@@ -91,6 +96,9 @@ func setup(new_routes: Array[PackedVector2Array], seed_value: int,
 func start_wave() -> void:
 	if outcome != "" or active or _routes.is_empty() or wave >= _waves.size():
 		return
+	_paid.clear()
+	_distributed = 0
+	limited = false
 	_current_wave = _waves[wave]
 	wave += 1
 	_spawn_remaining = _current_wave.count
@@ -143,6 +151,17 @@ func award_coins(source: TowerInstance, amount: float) -> void:
 	_coin_remainders[source] = maxf(0.0, accrued - payout)
 	if payout == 0:
 		return
+	var requested := payout
+	var paid: int = _paid.get(source, 0)
+	if producer_limit >= 0:
+		payout = mini(payout, producer_limit - paid)
+	if pool_limit >= 0:
+		payout = mini(payout, pool_limit - _distributed)
+	limited = limited or payout < requested
+	if payout <= 0:
+		return
+	_paid[source] = paid + payout
+	_distributed += payout
 	coins_earned += payout
 	var origin := Vector2(source.cell)
 	add_visual(origin, origin, "coins", "+%d" % payout)

@@ -3,10 +3,23 @@ extends RefCounted
 
 const ORIGINAL := "original-v3"
 const ESCALATION := "escalation-v4"
-const DEFAULT := "wordplay-v5"
+const WORDPLAY := "wordplay-v5"
+const DEFAULT := "opportunity-v6"
+
+var draft: bool:
+	get: return spec.get_slice(":", 0) == DEFAULT
+var opening: int:
+	get: return _opening
+var _opening := 2
+var producer: int:
+	get: return _producer
+var _producer := 2
+var pool: int:
+	get: return _pool
+var _pool := 4
 
 var wordplay: bool:
-	get: return spec.get_slice(":", 0) == DEFAULT
+	get: return spec.get_slice(":", 0) in [WORDPLAY, DEFAULT]
 var wildcard: int:
 	get: return _wildcard
 var _wildcard := 3
@@ -34,7 +47,7 @@ var first: int:
 var _first := 2
 var reward: int:
 	get: return _reward
-var _reward := 1
+var _reward := 2
 
 static func parse(value: Variant) -> CampaignBalance:
 	if not value is String:
@@ -42,6 +55,11 @@ static func parse(value: Variant) -> CampaignBalance:
 	var parts: PackedStringArray = value.split(":")
 	var rules := CampaignBalance.new()
 	rules._spec = value
+	if not rules.draft:
+		rules._opening = 0
+		rules._reward = 1
+		rules._producer = -1
+		rules._pool = -1
 	match parts[0]:
 		ORIGINAL:
 			rules._count = 1.0
@@ -50,7 +68,7 @@ static func parse(value: Variant) -> CampaignBalance:
 			rules._core = 20
 			rules._first = 0
 			rules._reward = 0
-		ESCALATION, DEFAULT:
+		ESCALATION, WORDPLAY, DEFAULT:
 			pass
 		_:
 			return null
@@ -69,7 +87,7 @@ static func parse(value: Variant) -> CampaignBalance:
 				if key != "growth" and number < 0.25:
 					return null
 				rules.set("_" + key, number)
-			"core", "first", "reward", "wildcard", "swap":
+			"core", "first", "reward", "wildcard", "swap", "opening", "producer", "pool":
 				if number != floorf(number) or (key == "core" and number == 0):
 					return null
 				rules.set("_" + key, int(number))

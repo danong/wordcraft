@@ -265,6 +265,7 @@ async function main() {
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_BUFF', beginIndex);
       await capture('campaign-buffs.png');
+      await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
@@ -382,6 +383,7 @@ async function main() {
       await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_BUFF', replacementIndex);
+      await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementIndex);
       await durableRecord('campaign', (data) => data.build.buff && data.build.level.seed_word === replacementSeed && data.build.towers.length === 0);
@@ -422,14 +424,14 @@ async function main() {
         await click(936, 780);
         await capture('shop.png');
         await nextFrame();
-        await click(461, 234); // Swap
+        await click(461, 298); // Swap
         await nextFrame();
         await capture('shop-tiles.png');
         await click(331, 398); // First A
         await nextFrame();
         await capture('shop-letters.png');
         await click(407, 367); // B
-        await durableRecord('campaign', (data) => data.build.combat.wave === 1 && data.build.coins === 0 && data.build.rack.startsWith('B'));
+        await durableRecord('campaign', (data) => data.build.combat.wave === 1 && data.build.coins === 3 && data.build.rack.startsWith('B'));
       }
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;
@@ -460,6 +462,7 @@ async function main() {
         await pressKey('Tab', 9);
         await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_BUFF', dailyIndex, 12000);
+        await pressKey('Tab', 9);
         await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_READY', dailyIndex, 12000);
         const official = await durableRecord('campaign', (data) => data.daily?.official && data.build.buff);

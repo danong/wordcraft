@@ -93,18 +93,18 @@ Web official gameplay waits for readback of the matching checkpoint and registra
 
 ## Balance selection
 
-`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is `wordplay-v5`. It retains the enemy schedule of `escalation-v4`. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage accepts only production.
+`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is `opportunity-v6`. It retains the enemy schedule of `escalation-v4`. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage accepts only production.
 
 Use an isolated development launch with an explicit seed or `--authored`. After `make import`, for example, run
 
 ```bash
 bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=original-v3
-bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=wordplay-v5:swap=2:wildcard=2
+bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=opportunity-v6:reward=1
 ```
 
-`count` scales original integer counts before rounding. Health scales by `health × (1 + growth × progress²)` where progress runs from zero to one. `core`, `first` and `reward` are integer starting HP, first reroll price and clear payout. `swap` and `wildcard` set v5 tile prices. Repeat pricing and rack limits live in `GameSession`. The headless runner takes the same selector after a policy and slash. See [reproduction commands](wordplay.md#reproduce).
+`count` scales original integer counts before rounding. Health scales by `health × (1 + growth × progress²)` where progress runs from zero to one. `core`, `first` and `reward` are integer starting HP, first reroll price and clear payout. `swap` and `wildcard` set tile prices. `opening` sets starting coins and `producer` and `pool` set per-tower and shared wave income limits. Zero blocks tower payouts even under Patron. Older presets default to unlimited tower income. Capped experiments use the new Patron effect. Repeat pricing and rack limits live in `GameSession`. The headless runner takes the same selector after a policy and slash. See [reproduction commands](opportunity.md#reproduce).
 
-`src/passives.gd` stores effect inputs, descriptions and the perk price ladder. The opening offer uses its own RNG seeded from the level seed. Keep pool order stable within a ruleset. A staged checkpoint with no choice reopens selection, including after daily registration. Passives are derived from validated IDs before tower restoration. They stay out of the profile.
+`src/passives.gd` stores effect inputs, descriptions and the perk price ladder. The opening offer uses its own RNG seeded from the level seed. V6 derives the next three perks from the level seed, purchase count and remaining registry order. Restore validates each ordered purchase against its offer. Keep pool order stable within a ruleset. Combat resets both income counters at wave start. Only fractional balances cross build checkpoints. Starting funds stay separate from earned coins. A staged checkpoint with no choice reopens selection, including after daily registration. Passives are derived from validated IDs before tower restoration. They stay out of the profile.
 
 When publishing a changed balance, add a named preset, set the default and advance `GameSession.RULESET` for checkpoint and daily comparability. Preserve earlier results and registration dates. Change record versions for incompatible serialization changes and test recovery separately. Temporary overrides require no version change.
 
@@ -141,7 +141,7 @@ Compatible self-upgrades merge in configuration resolution and keep the base beh
 
 | Change | Start here |
 | --- | --- |
-| Balance and fixed-seed experiments | `src/balance.gd`, `tests/balance.gd`, [report](wordplay.md) |
+| Balance and fixed-seed experiments | `src/balance.gd`, `tests/balance.gd`, [report](opportunity.md) |
 | Daily selection, attempts and sharing | `src/daily_challenge.gd`, `src/campaign_attempt.gd`, `src/result_share.gd` |
 | Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
 | Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |

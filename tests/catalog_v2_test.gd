@@ -114,7 +114,7 @@ func _test_session() -> void:
 	_check(splashes.size() == 1, "secondary fires once in combat")
 	_check(not session.combat.fields.is_empty() and enemy.status.burn > 0 and enemy.hp < enemy.max_hp,
 		"field and projectile execute with burn and damage")
-	_check(session.coins == 2, "base and added periodic income pay during combat")
+	_check(session.combat.coins_earned == 2, "base and added periodic income pay during combat")
 
 func _test_generated_catalog() -> void:
 	var result := Catalog.read_catalog(GENERATED_CATALOG, GameSession.normalize, GameSession.score)

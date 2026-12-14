@@ -19,6 +19,7 @@ func _run() -> void:
 		return
 	await _check_alternate_level()
 	await _check_application()
+	_check_perk_shop()
 	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
 		"res://tests/fixtures/dictionary_v2.txt"))
 	var game := app.campaign
@@ -114,10 +115,10 @@ func _run() -> void:
 	app.dialog.get_ok_button().pressed.emit()
 	Fixture.choose_buff(app)
 	game = app.campaign
-	_check(game.session.coins == 0 and game.session.towers.is_empty()
+	_check(game.session.coins == 2 and game.session.towers.is_empty()
 		and game.session.rack_capacity == Session.BASE_RACK_CAPACITY
 		and game.session.reroll_cost() == 2 and game.rack_view.candidate.is_empty()
-		and game.selected == null and game.coin_label.text == "COINS 0",
+		and game.selected == null and game.coin_label.text == "COINS 2",
 		"Restart resets the session, draft, selection and displayed balance")
 
 	app.free()
@@ -704,3 +705,23 @@ func _check(condition: bool, description: String) -> void:
 	if not condition:
 		failures += 1
 		printerr("FAIL scene: " + description)
+
+func _check_perk_shop() -> void:
+	var run := Fixture.opening_session()
+	run.choose_buff(run.offers()[0])
+	var app := _application(run)
+	var game := app.campaign
+	game.shop_button.pressed.emit()
+	var options := game.popup.find_children("*", "Button", true, false)
+	_check(options.size() == 6 and options[2].disabled, "Shop shows three locked perk choices")
+	game.clear_escape_context()
+	run.coins = 5
+	var expected: String = run.perk_offers()[1]
+	game.shop_button.pressed.emit()
+	options = game.popup.find_children("*", "Button", true, false)
+	options[3].pressed.emit()
+	var labels := game.popup.find_children("*", "Label", true, false).map(func(item: Label) -> String: return item.text)
+	_check(run.perks == [expected] and run.coins == 0 and game.popup != null
+		and ("Owned   " + expected) in labels and "PERKS   /   10 coins" in labels,
+		"Second row purchases the matching perk and refreshes the price")
+	app.free()

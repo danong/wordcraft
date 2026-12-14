@@ -71,7 +71,7 @@ static func reconcile(occupancy: Dictionary[Vector2i, TowerInstance], words: Arr
 
 static func bonus_description(key: String) -> String:
 	if key == "critical":
-		return "+%d pp crit chance" % roundi(CRITICAL * 100.0)
+		return "+%d%% crit chance" % roundi(CRITICAL * 100.0)
 	return "+%d%% %s" % [roundi(FRACTION * 100.0), key]
 
 static func describe(word: Dictionary, include_bonus := true) -> String:

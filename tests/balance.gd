@@ -17,12 +17,15 @@ var coverage: Dictionary[Vector2i, int] = {}
 func _initialize() -> void:
 	assert(corpus.corpus_ready)
 	assert(not OS.get_cmdline_user_args().is_empty())
-	for word: String in SEEDS:
+	var seeds := SEEDS.duplicate()
+	if OS.has_environment("OPPORTUNITY"):
+		seeds.append("AIRCRAFT")
+	for word: String in seeds:
 		assert(corpus.seed_word(word) == word, word)
 		for pair in OS.get_cmdline_user_args():
 			var policy := pair.get_slice("/", 0)
 			var rules := CampaignBalance.parse(pair.get_slice("/", 1))
-			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save","shop","planner"]:
+			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save","shop","planner","income","upgrade"]:
 				push_error("Invalid experiment " + pair)
 				quit(1)
 				return
@@ -71,14 +74,16 @@ func _play(s: GameSession, policy: String) -> String:
 		assert(chosen)
 	var damage := PackedStringArray()
 	var first_leak := 0
-	var stats := {"boards": 0, "swaps": 0, "wild": 0, "letters": 0, "upgrades": 0, "rerolls": 0, "expanded": 0,
+	var stats := {"first": 0, "limited": 0, "income_built": false,
+		"boards": 0, "swaps": 0, "wild": 0, "letters": 0, "upgrades": 0, "rerolls": 0, "expanded": 0,
 		"unused": 0, "unused_slots": 0, "income": 0, "racks": 0, "visible": 0}
 	# Keep the winning continuation. Discard all costs and observations from other trials.
 	for phase in s.level.wave_count:
 		if not s.combat.outcome.is_empty():
 			break
 		var before := s.combat.core
-		if policy in ["minimal","naive","save","shop"]:
+		var balance := s.coins - s.combat.coins_earned
+		if policy in ["minimal","naive","save","shop","income","upgrade"]:
 			_build(s, stats, policy)
 			if _fight(s) < 0:
 				return ""
@@ -108,6 +113,9 @@ func _play(s: GameSession, policy: String) -> String:
 					best_pressure = pressure
 					s = trial
 					stats = totals
+		stats.limited += int(s.combat.limited)
+		if not stats.first and balance > s.coins - s.combat.coins_earned:
+			stats.first = phase + 1
 		var leaks := before - s.combat.core
 		damage.append(str(leaks))
 		if leaks and not first_leak:
@@ -118,10 +126,11 @@ func _play(s: GameSession, policy: String) -> String:
 	return ",".join([s.combat.outcome, s.combat.core, s.level.initial_core-s.combat.core,
 		first_leak, damage.size() if lost else 0, "|".join(damage), s.towers.size(),
 		stats.upgrades, stats.letters, guaranteed, s.combat.coins_earned-guaranteed,
-		s.combat.coins_earned-s.coins, s.coins, stats.rerolls, stats.expanded,
+		s.level.balance.opening+s.combat.coins_earned-s.coins, s.coins, stats.rerolls, stats.expanded,
 		stats.unused, stats.unused_slots, stats.income, stats.racks, stats.visible]) + (
 		"," + ",".join([s.buff, stats.boards, stats.swaps, stats.wild, s.perks.size()])
-		if s.level.balance.wordplay else ",,%d,0,0,0" % stats.boards)
+		if s.level.balance.wordplay else ",,%d,0,0,0" % stats.boards) + (
+		",%d,%d,%s" % [stats.first, stats.limited, "|".join(s.perks)] if OS.has_environment("OPPORTUNITY") else "")
 
 func _fight(s: GameSession) -> int:
 	var started := s.start_wave()
@@ -137,7 +146,7 @@ func _fight(s: GameSession) -> int:
 func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 	var fresh := true
 	if policy in ["perk", "shop"]:
-		for id in ["Tempo", "Focus", "Edge", "Fortune"]:
+		for id in ["Tempo", "Focus", "Edge", "Fortune", "Orbit", "Embers", "Echo", "Script"]:
 			if s.buy_perk(id):
 				break
 	var rolls := 0
@@ -168,6 +177,12 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 			fresh = true
 			continue
 		var word := hints[0]
+		if policy == "income" and not stats.income_built:
+			for option in s.rack_words():
+				if _income(s, PackedStringArray([option])):
+					word = option
+					stats.income_built = true
+					break
 		if policy in ["long","short","short_buy", "expand"]:
 			for option in s.rack_words():
 				if (option.length() - word.length()) * (1 if policy == "long" else -1) > 0:
