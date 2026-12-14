@@ -163,8 +163,8 @@ async function main() {
         await send('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
       }
     };
-    const pressKey = async (key, windowsVirtualKeyCode) => {
-      const event = { key, code: key, windowsVirtualKeyCode };
+    const pressKey = async (key, windowsVirtualKeyCode, modifiers = 0) => {
+      const event = { key, code: key, windowsVirtualKeyCode, modifiers };
       await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
     };
@@ -230,7 +230,15 @@ async function main() {
       throw new Error(`unexpected page or canvas state: ${JSON.stringify(pageState)}`);
     }
 
+    await capture('typing.png');
+    await delay(1150);
     await capture('main-menu.png');
+    if (screenshotPath) {
+      await move(515, 439);
+      await delay(220);
+      await capture('chapter-hover.png');
+      await move(20, 20);
+    }
     const reviewProfile = async (words, campaigns, label) => {
       for (let tab = 0; tab < 2; tab++) await pressKey('Tab', 9);
       const dictionary = gameLogs.length;
@@ -284,11 +292,19 @@ async function main() {
       })`);
       if (!written.result?.value) throw new Error('Could not prepare advanced profile');
       await reload();
+      await delay(1100);
       await capture('advanced-menu.png');
       for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
     };
     let finalShot;
     if (scenario !== 'boot') {
+      await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await nextFrame();
+      await capture('daily.png');
+      const dailyExit = gameLogs.length;
+      await pressKey('Escape', 27);
+      await waitForLog('WORDCRAFT_MENU', dailyExit);
       await reviewProfile(0, 0, 'empty');
       const seedIndex = gameLogs.length;
       await pressKey('Enter', 13);
@@ -554,7 +570,8 @@ async function main() {
         const shareIndex = gameLogs.length;
         // Exercise the selectable fallback under a denied clipboard write.
         await evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Clipboard denied')) } })");
-        await click(560, 405);
+        await pressKey('Tab', 9, 8); // Shift+Tab from Next Challenge to Copy result.
+        await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_SHARE SELECTED', shareIndex);
         await capture('daily-share.png');
         await durableRecord('profile', (data) => data.campaigns?.[official.attempt]?.daily?.date === date &&

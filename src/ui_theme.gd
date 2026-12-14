@@ -1,5 +1,9 @@
 extends RefCounted
 
+const BOOK := preload("res://assets/DejaVuSerif.ttf")
+const BRUSH := preload("res://assets/brush.png")
+const BLOOM := preload("res://assets/bloom.png")
+static var still := false
 const FONT := preload("res://assets/DejaVuSansMono.ttf")
 const DISPLAY := preload("res://assets/DejaVuSerifCondensed-Bold.ttf")
 const WASH := Color("#dce9df")
@@ -79,6 +83,8 @@ static func tower_color(definition: TowerDefinition) -> Color:
 static func label(value: String, font_size: int = 16, color: Color = INK) -> Label:
 	var result := Label.new()
 	result.text = value
+	if font_size in [15, 16]:
+		result.add_theme_font_override("font", BOOK)
 	if font_size >= 17:
 		result.add_theme_font_override("font", DISPLAY)
 	result.add_theme_font_size_override("font_size", font_size)
@@ -139,7 +145,8 @@ static func create() -> Theme:
 	paper.set_constant("separation", "HSeparator", 1)
 	paper.set_constant("separation", "VSeparator", 1)
 	var focus := style(Color.TRANSPARENT, ACCENT)
-	focus.set_border_width_all(2)
+	focus.set_border_width_all(0)
+	focus.border_width_bottom = 2
 	for kind in ["Button", "OptionButton", "CheckButton", "CheckBox", "LineEdit", "TextEdit"]:
 		paper.set_color("font_color", kind, INK)
 		paper.set_color("font_focus_color", kind, INK)
@@ -156,6 +163,14 @@ static func create() -> Theme:
 		paper.set_color("caret_color", kind, ACCENT)
 		paper.set_color("selection_color", kind, ACCENT)
 		paper.set_color("font_selected_color", kind, SURFACE)
+	for kind in ["Button", "LineEdit", "OptionButton", "CheckButton"]:
+		var rule := style(Color.TRANSPARENT, LINE)
+		rule.set_border_width_all(0)
+		rule.border_width_bottom = 1
+		paper.set_stylebox("normal", kind, rule)
+		paper.set_stylebox("disabled", kind, style(Color.TRANSPARENT, Color.TRANSPARENT))
+		for state in ["hover", "pressed"]:
+			paper.set_stylebox(state, kind, wash(0.21 if state == "hover" else 0.38))
 	paper.set_stylebox("panel", "PopupMenu", style(SURFACE, TRACK))
 	paper.set_stylebox("hover", "PopupMenu", style(WASH, WASH))
 	paper.set_color("font_color", "PopupMenu", INK)
@@ -172,7 +187,7 @@ static func create() -> Theme:
 	paper.set_color("default_color", "RichTextLabel", INK)
 	paper.set_color("selection_color", "RichTextLabel", WASH)
 	paper.set_stylebox("normal", "RichTextLabel", style(SURFACE, SURFACE))
-	paper.set_stylebox("panel", "ItemList", style(BG, LINE))
+	paper.set_stylebox("panel", "ItemList", style(BG, BG))
 	paper.set_color("font_color", "ItemList", INK)
 	paper.set_color("font_selected_color", "ItemList", SURFACE)
 	paper.set_color("font_hovered_color", "ItemList", ACCENT)
@@ -183,7 +198,7 @@ static func create() -> Theme:
 		paper.set_color("font_unselected_color", kind, MUTED)
 		paper.set_color("font_hovered_color", kind, ACCENT)
 		paper.set_color("font_selected_color", kind, ACCENT)
-		paper.set_stylebox("tab_selected", kind, style(WASH, ACCENT))
+		paper.set_stylebox("tab_selected", kind, stock())
 		paper.set_stylebox("tab_unselected", kind, style(BG, LINE))
 		paper.set_stylebox("tab_hovered", kind, style(SURFACE, ACCENT))
 	return paper
@@ -195,16 +210,18 @@ static func button(parent: Container, caption: String, callback: Callable) -> Bu
 	if callback.is_valid():
 		control.pressed.connect(callback)
 	parent.add_child(control)
+	if caption in ["Start wave", "Next Challenge", "Start", "Resume", "Start official attempt…", "Start practice"]:
+		for state in ["normal", "hover", "pressed"]:
+			control.add_theme_stylebox_override(state, wash(1.0, INK if state == "normal" else ACCENT))
+		for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+			control.add_theme_color_override(state, Color.WHITE)
 	return control
 
 static func menu_panel(screen: Control, title: String, width: float = 320.0) -> VBoxContainer:
 	var panel := PanelContainer.new()
-	var box := style(SURFACE, LINE)
-	box.shadow_color = Color(INK, 0.15)
-	box.shadow_size = 7
-	box.shadow_offset = Vector2(2, 5)
-	box.border_width_top = 4
-	box.border_color = INK
+	var box := stock()
+	box.border_width_left = 5
+	box.border_color = ACCENT if title != "DEFEAT" else DANGER
 	box.content_margin_left = 24
 	box.content_margin_right = 24
 	box.content_margin_top = 20
@@ -225,33 +242,76 @@ static func command_button(parent: Container, caption: String, callback := Calla
 		control.disabled = true
 		control.focus_mode = Control.FOCUS_NONE
 		control.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	control.custom_minimum_size.y = 56 if primary else 46
-	control.add_theme_font_size_override("font_size", 22 if primary else 17)
-	control.add_theme_color_override("font_color", ACCENT if primary else INK)
-	control.add_theme_color_override("font_disabled_color", TRACK)
-	control.add_theme_stylebox_override("normal", style(SURFACE, LINE) if primary else StyleBoxEmpty.new())
-	control.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
-	control.add_theme_stylebox_override("hover", style(SURFACE, LINE))
-	control.add_theme_font_override("font", DISPLAY)
-	if primary:
-		for state in ["normal", "hover", "pressed"]:
-			control.add_theme_stylebox_override(state, style(INK if state == "normal" else ACCENT, INK))
-		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-			control.add_theme_color_override(state, SURFACE)
-	var focus := style(Color.TRANSPARENT if primary else WASH, WORD if primary else ACCENT)
-	focus.set_border_width_all(0)
-	focus.border_width_left = 5
-	focus.border_width_right = 5
-	control.add_theme_stylebox_override("focus", focus)
+	control.custom_minimum_size.y = 48
+	control.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	control.add_theme_font_size_override("font_size", 22)
+	control.add_theme_font_override("font", DISPLAY if primary else BOOK)
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var empty := StyleBoxEmpty.new()
+		empty.content_margin_left = 68
+		control.add_theme_stylebox_override(state, empty)
 	return control
+
+static func chapter(row: Button, numeral: String, note: String) -> void:
+	var mark := TextureRect.new()
+	mark.texture = BRUSH
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.show_behind_parent = true
+	row.add_child(mark)
+	mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mark.modulate = Color(ACCENT, 0)
+	mark.pivot_offset.y = 24
+	row.mouse_entered.connect(func() -> void:
+		if row.disabled:
+			return
+		mark.modulate.a = 0.22
+		if not still:
+			mark.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(mark, "scale", Vector2.ONE, 0.16).from(Vector2(0.36, 0.6)))
+	row.mouse_exited.connect(func() -> void: mark.modulate.a = 0)
+	row.draw.connect(func() -> void:
+		var tint := TRACK if row.disabled else WORD
+		row.draw_string(BOOK, Vector2(12, 30), numeral, HORIZONTAL_ALIGNMENT_RIGHT, 32, 16, tint)
+		var start := 82 + int(row.get_theme_font("font").get_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
+		var end := row.size.x - 16
+		row.draw_string(FONT, Vector2(end - 140, 29), note, HORIZONTAL_ALIGNMENT_RIGHT, 140, 13, tint)
+		for x in range(start, int(end - note.length() * 8 - 10), 7):
+			row.draw_circle(Vector2(x, 28), 1, GRID)
+		if row.has_focus():
+			row.draw_circle(Vector2(4, 24), 4, ACCENT)
+			row.draw_line(Vector2(68, 41), Vector2(start - 12, 39), ACCENT, 2, true))
+
+static func stock() -> StyleBoxFlat:
+	var box := style(SURFACE, LINE)
+	box.shadow_size = 7
+	box.shadow_offset = Vector2(2, 5)
+	box.shadow_color = Color(INK, 0.22)
+	return box
+
+static func wash(alpha: float, tint := ACCENT) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = BRUSH
+	box.modulate_color = Color(tint, alpha)
+	box.content_margin_left = 10
+	box.content_margin_right = 10
+	box.content_margin_top = 5
+	box.content_margin_bottom = 5
+	box.expand_margin_left = 4
+	box.expand_margin_right = 4
+	return box
 
 static func choice(parent: Container, title: String, description: String, action: Callable,
 		locked := false) -> Button:
 	var row := command_button(parent, "", action)
 	row.disabled = locked
 	row.custom_minimum_size = Vector2(510, 46)
-	row.add_theme_stylebox_override("normal", style(BG, LINE))
-	row.add_theme_stylebox_override("hover", style(SURFACE, ACCENT))
+	row.add_theme_stylebox_override("normal", stock())
+	var unavailable := stock()
+	unavailable.bg_color = BG
+	unavailable.shadow_size = 2
+	unavailable.shadow_offset.y = 1
+	row.add_theme_stylebox_override("disabled", unavailable)
+	row.add_theme_stylebox_override("hover", wash(0.2))
 	var name_label := label(title, 16, MUTED if locked else WORD)
 	var detail := label(description, 15, MUTED if locked else INK)
 	for item: Label in [name_label, detail]:
@@ -267,11 +327,9 @@ static func choice(parent: Container, title: String, description: String, action
 			focused.release_focus())
 	return row
 
-# Overlap translucent pools so the center holds more pigment.
 static func bleed(canvas: Control, center: Vector2, radius: float, tint: Color) -> void:
-	canvas.draw_circle(center, radius * 0.72, tint)
-	for i in 7:
+	var extent := Vector2.ONE * radius
+	canvas.draw_texture_rect(BLOOM, Rect2(center - extent, extent * 2), false, tint)
+	for i in 4:
 		var ray := Vector2.from_angle(i * 2.4 + center.x * 0.01)
-		canvas.draw_circle(center + ray * radius * 0.55, radius * (0.3 + 0.07 * (i % 3)), tint)
-		if i % 2 == 0:
-			canvas.draw_circle(center + ray * radius * 1.18, radius * 0.09, tint)
+		canvas.draw_circle(center + ray * radius * 1.08, radius * (0.05 + i * 0.018), tint)

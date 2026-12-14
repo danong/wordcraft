@@ -37,6 +37,8 @@ func _ready() -> void:
 func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[Dictionary],
 		upgrade_word: String = "", slot_actions := false, upgrade_error := "", prospective: TowerConfiguration = null,
 		tile := LevelDefinition.Terrain.ORDINARY, definition_known := false) -> void:
+	if definition != _definition and definition != null and not Palette.still:
+		_tower.create_tween().tween_property(_tower, "modulate:a", 1.0, 0.18).from(0.5)
 	_definition = definition
 	_definition_known = definition_known
 	_enchantments = words.filter(func(item: Dictionary) -> bool:
@@ -52,6 +54,10 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 		for index in range(selected.upgrades.size()):
 			var upgrade := selected.upgrades[index]
 			var button := Button.new()
+			var slot := Palette.style(Palette.BG, Palette.LINE)
+			slot.border_width_top = 2
+			button.add_theme_stylebox_override("normal", slot)
+			button.add_theme_stylebox_override("disabled", slot)
 			button.text = upgrade.word if upgrade != null else "+"
 			button.tooltip_text = upgrade.word if upgrade != null else "Empty slot"
 			if not upgrade_word.is_empty() and not upgrade_error.is_empty():
@@ -98,7 +104,7 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 	var header := HBoxContainer.new()
 	_tower.add_child(header)
 	var tint := Palette.tower_color(_definition) if configuration != null else Palette.INK
-	var title := _label(header, _definition.entry.word, 23, tint)
+	var title := _label(header, _definition.entry.word, 27, tint)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if configuration != null and not _definition.entry.senses.is_empty():
 		title.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -148,21 +154,23 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 func _show_behaviors(current: Array[ResolvedBehavior], previous: Array[ResolvedBehavior],
 		comparing: bool, attribution: bool) -> void:
 	var retained: Array[int] = []
+	var number := 0
 	for resolved in current:
+		number += 1
 		var index := resolved.retained_from(previous)
 		if index >= 0:
 			retained.append(index)
-		_show_behavior(resolved, previous[index] if index >= 0 else null, comparing, attribution)
+		_show_behavior(resolved, previous[index] if index >= 0 else null, comparing, attribution, number)
 	if comparing and not attribution:
 		for index in previous.size():
 			if index not in retained:
 				_label(_tower, "− " + MechanicPresentation.behavior_title(previous[index]), 13, Palette.DANGER)
 
-func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, comparing: bool, attribution: bool) -> void:
+func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, comparing: bool, attribution: bool, number: int) -> void:
 	var effect := MechanicPresentation.behavior_effect(resolved.behavior)
 	var added_behavior := comparing and prior == null
 	var title := ("+ " if added_behavior else "") + MechanicPresentation.behavior_title(resolved)
-	var heading := _label(_tower, title, 16, _addition_color(effect) if added_behavior else Palette.INK)
+	var heading := _label(_tower, title if added_behavior else "%d.  %s" % [number, title], 16, _addition_color(effect) if added_behavior else Palette.INK)
 	heading.add_theme_font_override("font", Palette.DISPLAY)
 	var delivery_tip := MechanicPresentation.delivery_description(resolved.behavior.delivery)
 	Palette.stat_tooltip(heading, delivery_tip)
@@ -194,6 +202,10 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 		var label := _label(grid, prefix + item[3], 14, color if added_row else Palette.MUTED)
 		var value := _label(grid, display, 13 if display.contains(" → ") else 14, color)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.draw.connect(func() -> void:
+			var span := value.get_theme_font("font").get_string_size(value.text, HORIZONTAL_ALIGNMENT_LEFT, -1, value.get_theme_font_size("font_size"))
+			for x in range(6, int(value.size.x - span.x - 6), 6):
+				value.draw_rect(Rect2(x, floorf(value.size.y * 0.68), 2, 1), Palette.LINE))
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var description := MechanicPresentation.stat_description(resolved, id, item[2])
 		Palette.stat_tooltip(label, description)

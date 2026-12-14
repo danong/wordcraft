@@ -28,7 +28,7 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_rules = developer if developer != null else CampaignBalance.new()
 	var content := UI.menu_panel(self, "New Run", minf(430, get_viewport_rect().size.x - 72))
 	var title := "DEVELOPER" if developer != null else "LEVEL %02d" % _progress.level
-	content.add_child(UI.label("CHALLENGE   /   " + title, 14, UI.MUTED))
+	content.add_child(UI.label("CHALLENGE   ·   " + title, 14, UI.MUTED))
 	var row := HBoxContainer.new()
 	content.add_child(row)
 	for length in range(3, _limit + 1):
@@ -40,9 +40,8 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_entry.select_all_on_focus = true
 	_entry.add_theme_font_override("font", UI.DISPLAY)
-	_entry.add_theme_font_size_override("font_size", 17)
-	_entry.add_theme_stylebox_override("normal", UI.style(UI.BG, UI.LINE))
-	_entry.add_theme_stylebox_override("focus", UI.style(Color.TRANSPARENT, UI.TRACK))
+	_entry.add_theme_font_size_override("font_size", 24)
+	_entry.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(_entry)
 	UI.button(row, "Random", _randomize)
 	content.add_child(_details)

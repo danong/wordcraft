@@ -112,7 +112,9 @@ func _draw_terrain() -> void:
 			var tile := _session.level.terrain_at(Vector2i(x, y))
 			var center := _center(Vector2(x, y))
 			if tile == Level.Terrain.BLOCKED:
-				draw_rect(Rect2(center - Vector2(21, 21), Vector2(42, 42)), Palette.LINE)
+				for offset in range(-36, 37, 6):
+					var a := Vector2(maxi(-20, offset - 20), mini(20, offset + 20))
+					draw_line(center + a, center + Vector2(a.y, a.x), Palette.LINE, 2, true)
 				_glyph(center, "×", 19, Palette.TRACK)
 			elif tile in Level.ENHANCEMENTS:
 				_glyph(center + Vector2(0, -19), Level.terrain_label(tile), 10, Palette.WORD)
@@ -259,6 +261,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
 	var tile := Rect2(spot - Vector2(17, 14), Vector2(34, 29))
+	draw_rect(Rect2(tile.position + Vector2(2, 4), tile.size).grow(1), Color(Palette.INK, 0.16))
 	draw_rect(tile.grow_individual(0, 0, 0, 2), Palette.GRID)
 	draw_rect(tile, Palette.SURFACE)
 	draw_rect(tile, tint, false)
@@ -312,7 +315,7 @@ func _draw_fields(combat: CombatRuntime) -> void:
 		var radius := CELL * field.resolved.parameters.radius
 		var tint := Palette.effect_color(effect)
 		tint.a = 0.12
-		draw_circle(spot, radius, tint)
+		Palette.bleed(self, spot, radius, tint)
 		tint.a = 0.65
 		_draw_ring(spot, radius, tint)
 		_glyph(spot + Vector2(0, 18), Palette.status_glyph(effect), 16, tint)
@@ -370,7 +373,10 @@ func _draw_combat(combat: CombatRuntime) -> void:
 					draw_circle(start.lerp(finish, t) + side * sin(t * PI) * bend, 2.4 - i * 0.4, tint)
 			else:
 				var head := start.lerp(finish, progress)
-				draw_line(start.lerp(finish, maxf(0, progress - 0.17)), head, Color(tint, tint.a * 0.45), 2, true)
+				var wing := (finish - start).normalized().orthogonal() * 2
+				var tail := start.lerp(finish, maxf(0, progress - 0.17))
+				if head.distance_squared_to(tail) > 0.01:
+					draw_colored_polygon(PackedVector2Array([tail, head + wing, head - wing]), Color(tint, tint.a * 0.55))
 				draw_circle(head, 5, Color(tint, tint.a * 0.18))
 				draw_circle(head, 2.3, tint)
 	feedback.draw_impacts(self, CELL, reduced_motion)

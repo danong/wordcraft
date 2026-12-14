@@ -7,11 +7,18 @@ func populate(challenge: DailyChallenge, profile: PlayerProfile, active: Campaig
 		can_register: bool, begin: Callable, resume: Callable, back: Callable, confirming: bool) -> void:
 	var menu := UI.menu_panel(self, "Daily Challenge", 440)
 	menu.add_child(UI.label("%s UTC  ·  Ruleset %d" % [challenge.date, DailyChallenge.RULESET], 14, UI.MUTED))
-	menu.add_child(UI.label("%s  ·  %d pts  ·  %d waves" % [challenge.seed, challenge.score, challenge.length], 19))
+	menu.add_child(HSeparator.new())
+	var headline := UI.label(challenge.seed, 36, UI.ACCENT)
+	headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu.add_child(headline)
+	var summary := UI.label("%d pts   ·   %d waves" % [challenge.score, challenge.length], 14, UI.WORD)
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu.add_child(summary)
+	menu.add_child(HSeparator.new())
 	if confirming:
 		menu.add_child(UI.label("Saving official attempt…", 15, UI.MUTED))
 		return
-	menu.add_child(UI.label("Fixed opening   /   " + CampaignConfig.STANDARD + "   /   No mastery", 14, UI.MUTED))
+	menu.add_child(UI.label("Fixed opening   ·   " + CampaignConfig.STANDARD + "   ·   No mastery", 14, UI.MUTED))
 	var id := profile.official_id(challenge.date)
 	var active_today: bool = active != null and active.daily.get("date") == challenge.date
 	var result: Dictionary = profile.campaigns.get(id, {})

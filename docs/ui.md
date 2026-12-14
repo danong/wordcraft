@@ -25,19 +25,21 @@ Preserve the established typography, palette, spacing, and interaction conventio
 
 ## Paper and ink
 
-Use the shared UI theme for both controls and canvas drawing. The ground is warm ivory (#F3EFE4) with a repeating, locally seeded grain. Cards use clean stock (#FFFDF6), a dark head rule and a shallow shadow. Use whitespace and fine rules to group related information. Reserve the dim wash for modal layers.
+Treat the screen as a writing surface. Use a warm grained ground on menus. During play the matching clear color sits beneath the map, a heavier rack strip and an independent reference card. Shadows fall down and right. Use the shared stock style, leave gutters around elevated objects and keep printed text flush. Reserve dimming for overlays.
 
-Set titles, command rows, behavior headings and tile initials in DejaVu Serif Condensed Bold. Use DejaVu Sans Mono for small type, aligned values, captions and scores. Keep body copy in dark ink (#252C30) and secondary notes in charcoal (#5E605A). Teal marks actions and selection, ochre marks value and vermilion marks danger. Pair colors with labels, outlines or glyphs. Keyboard focus must remain visible independently of hover.
+Use DejaVu Serif Condensed Bold for display and tile initials, regular DejaVu Serif for reading and DejaVu Sans Mono for technical annotations and aligned values. Print in dark ink (#252C30). Teal marks actions and selection, ochre marks value and vermilion marks danger. Pair colors with labels, rules or glyphs.
+
+Use the shared brush texture for action washes, a fine underline for keyboard focus and a persistent dot for the focused chapter. Keep the whole row clickable. Use stronger ink for the main action, and keep disabled entries legible. Reuse the imported pigment masks without sampling gameplay randomness.
 
 Use the shared board transform for paper marks and pointer input. Keep the route visible as a dark stroke over a broad pale band. Frame the initial separately from terrain, slots and the full spelling. The inspector sits on clean stock so fine annotations stay legible.
 
-Use brief overlapping pools of transparent pigment for tile impressions, impacts, splash attacks and core damage. Keep them under enemy glyphs. Reuse bounded feedback state and avoid gameplay randomness. Reduced motion removes the expanding ink and tile impression.
+Use irregular translucent blooms with satellite drops for tile impressions, impacts, splash attacks and core damage. Keep them under enemy glyphs. Reuse bounded feedback state and avoid gameplay randomness. Reduced motion removes the expanding ink and tile impression.
 
 ## Campaign navigation
 
-Launch at a centered main menu with a spaced wordmark and subscript letter scores, a prominent New run action, and Continue beneath it. Show level and unlocked lengths beneath the wordmark. Place Daily below Continue. Group Collection, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Daily, Collection, and Statistics open dedicated screens with Back and Escape. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.
+Launch on a contents page with numbered chapters, leaders and marginal notes. Type the wordmark and scores once per launch. Any press completes the introduction and still activates the intended control. Skip it with reduced motion. Show level and unlocked lengths beneath the wordmark. Place Daily below Continue. Group Collection, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Daily, Collection, and Statistics open dedicated screens with Back and Escape. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.
 
-New Run focuses Start. Keep the tier, editable seed, randomizer, opening word and passive together. Show score, waves, passive effect and any replacement warning inline. Enter submits a valid word. Escape and Back preserve Continue. Put the challenge seed beside the title during play.
+New Run focuses Start. Keep the tier, editable seed, randomizer, opening word and passive together. Show score, waves, passive effect and any replacement warning inline. Enter submits a valid word. Escape and Back preserve Continue. Use the challenge seed as the map title during play.
 
 Use a dimmed board behind the pause and outcome overlays. Focus Resume on pause. Restart run opens a confirmation with Cancel focused. Victory and defeat show waves cleared, core health, and a bounded list of new discoveries, with new mastery, level and passive unlocks highlighted. Focus Next Challenge and offer Replay Seed and Main Menu. Settings uses the shared palette, panel, controls, and focus indicators. Back returns to the screen that opened it. Reduced motion suppresses core flashes and floating coin glyphs, simplifies splash rings, and uses stationary impact glyphs while preserving health, status, and attack feedback.
 

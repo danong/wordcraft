@@ -377,13 +377,13 @@ func _check_alternate_level() -> void:
 			game._physics_process(1.0 / 60.0)
 			if not game.combat.active:
 				break
-	_check(game.phase_label.text == "VICTORY  /  WAVE 02/02  /  CORE 02/09"
+	_check(game.phase_label.text == "VICTORY     WAVE 02/02     CORE 02/09"
 		and game.note.text == "Victory. Core held for all 2 waves.", "Scene displays configured victory and remaining core")
 	_check(app.screen == Main.Screen.COMPLETION, "Victory opens campaign completion")
 	_press(app, "Replay seed")
 	game = app.campaign
 	game.set_physics_process(false)
-	_check(app.dialog == null and game.phase_label.text == "BUILD  /  WAVE 00/02  /  CORE 09/09"
+	_check(app.dialog == null and game.phase_label.text == "BUILD     WAVE 00/02     CORE 09/09"
 		and game.session.rack.begins_with("TEARAT"), "Replay restores the alternate level without confirmation")
 	game.combat.core = 1
 	game.wave_button.pressed.emit()

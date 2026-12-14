@@ -54,11 +54,10 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	page.add_child(header)
-	var title := UI.label("wordcraft", 28)
+	var title := UI.label(session.level.seed_word if not session.level.seed_word.is_empty() else "Wordcraft", 23, UI.ACCENT)
 	header.add_child(title)
-	if not session.level.seed_word.is_empty():
-		header.add_child(UI.label(session.level.seed_word, 14, UI.WORD))
-	phase_label = UI.label("", 15, UI.MUTED)
+
+	phase_label = UI.label("", 16, UI.MUTED)
 	phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(phase_label)
@@ -67,25 +66,28 @@ func _ready() -> void:
 		UI.stat_tooltip(coin_label, "Tower income per wave: %d per tower, %d total. Clear reward: %d." % [
 			session.combat.producer_limit, session.combat.pool_limit, session.level.balance.reward])
 	header.add_child(coin_label)
+	header.add_child(VSeparator.new())
 	speed_button = UI.button(header, "Speed ×1", _toggle_speed)
 	wave_button = UI.button(header, "Start wave", _start_wave)
-	wave_button.add_theme_color_override("font_color", UI.ACCENT)
+	wave_button.add_theme_font_override("font", UI.DISPLAY)
 	pause_button = UI.button(header, "Pause", _request_pause)
 	var header_divider := HSeparator.new()
 	page.add_child(header_divider)
+	header_divider.modulate.a = 0
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 15)
 	page.add_child(body)
 	var workspace := VBoxContainer.new()
-	workspace.add_theme_constant_override("separation", 7)
+	workspace.add_theme_constant_override("separation", 12)
 	body.add_child(workspace)
 	board = BoardView.new()
 	board.feedback.bind(combat)
 	workspace.add_child(board)
 	var rack_divider := HSeparator.new()
 	workspace.add_child(rack_divider)
+	rack_divider.modulate.a = 0
 	rack_view = RackView.new()
 	workspace.add_child(rack_view)
 	rack_view.setup(session)
@@ -95,6 +97,18 @@ func _ready() -> void:
 	rack_view.wildcard_requested.connect(shop.letters.bind(false))
 	var sidebar_divider := VSeparator.new()
 	body.add_child(sidebar_divider)
+	sidebar_divider.modulate.a = 0
+	var map := UI.stock()
+	map.shadow_offset.y = 2
+	map.bg_color = Color("#faf7ec")
+	var tray := UI.stock()
+	tray.bg_color = Color("#e9e2cf")
+	tray.border_width_bottom = 3
+	workspace.draw.connect(func() -> void:
+		workspace.draw_style_box(map, Rect2(Vector2.ZERO, Vector2(workspace.size.x, board.size.y)).grow(9))
+		workspace.draw_style_box(tray, Rect2(rack_view.position, rack_view.size).grow(6)))
+	rack_view.resized.connect(workspace.queue_redraw)
+	board.resized.connect(workspace.queue_redraw)
 
 	var sidebar := VBoxContainer.new()
 	sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -140,6 +154,14 @@ func _ready() -> void:
 		workspace.custom_minimum_size.x = clampf(width, 1.0, 700.0)
 		board.fit(session.level.size, Vector2(workspace.custom_minimum_size.x, clampf(height, 1.0, 600.0)))
 	# Fit against the page budget so the board's previous minimum cannot constrain its next size.
+	var center_page := func() -> void:
+		var inset := maxf(28, (size.x - 1064) / 2)
+		page.offset_left = inset
+		page.offset_right = -inset
+		page.offset_top = maxf(16, (size.y - 778) / 2)
+		page.offset_bottom = -page.offset_top
+	resized.connect(center_page)
+	center_page.call()
 	page.resized.connect(fit_board, CONNECT_DEFERRED)
 	rack_view.minimum_size_changed.connect(fit_board, CONNECT_DEFERRED)
 	sidebar.minimum_size_changed.connect(fit_board, CONNECT_DEFERRED)
@@ -301,14 +323,14 @@ func _update_phase() -> void:
 	var phase := "DEFEND" if combat.active else "BUILD"
 	if not combat.outcome.is_empty():
 		phase = "VICTORY" if combat.outcome == "won" else "DEFEAT"
-	phase_label.text = "%s  /  WAVE %02d/%02d  /  CORE %02d/%02d" % [phase, combat.wave,
+	phase_label.text = "%s     WAVE %02d/%02d     CORE %02d/%02d" % [phase, combat.wave,
 		session.level.wave_count, combat.core, session.level.initial_core]
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else UI.MUTED)
 	coin_label.text = "COINS %d" % session.coins
 
 func _draw_card(card: Control) -> void:
-	card.draw_rect(Rect2(Vector2.ZERO, card.size).grow(7), UI.SURFACE)
-	card.draw_line(Vector2(-7, -7), Vector2(card.size.x + 7, -7), UI.INK, 3)
+	card.draw_style_box(UI.stock(), Rect2(Vector2.ZERO, card.size).grow(10))
+	card.draw_line(Vector2(-10, -9), Vector2(card.size.x + 10, -9), UI.ACCENT, 4)
 
 func _refresh() -> void:
 	_update_phase()

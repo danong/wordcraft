@@ -73,13 +73,17 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	body.add_child(_rows)
 	var entry := VBoxContainer.new()
 	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 14)
+	body.add_child(VSeparator.new())
 	body.add_child(entry)
+	_details.add_theme_font_override("normal_font", UI.BOOK)
 	entry.add_child(_headword)
 	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_details.selection_enabled = true
 	entry.add_child(_details)
 	_rows.item_selected.connect(_select)
 	var pages := HBoxContainer.new()
+	pages.alignment = BoxContainer.ALIGNMENT_CENTER
 	menu.add_child(pages)
 	_previous = UI.button(pages, "Previous", func() -> void: _page -= 1; _show_page())
 	pages.add_child(_page_label)

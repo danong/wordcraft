@@ -43,6 +43,9 @@ var _confirmation_focus: Control
 var _stock: Texture2D
 
 func _draw() -> void:
+	# The clear color matches the ground. Avoid drawing grain under opaque play sheets.
+	if screen in [Screen.CAMPAIGN, Screen.PAUSE, Screen.COMPLETION]:
+		return
 	draw_texture_rect(_stock, Rect2(Vector2.ZERO, size), true)
 
 func _ready() -> void:
@@ -135,7 +138,12 @@ func _exit_tree() -> void:
 	if is_instance_valid(campaign) and campaign.get_parent() == null:
 		campaign.free()
 
+var _introduced := false
+var _intro: Tween
+
 func _input(event: InputEvent) -> void:
+	if _intro and _intro.is_valid() and event.is_pressed():
+		_intro.custom_step(2.0)
 	if _confirming_official or not event.is_action_pressed("pause"):
 		return
 	if is_instance_valid(dialog) and dialog.visible:
@@ -171,6 +179,7 @@ func _transition(destination: Screen) -> void:
 	dictionary_screen = null
 	continue_button = null
 	screen = destination
+	queue_redraw()
 	if campaign == null:
 		return
 	var show_board := screen in [Screen.CAMPAIGN, Screen.PAUSE, Screen.COMPLETION]
@@ -205,10 +214,19 @@ func _show_menu() -> void:
 	_mount(content)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 0)
-	content.add_child(layout)
+	var sheet := PanelContainer.new()
+	var stock := UI.stock()
+	stock.set_content_margin_all(30)
+	sheet.add_theme_stylebox_override("panel", stock)
+	content.add_child(sheet)
+	sheet.add_child(layout)
+	UI.still = settings.reduced_motion
+	if not _introduced and not UI.still:
+		_intro = sheet.create_tween()
+	_introduced = true
 	var wordmark := HBoxContainer.new()
 	wordmark.alignment = BoxContainer.ALIGNMENT_CENTER
-	wordmark.add_theme_constant_override("separation", 9)
+	wordmark.add_theme_constant_override("separation", 5)
 	layout.add_child(wordmark)
 	for letter: String in "wordcraft":
 		var glyph := HBoxContainer.new()
@@ -218,9 +236,14 @@ func _show_menu() -> void:
 		var points := UI.label(str(WordRules.POINTS[letter.to_upper()]), 18, UI.WORD)
 		points.size_flags_vertical = Control.SIZE_SHRINK_END
 		glyph.add_child(points)
+		if _intro and _intro.is_valid():
+			glyph.modulate.a = 0
+			points.modulate.a = 0
+			_intro.tween_property(glyph, "modulate:a", 1.0, 0.035)
+			_intro.tween_property(points, "modulate:a", 1.0, 0.055)
 	var wordmark_gap := Control.new()
 	var progress := Progression.new(profile, corpus)
-	var status := UI.label("LEVEL %02d   /   3–%d LETTERS" % [progress.level, progress.limit] if progress.level > 1 else "LEVEL 01   /   3 LETTERS", 16, UI.ACCENT)
+	var status := UI.label("LEVEL %02d   ·   3–%d LETTERS" % [progress.level, progress.limit] if progress.level > 1 else "LEVEL 01   ·   3 LETTERS", 16, UI.ACCENT)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var rule := HSeparator.new()
 	rule.custom_minimum_size.y = 21
@@ -233,9 +256,9 @@ func _show_menu() -> void:
 	layout.add_child(wordmark_gap)
 
 	var menu := VBoxContainer.new()
-	menu.custom_minimum_size.x = 340
+	menu.custom_minimum_size.x = 440
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	menu.add_theme_constant_override("separation", 12)
+	menu.add_theme_constant_override("separation", 5)
 	layout.add_child(menu)
 	var new_run := UI.command_button(menu, "New Run", _new_run, true)
 	continue_button = UI.command_button(menu, "Continue", _resume)
@@ -250,6 +273,13 @@ func _show_menu() -> void:
 	UI.command_button(menu, "Collection", _show_dictionary)
 	UI.command_button(menu, "Statistics", _show_statistics)
 	UI.command_button(menu, "Settings", _show_settings)
+	var chapters := menu.find_children("*", "Button", false, false)
+	var notes := ["3 letters" if progress.limit == 3 else "3–%d letters" % progress.limit, "—" if continue_button.disabled else "Resume", "UTC", "Index", "Records", ""]
+	for i in chapters.size():
+		UI.chapter(chapters[i], ["I", "II", "III", "IV", "V", "VI"][i], notes[i])
+	if _intro and _intro.is_valid():
+		menu.modulate.a = 0
+		_intro.tween_property(menu, "modulate:a", 1.0, 0.2)
 	if continue_button.disabled:
 		new_run.grab_focus()
 	else:
@@ -383,7 +413,9 @@ func _show_pause_screen() -> void:
 	_transition(Screen.PAUSE)
 	var content := CenterContainer.new()
 	_mount(content, true)
-	var menu := UI.menu_panel(content, "PAUSED")
+	var menu := UI.menu_panel(content, "PAUSED", 232)
+	menu.add_theme_constant_override("separation", 18)
+	(menu.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.button(menu, "Resume", _resume).grab_focus()
 	UI.button(menu, "Settings", _show_settings)
 	UI.button(menu, "Restart run", _restart)
@@ -399,7 +431,9 @@ func _show_settings() -> void:
 	settings_screen.back_requested.connect(_close_settings)
 	if persistence != null:
 		settings_screen.changed.connect(persistence.save_settings.bind(settings))
+	settings_screen.changed.connect(func() -> void: UI.still = settings.reduced_motion)
 	settings_screen.setup(settings)
+	UI.still = settings.reduced_motion
 	print("WORDCRAFT_SETTINGS ", settings.speed, " MOTION ", settings.reduced_motion)
 
 func _close_settings() -> void:

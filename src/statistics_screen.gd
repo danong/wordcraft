@@ -6,7 +6,18 @@ const UI := preload("res://src/ui_theme.gd")
 func populate(profile: PlayerProfile, back: Callable, reset: Callable) -> void:
 	var menu := UI.menu_panel(self, "Statistics", 400)
 	var stats := profile.statistics()
-	menu.add_child(UI.label("%d completed  ·  %d won  ·  %d lost" % [stats.completed, stats.wins, stats.defeats], 18))
+	var ledger := HBoxContainer.new()
+	menu.add_child(ledger)
+	var figures := [stats.completed, stats.wins, stats.defeats]
+	for i in figures.size():
+		if i > 0:
+			ledger.add_child(VSeparator.new())
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ledger.add_child(column)
+		column.add_child(UI.label(["Completed", "Won", "Lost"][i], 15, UI.MUTED))
+		column.add_child(UI.label(str(figures[i]), 28, [UI.INK, UI.ACCENT, UI.DANGER][i]))
+	menu.add_child(HSeparator.new())
 	menu.add_child(UI.label("Win rate  %s" % ("—" if stats.completed == 0 else "%.0f%%" % (stats.win_rate * 100.0)), 14))
 	if not stats.best.is_empty():
 		menu.add_child(UI.label("Highest-scoring win  %s (%d pts)" % [stats.best.seed, stats.best.score], 14))

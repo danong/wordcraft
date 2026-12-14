@@ -96,7 +96,7 @@ func _swap() -> void:
 	grid.columns = 8
 	panel.add_child(grid)
 	for index in session.rack.length():
-		UI.button(grid, session.rack[index], letters.bind(index, true)).custom_minimum_size.x = 55
+		_tile(UI.button(grid, session.rack[index], letters.bind(index, true)), 55)
 	_focus_panel(UI.button(panel, "Back", open))
 
 func letters(index: int, swap: bool) -> void:
@@ -112,10 +112,18 @@ func letters(index: int, swap: bool) -> void:
 			else:
 				rack_view.assign_wildcard(index, letter)
 			close())
-		button.add_theme_font_override("font", UI.DISPLAY)
-		button.custom_minimum_size.x = 68
+		_tile(button, 68)
 		button.disabled = letter == session.rack[index]
 	_focus_panel(UI.button(panel, "Back", _swap if swap else close))
+
+func _tile(button: Button, width: int) -> void:
+	button.custom_minimum_size.x = width
+	button.add_theme_font_override("font", UI.DISPLAY)
+	var face := UI.stock()
+	face.shadow_size = 2
+	face.shadow_offset.y = 2
+	face.border_width_bottom = 3
+	button.add_theme_stylebox_override("normal", face)
 
 func _focus_panel(back: Button) -> void:
 	# Keep Tab inside the modal, including when every purchase is disabled.
