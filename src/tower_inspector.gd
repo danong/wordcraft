@@ -163,6 +163,7 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 	var added_behavior := comparing and prior == null
 	var title := ("+ " if added_behavior else "") + MechanicPresentation.behavior_title(resolved)
 	var heading := _label(_tower, title, 16, _addition_color(effect) if added_behavior else Palette.INK)
+	heading.add_theme_font_override("font", Palette.DISPLAY)
 	var delivery_tip := MechanicPresentation.delivery_description(resolved.behavior.delivery)
 	Palette.stat_tooltip(heading, delivery_tip)
 	var grid := GridContainer.new()

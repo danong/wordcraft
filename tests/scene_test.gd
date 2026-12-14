@@ -535,6 +535,11 @@ func _check_selection_and_auto_upgrade(game: CampaignView) -> void:
 	Fixture.configure(session, "MAGNET")
 	game._refresh()
 	_type_word(game, "MAGNET")
+	var draft := game.rack_view._draft
+	var width := (draft.get_child_count() - 1) * draft.get_theme_constant("h_separation")
+	for tile: Button in draft.get_children():
+		width += ceili(tile.get_combined_minimum_size().x)
+	_check(width <= draft.custom_minimum_size.x, "Wide serif letters fit the reserved draft row")
 	game._board_click(cell)
 	var tower := session.tower_at(cell)
 	_check(tower.upgrades[0] != null and tower.upgrades[0].word == "MAGNET"

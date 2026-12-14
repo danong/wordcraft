@@ -6,7 +6,7 @@ const UI := preload("res://src/ui_theme.gd")
 func populate(profile: PlayerProfile, back: Callable, reset: Callable) -> void:
 	var menu := UI.menu_panel(self, "Statistics", 400)
 	var stats := profile.statistics()
-	menu.add_child(UI.label("%d completed  ·  %d won  ·  %d lost" % [stats.completed, stats.wins, stats.defeats], 16))
+	menu.add_child(UI.label("%d completed  ·  %d won  ·  %d lost" % [stats.completed, stats.wins, stats.defeats], 18))
 	menu.add_child(UI.label("Win rate  %s" % ("—" if stats.completed == 0 else "%.0f%%" % (stats.win_rate * 100.0)), 14))
 	if not stats.best.is_empty():
 		menu.add_child(UI.label("Highest-scoring win  %s (%d pts)" % [stats.best.seed, stats.best.score], 14))

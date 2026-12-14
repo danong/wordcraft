@@ -100,6 +100,7 @@ func _ready() -> void:
 	sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sidebar.add_theme_constant_override("separation", 9)
 	body.add_child(sidebar)
+	sidebar.draw.connect(_draw_card.bind(sidebar))
 	inspector = TowerInspector.new()
 	inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sidebar.add_child(inspector)
@@ -305,6 +306,10 @@ func _update_phase() -> void:
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else UI.MUTED)
 	coin_label.text = "COINS %d" % session.coins
 
+func _draw_card(card: Control) -> void:
+	card.draw_rect(Rect2(Vector2.ZERO, card.size).grow(7), UI.SURFACE)
+	card.draw_line(Vector2(-7, -7), Vector2(card.size.x + 7, -7), UI.INK, 3)
+
 func _refresh() -> void:
 	_update_phase()
 	wave_button.disabled = not session.can_build()
@@ -422,6 +427,7 @@ func _upgrade_slot(slot: int) -> void:
 	var replacement := selected.upgrades[slot] != null
 	note.text = session.upgrade(word, selected.cell, slot)
 	if note.text.is_empty():
+		board.impress(selected.cell)
 		rack_view.clear_draft()
 		upgrade_slot = -1
 		note.text = ""
@@ -481,6 +487,7 @@ func _board_click(cell: Vector2i) -> void:
 		var word := rack_view.candidate
 		note.text = session.place(word, cell)
 		if note.text.is_empty():
+			board.impress(cell)
 			rack_view.clear_draft()
 			selected = session.tower_at(cell)
 			var kind := "STANDARD" if selected.definition.entry.standard else "CATALOG"

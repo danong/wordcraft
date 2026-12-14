@@ -12,7 +12,8 @@ static func populate(content: Control, result: Dictionary, discoveries: PackedSt
 	for change in changes:
 		menu.add_child(UI.label(change, 16, UI.ACCENT))
 	if not discoveries.is_empty():
-		menu.add_child(UI.label("Discovered this attempt", 16))
+		menu.add_child(HSeparator.new())
+		menu.add_child(UI.label("Discovered this attempt", 17))
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size.y = mini(discoveries.size(), 4) * 24
 		menu.add_child(scroll)

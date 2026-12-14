@@ -39,6 +39,8 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_entry.placeholder_text = "Seed word"
 	_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_entry.select_all_on_focus = true
+	_entry.add_theme_font_override("font", UI.DISPLAY)
+	_entry.add_theme_font_size_override("font_size", 17)
 	_entry.add_theme_stylebox_override("normal", UI.style(UI.BG, UI.LINE))
 	_entry.add_theme_stylebox_override("focus", UI.style(Color.TRANSPARENT, UI.TRACK))
 	row.add_child(_entry)

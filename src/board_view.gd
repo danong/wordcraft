@@ -78,6 +78,23 @@ func _draw() -> void:
 		_draw_tower(tower)
 	_draw_combat(_session.combat)
 
+var _stamp: Tween
+var _stamp_cell: Vector2i
+var _spread := 1.0
+
+func impress(cell: Vector2i) -> void:
+	if reduced_motion:
+		return
+	if _stamp:
+		_stamp.kill()
+	_stamp_cell = cell
+	_stamp = create_tween()
+	_stamp.tween_method(_print_tile, 0.0, 1.0, 0.38)
+
+func _print_tile(progress: float) -> void:
+	_spread = progress
+	queue_redraw()
+
 func _draw_grid() -> void:
 	draw_rect(Rect2(Vector2.ZERO, _board_size), Palette.LINE, false)
 	for y: int in range(1, _session.level.size.y):
@@ -85,7 +102,7 @@ func _draw_grid() -> void:
 			draw_rect(Rect2(Vector2(x, y) * CELL - Vector2.ONE, Vector2(2, 2)), Palette.GRID)
 	if _session.can_build() and _session.buildable(_hovered):
 		var cell := Rect2(Vector2(_hovered) * CELL + Vector2(2, 2), Vector2.ONE * (CELL - 4))
-		draw_rect(cell, Palette.LINE)
+		draw_rect(cell, Palette.WASH)
 		var blocked := not _session.can_afford_construction()
 		draw_rect(cell, Palette.DANGER if blocked else Palette.TRACK, false)
 
@@ -121,7 +138,8 @@ func _draw_tracks() -> void:
 			outgoing[before] = outgoing.get(before, 0) + 1
 			var start := _center(before)
 			var end := _center(after)
-			draw_line(start, end, Palette.TRACK.lerp(Palette.ACCENT, feedback.clear_time * 2 if not reduced_motion else 0.0), 2.0, true)
+			draw_line(start, end, Color(Palette.WORD, 0.12), 10)
+			draw_line(start, end, Palette.MUTED.lerp(Palette.ACCENT, feedback.clear_time * 2 if not reduced_motion else 0.0), 2.0, true)
 			if index % 3 == 2:
 				_arrow(start.lerp(end, 0.60), (end - start).normalized(), Palette.TRACK)
 	var entry_number := 0
@@ -141,11 +159,12 @@ func _draw_tracks() -> void:
 	for exit: Vector2 in exits:
 		var core := _center(exit)
 		if _core_flash > 0:
+			Palette.bleed(self, core, 34 - 35 * _core_flash, Color(tint, _core_flash * 0.5))
 			draw_arc(core, 18 + (0.42 - _core_flash) * 55, 0, TAU, 48, Color(tint, _core_flash * 2), 2, true)
-		var outline := Rect2(core - Vector2(16, 16), Vector2(32, 32))
-		draw_rect(outline, Palette.BG)
-		draw_rect(outline, tint, false)
-		_glyph(core, "@", 23, tint)
+		draw_circle(core, 17, Palette.SURFACE, true, -1, true)
+		draw_arc(core, 16, 0, TAU, 40, tint, 1.5, true)
+		draw_circle(core, 13, tint, true, -1, true)
+		_glyph(core, "C", 17, Palette.SURFACE)
 		var label_offset := -23.0 if exit.y == _session.level.size.y - 1 else 24.0
 		_track_label(core + Vector2(0, label_offset), "CORE", tint)
 
@@ -239,6 +258,13 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var spot := _center(Vector2(tower.cell))
 	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
+	var tile := Rect2(spot - Vector2(17, 14), Vector2(34, 29))
+	draw_rect(tile.grow_individual(0, 0, 0, 2), Palette.GRID)
+	draw_rect(tile, Palette.SURFACE)
+	draw_rect(tile, tint, false)
+	if tower.cell == _stamp_cell and _spread < 1 and not reduced_motion:
+		Palette.bleed(self, spot, 12 + 17 * _spread, Color(tint, 0.32 * (1 - _spread)))
+		draw_line(tile.end - Vector2(34, 0), tile.end - Vector2(34 * (1 - _spread), 0), tint, 3)
 	if tower == _selected or (_preview_upgrade and tower.cell == _hovered):
 		var frame := Palette.ACCENT
 		frame.a = 0.8
@@ -314,6 +340,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 			var radius := CELL * attack.radius
 			draw_arc(start, radius, 0, TAU, 72, Color(tint, tint.a * 0.65), 1.5, true)
 			if not reduced_motion:
+				Palette.bleed(self, start, radius * progress, Color(tint, (1 - progress) * 0.09))
 				draw_arc(start, radius * (1 - (1 - progress) ** 3), 0, TAU, 64, Color(tint, 1 - progress), 3, true)
 				if attack.delivery == "splash":
 					draw_circle(start, radius, Color(tint, (1 - progress) * 0.15))
@@ -323,7 +350,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 
 		elif attack.delivery == "beam":
 			draw_line(start, finish, Color(tint, tint.a * 0.24), 6, true)
-			draw_line(start, finish, tint.lightened(0.4), 1.5, true)
+			draw_line(start, finish, tint.darkened(0.2), 1.5, true)
 		elif attack.delivery == "chain":
 			var side := (finish - start).normalized().orthogonal() * 5.0
 			var arc := PackedVector2Array([start, start.lerp(finish, 0.33) + side,
@@ -406,9 +433,10 @@ func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
 				Palette.effect_color(effect))
 
 func _glyph(spot: Vector2, symbol: String, font_size: int, tint: Color) -> void:
-	var baseline := (FONT.get_ascent(font_size) - FONT.get_descent(font_size)) * 0.5
-	var width := FONT.get_string_size(symbol, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	draw_string(FONT, spot + Vector2(-width * 0.5, baseline), symbol,
+	var face := Palette.DISPLAY if font_size == 27 else FONT
+	var baseline := (face.get_ascent(font_size) - face.get_descent(font_size)) * 0.5
+	var width := face.get_string_size(symbol, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(face, spot + Vector2(-width * 0.5, baseline), symbol,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, tint)
 
 func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:

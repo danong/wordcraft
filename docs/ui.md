@@ -1,6 +1,6 @@
 # Wordcraft — Design philosophy
 
-Wordcraft combines terminal-inspired typography, Scrabble-like composition, and roguelike presentation. Its mechanical depth should exceed its visual complexity.
+Wordcraft is a printed strategy game. A dictionary title page opens onto a tactical map, a rack of letter tiles and a column of reference notes. Its mechanical depth should exceed its visual complexity.
 
 **Restrained at rest, expressive in motion.**
 Keep persistent interfaces quiet and economical. Use animation, sound, color, and transient effects to make meaningful interactions satisfying.
@@ -23,6 +23,16 @@ Every persistent label, border, indicator, and control must justify its screen s
 **Consistency over novelty.**
 Preserve the established typography, palette, spacing, and interaction conventions. Extend the existing visual language instead of introducing a new one for each feature.
 
+## Paper and ink
+
+Use the shared UI theme for both controls and canvas drawing. The ground is warm ivory (#F3EFE4) with a repeating, locally seeded grain. Cards use clean stock (#FFFDF6), a dark head rule and a shallow shadow. Use whitespace and fine rules to group related information. Reserve the dim wash for modal layers.
+
+Set titles, command rows, behavior headings and tile initials in DejaVu Serif Condensed Bold. Use DejaVu Sans Mono for small type, aligned values, captions and scores. Keep body copy in dark ink (#252C30) and secondary notes in charcoal (#5E605A). Teal marks actions and selection, ochre marks value and vermilion marks danger. Pair colors with labels, outlines or glyphs. Keyboard focus must remain visible independently of hover.
+
+Use the shared board transform for paper marks and pointer input. Keep the route visible as a dark stroke over a broad pale band. Frame the initial separately from terrain, slots and the full spelling. The inspector sits on clean stock so fine annotations stay legible.
+
+Use brief overlapping pools of transparent pigment for tile impressions, impacts, splash attacks and core damage. Keep them under enemy glyphs. Reuse bounded feedback state and avoid gameplay randomness. Reduced motion removes the expanding ink and tile impression.
+
 ## Campaign navigation
 
 Launch at a centered main menu with a spaced wordmark and subscript letter scores, a prominent New run action, and Continue beneath it. Show level and unlocked lengths beneath the wordmark. Place Daily below Continue. Group Collection, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Daily, Collection, and Statistics open dedicated screens with Back and Escape. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.
@@ -31,13 +41,13 @@ New Run focuses Start. Keep the tier, editable seed, randomizer, opening word an
 
 Use a dimmed board behind the pause and outcome overlays. Focus Resume on pause. Restart run opens a confirmation with Cancel focused. Victory and defeat show waves cleared, core health, and a bounded list of new discoveries, with new mastery, level and passive unlocks highlighted. Focus Next Challenge and offer Replay Seed and Main Menu. Settings uses the shared palette, panel, controls, and focus indicators. Back returns to the screen that opened it. Reduced motion suppresses core flashes and floating coin glyphs, simplifies splash rings, and uses stationary impact glyphs while preserving health, status, and attack feedback.
 
-The rack shows remaining free placements as dots or the current coin cost. Coral marks unaffordable cells. Reuse the message area for the last wave and contextual tower totals. Keep the recap passive and omit redundant action tooltips.
+The rack shows remaining free placements as dots or the current coin cost. Vermilion marks unaffordable cells. Reuse the message area for the last wave and contextual tower totals. Keep the recap passive and omit redundant action tooltips.
 
 Shop opens a dimmed modal from the build sidebar. Keep a compact passive and perk strip above the sidebar actions with effect details on hover. Repeat the effects in Shop and show prices beside actions. Swap opens the rack followed by an alphabet grid. Clicking a wildcard uses the same grid. Escape closes the modal before clearing a draft.
 
 ## Combat feedback
 
-Merge overlapping ranges of the same color into one lightly tinted area with no internal borders. Solid outlines show offensive aura reach. Dashed mint outlines show allied support. Inspect a source to emphasize its range and mark recipients. Filled pools show temporary fields. Keep these layers beneath labels and enemies.
+Merge overlapping ranges of the same color into one lightly tinted area with no internal borders. Solid outlines show offensive aura reach. Dashed teal outlines show allied support. Inspect a source to emphasize its range and mark recipients. Filled pools show temporary fields. Keep these layers beneath labels and enemies.
 
 Use the tower initial to mark a launch and the path shape to distinguish delivery. Scale hit accents by health lost after mitigation. Reserve gold rays for critical hits and punctuation fragments for kills. Coalesce repeated ticks. Let the final effects fade into the build phase. Reduced motion keeps static outlines, paths, health and status information while suppressing travel, recoil and debris.
 
@@ -45,7 +55,7 @@ Use the tower initial to mark a launch and the path shape to distinguish deliver
 
 Lead with the tower name and score, followed by compact behavior groups with mechanical names and aligned statistics. Keep essential effect values visible. A dotted underline marks stat labels with contextual tooltips for mechanics, stacking, or targeting. Keep three equal upgrade slots anchored below the scrolling behavior content, showing installed words or `+` with long words truncated and available in tooltips.
 
-Use the same layout for current and fully discovered prospective configurations. Show changed values as current → prospective. Color numerical increases green and decreases coral, and leave unchanged values neutral. Show reinforcement as changed values in the existing behavior group. Prefix independent behavior headings and new rows of existing behaviors with `+`. Tint new stat labels and values by effect. Use a coral minus for removals. Hovering an installed upgrade highlights its contributions; an active draft takes precedence with an installation or replacement preview.
+Use the same layout for current and fully discovered prospective configurations. Show changed values as current → prospective. Color numerical increases green and decreases vermilion, and leave unchanged values neutral. Show reinforcement as changed values in the existing behavior group. Prefix independent behavior headings and new rows of existing behaviors with `+`. Tint new stat labels and values by effect. Use a vermilion minus for removals. Hovering an installed upgrade highlights its contributions; an active draft takes precedence with an installation or replacement preview.
 
 ```text
 BAR                             5 pts
@@ -63,7 +73,7 @@ Physical aura
 [   OVER   ] [    +    ] [    +    ]
 ```
 
-Selected towers use light side brackets that leave labels and occupancy marks clear. Highlight connected board words on selection or hover, and list each selected tower’s active word and bonus in the inspector.
+Selected towers use teal side brackets that leave labels and occupancy marks clear. Highlight connected board words on selection or hover, and list each selected tower’s active word and bonus in the inspector.
 
 Keep enhancement identities visible in the top band of buildable cells. Use the middle for the tower initial and selection brackets, and the bottom for slot marks and the tower name. Placement preview draws newly formed board words. For a discovered tower with discovered enchantments, show the supported prospective configuration and indicate when terrain provides no stat change. List board-word enchantments and incoming support separately, with support amounts and mechanic descriptions in tooltips. Compare effect rows by semantic identifiers and group them under headings that reflect delivery and triggers.
 

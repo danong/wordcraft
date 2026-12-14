@@ -1,29 +1,31 @@
 extends RefCounted
 
 const FONT := preload("res://assets/DejaVuSansMono.ttf")
-const BG := Color("#10171b")
-const SURFACE := Color("#192329")
-const INK := Color("#e5e8df")
-const MUTED := Color("#a2b0b4")
-const LINE := Color("#34434a")
-const GRID := Color("#43545a")
-const TRACK := Color("#70848a")
-const ACCENT := Color("#a6e3bc")
-const WORD := Color("#d9bd82")
-const DANGER := Color("#f39c89")
-const POISON := Color("#bbd98a")
-const BURN := Color("#f4ae77")
-const SLOW := Color("#96cced")
-const STUN := Color("#c0aff4")
-const KNOCKBACK := Color("#ebc891")
-const LIGHTNING := Color("#f3dd8e")
-const WET := Color("#83bedf")
-const OIL := Color("#c9ae89")
-const BLEED := Color("#f694a8")
-const PULL := Color("#ddaee9")
-const BEAM := Color("#85d6d0")
-const AREA := Color("#9eafe9")
-const MODIFIER := Color("#dfabd8")
+const DISPLAY := preload("res://assets/DejaVuSerifCondensed-Bold.ttf")
+const WASH := Color("#dce9df")
+const BG := Color("#f3efe4")
+const SURFACE := Color("#fffdf6")
+const INK := Color("#252c30")
+const MUTED := Color("#5e605a")
+const LINE := Color("#c8c2b2")
+const GRID := Color("#a7a391")
+const TRACK := Color("#727569")
+const ACCENT := Color("#166457")
+const WORD := Color("#895716")
+const DANGER := Color("#a33527")
+const POISON := Color("#53691f")
+const BURN := Color("#b34812")
+const SLOW := Color("#245d91")
+const STUN := Color("#62448c")
+const KNOCKBACK := Color("#87501b")
+const LIGHTNING := Color("#906306")
+const WET := Color("#146782")
+const OIL := Color("#745330")
+const BLEED := Color("#a32949")
+const PULL := Color("#814080")
+const BEAM := Color("#006963")
+const AREA := Color("#485593")
+const MODIFIER := Color("#883866")
 
 static func effect_color(effect: String) -> Color:
 	match effect:
@@ -77,6 +79,8 @@ static func tower_color(definition: TowerDefinition) -> Color:
 static func label(value: String, font_size: int = 16, color: Color = INK) -> Label:
 	var result := Label.new()
 	result.text = value
+	if font_size >= 17:
+		result.add_theme_font_override("font", DISPLAY)
 	result.add_theme_font_size_override("font_size", font_size)
 	result.add_theme_color_override("font_color", color)
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -103,6 +107,7 @@ static func _draw_tooltip_underline(label: Label) -> void:
 static func style(fill: Color, border: Color) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
+	box.set_corner_radius_all(2)
 	box.border_color = border
 	box.set_border_width_all(1)
 	box.content_margin_left = 10
@@ -112,36 +117,76 @@ static func style(fill: Color, border: Color) -> StyleBoxFlat:
 	return box
 
 static func create() -> Theme:
-	var terminal := Theme.new()
-	terminal.default_font = FONT
-	terminal.default_font_size = 14
-	terminal.set_color("font_color", "Label", INK)
-	terminal.set_color("font_color", "Button", INK)
-	terminal.set_color("font_hover_color", "Button", ACCENT)
-	terminal.set_color("font_pressed_color", "Button", ACCENT)
-	terminal.set_color("font_disabled_color", "Button", TRACK)
-	terminal.set_stylebox("normal", "Button", style(BG, LINE))
-	terminal.set_stylebox("hover", "Button", style(SURFACE, TRACK))
-	terminal.set_stylebox("pressed", "Button", style(SURFACE, ACCENT))
-	terminal.set_stylebox("disabled", "Button", style(BG, SURFACE))
-	terminal.set_stylebox("focus", "Button", style(Color.TRANSPARENT, ACCENT))
-	terminal.set_stylebox("panel", "AcceptDialog", style(SURFACE, LINE))
+	var paper := Theme.new()
+	paper.default_font = FONT
+	paper.default_font_size = 14
+	paper.set_color("font_color", "Label", INK)
+	paper.set_stylebox("disabled", "Button", style(BG, SURFACE))
+	paper.set_stylebox("panel", "AcceptDialog", style(SURFACE, LINE))
 	var window_border := style(SURFACE, LINE)
 	window_border.expand_margin_top = 28.0
-	terminal.set_stylebox("embedded_border", "Window", window_border)
-	terminal.set_color("title_color", "Window", INK)
-	terminal.set_stylebox("panel", "TooltipPanel", style(SURFACE, TRACK))
-	terminal.set_color("font_color", "TooltipLabel", INK)
+	paper.set_stylebox("embedded_border", "Window", window_border)
+	paper.set_color("title_color", "Window", INK)
+	paper.set_stylebox("panel", "TooltipPanel", style(SURFACE, TRACK))
+	paper.set_color("font_color", "TooltipLabel", INK)
 	var horizontal := StyleBoxLine.new()
 	horizontal.color = LINE
 	horizontal.thickness = 1
 	var vertical := horizontal.duplicate() as StyleBoxLine
 	vertical.vertical = true
-	terminal.set_stylebox("separator", "HSeparator", horizontal)
-	terminal.set_stylebox("separator", "VSeparator", vertical)
-	terminal.set_constant("separation", "HSeparator", 1)
-	terminal.set_constant("separation", "VSeparator", 1)
-	return terminal
+	paper.set_stylebox("separator", "HSeparator", horizontal)
+	paper.set_stylebox("separator", "VSeparator", vertical)
+	paper.set_constant("separation", "HSeparator", 1)
+	paper.set_constant("separation", "VSeparator", 1)
+	var focus := style(Color.TRANSPARENT, ACCENT)
+	focus.set_border_width_all(2)
+	for kind in ["Button", "OptionButton", "CheckButton", "CheckBox", "LineEdit", "TextEdit"]:
+		paper.set_color("font_color", kind, INK)
+		paper.set_color("font_focus_color", kind, INK)
+		paper.set_color("font_hover_color", kind, ACCENT)
+		paper.set_color("font_hover_pressed_color", kind, ACCENT)
+		paper.set_color("font_pressed_color", kind, ACCENT)
+		paper.set_color("font_disabled_color", kind, TRACK)
+		paper.set_stylebox("normal", kind, style(SURFACE, LINE))
+		paper.set_stylebox("hover", kind, style(WASH, ACCENT))
+		paper.set_stylebox("pressed", kind, style(WASH, INK))
+		paper.set_stylebox("focus", kind, focus)
+		paper.set_stylebox("read_only", kind, style(BG, LINE))
+		paper.set_color("font_placeholder_color", kind, MUTED)
+		paper.set_color("caret_color", kind, ACCENT)
+		paper.set_color("selection_color", kind, ACCENT)
+		paper.set_color("font_selected_color", kind, SURFACE)
+	paper.set_stylebox("panel", "PopupMenu", style(SURFACE, TRACK))
+	paper.set_stylebox("hover", "PopupMenu", style(WASH, WASH))
+	paper.set_color("font_color", "PopupMenu", INK)
+	paper.set_color("font_hover_color", "PopupMenu", ACCENT)
+	paper.set_color("font_disabled_color", "PopupMenu", TRACK)
+	for kind in ["VScrollBar", "HScrollBar"]:
+		var track := style(BG, BG)
+		track.set_content_margin_all(4)
+		paper.set_stylebox("scroll", kind, track)
+		for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			var thumb := style(TRACK, TRACK)
+			thumb.set_content_margin_all(4)
+			paper.set_stylebox(state, kind, thumb)
+	paper.set_color("default_color", "RichTextLabel", INK)
+	paper.set_color("selection_color", "RichTextLabel", WASH)
+	paper.set_stylebox("normal", "RichTextLabel", style(SURFACE, SURFACE))
+	paper.set_stylebox("panel", "ItemList", style(BG, LINE))
+	paper.set_color("font_color", "ItemList", INK)
+	paper.set_color("font_selected_color", "ItemList", SURFACE)
+	paper.set_color("font_hovered_color", "ItemList", ACCENT)
+	paper.set_stylebox("hovered", "ItemList", style(WASH, WASH))
+	for state in ["selected", "selected_focus"]:
+		paper.set_stylebox(state, "ItemList", style(ACCENT, ACCENT))
+	for kind in ["TabBar", "TabContainer"]:
+		paper.set_color("font_unselected_color", kind, MUTED)
+		paper.set_color("font_hovered_color", kind, ACCENT)
+		paper.set_color("font_selected_color", kind, ACCENT)
+		paper.set_stylebox("tab_selected", kind, style(WASH, ACCENT))
+		paper.set_stylebox("tab_unselected", kind, style(BG, LINE))
+		paper.set_stylebox("tab_hovered", kind, style(SURFACE, ACCENT))
+	return paper
 
 static func button(parent: Container, caption: String, callback: Callable) -> Button:
 	var control := Button.new()
@@ -155,6 +200,11 @@ static func button(parent: Container, caption: String, callback: Callable) -> Bu
 static func menu_panel(screen: Control, title: String, width: float = 320.0) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	var box := style(SURFACE, LINE)
+	box.shadow_color = Color(INK, 0.15)
+	box.shadow_size = 7
+	box.shadow_offset = Vector2(2, 5)
+	box.border_width_top = 4
+	box.border_color = INK
 	box.content_margin_left = 24
 	box.content_margin_right = 24
 	box.content_margin_top = 20
@@ -182,10 +232,16 @@ static func command_button(parent: Container, caption: String, callback := Calla
 	control.add_theme_stylebox_override("normal", style(SURFACE, LINE) if primary else StyleBoxEmpty.new())
 	control.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
 	control.add_theme_stylebox_override("hover", style(SURFACE, LINE))
-	var focus := style(Color("#20352d"), ACCENT)
+	control.add_theme_font_override("font", DISPLAY)
+	if primary:
+		for state in ["normal", "hover", "pressed"]:
+			control.add_theme_stylebox_override(state, style(INK if state == "normal" else ACCENT, INK))
+		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			control.add_theme_color_override(state, SURFACE)
+	var focus := style(Color.TRANSPARENT if primary else WASH, WORD if primary else ACCENT)
 	focus.set_border_width_all(0)
-	focus.border_width_left = 3
-	focus.border_width_right = 3
+	focus.border_width_left = 5
+	focus.border_width_right = 5
 	control.add_theme_stylebox_override("focus", focus)
 	return control
 
@@ -210,3 +266,12 @@ static func choice(parent: Container, title: String, description: String, action
 		if focused != null and focused.get_parent() == parent:
 			focused.release_focus())
 	return row
+
+# Overlap translucent pools so the center holds more pigment.
+static func bleed(canvas: Control, center: Vector2, radius: float, tint: Color) -> void:
+	canvas.draw_circle(center, radius * 0.72, tint)
+	for i in 7:
+		var ray := Vector2.from_angle(i * 2.4 + center.x * 0.01)
+		canvas.draw_circle(center + ray * radius * 0.55, radius * (0.3 + 0.07 * (i % 3)), tint)
+		if i % 2 == 0:
+			canvas.draw_circle(center + ray * radius * 1.18, radius * 0.09, tint)

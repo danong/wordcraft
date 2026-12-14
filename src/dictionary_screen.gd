@@ -14,6 +14,7 @@ var _role := OptionButton.new()
 var _effect := OptionButton.new()
 var _sort := OptionButton.new()
 var _rows := ItemList.new()
+var _headword := UI.label("", 21)
 var _details := RichTextLabel.new()
 var _page_label := Label.new()
 var _previous: Button
@@ -70,9 +71,13 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	menu.add_child(body)
 	_rows.custom_minimum_size = Vector2(170, clampf(get_viewport_rect().size.y - 395, 120, 350))
 	body.add_child(_rows)
-	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var entry := VBoxContainer.new()
+	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(entry)
+	entry.add_child(_headword)
+	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_details.selection_enabled = true
-	body.add_child(_details)
+	entry.add_child(_details)
 	_rows.item_selected.connect(_select)
 	var pages := HBoxContainer.new()
 	menu.add_child(pages)
@@ -165,12 +170,15 @@ func _show_page() -> void:
 		_rows.select(0)
 		_select(0)
 	else:
+		_headword.hide()
 		_details.text = "Build towers, install upgrades, or form board words to fill your Dictionary." if _profile.discoveries.is_empty() else "No matching discoveries."
 
 func _select(index: int) -> void:
 	var word := _matches[_page * PAGE_SIZE + index]
 	var definition := _corpus.definition_for(word, false)
-	var lines := PackedStringArray(["%s  ·  %d pts" % [word, GameSession.score(word)]])
+	_headword.text = "%s  ·  %d pts" % [word, GameSession.score(word)]
+	_headword.show()
+	var lines := PackedStringArray()
 	var labels := PackedStringArray()
 	for role: WordKnowledge.Role in WordKnowledge.Role.values():
 		if _knowledge.knows(word, role):

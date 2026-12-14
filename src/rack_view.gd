@@ -184,15 +184,26 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 	var tile := Button.new()
 	tile.custom_minimum_size = Vector2(36, 34)
 	tile.text = "" if reserved else letter
+	tile.add_theme_font_override("font", UI.DISPLAY)
 	tile.add_theme_font_size_override("font_size", 19)
 	tile.add_theme_color_override("font_color", tint)
 	tile.add_theme_color_override("font_hover_color", tint)
 	tile.add_theme_color_override("font_pressed_color", tint)
 	tile.add_theme_color_override("font_disabled_color", UI.MUTED)
-	tile.add_theme_stylebox_override("normal", UI.style(UI.SURFACE, UI.LINE if tint == UI.INK else tint))
-	tile.add_theme_stylebox_override("hover", UI.style(UI.BG, tint))
-	tile.add_theme_stylebox_override("pressed", UI.style(UI.BG, UI.ACCENT))
-	tile.add_theme_stylebox_override("disabled", UI.style(UI.BG, UI.LINE))
+	var face := UI.style(UI.SURFACE if tint == UI.INK else UI.WASH, UI.GRID if tint == UI.INK else tint)
+	var states := {
+		"normal": face,
+		"hover": UI.style(UI.WASH, tint),
+		"pressed": UI.style(UI.BG, UI.ACCENT),
+		"disabled": UI.style(UI.BG, UI.LINE),
+	}
+	# Keep wide serif glyphs inside the same 36 px slot in every state.
+	for state: String in states:
+		var box: StyleBoxFlat = states[state]
+		box.set_content_margin_all(3)
+		box.set_corner_radius_all(4)
+		box.border_width_bottom = 1 if state in ["pressed", "disabled"] else 3
+		tile.add_theme_stylebox_override(state, box)
 	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tile.disabled = locked
 	if callback.is_valid():

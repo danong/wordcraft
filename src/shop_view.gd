@@ -48,7 +48,7 @@ func _panel(title: String) -> VBoxContainer:
 	close()
 	page.process_mode = Node.PROCESS_MODE_DISABLED
 	popup = ColorRect.new()
-	popup.color = Color(0.04, 0.07, 0.08, 0.74)
+	popup.color = Color(0.12, 0.15, 0.16, 0.48)
 	add_child(popup)
 	popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
@@ -112,6 +112,7 @@ func letters(index: int, swap: bool) -> void:
 			else:
 				rack_view.assign_wildcard(index, letter)
 			close())
+		button.add_theme_font_override("font", UI.DISPLAY)
 		button.custom_minimum_size.x = 68
 		button.disabled = letter == session.rack[index]
 	_focus_panel(UI.button(panel, "Back", _swap if swap else close))

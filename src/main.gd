@@ -40,7 +40,19 @@ var _storage_failure_callback: JavaScriptObject
 var lifecycle: CampaignLifecycle
 var _confirmation_focus: Control
 
+var _stock: Texture2D
+
+func _draw() -> void:
+	draw_texture_rect(_stock, Rect2(Vector2.ZERO, size), true)
+
 func _ready() -> void:
+	var grain := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 1824
+	for y in 128:
+		for x in 128:
+			grain.set_pixel(x, y, UI.BG.lerp(UI.INK, noise.randf_range(-0.025, 0.025)))
+	_stock = ImageTexture.create_from_image(grain)
 	theme = UI.create()
 	if corpus == null:
 		corpus = session.corpus if session != null else PlayableCorpus.new()
@@ -96,7 +108,7 @@ func _create_storage_notice() -> void:
 	_storage_notice.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_storage_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_storage_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_storage_notice.add_theme_color_override("font_outline_color", Color.BLACK)
+	_storage_notice.add_theme_color_override("font_outline_color", UI.BG)
 	_storage_notice.add_theme_constant_override("outline_size", 6)
 	if OS.has_feature("web"):
 		_storage_failure_callback = JavaScriptBridge.create_callback(_browser_storage_failed)
@@ -179,7 +191,7 @@ func _mount(content: CenterContainer, dim := false) -> void:
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if dim:
 		var shade := ColorRect.new()
-		shade.color = Color(0.04, 0.07, 0.08, 0.74)
+		shade.color = Color(0.12, 0.15, 0.16, 0.48)
 		_overlay.add_child(shade)
 		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_overlay.add_child(content)
@@ -196,21 +208,27 @@ func _show_menu() -> void:
 	content.add_child(layout)
 	var wordmark := HBoxContainer.new()
 	wordmark.alignment = BoxContainer.ALIGNMENT_CENTER
-	wordmark.add_theme_constant_override("separation", 25)
+	wordmark.add_theme_constant_override("separation", 9)
 	layout.add_child(wordmark)
 	for letter: String in "wordcraft":
 		var glyph := HBoxContainer.new()
 		glyph.add_theme_constant_override("separation", 0)
 		wordmark.add_child(glyph)
 		glyph.add_child(UI.label(letter, 72))
-		var points := UI.label(str(WordRules.POINTS[letter.to_upper()]), 20, UI.MUTED)
+		var points := UI.label(str(WordRules.POINTS[letter.to_upper()]), 18, UI.WORD)
 		points.size_flags_vertical = Control.SIZE_SHRINK_END
 		glyph.add_child(points)
 	var wordmark_gap := Control.new()
 	var progress := Progression.new(profile, corpus)
 	var status := UI.label("LEVEL %02d   /   3–%d LETTERS" % [progress.level, progress.limit] if progress.level > 1 else "LEVEL 01   /   3 LETTERS", 16, UI.ACCENT)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rule := HSeparator.new()
+	rule.custom_minimum_size.y = 21
+	layout.add_child(rule)
+	status.custom_minimum_size.y = 30
+	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	layout.add_child(status)
+	layout.add_child(HSeparator.new())
 	wordmark_gap.custom_minimum_size.y = 26
 	layout.add_child(wordmark_gap)
 
