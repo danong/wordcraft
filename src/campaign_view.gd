@@ -82,6 +82,7 @@ func _ready() -> void:
 	workspace.add_theme_constant_override("separation", 7)
 	body.add_child(workspace)
 	board = BoardView.new()
+	board.feedback.bind(combat)
 	workspace.add_child(board)
 	var rack_divider := HSeparator.new()
 	workspace.add_child(rack_divider)
@@ -215,6 +216,7 @@ func _start_wave() -> void:
 	if not accepting_input or not session.start_wave():
 		return
 	rack_view.clear_draft()
+	board.feedback.reset()
 	print("WORDCRAFT_WAVE ", combat.wave)
 	note.text = ""
 	_refresh()
@@ -231,6 +233,8 @@ func _update_speed() -> void:
 func _physics_process(delta: float) -> void:
 	if not accepting_input:
 		return
+	if board.feedback.advance(delta):
+		board.queue_redraw()
 	if core_flash > 0.0:
 		core_flash = maxf(0.0, core_flash - delta)
 		_update_phase()
@@ -240,6 +244,8 @@ func _physics_process(delta: float) -> void:
 	var previous_core := combat.core
 	for tick: int in (2 if fast else 1):
 		if session.step():
+			if combat.outcome != "lost" and not reduced_motion:
+				board.feedback.clear_time = 0.48
 			if combat.outcome.is_empty():
 				note.text = ""
 				selected = null

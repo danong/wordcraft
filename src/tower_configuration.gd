@@ -256,7 +256,7 @@ static func incoming_support(cell: Vector2i, towers: Array[TowerInstance],
 			continue
 		var configuration: TowerConfiguration = prospective.get(source.cell, source.configuration)
 		for resolved in configuration.behaviors:
-			if _is_support(resolved):
+			if is_support(resolved):
 				_add_support(resolved, source.cell.distance_squared_to(cell), bonuses)
 	return bonuses
 
@@ -265,7 +265,7 @@ static func refresh_support(towers: Array[TowerInstance]) -> void:
 		tower.support_bonuses = {}
 	for source in towers:
 		for resolved in source.configuration.behaviors:
-			if not _is_support(resolved):
+			if not is_support(resolved):
 				continue
 			for recipient in towers:
 				if source != recipient:
@@ -273,7 +273,7 @@ static func refresh_support(towers: Array[TowerInstance]) -> void:
 	for tower in towers:
 		tower.effective_configuration = tower.configuration.with_support(tower.support_bonuses)
 
-static func _is_support(resolved: ResolvedBehavior) -> bool:
+static func is_support(resolved: ResolvedBehavior) -> bool:
 	return resolved.behavior.trigger == GameplayBehavior.Trigger.PASSIVE \
 		and resolved.behavior.targeting == GameplayBehavior.Targeting.NEARBY_ALLIES
 

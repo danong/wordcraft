@@ -59,23 +59,26 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 		if listener.behavior.trigger == GameplayBehavior.Trigger.ON_ATTACK:
 			EffectResolution.apply_untargeted(combat, tower, listener)
 	var damage := parameters.damage
-	if behavior.effects.has("physical") and parameters.critical > 0.0 and rng.randf() < parameters.critical:
+	combat.fired.emit(tower.cell, behavior.effects[0])
+	var critical := behavior.effects.has("physical") and parameters.critical > 0.0 and rng.randf() < parameters.critical
+	if critical:
 		damage *= CRITICAL_FACTOR
 	var was_poisoned := hit.target.status.poison > 0.0
 	var impact := hit.target.position
 	if behavior.delivery == "field":
-		combat.add_field(impact, resolved, tower, damage)
+		combat.add_field(impact, resolved, tower, damage, critical)
 		return true
 	var center := impact if behavior.delivery == "pulse" else Vector2(tower.cell)
 	if behavior.delivery == "swarm" or behavior.delivery == "chain":
 		var origin := Vector2(tower.cell)
-		for enemy in hit.targets:
-			combat.add_visual(origin, enemy.position, behavior.delivery, behavior.effects[0])
+		for index in hit.targets.size():
+			var enemy := hit.targets[index]
+			combat.add_visual(origin, enemy.position, behavior.delivery, behavior.effects[0], 0.0, index)
 			if behavior.delivery == "chain":
 				origin = enemy.position
 	else:
-		combat.attacks.append(hit.visual)
-	_apply_hits(combat, tower, resolved, hit.targets, damage, center)
+		combat.show_attack(hit.visual)
+	_apply_hits(combat, tower, resolved, hit.targets, damage, center, critical)
 	for secondary in resolved.secondaries:
 		_execute_secondary(combat, tower, secondary, hit, was_poisoned, impact)
 	return true
@@ -87,10 +90,10 @@ static func pulse_field(combat: Combat, field: Combat.GroundField) -> void:
 		if enemy.position.distance_to(field.position) <= radius:
 			targets.append(enemy)
 	combat.add_visual(field.position, field.position, "pulse", field.resolved.behavior.effects[0], radius)
-	_apply_hits(combat, field.source, field.resolved, targets, field.damage, field.position)
+	_apply_hits(combat, field.source, field.resolved, targets, field.damage, field.position, field.critical)
 
 static func _apply_hits(combat: Combat, tower: TowerInstance, resolved: ResolvedBehavior,
-		targets: Array[Combat.Enemy], damage: float, center: Vector2) -> void:
+		targets: Array[Combat.Enemy], damage: float, center: Vector2, critical := false) -> void:
 	var conductor: Combat.Enemy
 	var lightning := resolved.behavior.effects.has("lightning")
 	var origin := Vector2.ZERO
@@ -99,7 +102,7 @@ static func _apply_hits(combat: Combat, tower: TowerInstance, resolved: Resolved
 			conductor = enemy
 			origin = enemy.position
 		combat.events.append(GameplayEvent.new(GameplayEvent.Kind.HIT, combat.wave, tower, enemy))
-		EffectResolution.apply(combat, enemy, resolved, damage, tower, true, center)
+		EffectResolution.apply(combat, enemy, resolved, damage, tower, true, center, critical)
 	if conductor == null:
 		return
 	var excluded := targets.duplicate()
@@ -109,7 +112,7 @@ static func _apply_hits(combat: Combat, tower: TowerInstance, resolved: Resolved
 		if neighbor == null:
 			break
 		combat.add_visual(origin, neighbor.position, "chain", "lightning")
-		combat.damage_enemy(neighbor, arc_damage, tower)
+		combat.damage_enemy(neighbor, arc_damage, tower, "lightning")
 		excluded.append(neighbor)
 		if neighbor.status.wet <= 0.0:
 			break

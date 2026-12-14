@@ -1,6 +1,10 @@
 class_name Combat
 extends RefCounted
 
+signal impact(enemy: Enemy, fraction: float, critical: bool, effect: String)
+signal launched(visual: Attack)
+signal fired(cell: Vector2i, effect: String)
+
 class Contribution:
 	var damage := 0.0
 	var hits := 0
@@ -50,10 +54,12 @@ class Attack:
 	var end: Vector2 = Vector2.ZERO
 	var delivery: String = "projectile"
 	var effect: String = "physical"
+	var sequence := 0
 	var ttl: float = 0.2
 	var radius: float = 0.0
 
 class GroundField:
+	var critical := false
 	var position: Vector2
 	var resolved: ResolvedBehavior
 	var source: TowerInstance
@@ -228,16 +234,21 @@ func _spawn_enemy() -> void:
 	enemies.append(enemy)
 
 func add_visual(origin: Vector2, endpoint: Vector2, delivery: String, effect: String,
-		radius: float = 0.0) -> void:
+		radius: float = 0.0, sequence := 0) -> void:
 	var visual := Attack.new()
 	visual.start = origin
 	visual.end = endpoint
 	visual.delivery = delivery
 	visual.effect = effect
 	visual.radius = radius
-	attacks.append(visual)
+	visual.sequence = sequence
+	show_attack(visual)
 
-func add_field(position: Vector2, resolved: ResolvedBehavior, source: TowerInstance, damage: float) -> void:
+func show_attack(visual: Attack) -> void:
+	attacks.append(visual)
+	launched.emit(visual)
+
+func add_field(position: Vector2, resolved: ResolvedBehavior, source: TowerInstance, damage: float, critical := false) -> void:
 	if fields.size() >= FIELD_LIMIT:
 		fields.pop_front()
 	var field := GroundField.new()
@@ -245,6 +256,7 @@ func add_field(position: Vector2, resolved: ResolvedBehavior, source: TowerInsta
 	field.resolved = resolved
 	field.source = source
 	field.damage = damage
+	field.critical = critical
 	fields.append(field)
 
 func _tick_fields(dt: float) -> void:
@@ -287,8 +299,8 @@ func _spread_poison() -> void:
 				stack.timing.y * EnemyStatus.CONTAGION_INTENSITY_FACTOR, stack.source)
 			add_visual(enemy.position, closest.position, "chain", "poison")
 
-func damage_enemy(enemy: Enemy, amount: float, source: TowerInstance, physical: bool = false,
-		allow_death_blast: bool = true) -> void:
+func damage_enemy(enemy: Enemy, amount: float, source: TowerInstance, effect := "physical",
+		physical := false, critical := false, allow_death_blast := true) -> void:
 	if amount <= 0.0 or not enemies.has(enemy):
 		return
 	var status := enemy.status
@@ -301,7 +313,9 @@ func damage_enemy(enemy: Enemy, amount: float, source: TowerInstance, physical: 
 		amount = maxf(0.5, amount - armor)
 	if report != null and report.towers.has(source):
 		report.towers[source].damage += minf(enemy.hp, amount)
+	var fraction := minf(enemy.hp, amount) / enemy.max_hp
 	enemy.hp -= amount
+	impact.emit(enemy, fraction, critical, effect)
 	if enemy.hp > 0.0:
 		return
 	enemies.erase(enemy)
@@ -318,13 +332,13 @@ func _flush_death_blasts() -> void:
 		add_visual(blast.position, blast.position, "splash", "volatile", DEATH_RADIUS)
 		for enemy in enemies.duplicate():
 			if enemy.position.distance_to(blast.position) <= DEATH_RADIUS:
-				damage_enemy(enemy, blast.damage, blast.source, false, false)
+				damage_enemy(enemy, blast.damage, blast.source, "volatile", false, false, false)
 	_death_blasts.clear()
 
 func _tick_enemy(enemy: Enemy, dt: float) -> void:
 	var damage := enemy.status.tick_damage(dt)
 	if damage != null:
-		damage_enemy(enemy, damage.amount, damage.source)
+		damage_enemy(enemy, damage.amount, damage.source, "tick")
 	if enemy.hp <= 0.0:
 		return
 	enemy.status.tick_control(dt)

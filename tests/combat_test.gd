@@ -9,6 +9,7 @@ const FIXED_STEP := 1.0 / 60.0
 var failures: Array[String] = []
 
 func _initialize() -> void:
+	_test_feedback()
 	_test_stats()
 	_test_multi_effect_budget()
 	_test_wave_lifecycle()
@@ -659,3 +660,31 @@ func _test_self_upgrade() -> void:
 			and is_equal_approx(preview.behaviors.back().parameters.coin_amount, after.coin_amount)
 			and (after.intensity > before.intensity or after.coin_amount > before.coin_amount),
 			word + " strengthens the installed utility by the previewed amount")
+
+func _test_feedback() -> void:
+	var path := _straight_path(12)
+	var combat := _combat_fixture(path)
+	var feedback := preload("res://src/combat_feedback.gd").new()
+	feedback.bind(combat)
+	var tower := TowerInstance.new(Vector2i.ZERO, Fixture.attack_definition({
+		"delivery": "swarm", "damage": 10.0, "critical": 1.0, "range": 4.0}))
+	for i in 3:
+		Fixture.spawn_enemy(combat, path, 0.5 + i * 0.5).armor = 2
+	var first := combat.enemies[0]
+	combat.step(FIXED_STEP, [tower])
+	_check(feedback.shots.size() == 3 and feedback.shots[2].attack.sequence == 2
+		and feedback.flashes.has(tower.cell), "One launch and three staggered swarm paths")
+	_check(feedback.hits.has(first) and feedback.hits[first].critical
+		and is_equal_approx(feedback.hits[first].fraction, 0.16), "Critical impact after armor")
+	combat.damage_enemy(first, 500, tower)
+	_check(feedback.hits[first].dead and is_equal_approx(feedback.hits[first].fraction, 1),
+		"Overkill is capped at remaining health")
+	combat.attacks.clear()
+	feedback.advance(0.1)
+	_check(not feedback.shots.is_empty(), "Last volley outlives combat cleanup")
+	feedback.advance(0.4)
+	_check(feedback.shots.is_empty() and feedback.hits.is_empty() and feedback.flashes.is_empty(),
+		"Feedback expires without simulation steps")
+	for i in 150:
+		combat.add_visual(Vector2.ZERO, Vector2.ONE, "beam", "physical")
+	_check(feedback.shots.size() == feedback.LIMIT, "Dense volleys stay bounded")

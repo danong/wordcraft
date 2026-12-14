@@ -35,6 +35,12 @@ The rack shows remaining free placements as dots or the current coin cost. Coral
 
 Shop opens a dimmed modal from the build sidebar. Keep prices beside actions and the active buff above the perks. Show owned perks in a compact line with details on hover. Both buff and perk choices use padded name and description columns. Start the buff screen without focus and show focus on keyboard navigation. Hover highlights the row under the pointer. Swap opens the rack followed by an alphabet grid. Clicking a wildcard uses the same grid. Escape closes the modal before clearing a draft.
 
+## Combat feedback
+
+Solid outlines show offensive aura reach. Dashed mint outlines show allied support. Inspect a source to emphasize its range and mark recipients. Filled pools show temporary fields. Keep these layers beneath labels and enemies.
+
+Use the tower initial to mark a launch and the path shape to distinguish delivery. Scale hit accents by health lost after mitigation. Reserve gold rays for critical hits and punctuation fragments for kills. Coalesce repeated ticks. Let the final effects fade into the build phase. Reduced motion keeps static outlines, paths, health and status information while suppressing travel, recoil and debris.
+
 ## Inspector and previews
 
 Lead with the tower name and score, followed by compact behavior groups with mechanical names and aligned statistics. Keep essential effect values visible. A dotted underline marks stat labels with contextual tooltips for mechanics, stacking, or targeting. Keep three equal upgrade slots anchored below the scrolling behavior content, showing installed words or `+` with long words truncated and available in tooltips.

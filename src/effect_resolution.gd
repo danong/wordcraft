@@ -26,7 +26,7 @@ static func apply_untargeted(combat: Combat, source: TowerInstance, resolved: Re
 
 static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavior,
 		damage: float, source: TowerInstance, control_impact: bool = false,
-		center: Vector2 = Vector2.ZERO) -> void:
+		center: Vector2 = Vector2.ZERO, critical := false) -> void:
 	var effects := resolved.behavior.effects
 	var status := enemy.status
 	for effect in effects:
@@ -36,9 +36,9 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 		match effect:
 			"physical":
 				var impact := damage * 1.30 if status.slow > 0.0 and not effects.has("slow") else damage
-				combat.damage_enemy(enemy, impact, source, true)
+				combat.damage_enemy(enemy, impact, source, effect, true, critical)
 			"lightning":
-				combat.damage_enemy(enemy, parameters.damage, source)
+				combat.damage_enemy(enemy, parameters.damage, source, effect)
 			"poison":
 				status.apply_poison(parameters.duration, parameters.intensity, source)
 			"burn":
@@ -74,7 +74,7 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 				if status.root <= 0.0:
 					_displace(combat, enemy, maxf(0.0, enemy.progress - knockback_distance(damage * resolved.displacement_damage_scale)), effect)
 	if control_impact and resolved.control_impact:
-		combat.damage_enemy(enemy, control_impact_damage(damage), source, true)
+		combat.damage_enemy(enemy, control_impact_damage(damage), source, effects[0], true)
 
 static func _pull_progress(enemy: Combat.Enemy, center: Vector2) -> float:
 	if enemy.route.size() < 2:
