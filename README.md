@@ -16,7 +16,7 @@ Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `pr
 - **Reroll** costs two coins the first time each build phase and five thereafter. Start with two coins and earn two more per cleared wave. Tower earnings are capped per wave. Hover over COINS for limits. Income towers can fund additional purchases, including rack expansion. **Start wave** sends enemies along the marked routes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core through every wave to win. Use **Pause** or Escape after clearing the draft and selection to open the pause menu. **Restart run** replays the same seed.
 
-The playable dictionary covers everyday English. Unclassified words use standard towers, and figurative or ambiguous senses can yield surprising specialized towers. The UI targets desktop browsers with a keyboard and mouse.
+The playable dictionary covers everyday English. Unclassified words use standard towers, and figurative or ambiguous senses can yield surprising specialized towers. Play with keyboard and mouse on desktop or tap tiles on a recent iPhone or Pixel. Tap a cell to preview the word, then Place. To upgrade, compose the word, tap a tower and choose a slot before confirming.
 
 ## Verify and export
 
@@ -29,6 +29,7 @@ Install Python 3 and the matching Godot 4.7.1 Web export template. Browser check
 | `make web` | Export and package the single-thread Web build. |
 | `make verify` | Test, export, and check the result in Chromium with a temporary HTTP server. |
 | `make browser-local SCENARIO=upgrades VIEWPORT=800x600 SCREENSHOT=build/upgrades.png` | Check the existing Web export and optionally save the final frame. |
+| `make browser-local SCENARIO=touch VIEWPORT=393x852 SCREENSHOT=build/phone/result.png` | Play a fresh campaign with emulated touch. Save stage screenshots in the specified directory. |
 | `make serve` then `make browser` | Use a persistent local HTTP server at `http://127.0.0.1:8060/web/`. |
 
 Browser targets accept `SCENARIO=boot` for rendering the main menu, `SCENARIO=play` (default) for seed selection, enhanced placement, an upgrade, pause, settings, Continue, and tab switching during a wave, or `SCENARIO=upgrades` for board enchantments and a shop purchase after Continue. Use `VIEWPORT=WIDTHxHEIGHT` and `SCREENSHOT=path.png` to capture rendered frames. The campaign scenarios also save review captures of the main menu, seed selection, the generated board, placement and upgrade feedback, the pause overlay, and settings.

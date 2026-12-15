@@ -57,11 +57,11 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_rows.add_theme_stylebox_override("selected", UI.wash(0.2))
 	_rows.add_theme_stylebox_override("selected_focus", UI.wash(0.3))
 	_rows.add_theme_color_override("font_selected_color", UI.INK)
-	_rows.add_theme_constant_override("v_separation", 6)
+	_rows.add_theme_constant_override("v_separation", 28 if UI.phone else 6)
 	tabs.add_theme_color_override("font_selected_color", UI.ACCENT)
 	panel.add_child(tabs)
 	var menu := _tab("Dictionary")
-	var spread := HBoxContainer.new()
+	var spread := BoxContainer.new()
 	spread.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spread.add_theme_constant_override("separation", 34)
 	menu.add_child(spread)
@@ -105,6 +105,7 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 			fold.draw_rect(Rect2(x, -31, 1, fold.size.y + 62), Color(UI.WORD, density * (0.16 if x < 0 else 0.07))))
 	var entry := VBoxContainer.new()
 	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	entry.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	entry.add_theme_constant_override("separation", 16)
 	spread.add_child(entry)
 	_headword.add_theme_font_size_override("font_size", 28)
@@ -125,6 +126,8 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_next = UI.button(pages, "Next", func() -> void: _page += 1; _show_page())
 	_mastery(_tab("Mastery"))
 	_passives(_tab("Passives"))
+	if UI.phone:
+		_install_layout(panel, spread, index, fold)
 	UI.button(panel, "Back", back).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_refresh()
 	_search.grab_focus()
@@ -298,11 +301,29 @@ func _mastery(body: VBoxContainer) -> void:
 func _passives(body: VBoxContainer) -> void:
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 2 if UI.phone else 3
 	grid.add_theme_constant_override("h_separation", 20)
 	grid.add_theme_constant_override("v_separation", 26)
-	body.add_child(grid)
+	if UI.phone:
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		body.add_child(scroll)
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(grid)
+	else:
+		body.add_child(grid)
 	for id: String in Progression.REQUIREMENTS:
 		var owned := id in _progress.unlocked
 		UI.printed_card(grid, id, GameSession.Passives.BUFFS[id][0], Callable(), not owned,
 			"Unlocked" if owned else _progress.requirement(id))
+
+func _install_layout(panel: Control, spread: BoxContainer, index: Control, fold: Control) -> void:
+	var arrange := func() -> void:
+		var bounds := get_viewport_rect().size
+		spread.vertical = bounds.y > bounds.x
+		fold.visible = not spread.vertical
+		panel.custom_minimum_size.x = minf(950, bounds.x - 20)
+		tabs.custom_minimum_size.y = bounds.y - 160
+		index.custom_minimum_size.y = (bounds.y - 300) * 0.48 if spread.vertical else 0.0
+	resized.connect(arrange)
+	arrange.call()

@@ -89,7 +89,10 @@ def main(directory: Path) -> None:
             with gzip.GzipFile(filename="", mode="wb", fileobj=output, compresslevel=6, mtime=0) as archive:
                 shutil.copyfileobj(original, archive)
         asset.unlink()
-    source = source.replace(ENGINE_START, STORAGE_FEEDBACK + ENGINE_START)
+    source = source.replace("user-scalable=no", "viewport-fit=contain")
+    source = source.replace("</head>", "<style>canvas{touch-action:none}body{overscroll-behavior:none}</style></head>")
+    keyboard = "GODOT_CONFIG.experimentalVK = matchMedia('(pointer: coarse)').matches;\n"
+    source = source.replace(ENGINE_START, STORAGE_FEEDBACK + keyboard + ENGINE_START)
     html.write_text(source.replace(marker, BOOTSTRAP % json.dumps(payloads) + marker), encoding="utf-8")
     for asset in directory.rglob("*"):
         if asset.is_file() and asset.stat().st_size > 25 * 1024 * 1024:

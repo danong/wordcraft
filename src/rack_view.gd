@@ -49,7 +49,7 @@ func _ready() -> void:
 
 	var composition := HBoxContainer.new()
 	composition.add_theme_constant_override("separation", 12)
-	composition.custom_minimum_size.y = 34
+	composition.custom_minimum_size.y = 48 if UI.phone else 34
 	add_child(composition)
 	_draft = _tile_row()
 	composition.add_child(_draft)
@@ -57,6 +57,10 @@ func _ready() -> void:
 	_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	composition.add_child(_feedback)
+	if UI.phone:
+		_tiles.alignment = FlowContainer.ALIGNMENT_CENTER
+		_expand_button.custom_minimum_size.y = 48
+		_shuffle_button.custom_minimum_size.y = 48
 	add_child(_tiles)
 	refresh()
 
@@ -156,8 +160,9 @@ func refresh() -> void:
 	var tint := UI.ACCENT if ready else UI.INK
 	_clear_row(_draft)
 	for index: int in range(_pulled.size()):
-		_draft.add_child(_tile(word[index], tint, not build, false, _return_tile.bind(index)))
-	_draft.custom_minimum_size.x = clampf(_pulled.size() * 41.0 - 5.0, 0.0, 480.0)
+		_draft.add_child(_tile(word[index], tint, not build, false, _return_tile.bind(index), true))
+	var pitch := 55.0 if UI.phone else 41.0
+	_draft.custom_minimum_size.x = clampf(_pulled.size() * pitch - 5.0, 0.0, 440.0 if UI.phone else 480.0)
 	_draft.visible = not word.is_empty()
 	_feedback.add_theme_color_override("font_color", UI.ACCENT if ready else UI.MUTED)
 	if not build:
@@ -195,9 +200,11 @@ func _clear_row(row: Container) -> void:
 		row.remove_child(child)
 		child.queue_free()
 
-func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: Callable) -> Button:
+func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: Callable, draft := false) -> Button:
 	var tile := Button.new()
 	tile.custom_minimum_size = Vector2(36, 34)
+	if UI.phone:
+		tile.custom_minimum_size = Vector2(50, 48) if draft else Vector2(92, 58)
 	tile.text = "" if reserved else letter
 	tile.add_theme_font_override("font", UI.DISPLAY)
 	tile.add_theme_font_size_override("font_size", 19)
@@ -230,7 +237,7 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 		tile.add_theme_stylebox_override(state, box)
 	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tile.disabled = locked
-	if not locked and not UI.still:
+	if not locked and not UI.still and not UI.phone:
 		tile.mouse_entered.connect(func() -> void: tile.pivot_offset = tile.size / 2; tile.create_tween().tween_property(tile, "scale", Vector2.ONE * 1.12, 0.12))
 		tile.mouse_exited.connect(func() -> void: tile.create_tween().tween_property(tile, "scale", Vector2.ONE, 0.12))
 	if callback.is_valid():

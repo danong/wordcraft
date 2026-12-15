@@ -49,6 +49,9 @@ func _draw() -> void:
 	draw_texture_rect(_stock, Rect2(Vector2.ZERO, size), true)
 
 func _ready() -> void:
+	UI.phone = OS.has_feature("web") and JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches")
+	if UI.phone:
+		get_window().content_scale_size = Vector2i(560, 630)
 	var grain := Image.create(128, 128, false, Image.FORMAT_RGB8)
 	var noise := RandomNumberGenerator.new()
 	noise.seed = 1824

@@ -68,7 +68,7 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 			button.size_flags_stretch_ratio = 1.0
 			button.clip_text = true
 			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			button.custom_minimum_size = Vector2(0, 34)
+			button.custom_minimum_size = Vector2(0, 54 if Palette.phone else 34)
 			button.mouse_entered.connect(slot_previewed.emit.bind(index))
 			button.focus_entered.connect(slot_previewed.emit.bind(index))
 			button.mouse_exited.connect(slot_exited.emit.bind(index))
@@ -213,6 +213,8 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 		if not description.is_empty():
 			value.mouse_filter = Control.MOUSE_FILTER_PASS
 			value.tooltip_text = description
+			if Palette.phone:
+				value.gui_input.connect(Palette.show_explanation.bind(value))
 	if comparing and prior != null and not attribution:
 		for id: String in old:
 			if not rows.has(id):

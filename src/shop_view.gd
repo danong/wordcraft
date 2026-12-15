@@ -33,6 +33,9 @@ func _update_strip() -> void:
 		var effect: String = session.buff_description(id) if id == session.buff else Session.Passives.PERKS[id][0]
 		var miniature := Control.new()
 		miniature.custom_minimum_size.x = 18
+		if UI.phone:
+			miniature.custom_minimum_size = Vector2(42, 42)
+			miniature.gui_input.connect(UI.show_explanation.bind(miniature))
 		miniature.tooltip_text = id + "   " + effect
 		miniature.draw.connect(func() -> void: UI.emblem(miniature, id, miniature.size / 2, 8))
 		strip.add_child(miniature)
@@ -60,7 +63,7 @@ func _panel(title: String) -> VBoxContainer:
 	var center := CenterContainer.new()
 	popup.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	return UI.menu_panel(center, title, 510)
+	return UI.menu_panel(center, title, 480 if UI.phone else 510)
 
 func _coins(amount: int) -> String:
 	return "1 coin" if amount == 1 else "%d coins" % amount
@@ -85,7 +88,7 @@ func open() -> void:
 	panel.add_child(UI.label("Perks   ·   " + _coins(cost) if cost >= 0 else "Perks full", 16, UI.MUTED))
 	var choices := session.perk_offers()
 	var offers := GridContainer.new()
-	offers.columns = clampi(choices.size(), 1, 4)
+	offers.columns = clampi(choices.size(), 1, 2 if UI.phone else 4)
 	offers.add_theme_constant_override("v_separation", 12)
 	offers.add_theme_constant_override("separation", 12)
 	panel.add_child(offers)

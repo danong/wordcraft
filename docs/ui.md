@@ -35,6 +35,12 @@ Use the shared board transform for paper marks and pointer input. Keep the route
 
 Wet ink is transient. Dry ink persists. Draw word connections as the tile lands, stamp discoveries beside the card, and seal victories with the seed. Use irregular translucent blooms with satellite drops for tile impressions, impacts, splash attacks and core damage. Keep them under enemy glyphs. Reuse bounded feedback state and avoid gameplay randomness. Reduced motion removes the expanding ink and tile impression.
 
+## Phone browsers
+
+On the Web a coarse primary pointer selects a 560 × 630 logical minimum with expanding aspect. Use the browser’s contained viewport and Godot canvas resizing. Fit the whole board above the tray in portrait and to its left in landscape. Keep the same rack and selection through rotation. The inspector covers the tray, leaving the map available for retargeting.
+
+Tap rack tiles in order. Tap a drafted letter to return it or Clear to start over. Choose a wildcard from the letter grid. With a valid draft, tap a cell to preview placement, then Place. For upgrades tap a tower and a slot, then Install or Replace. Close returns to the draft. Tap a tower without a draft to inspect it. Tap underlined mechanics and passive marks for explanations. Use Start for each wave and Pause before leaving the tab.
+
 ## Campaign navigation
 
 Center a compact column of numbered chapters under the title rule. Let the focus underline draw itself. Type the wordmark and scores once per launch. Any press completes the introduction and still activates the intended control. Skip it with reduced motion. Keep level and length selection in New Run. Place Daily below Continue. Group Collection, Statistics, and Settings below a divider. Use generous command rows and an accent highlight for keyboard focus. Focus Continue when a run is available and New run otherwise. Daily, Collection, and Statistics open dedicated screens with Back and Escape. Keep How to play hidden. Dictionary refers to the player-facing discovery collection.

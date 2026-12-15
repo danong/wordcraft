@@ -8,6 +8,14 @@ The title page, Collection spread, shop and rack share print conventions. The bo
 
 Compare browser frame pacing during dense waves. A short headless Chromium sample on CAT showed fewer animation frames on wave two than the previous theme. Recheck on hardware before drawing conclusions about player performance.
 
+## Phone checks
+
+Run the touch scenario at 393×852 and 412×915 and with the dimensions reversed. The browser harness reads the random rack and routes from IndexedDB, plays through touch events and checks for a recorded outcome. The outcome varies with the seed.
+
+The desktop browser checks occasionally timed out entering a replacement seed without screenshots. Both play and upgrades passed with screenshot capture enabled.
+
+Chromium emulation cannot validate Safari’s software keyboard, device cutouts, toolbar resizing, thermal performance or OS eviction. Check those on hardware, including Continue after backgrounding. The fitted map has no zoom. Check precise targeting on later 16×12 maps. Browser writes remain asynchronous.
+
 ## Next playtest
 
 Start with Enter twice on a fresh profile. Check whether players understand the opening word after their first victory, find the newly unlocked passive and recognize the difference between the persistent passive and purchased perks. Try returning to an earlier tier, cancelling setup mid-campaign, and restarting a daily as practice.

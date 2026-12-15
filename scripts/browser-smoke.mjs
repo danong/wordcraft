@@ -39,11 +39,11 @@ async function main() {
     },
   });
   const { scenario, viewport, screenshot: screenshotPath } = values;
-  if (!['boot', 'play', 'upgrades'].includes(scenario)) {
-    throw new Error('choose --scenario=boot, play, or upgrades');
+  if (!['boot', 'play', 'upgrades', 'touch'].includes(scenario)) {
+    throw new Error('choose --scenario=boot, play, upgrades, or touch');
   }
   if (!/^[1-9]\d*x[1-9]\d*$/.test(viewport) || positionals.length > 1) {
-    throw new Error('usage: browser-smoke.mjs [url] [--scenario=boot|play|upgrades] [--viewport=WIDTHxHEIGHT] [--screenshot=path.png]');
+    throw new Error('usage: browser-smoke.mjs [url] [--scenario=boot|play|upgrades|touch] [--viewport=WIDTHxHEIGHT] [--screenshot=path.png]');
   }
   const [width, height] = viewport.split('x').map(Number);
   const [url = 'http://127.0.0.1:8060/web/'] = positionals;
@@ -218,8 +218,9 @@ async function main() {
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', {
-      width, height, deviceScaleFactor: 1, mobile: false,
+      width, height, deviceScaleFactor: 1, mobile: scenario === 'touch',
     });
+    if (scenario === 'touch') await send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await send('Page.navigate', { url });
     await waitForLog('WORDCRAFT_MENU', 0, 45000);
     const { result } = await evaluate(`(() => {
@@ -235,7 +236,7 @@ async function main() {
     await capture('typing.png');
     await delay(1150);
     await capture('main-menu.png');
-    if (screenshotPath) {
+    if (screenshotPath && scenario !== 'touch') {
       await move(515, 439);
       await delay(220);
       await capture('chapter-hover.png');
@@ -298,6 +299,87 @@ async function main() {
       await capture('advanced-menu.png');
       for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
     };
+    if (scenario === 'touch') {
+      const tap = async (x, y) => {
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        await nextFrame();
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await delay(200);
+      };
+      await capture('title.png');
+      const portrait = height > width;
+      const unit = portrait ? width / 560 : height / 630;
+      const center = (offset) => tap(width / 2, height / 2 + offset * unit);
+      await center(-86);
+      await capture('setup.png');
+      await center(110);
+      await waitForLog('WORDCRAFT_READY', 0);
+      await capture('rack.png');
+      // Read the randomized rack and routes from the durable checkpoint.
+      // All commands still go through browser touch events.
+      const words = (await readFile('data/dictionary.txt', 'utf8')).split(/\s+/).filter(word => word.length === 3);
+      const build = async wave => {
+        const { build: { rack, level, towers, opening } } = await durableRecord('campaign',
+          data => data.build.combat.wave === wave);
+        const indices = [];
+        const spell = word => {
+          indices.length = 0;
+          for (const letter of word) {
+            const i = [...rack].findIndex((tile, index) => tile === letter && !indices.includes(index));
+            if (i < 0) return false;
+            indices.push(i);
+          }
+          return true;
+        };
+        if (wave === 0 ? !spell(opening) : !words.some(spell)) return;
+        for (const i of indices) {
+          await tap((portrait ? width - 480 * unit : width - 475 * unit) + (i % 5) * 97 * unit,
+            (portrait ? height - 265 * unit : height / 2 - 30 * unit) + Math.floor(i / 5) * 63 * unit);
+        }
+        await capture('draft.png');
+        const [cols, rows] = level.size;
+        const roads = level.routes.flat();
+        const occupied = new Set([...roads, ...towers.map(t => t.cell),
+          ...level.terrain.filter(([, type]) => type === 3).map(([cell]) => cell)].map(String));
+        const cells = Array.from({ length: cols * rows }, (_, i) => [i % cols, Math.floor(i / cols)]);
+        const coverage = ([x, y]) => roads.filter(([a, b]) => Math.hypot(x - a, y - b) <= 2.4).length;
+        const [x, y] = cells.filter(cell => !occupied.has(String(cell))).sort((a, b) => coverage(b) - coverage(a))[0];
+        const boardX = portrait ? width / 2 - 8 * unit : (width - 536 * unit) / 2;
+        const boardY = portrait ? height / 2 - 157 * unit : height / 2 + 35 * unit;
+        const step = Math.min((portrait ? 508 : width / unit - 556) / cols,
+          (portrait ? height / unit - 520 : 498) / rows, 68) * unit;
+        const from = gameLogs.length;
+        await tap(boardX + (x + 0.5 - cols / 2) * step, boardY + (y + 0.5 - rows / 2) * step);
+        await capture('preview.png');
+        await tap(width - 185 * unit, portrait ? height - 370 * unit : 115 * unit);
+        await capture('built.png');
+        await waitForLog('WORDCRAFT_PLACED', from, 1500);
+      };
+      await build(0);
+      await tap(width - 195 * unit, 44 * unit);
+      const completion = gameLogs.length;
+      for (let wave = 1; wave <= 3; wave++) {
+        const from = gameLogs.length;
+        if (wave > 1) await build(wave - 1);
+        await tap(width - 130 * unit, 44 * unit);
+        await waitForLog('WORDCRAFT_WAVE ' + wave, from, 3000);
+        await waitForLogAny(['WORDCRAFT_CLEARED', 'WORDCRAFT_COMPLETION'], from, 90000);
+        if (gameLogs.slice(completion).some(line => line.includes('WORDCRAFT_COMPLETION'))) break;
+      }
+      await waitForLog('WORDCRAFT_COMPLETION', completion);
+      await capture('completion.png');
+      await durableRecord('profile', data => Object.keys(data.campaigns).length === 1);
+      if (errors.length) throw new Error(errors.join('\n'));
+      const outcome = gameLogs.find(line => line.includes('WORDCRAFT_COMPLETION'));
+      await reload();
+      await delay(1100);
+      await center(112);
+      await waitForLog('WORDCRAFT_DICTIONARY', completion, 3000);
+      await capture('collection.png');
+      if (errors.length) throw new Error(errors.join('\n'));
+      console.log('Touch campaign passed', viewport, outcome);
+      return;
+    }
     let finalShot;
     if (scenario !== 'boot') {
       await pressKey('Tab', 9);

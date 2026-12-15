@@ -48,6 +48,7 @@ var _card := VBoxContainer.new()
 var _stamp_area := Control.new()
 var _discovery: Label
 var _slide: Tween
+var _confirm: Button
 var _card_open := false
 var _slide_progress := 1.0
 
@@ -90,7 +91,7 @@ func _show_card(active: bool) -> void:
 	if _slide:
 		_slide.kill()
 	var target := 0.0 if active else 1.0
-	if reduced_motion:
+	if reduced_motion or UI.phone:
 		_set_slide(target)
 		return
 	_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -103,6 +104,8 @@ func _right_edge() -> float:
 func _set_slide(progress: float) -> void:
 	_slide_progress = progress
 	_card.visible = progress < 1.0
+	if UI.phone:
+		return
 	_card.position.x = lerpf(_right_edge() - CARD_WIDTH, size.x + 12, progress)
 
 func _ready() -> void:
@@ -120,10 +123,11 @@ func _ready() -> void:
 	page.add_child(header)
 	var title := UI.label(session.level.seed_word if not session.level.seed_word.is_empty() else "Wordcraft", 23, UI.ACCENT)
 	header.add_child(title)
+	title.visible = not UI.phone
 
 	phase_label = UI.label("", 16, UI.MUTED)
 	phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if UI.phone else HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(phase_label)
 	coin_label = UI.label("", 15, UI.WORD)
 	if session.combat.pool_limit >= 0:
@@ -132,25 +136,43 @@ func _ready() -> void:
 	header.add_child(coin_label)
 	header.add_child(VSeparator.new())
 	speed_button = UI.button(header, "Speed ×1", _toggle_speed)
+	if UI.phone:
+		speed_button.custom_minimum_size.x = 56
 	wave_button = UI.button(header, "Start wave", _start_wave)
+	if UI.phone:
+		wave_button.text = "Start"
 	wave_button.add_theme_font_override("font", UI.DISPLAY)
 	pause_button = UI.button(header, "Pause", _request_pause)
 	page.add_child(HSeparator.new())
 	var body := Control.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(body)
+	var workspace := BoxContainer.new() if UI.phone else null
+	if UI.phone:
+		workspace.size_flags_vertical = SIZE_EXPAND_FILL
+		page.add_child(workspace)
+		body.size_flags_horizontal = SIZE_EXPAND_FILL
+		workspace.add_child(body)
+	else:
+		page.add_child(body)
 	board = BoardView.new()
 	board.feedback.bind(combat)
 	body.add_child(board)
 
-	var tray := HBoxContainer.new()
+	var tray := BoxContainer.new()
 	tray.add_theme_constant_override("separation", 24)
 	var paper := UI.stock()
 	paper.bg_color = Color("#ebe3cf")
 	paper.border_width_bottom = 2
 	tray.draw.connect(func() -> void:
 		tray.draw_style_box(paper, Rect2(Vector2.ZERO, tray.size).grow(12)))
-	page.add_child(tray)
+	if UI.phone:
+		workspace.add_child(tray)
+		tray.vertical = true
+		tray.alignment = BoxContainer.ALIGNMENT_CENTER
+		tray.custom_minimum_size.x = 500
+		tray.add_theme_constant_override("separation", 6)
+	else:
+		page.add_child(tray)
 	rack_view = RackView.new()
 	rack_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tray.add_child(rack_view)
@@ -159,7 +181,23 @@ func _ready() -> void:
 	rack_view.unavailable_letter.connect(_unavailable_letter)
 	rack_view.expansion_requested.connect(_expand_rack)
 	rack_view.wildcard_requested.connect(shop.letters.bind(false))
-	body.add_child(_card)
+	if UI.phone:
+		add_child(_card)
+		_card.mouse_filter = MOUSE_FILTER_STOP
+		var bar := HBoxContainer.new()
+		_card.add_child(bar)
+		UI.button(bar, "Close", _dismiss)
+		_confirm = UI.button(bar, "Place", _commit)
+		_confirm.size_flags_horizontal = SIZE_EXPAND_FILL
+		var align := func() -> void:
+			_card.position = tray.position + workspace.position + page.position
+			_card.size = tray.size
+		tray.item_rect_changed.connect(align)
+		workspace.item_rect_changed.connect(align)
+		board.mouse_filter = MOUSE_FILTER_STOP
+		board.gui_input.connect(_touch_board)
+	else:
+		body.add_child(_card)
 	_card.visible = false
 	_card.draw.connect(_draw_card.bind(_card))
 	inspector = TowerInspector.new()
@@ -168,10 +206,13 @@ func _ready() -> void:
 	_stamp_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamp_area.size = Vector2(122, 40)
 	body.add_child(_stamp_area)
-	inspector.slot_previewed.connect(_preview_slot)
-	inspector.slot_exited.connect(_exit_slot)
-	inspector.slot_chosen.connect(_upgrade_slot)
-	tray.add_child(VSeparator.new())
+	if UI.phone:
+		inspector.slot_chosen.connect(_choose_slot)
+	else:
+		inspector.slot_chosen.connect(_upgrade_slot)
+		inspector.slot_previewed.connect(_preview_slot)
+		inspector.slot_exited.connect(_exit_slot)
+		tray.add_child(VSeparator.new())
 	var sidebar := VBoxContainer.new()
 	sidebar.custom_minimum_size.x = 310
 	sidebar.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -194,6 +235,9 @@ func _ready() -> void:
 	var actions := HBoxContainer.new()
 	sidebar.add_child(actions)
 	actions.alignment = BoxContainer.ALIGNMENT_END
+	if UI.phone:
+		UI.button(actions, "Clear", clear_escape_context)
+		actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	hint_button = UI.button(actions, "Hint", _hint)
 	reroll_button = UI.button(actions, "Reroll", _reroll)
 	shop_button = UI.button(actions, "Shop", shop.open)
@@ -202,11 +246,16 @@ func _ready() -> void:
 		if body.size.y < 40:
 			return
 		var available := Vector2(_right_edge() - CARD_WIDTH - CARD_GUTTER, body.size.y - 32)
+		if UI.phone:
+			available = body.size - Vector2(16, 24)
 		board.fit(session.level.size, available)
 		board.size = board.custom_minimum_size
 		# Reserve the card edge even while hidden so a hover never moves its target.
 		board.position = ((body.size - board.size) / 2).round()
 		board.position.x = minf(board.position.x, available.x - board.size.x)
+		if UI.phone:
+			queue_redraw()
+			return
 		_card.position.y = 16
 		_card.size = Vector2(CARD_WIDTH, minf(available.y, 354))
 		_set_slide(_slide_progress)
@@ -215,6 +264,9 @@ func _ready() -> void:
 	board.fit(session.level.size, Vector2(700, 575))
 	var center_page := func() -> void:
 		var inset := maxf(28, (size.x - 1064) / 2)
+		if UI.phone:
+			workspace.vertical = size.y > size.x
+			inset = 18
 		page.offset_left = inset
 		page.offset_right = -inset
 		page.offset_top = 16
@@ -309,7 +361,7 @@ func _toggle_speed() -> void:
 	_update_speed()
 
 func _update_speed() -> void:
-	speed_button.text = "Speed ×2" if fast else "Speed ×1"
+	speed_button.text = ("" if UI.phone else "Speed ") + ("×2" if fast else "×1")
 
 func _physics_process(delta: float) -> void:
 	if not accepting_input:
@@ -379,10 +431,13 @@ func _update_phase() -> void:
 	var phase := "DEFEND" if combat.active else "BUILD"
 	if not combat.outcome.is_empty():
 		phase = "VICTORY" if combat.outcome == "won" else "DEFEAT"
-	phase_label.text = "%s     WAVE %02d/%02d     CORE %02d/%02d" % [phase, combat.wave,
-		session.level.wave_count, combat.core, session.level.initial_core]
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else UI.MUTED)
 	coin_label.text = "COINS %d" % session.coins
+	if UI.phone:
+		phase_label.text = "Wave %d/%d   Core %d" % [combat.wave, session.level.wave_count, combat.core]
+	else:
+		phase_label.text = "%s     WAVE %02d/%02d     CORE %02d/%02d" % [phase, combat.wave,
+			session.level.wave_count, combat.core, session.level.initial_core]
 
 func _draw_card(card: Control) -> void:
 	card.draw_style_box(UI.stock(), Rect2(Vector2.ZERO, card.size).grow(10))
@@ -398,6 +453,11 @@ func _refresh() -> void:
 	reroll_button.disabled = not session.can_reroll()
 	reroll_button.tooltip_text = "Need %d more coins" % (cost - session.coins) if session.coins < cost else ""
 	rack_view.refresh()
+	if UI.phone and note.text.is_empty() and session.towers.is_empty() and session.can_build() and session.config != null:
+		if rack_view.candidate.is_empty() and session.rack.begins_with(session.config.opening):
+			note.text = "Tap letters to spell " + session.config.opening
+		elif session.word_error(rack_view.candidate).is_empty():
+			note.text = "Tap a cell to place " + rack_view.candidate
 	_update_hover()
 
 func _update_hover() -> void:
@@ -431,7 +491,12 @@ func _update_hover() -> void:
 	var upgrade_word := candidate if showing != null and session.can_build() else ""
 	var slot_actions := showing != null and showing == selected
 	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""
-	_show_card(definition != null)
+	_show_card(definition != null and (not UI.phone or selected != null or placement != null))
+	if UI.phone:
+		_confirm.visible = placement != null
+		_confirm.text = "Place " + candidate
+		if placement != null and session.construction_cost() > 0:
+			_confirm.text += "  ·  %d coin" % session.construction_cost()
 	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error,
 		prospective, session.level.terrain_at(hovered) if placement != null else LevelDefinition.Terrain.ORDINARY,
 		knowledge.knows(candidate, WordKnowledge.Role.TOWER))
@@ -536,6 +601,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		if not event.is_action("pause"):
 			rack_view.compose(event)
+	elif UI.phone:
+		return
 	elif event is InputEventMouseMotion:
 		var next_cell := board.cell_at(board.get_local_mouse_position())
 		if next_cell != hovered:
@@ -545,6 +612,36 @@ func _input(event: InputEvent) -> void:
 
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_board_click(board.cell_at(board.get_local_mouse_position()))
+
+func _dismiss() -> void:
+	hovered = Vector2i(-1, -1)
+	selected = null
+	upgrade_slot = -1
+	_refresh()
+
+func _touch_board(event: InputEvent) -> void:
+	if not accepting_input or shop.popup != null or not event is InputEventScreenTouch:
+		return
+	if event.pressed or event.canceled or event.index != 0 or not Rect2(Vector2.ZERO, board.size).has_point(event.position):
+		return
+	hovered = board.cell_at(event.position)
+	selected = session.tower_at(hovered)
+	upgrade_slot = -1
+	_update_hover()
+
+func _choose_slot(slot: int) -> void:
+	_preview_slot(slot)
+	if not rack_view.candidate.is_empty():
+		_confirm.visible = true
+		_confirm.text = ("Replace " if selected.upgrades[slot] else "Install ") + rack_view.candidate
+
+func _commit() -> void:
+	if selected != null and upgrade_slot >= 0:
+		_upgrade_slot(upgrade_slot)
+	elif selected == null:
+		_board_click(hovered)
+	if rack_view.candidate.is_empty():
+		_dismiss()
 
 func _board_click(cell: Vector2i) -> void:
 	if not accepting_input:

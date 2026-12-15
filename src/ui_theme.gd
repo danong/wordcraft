@@ -92,12 +92,28 @@ static func label(value: String, font_size: int = 16, color: Color = INK) -> Lab
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
 
+static var phone := false
+
 static func stat_tooltip(label: Label, description: String) -> void:
 	if description.is_empty():
 		return
 	label.tooltip_text = description
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	label.draw.connect(_draw_tooltip_underline.bind(label))
+	if phone:
+		label.gui_input.connect(show_explanation.bind(label))
+
+static func show_explanation(event: InputEvent, source: Control) -> void:
+	if not event is InputEventScreenTouch or event.pressed or event.canceled:
+		return
+	var popup := AcceptDialog.new()
+	popup.title = "Wordcraft"
+	popup.dialog_text = source.tooltip_text
+	popup.dialog_autowrap = true
+	source.add_child(popup)
+	popup.confirmed.connect(popup.queue_free)
+	popup.canceled.connect(popup.queue_free)
+	popup.popup_centered(Vector2i(420, 220))
 
 static func _draw_tooltip_underline(label: Label) -> void:
 	var font := label.get_theme_font("font")
@@ -128,7 +144,7 @@ static func create() -> Theme:
 	paper.default_font_size = 14
 	for kind in ["Button", "OptionButton", "CheckButton", "LineEdit", "TabBar", "TabContainer"]:
 		paper.set_font("font", kind, BOOK)
-		paper.set_font_size("font_size", kind, 15)
+		paper.set_font_size("font_size", kind, 18 if phone and kind == "Button" else 15)
 	paper.set_font("normal_font", "RichTextLabel", BOOK)
 	paper.set_color("font_color", "Label", INK)
 	paper.set_stylebox("disabled", "Button", style(BG, SURFACE))
@@ -210,6 +226,8 @@ static func create() -> Theme:
 static func button(parent: Container, caption: String, callback: Callable) -> Button:
 	var control := Button.new()
 	control.text = caption
+	if phone:
+		control.custom_minimum_size.y = 54
 	control.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if callback.is_valid():
 		control.pressed.connect(callback)
@@ -232,7 +250,17 @@ static func menu_panel(screen: Control, title: String, width: float = 320.0) -> 
 	box.content_margin_top = 20
 	box.content_margin_bottom = 20
 	panel.add_theme_stylebox_override("panel", box)
-	screen.add_child(panel)
+	if phone:
+		var scroll := ScrollContainer.new()
+		screen.add_child(scroll)
+		scroll.add_child(panel)
+		scroll.follow_focus = true
+		var fit := func() -> void:
+			scroll.custom_minimum_size = panel.get_combined_minimum_size().min(screen.get_viewport_rect().size - Vector2(20, 24))
+		panel.minimum_size_changed.connect(fit)
+		screen.resized.connect(fit)
+	else:
+		screen.add_child(panel)
 	var content := VBoxContainer.new()
 	content.custom_minimum_size.x = width
 	content.add_theme_constant_override("separation", 10)
