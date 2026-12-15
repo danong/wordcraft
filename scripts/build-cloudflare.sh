@@ -32,4 +32,4 @@ unzip -qjo "$TMP/templates.tpz" \
     -d "$TEMPLATES"
 
 # Verify and build.
-make -j1 test web GODOT="$TMP/$GODOT"
+make -j1 test web TEST_GAME_LINT_DEP= GODOT="$TMP/$GODOT"

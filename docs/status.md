@@ -1,6 +1,8 @@
 # Current handoff
 
 Production uses **tiers-v8**. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
+Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
+
 
 ## Presentation
 
