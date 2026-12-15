@@ -30,7 +30,30 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_progress = Progression.new(profile, corpus)
 	var panel := UI.menu_panel(self, "Collection", minf(710, get_viewport_rect().size.x - 70))
 	tabs.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 220, 370, 530)
-	tabs.add_theme_stylebox_override("panel", UI.style(UI.SURFACE, UI.LINE))
+	var folder := UI.stock()
+	folder.bg_color = Color("#f9f3e3")
+	folder.set_content_margin_all(16)
+	tabs.add_theme_stylebox_override("panel", folder)
+	var bar := tabs.get_tab_bar()
+	bar.add_theme_font_override("font", UI.DISPLAY)
+	bar.add_theme_constant_override("h_separation", 6)
+	for state in ["tab_selected", "tab_unselected", "tab_hovered"]:
+		var tab := UI.style(folder.bg_color if state == "tab_selected" else Color("#dfc999"), Color("#b69f72"))
+		tab.corner_radius_top_left = 9
+		tab.corner_radius_top_right = 9
+		tab.content_margin_left = 18
+		tab.content_margin_right = 18
+		tab.content_margin_top = 9
+		tab.content_margin_bottom = 8
+		tab.border_width_bottom = 0 if state == "tab_selected" else 3
+		bar.add_theme_stylebox_override(state, tab)
+		tabs.add_theme_stylebox_override(state, tab)
+	_rows.add_theme_font_override("font", UI.BOOK)
+	_rows.add_theme_stylebox_override("panel", UI.style(folder.bg_color, folder.bg_color))
+	_rows.add_theme_stylebox_override("selected", UI.wash(0.2))
+	_rows.add_theme_stylebox_override("selected_focus", UI.wash(0.3))
+	_rows.add_theme_color_override("font_selected_color", UI.INK)
+	_rows.add_theme_constant_override("v_separation", 6)
 	tabs.add_theme_color_override("font_selected_color", UI.ACCENT)
 	panel.add_child(tabs)
 	var menu := _tab("Dictionary")
@@ -69,7 +92,7 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_search.text_changed.connect(func(_query: String) -> void: _refresh())
 	var body := HBoxContainer.new()
 	menu.add_child(body)
-	_rows.custom_minimum_size = Vector2(170, clampf(get_viewport_rect().size.y - 395, 120, 350))
+	_rows.custom_minimum_size = Vector2(186, clampf(get_viewport_rect().size.y - 435, 110, 305))
 	body.add_child(_rows)
 	var entry := VBoxContainer.new()
 	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL

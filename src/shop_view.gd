@@ -9,6 +9,7 @@ var session: Session
 var page: Control
 var rack_view: RackView
 var refresh: Callable
+var _letters: Array[Button] = []
 var strip := Label.new()
 
 func setup(run: Session, body: Control, rack: RackView, sidebar: VBoxContainer, update: Callable) -> void:
@@ -37,6 +38,7 @@ func _update_strip() -> void:
 	strip.tooltip_text = "\n".join(details)
 
 func close() -> void:
+	_letters.clear()
 	if popup != null:
 		remove_child(popup)
 		popup.queue_free()
@@ -90,40 +92,99 @@ func _purchase_perk(id: String) -> void:
 		_update_strip()
 		open()
 
-func _swap() -> void:
-	var panel := _panel("Replace a tile")
+func select_key(event: InputEventKey) -> void:
+	if _letters.is_empty() or not event.pressed or event.ctrl_pressed or event.meta_pressed or event.alt_pressed:
+		return
+	var letter := String.chr(event.unicode).to_upper() if event.unicode else ""
+	if event.keycode >= KEY_A and event.keycode <= KEY_Z:
+		letter = String.chr(event.keycode)
+	for tile in _letters:
+		if not tile.disabled and tile.text == letter:
+			tile.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
+
+func _tray(panel: VBoxContainer, columns: int) -> GridContainer:
 	var grid := GridContainer.new()
-	grid.columns = 8
+	grid.columns = columns
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	var stock := UI.stock()
+	stock.bg_color = Color("#e7dbc1")
+	stock.border_width_bottom = 4
+	grid.draw.connect(func() -> void: grid.draw_style_box(stock, Rect2(Vector2.ZERO, grid.size).grow(12)))
+	panel.add_theme_constant_override("separation", 20)
 	panel.add_child(grid)
-	for index in session.rack.length():
-		_tile(UI.button(grid, session.rack[index], letters.bind(index, true)), 55)
-	_focus_panel(UI.button(panel, "Back", open))
+	return grid
+
+func _finish_tray(panel: VBoxContainer, back: Callable) -> void:
+	var footer := HBoxContainer.new()
+	panel.add_child(footer)
+	var keys := UI.label("Type or move   ·   Enter to choose", 13, UI.MUTED)
+	keys.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(keys)
+	_focus_panel(UI.button(footer, "Back", back))
+	for tile in _letters:
+		if not tile.disabled:
+			tile.grab_focus()
+			break
+
+func _swap() -> void:
+	var panel := _panel("Choose a tile")
+	var grid := _tray(panel, 8)
+	for index in rack_view.tile_order():
+		_tile(UI.button(grid, session.rack[index], letters.bind(index, true)))
+	_finish_tray(panel, open)
 
 func letters(index: int, swap: bool) -> void:
-	var panel := _panel("Swap %s   /   COINS %d" % [session.rack[index], session.level.balance.swap] if swap else "Wildcard")
-	var grid := GridContainer.new()
-	grid.columns = 7
-	panel.add_child(grid)
+	var panel := _panel("Swap     ·     %d coins" % session.level.balance.swap if swap else "Wildcard")
+	if swap:
+		var outgoing := UI.label(session.rack[index], 26, UI.WORD)
+		outgoing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		outgoing.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		outgoing.custom_minimum_size = Vector2(52, 50)
+		outgoing.add_theme_stylebox_override("normal", UI.stock())
+		panel.add_child(outgoing)
+		if not UI.still:
+			outgoing.pivot_offset = Vector2(26, 25)
+			outgoing.create_tween().tween_property(outgoing, "scale", Vector2.ONE, 0.18).from(Vector2.ONE * 1.35)
+	var grid := _tray(panel, 8)
 	for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
 		var button := UI.button(grid, letter, func() -> void:
 			if swap:
 				if session.swap_letter(index, letter):
-					rack_view.clear_draft()
+					rack_view.accept_swap()
 			else:
 				rack_view.assign_wildcard(index, letter)
-			close())
-		_tile(button, 68)
+			close()
+			if swap:
+				rack_view.impress(index))
+		_tile(button)
 		button.disabled = letter == session.rack[index]
-	_focus_panel(UI.button(panel, "Back", _swap if swap else close))
+	_finish_tray(panel, _swap if swap else close)
 
-func _tile(button: Button, width: int) -> void:
-	button.custom_minimum_size.x = width
+func _tile(button: Button) -> void:
+	_letters.append(button)
+	button.pivot_offset = Vector2(25, 25)
+	button.custom_minimum_size = Vector2(50, 50)
 	button.add_theme_font_override("font", UI.DISPLAY)
-	var face := UI.stock()
-	face.shadow_size = 2
-	face.shadow_offset.y = 2
-	face.border_width_bottom = 3
-	button.add_theme_stylebox_override("normal", face)
+	button.add_theme_font_size_override("font_size", 23)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var face := UI.stock()
+		face.set_corner_radius_all(5)
+		face.shadow_size = 3
+		face.shadow_offset.y = 3
+		face.border_width_bottom = 4
+		if state != "normal":
+			face.bg_color = UI.WASH
+			face.border_color = UI.ACCENT
+		button.add_theme_stylebox_override(state, face)
+	button.focus_entered.connect(func() -> void:
+		if not UI.still:
+			button.create_tween().tween_property(button, "scale", Vector2.ONE * 1.08, 0.1))
+	button.focus_exited.connect(func() -> void:
+		button.create_tween().tween_property(button, "scale", Vector2.ONE, 0 if UI.still else 0.1))
 
 func _focus_panel(back: Button) -> void:
 	# Keep Tab inside the modal, including when every purchase is disabled.

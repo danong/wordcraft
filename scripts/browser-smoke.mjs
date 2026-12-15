@@ -133,8 +133,10 @@ async function main() {
       expression, returnByValue: true, awaitPromise: true,
     });
     const nextFrame = () => evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    const scale = Math.min(width / 1120, height / 810);
+    // The map and dialogs stay centered. The header and tray anchor to opposite edges.
+    const extraHeight = (height / scale - 810) / 2;
     const gamePoint = (x, y) => {
-      const scale = Math.min(width / 1120, height / 810);
       return { x: x * scale + (width - 1120 * scale) / 2, y: y * scale + (height - 810 * scale) / 2 };
     };
     const move = (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...gamePoint(x, y) });
@@ -245,9 +247,9 @@ async function main() {
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_DICTIONARY ${words}`, dictionary);
       await capture(`dictionary-${label}.png`);
-      await click(380, 166);
+      await click(380, 168);
       await capture(`mastery-${label}.png`);
-      await click(437, 166);
+      await click(475, 168);
       await capture(`passives-${label}.png`);
       await pressKey('Escape', 27);
       const statistics = gameLogs.length;
@@ -337,7 +339,7 @@ async function main() {
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
 
-      const enhanced = [531, 132]; // FIRESTORMS places a reach tile at (11, 1).
+      const enhanced = [549, 165]; // FIRESTORMS places a reach tile at (11, 1).
       const placeIndex = gameLogs.length;
       await move(735, 100);
       await typeText('fire');
@@ -402,7 +404,7 @@ async function main() {
 
       if (scenario === 'play') {
         const waveIndex = gameLogs.length;
-        await click(984, 31);
+        await click(984, 31 - extraHeight);
         await waitForLog('WORDCRAFT_WAVE 1', waveIndex);
         await delay(1200); // Let the first enemies spawn before hiding and reloading the page.
         await capture('combat-reduced.png');
@@ -432,7 +434,7 @@ async function main() {
           throw new Error('combat changed the pre-wave checkpoint');
         }
         const restartedWave = gameLogs.length;
-        await click(984, 31);
+        await click(984, 31 - extraHeight);
         await waitForLog('WORDCRAFT_WAVE 1', restartedWave);
       }
 
@@ -465,9 +467,9 @@ async function main() {
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementRestore);
       if (scenario === 'upgrades') {
         // AFTERIMAGE opens with AGE, FIRE and TAM. The first three cells can form AFT.
-        const age = [50, 86];
-        const fire = [94, 86];
-        const tam = [138, 86];
+        const age = [55, 118];
+        const fire = [101, 118];
+        const tam = [146, 118];
         await typeText('fire');
         await move(...fire);
         await capture('campaign-known-placement.png');
@@ -489,11 +491,11 @@ async function main() {
         await waitForLog('WORDCRAFT_PLACED FIRE', index);
         await durableRecord('profile', (data) => data.words.AFT?.board && !data.words.AFT?.tower && !data.words.AFT?.upgrade);
         await capture('campaign-discovered-board-word.png');
-        await click(984, 31);
+        await click(984, 31 - extraHeight);
         await waitForLog('WORDCRAFT_WAVE 1', index);
         if (screenshotPath) {
           for (let frame = 0; frame < 8; frame++) {
-            if (frame === 3 || frame === 7) await click(862, 31); // Compare ×2 and ×1.
+            if (frame === 3 || frame === 7) await click(862, 31 - extraHeight); // Compare ×2 and ×1.
             await delay(400);
             await capture(`combat-${frame}.png`);
           }
@@ -505,27 +507,30 @@ async function main() {
         await move(...fire);
         await capture('wave-tower.png');
         await click(908, 740);
-        await click(936, 780);
+        await click(1065, 772 + extraHeight);
         await capture('shop.png');
         await nextFrame();
         await click(461, 298); // Swap
         await nextFrame();
         await capture('shop-tiles.png');
-        await click(331, 398); // First A
+        await typeText('a');
+        await pressKey('Enter', 13);
         await nextFrame();
         await capture('shop-letters.png');
-        await click(407, 367); // B
+        await typeText('c');
+        await pressKey('ArrowLeft', 37);
+        await pressKey('Enter', 13); // B
         await durableRecord('campaign', (data) => data.build.combat.wave === 1 && data.build.coins === 3 && data.build.rack.startsWith('B'));
       }
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;
         await typeText('stone');
-        await click(53, 93); // STONE cell (0, 0).
+        await click(279, 96); // STONE cell (0, 0).
         await waitForLog('WORDCRAFT_PLACED STONE', stoneIndex);
         const completionIndex = gameLogs.length;
         for (let wave = 1; wave <= 5; wave++) {
           const index = gameLogs.length;
-          await click(984, 31);
+          await click(984, 31 - extraHeight);
           await waitForLog(`WORDCRAFT_WAVE ${wave}`, index);
           await waitForLogAny(['WORDCRAFT_CLEARED', 'WORDCRAFT_COMPLETION'], index, 90000);
           if (gameLogs.slice(completionIndex).some((line) => line.includes('WORDCRAFT_COMPLETION'))) break;
@@ -560,7 +565,7 @@ async function main() {
         await waitForLog('WORDCRAFT_RESTORED', dailyIndex, 12000);
         for (let wave = 1; wave <= official.build.level.waves.length; wave++) {
           const index = gameLogs.length;
-          await click(984, 31);
+          await click(984, 31 - extraHeight);
           await waitForLog(`WORDCRAFT_WAVE ${wave}`, index);
           await waitForLogAny(['WORDCRAFT_CLEARED', 'WORDCRAFT_COMPLETION'], index, 90000);
           if (gameLogs.slice(index).some((line) => line.includes('WORDCRAFT_COMPLETION'))) break;

@@ -41,6 +41,54 @@ var preview_upgrade := false
 var upgrade_slot := -1
 var preview_words: Array[Dictionary] = []
 
+const CARD_WIDTH := 310.0
+const CARD_GUTTER := 28.0
+
+var _card := VBoxContainer.new()
+var _slide: Tween
+var _card_open := false
+var _slide_progress := 1.0
+
+func _draw() -> void:
+	if not board or not board.is_inside_tree():
+		return
+	var bounds := Rect2(board.global_position - global_position, board.size)
+	var step := board.custom_minimum_size.x / session.level.size.x
+	if step <= 0:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#faf7ed"))
+	var interior := bounds.grow(1)
+	var y := fposmod(bounds.position.y, step)
+	while y < size.y:
+		var x := fposmod(bounds.position.x, step)
+		while x < size.x:
+			if not interior.has_point(Vector2(x, y)):
+				draw_rect(Rect2(x, y, 2, 2), Color(UI.GRID, 0.6))
+			x += step
+		y += step
+	for corner: Vector2 in [bounds.position, bounds.end, Vector2(bounds.end.x, bounds.position.y), Vector2(bounds.position.x, bounds.end.y)]:
+		var direction := (bounds.get_center() - corner).sign()
+		draw_line(corner, corner + Vector2(direction.x * 16, 0), UI.TRACK, 3)
+		draw_line(corner, corner + Vector2(0, direction.y * 16), UI.TRACK, 3)
+
+func _show_card(active: bool) -> void:
+	if _card_open == active:
+		return
+	_card_open = active
+	if _slide:
+		_slide.kill()
+	var target := 0.0 if active else 1.0
+	if reduced_motion:
+		_set_slide(target)
+		return
+	_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slide.tween_method(_set_slide, _slide_progress, target, 0.22)
+
+func _set_slide(progress: float) -> void:
+	_slide_progress = progress
+	_card.visible = progress < 1.0
+	_card.position.x = lerpf(page.size.x - CARD_WIDTH, size.x + 12, progress)
+
 func _ready() -> void:
 	page = VBoxContainer.new()
 	add_child(page)
@@ -71,57 +119,45 @@ func _ready() -> void:
 	wave_button = UI.button(header, "Start wave", _start_wave)
 	wave_button.add_theme_font_override("font", UI.DISPLAY)
 	pause_button = UI.button(header, "Pause", _request_pause)
-	var header_divider := HSeparator.new()
-	page.add_child(header_divider)
-	header_divider.modulate.a = 0
-
-	var body := HBoxContainer.new()
+	page.add_child(HSeparator.new())
+	var body := Control.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 15)
 	page.add_child(body)
-	var workspace := VBoxContainer.new()
-	workspace.add_theme_constant_override("separation", 12)
-	body.add_child(workspace)
 	board = BoardView.new()
 	board.feedback.bind(combat)
-	workspace.add_child(board)
-	var rack_divider := HSeparator.new()
-	workspace.add_child(rack_divider)
-	rack_divider.modulate.a = 0
+	body.add_child(board)
+
+	var tray := HBoxContainer.new()
+	tray.add_theme_constant_override("separation", 24)
+	var paper := UI.stock()
+	paper.bg_color = Color("#ebe3cf")
+	paper.border_width_bottom = 4
+	tray.draw.connect(func() -> void:
+		tray.draw_style_box(paper, Rect2(Vector2.ZERO, tray.size).grow(12)))
+	page.add_child(tray)
 	rack_view = RackView.new()
-	workspace.add_child(rack_view)
+	rack_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray.add_child(rack_view)
 	rack_view.setup(session)
 	rack_view.composition_changed.connect(_composition_changed)
 	rack_view.unavailable_letter.connect(_unavailable_letter)
 	rack_view.expansion_requested.connect(_expand_rack)
 	rack_view.wildcard_requested.connect(shop.letters.bind(false))
-	var sidebar_divider := VSeparator.new()
-	body.add_child(sidebar_divider)
-	sidebar_divider.modulate.a = 0
-	var map := UI.stock()
-	map.shadow_offset.y = 2
-	map.bg_color = Color("#faf7ec")
-	var tray := UI.stock()
-	tray.bg_color = Color("#e9e2cf")
-	tray.border_width_bottom = 3
-	workspace.draw.connect(func() -> void:
-		workspace.draw_style_box(map, Rect2(Vector2.ZERO, Vector2(workspace.size.x, board.size.y)).grow(9))
-		workspace.draw_style_box(tray, Rect2(rack_view.position, rack_view.size).grow(6)))
-	rack_view.resized.connect(workspace.queue_redraw)
-	board.resized.connect(workspace.queue_redraw)
-
-	var sidebar := VBoxContainer.new()
-	sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sidebar.add_theme_constant_override("separation", 9)
-	body.add_child(sidebar)
-	sidebar.draw.connect(_draw_card.bind(sidebar))
+	body.add_child(_card)
+	_card.visible = false
+	_card.draw.connect(_draw_card.bind(_card))
 	inspector = TowerInspector.new()
 	inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sidebar.add_child(inspector)
+	_card.add_child(inspector)
 	inspector.slot_previewed.connect(_preview_slot)
 	inspector.slot_exited.connect(_exit_slot)
 	inspector.slot_chosen.connect(_upgrade_slot)
-	sidebar.add_child(HSeparator.new())
+	tray.add_child(VSeparator.new())
+	var sidebar := VBoxContainer.new()
+	sidebar.custom_minimum_size.x = CARD_WIDTH
+	sidebar.alignment = BoxContainer.ALIGNMENT_CENTER
+	sidebar.add_theme_constant_override("separation", 6)
+	tray.add_child(sidebar)
 	note = UI.label("", 14, UI.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.y = 38
@@ -138,34 +174,34 @@ func _ready() -> void:
 	shop.setup(session, page, rack_view, sidebar, _refresh)
 	var actions := HBoxContainer.new()
 	sidebar.add_child(actions)
+	actions.alignment = BoxContainer.ALIGNMENT_END
 	hint_button = UI.button(actions, "Hint", _hint)
 	reroll_button = UI.button(actions, "Reroll", _reroll)
 	shop_button = UI.button(actions, "Shop", shop.open)
 	shop_button.visible = session.level.balance.wordplay
 	var fit_board := func() -> void:
-		if not is_inside_tree():
+		if body.size.y < 40:
 			return
-		var width := page.size.x - sidebar.get_combined_minimum_size().x \
-			- sidebar_divider.get_combined_minimum_size().x - 2 * body.get_theme_constant("separation")
-		var height := page.size.y - header.get_combined_minimum_size().y \
-			- header_divider.get_combined_minimum_size().y - rack_view.get_combined_minimum_size().y \
-			- rack_divider.get_combined_minimum_size().y \
-			- 2 * (page.get_theme_constant("separation") + workspace.get_theme_constant("separation"))
-		workspace.custom_minimum_size.x = clampf(width, 1.0, 700.0)
-		board.fit(session.level.size, Vector2(workspace.custom_minimum_size.x, clampf(height, 1.0, 600.0)))
-	# Fit against the page budget so the board's previous minimum cannot constrain its next size.
+		var available := Vector2(body.size.x - CARD_WIDTH - CARD_GUTTER, minf(600, body.size.y - 32))
+		board.fit(session.level.size, available)
+		board.size = board.custom_minimum_size
+		# Reserve the card edge even while hidden so a hover never moves its target.
+		board.position = ((body.size - board.size) / 2).round()
+		board.position.x = minf(board.position.x, available.x - board.size.x)
+		_card.position.y = 16
+		_card.size = Vector2(CARD_WIDTH, available.y)
+		_set_slide(_slide_progress)
+		queue_redraw()
+	body.resized.connect(fit_board)
+	board.fit(session.level.size, Vector2(700, 575))
 	var center_page := func() -> void:
 		var inset := maxf(28, (size.x - 1064) / 2)
 		page.offset_left = inset
 		page.offset_right = -inset
-		page.offset_top = maxf(16, (size.y - 778) / 2)
-		page.offset_bottom = -page.offset_top
+		page.offset_top = 16
+		page.offset_bottom = -20
 	resized.connect(center_page)
 	center_page.call()
-	page.resized.connect(fit_board, CONNECT_DEFERRED)
-	rack_view.minimum_size_changed.connect(fit_board, CONNECT_DEFERRED)
-	sidebar.minimum_size_changed.connect(fit_board, CONNECT_DEFERRED)
-	fit_board.call()
 	_refresh()
 	if not session.corpus_ready:
 		note.text = "The playable corpus failed to load."
@@ -375,6 +411,7 @@ func _update_hover() -> void:
 	var upgrade_word := candidate if showing != null and session.can_build() else ""
 	var slot_actions := showing != null and showing == selected
 	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""
+	_show_card(definition != null)
 	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error,
 		prospective, session.level.terrain_at(hovered) if placement != null else LevelDefinition.Terrain.ORDINARY,
 		knowledge.knows(candidate, WordKnowledge.Role.TOWER))
@@ -469,6 +506,8 @@ func _update_board() -> void:
 	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, preview_upgrade, core_flash)
 
 func _input(event: InputEvent) -> void:
+	if shop.popup != null and accepting_input and event is InputEventKey:
+		shop.select_key(event)
 	if shop.popup != null or not accepting_input:
 		return
 	if event is InputEventKey:

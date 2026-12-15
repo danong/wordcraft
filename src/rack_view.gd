@@ -46,7 +46,6 @@ func _ready() -> void:
 	header.add_child(_shuffle_button)
 
 	_tiles = _tile_row()
-	add_child(_tiles)
 
 	var composition := HBoxContainer.new()
 	composition.add_theme_constant_override("separation", 12)
@@ -58,6 +57,7 @@ func _ready() -> void:
 	_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	composition.add_child(_feedback)
+	add_child(_tiles)
 	refresh()
 
 func setup(session: Session) -> void:
@@ -67,6 +67,21 @@ func setup(session: Session) -> void:
 	_order.clear()
 	_rack_snapshot = ""
 	refresh()
+
+func tile_order() -> Array[int]:
+	return _order.duplicate()
+
+func accept_swap() -> void:
+	# A swap replaces one letter in place. Keep the player's shuffled display order.
+	_rack_snapshot = _session.rack
+	clear_draft()
+
+func impress(index: int) -> void:
+	if UI.still or not _order.has(index):
+		return
+	var tile := _tiles.get_child(_order.find(index)) as Button
+	tile.pivot_offset = tile.custom_minimum_size / 2
+	tile.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN).tween_property(tile, "scale", Vector2.ONE, 0.2).from(Vector2.ONE * 1.45)
 
 func clear_draft() -> void:
 	_pulled.clear()
@@ -202,21 +217,21 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 		var box: StyleBoxFlat = states[state]
 		box.set_content_margin_all(3)
 		box.set_corner_radius_all(4)
-		box.border_width_bottom = 1 if state in ["pressed", "disabled"] else 3
+		box.border_width_bottom = 1 if state in ["pressed", "disabled"] else 4
 		if reserved:
 			box.bg_color = Color.TRANSPARENT
 			box.set_border_width_all(0)
 			box.border_width_bottom = 2
 			box.border_color = UI.GRID
 		elif state in ["normal", "hover"]:
-			box.shadow_size = 4 if state == "hover" else 2
+			box.shadow_size = 5 if state == "hover" else 3
 			box.shadow_offset = Vector2(1, 3)
 			box.shadow_color = Color(UI.INK, 0.24)
 		tile.add_theme_stylebox_override(state, box)
 	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tile.disabled = locked
 	if not locked and not UI.still:
-		tile.mouse_entered.connect(func() -> void: tile.pivot_offset = tile.size / 2; tile.create_tween().tween_property(tile, "scale", Vector2.ONE * 1.09, 0.12))
+		tile.mouse_entered.connect(func() -> void: tile.pivot_offset = tile.size / 2; tile.create_tween().tween_property(tile, "scale", Vector2.ONE * 1.12, 0.12))
 		tile.mouse_exited.connect(func() -> void: tile.create_tween().tween_property(tile, "scale", Vector2.ONE, 0.12))
 	if callback.is_valid():
 		tile.pressed.connect(callback)

@@ -25,13 +25,13 @@ Preserve the established typography, palette, spacing, and interaction conventio
 
 ## Paper and ink
 
-Treat the screen as a writing surface. Use a warm grained ground on menus. During play the matching clear color sits beneath the map, a heavier rack strip and an independent reference card. Shadows fall down and right. Use the shared stock style, leave gutters around elevated objects and keep printed text flush. Reserve dimming for overlays.
+Treat the screen as a writing surface. Use a warm grained ground on menus. During play extend the map ground and registration dots to the viewport edges. Center the playable cells within the available area, leaving clearance for the sliding index card at all times. Keep the tray at the bottom. Shadows fall down and right. Use the shared stock style, leave gutters around elevated objects and keep printed text flush. Reserve dimming for overlays.
 
 Use DejaVu Serif Condensed Bold for display and tile initials, regular DejaVu Serif for reading and DejaVu Sans Mono for technical annotations and aligned values. Print in dark ink (#252C30). Teal marks actions and selection, ochre marks value and vermilion marks danger. Pair colors with labels, rules or glyphs.
 
 Use the shared brush texture for action washes, a fine underline for keyboard focus and a persistent dot for the focused chapter. Keep the whole row clickable. Use stronger ink for the main action, and keep disabled entries legible. Reuse the imported pigment masks without sampling gameplay randomness.
 
-Use the shared board transform for paper marks and pointer input. Keep the route visible as a dark stroke over a broad pale band. Frame the initial separately from terrain, slots and the full spelling. The inspector sits on clean stock so fine annotations stay legible.
+Use the shared board transform for paper marks and pointer input. Keep the route visible as a dark stroke over a broad pale band. Frame the initial separately from terrain, slots and the full spelling. Slide the reference card in for an inspected tower or a valid draft and retract it when neither applies. With reduced motion, switch instantly. Keep status, recap and utility actions on the tray.
 
 Use irregular translucent blooms with satellite drops for tile impressions, impacts, splash attacks and core damage. Keep them under enemy glyphs. Reuse bounded feedback state and avoid gameplay randomness. Reduced motion removes the expanding ink and tile impression.
 
@@ -45,7 +45,7 @@ Use a dimmed board behind the pause and outcome overlays. Focus Resume on pause.
 
 The rack shows remaining free placements as dots or the current coin cost. Vermilion marks unaffordable cells. Reuse the message area for the last wave and contextual tower totals. Keep the recap passive and omit redundant action tooltips.
 
-Shop opens a dimmed modal from the build sidebar. Keep a compact passive and perk strip above the sidebar actions with effect details on hover. Repeat the effects in Shop and show prices beside actions. Swap opens the rack followed by an alphabet grid. Clicking a wildcard uses the same grid. Escape closes the modal before clearing a draft.
+Shop opens a dimmed modal from the rack. Keep a compact passive and perk strip above the rack actions with effect details on hover. Repeat the effects in Shop and show prices beside actions. Swap shows tiles in rack order, then a replacement tray. Type to focus the first matching tile, use arrows to move among choices, and press Enter to choose. Disable the original letter. Escape cancels before purchase. Clicking a wildcard uses the same grid. Escape closes the modal before clearing a draft.
 
 ## Combat feedback
 
@@ -86,7 +86,7 @@ Construction reveals the word’s upgrade preview and Dictionary mechanics. For 
 
 ## Collection and Statistics
 
-Keep the tab bar stationary across Dictionary, Mastery and Passives. Group mastery by length and show the next win required. Pair passive effects with unlock counts. Dictionary opens on search and shows collection counts above the filters. Use a paged word list beside a scrollable detail pane. Show mechanics for each discovered role and use the inspector’s behavior terminology and stat labels. Dictionary upgrade details show numeric modifications, attack-relative attachments and base behavior contributions. The installation preview shows the resolved values for the chosen recipient. Present ordinary lexical definitions alphabetically. If the catalog contains only the selected interpretation, reveal it after tower or upgrade discovery. Statistics shows campaign totals and winning records above the recent history. Offer Reset profile when a saved profile cannot be loaded, with Cancel focused in the confirmation.
+Keep projecting manila tabs stationary across Dictionary, Mastery and Passives. Match the active tab to the sheet below it. Group mastery by length and show the next win required. Pair passive effects with unlock counts. Dictionary opens on search and shows collection counts above the filters. Use a paged word list beside a scrollable detail pane. Show mechanics for each discovered role and use the inspector’s behavior terminology and stat labels. Dictionary upgrade details show numeric modifications, attack-relative attachments and base behavior contributions. The installation preview shows the resolved values for the chosen recipient. Present ordinary lexical definitions alphabetically. If the catalog contains only the selected interpretation, reveal it after tower or upgrade discovery. Statistics shows campaign totals and winning records above the recent history. Offer Reset profile when a saved profile cannot be loaded, with Cancel focused in the confirmation.
 
 
 ## Daily Challenge and sharing

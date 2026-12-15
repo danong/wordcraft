@@ -49,7 +49,10 @@ func _run() -> void:
 	game._refresh()
 
 	var cell := Vector2i.ZERO
+	_check(not game._card_open, "No reference card on a fresh map")
+	var origin := game.board.position
 	_type_word(game, "SNIPER")
+	_check(game._card_open and game.board.position == origin, "The reference card opens without moving the map")
 	_check(game.rack_view.candidate == "SNIPER" and game.session.rack == "SNIPERCART",
 		"Typing reserves SNIPER without spending its letters")
 	game._board_click(cell)
@@ -747,6 +750,23 @@ func _check_perk_shop() -> void:
 	var options := game.shop.popup.find_children("*", "Button", true, false)
 	_check(options.size() == 6 and options[2].disabled, "Shop shows three locked perk choices")
 	game.clear_escape_context()
+	run.coins = 5
+	Fixture.configure(run, "ABA", 5)
+	game._refresh()
+	game.shop.open()
+	game.shop._swap()
+	_type_word(game, "A")
+	_check(game.shop._letters[0].has_focus(), "Typing selects the first matching outgoing tile")
+	game.shop._letters[2].pressed.emit()
+	_type_word(game, "B")
+	_check(game.shop._letters[1].has_focus() and game.shop._letters[0].disabled, "Select a distinct replacement")
+	game.clear_escape_context()
+	_check(run.rack == "ABA" and run.coins == 5 and game.shop.popup == null, "Cancelling a swap spends nothing")
+	game.rack_view._order.reverse()
+	game.shop._swap()
+	game.shop._letters[0].pressed.emit()
+	game.shop._letters[2].pressed.emit()
+	_check(run.rack == "ABC" and game.rack_view.tile_order() == [2, 1, 0], "Swap replaces a duplicate in shuffled order")
 	run.coins = 5
 	var expected: String = run.perk_offers()[1]
 	game.shop_button.pressed.emit()
