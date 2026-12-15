@@ -9,7 +9,8 @@ const SEEDS := [
 	"JACKPOT", "ELEPHANT", "TREASURE", "BLIZZARD", "MOUNTAIN", "ADVENTURE",
 	"QUIZZICAL", "BUTTERFLY", "ASSESSMENT", "TRAMPOLINE", "FIRESTORMS", "BLACKBERRY",
 ]
-const PLANS := ["naive", "short", "long", "terrain", "board", "upgrade", "buy", "short_buy", "expand"]
+const PLANS := ["naive", "short", "long", "terrain", "board", "upgrade", "buy", "short_buy", \
+	"expand"]
 var corpus := PlayableCorpus.new()
 var sites: Array[Vector2i] = []
 var coverage: Dictionary[Vector2i, int] = {}
@@ -61,7 +62,8 @@ func _initialize() -> void:
 				var rng := RandomNumberGenerator.new()
 				rng.seed = level.seed ^ 0x42554646
 				var ids := GameSession.Passives.BUFFS.keys()
-				setup = CampaignConfig.create(corpus, word, word, ids[rng.randi_range(0, ids.size() - 1)], rules, "developer")
+				setup = CampaignConfig.create(corpus, word, word, ids[rng.randi_range(0, ids.size() - 1)], \
+					rules, "developer")
 			var session := GameSession.new(level, corpus, true, setup)
 			assert(session.level.seed_word == word)
 			_rank(session.level, policy == "minimal")
@@ -127,7 +129,8 @@ func _play(s: GameSession, policy: String) -> String:
 			for plan: String in plans:
 				if plan == "expand" and (s.level.balance.first == 0 or checkpoint.coins < s.expansion_cost()):
 					continue
-				if plan.ends_with("buy") and checkpoint.coins < s.level.balance.first + GameSession.REROLL_COIN_COST:
+				if plan.ends_with("buy") and checkpoint.coins < s.level.balance.first + \
+					GameSession.REROLL_COIN_COST:
 					continue
 				var trial := GameSession.from_build_snapshot(checkpoint, corpus)
 				assert(trial != null)
@@ -162,8 +165,10 @@ func _play(s: GameSession, policy: String) -> String:
 		stats.unused, stats.unused_slots, stats.income, stats.racks, stats.visible]) + (
 		"," + ",".join([s.buff, stats.boards, stats.swaps, stats.wild, s.perks.size()])
 		if s.level.balance.wordplay else ",,%d,0,0,0" % stats.boards) + (
-		",%d,%d,%s" % [stats.first, stats.limited, "|".join(s.perks)] if OS.has_environment("OPPORTUNITY") else "") + (
-		",%d,%.3f,%.3f" % [stats.fees, stats.peak, stats.share] if OS.has_environment("DEVELOPMENT") else "")
+		",%d,%d,%s" % [stats.first, stats.limited, "|".join(s.perks)] if \
+			OS.has_environment("OPPORTUNITY") else "") + (
+		",%d,%.3f,%.3f" % [stats.fees, stats.peak, stats.share] if OS.has_environment("DEVELOPMENT") \
+			else "")
 
 func _fight(s: GameSession) -> int:
 	var started := s.start_wave()
@@ -222,7 +227,8 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 					word = option
 		var installed := false
 		var blocked := not s.can_afford_construction()
-		if (policy == "upgrade" and action % 2 == 1) or (policy == "development" and s.free_constructions() == 0) or (blocked and policy != "naive"):
+		if (policy == "upgrade" and action % 2 == 1) or (policy == "development" and \
+			s.free_constructions() == 0) or (blocked and policy != "naive"):
 			for cell in sites:
 				if s.upgrade_error(word, cell).is_empty():
 					var error := s.upgrade(word, cell)

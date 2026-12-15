@@ -157,13 +157,9 @@
       "max-line-length": 1
     },
     "tests/balance.gd": {
-      "max-line-length": 7
-    },
-    "tests/board_words_test.gd": {
-      "max-line-length": 3
+      "max-line-length": 1
     },
     "tests/catalog_test.gd": {
-      "max-line-length": 7,
       "max-returns": 2
     },
     "tests/catalog_v2_test.gd": {
@@ -174,7 +170,7 @@
       "max-line-length": 50
     },
     "tests/composition_audit.gd": {
-      "max-line-length": 22
+      "max-line-length": 1
     },
     "tests/game_fixture.gd": {
       "class-definitions-order": 1,
@@ -183,17 +179,11 @@
     "tests/generation_diagnostics.gd": {
       "max-line-length": 2
     },
-    "tests/generator_test.gd": {
-      "max-line-length": 18
-    },
     "tests/persistence_test.gd": {
       "max-line-length": 52
     },
     "tests/scene_test.gd": {
       "max-line-length": 57
-    },
-    "tests/session_smoke.gd": {
-      "max-line-length": 4
     },
     "tests/session_test.gd": {
       "max-line-length": 44

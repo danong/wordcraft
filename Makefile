@@ -46,7 +46,7 @@ test-catalog:
 	@$(PYTHON) tools/semantic/test_playable_v2.py
 	@$(PYTHON) tools/semantic/generate.py --check
 
-test-game: import
+test-game: lint import
 	@set -e; for suite in $(if $(TEST),$(TEST),$(TEST_SUITES)); do \
 		echo "Running $$suite"; \
 		$(GODOT_LOCAL) --headless --path . --script "tests/$$suite.gd"; \

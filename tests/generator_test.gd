@@ -45,10 +45,13 @@ func _run() -> void:
 		retried += int(result.attempts > 1)
 		fallback += int(result.used_fallback)
 		var tier := (word.length() - 3) >> 1
-		var expected := [Vector2i(10, 8), Vector2i(12, 10), Vector2i(14, 12), Vector2i(16, 12)][tier] as Vector2i
+		var expected := [Vector2i(10, 8), Vector2i(12, 10), Vector2i(14, 12), Vector2i(16, 12)][tier] as \
+			Vector2i
 		_check(level.size == expected or level.size == Vector2i(expected.y, expected.x), "%s size" % word)
-		_check(level.wave_count == word.length() and level.initial_core == 10, "%s wave count and core" % word)
-		_check(level.opening_letters == word and result.score == Session.score(word), "%s spelling and score" % word)
+		_check(level.wave_count == word.length() and level.initial_core == 10, "%s wave count and core" \
+			% word)
+		_check(level.opening_letters == word and result.score == Session.score(word), \
+			"%s spelling and score" % word)
 		_check(_snapshot(level) == _snapshot(replay.level), "%s full deterministic definition" % word)
 		_check(level.rack_seed != level.combat_seed and level.seed != level.rack_seed
 			and level.seed != level.combat_seed, "%s distinct session streams" % word)
@@ -58,18 +61,22 @@ func _run() -> void:
 		var hp := 0.0
 		for index: int in level.wave_count:
 			var wave := level.wave_at(index)
-			_check(wave.is_valid() and wave.count > count and wave.hp_scale > hp, "%s wave progression" % word)
+			_check(wave.is_valid() and wave.count > count and wave.hp_scale > hp, "%s wave progression" % \
+				word)
 			_check(wave.interval >= 0.49 and wave.interval <= 0.92 and wave.speed_scale <= 1.15
 				and wave.armor_bonus("tank") == 0.0, "%s conservative wave bounds" % word)
 			count = wave.count
 			hp = wave.hp_scale
 		_check(level.wave_at(0).count <= 9, "%s manageable opening count" % word)
-	_check(adjacent_edges < 512 and between_sites >= 2000, "seed sample improves road spacing and retains useful intervening sites")
+	_check(adjacent_edges < 512 and between_sites >= 2000, \
+		"seed sample improves road spacing and retains useful intervening sites")
 	_check(maps.size() == 512, "sample covers 64 words per supported length")
 	for name: String in ["independent", "branching", "converging"]:
 		_check(topologies.get(name, 0) >= 50, "frequent %s maps" % name)
-	_check(entrance_counts.size() == 3 and exit_counts.size() == 3, "observed all entrance and exit counts")
-	_check(enhancement_types.size() == 6 and portraits > 60, "all enhancements and portrait maps occur")
+	_check(entrance_counts.size() == 3 and exit_counts.size() == 3, \
+		"observed all entrance and exit counts")
+	_check(enhancement_types.size() == 6 and portraits > 60, \
+		"all enhancements and portrait maps occur")
 	_check(fallback < 5 and retried < 180, "bounded retries and rare fallback")
 	for size: Vector2i in [Vector2i(10, 8), Vector2i(12, 10), Vector2i(14, 12), Vector2i(16, 12)]:
 		var routes := Routes.fallback(size)
@@ -81,7 +88,8 @@ func _run() -> void:
 	for score: int in range(4, 101):
 		_check(Terrain.blocked_count(100, score) >= Terrain.blocked_count(100, score - 1),
 			"blocked target is monotonic at score %d" % score)
-	_check(Terrain.blocked_count(100, 3) == 5 and Terrain.blocked_count(100, 35) == 15, "coverage endpoints")
+	_check(Terrain.blocked_count(100, 3) == 5 and Terrain.blocked_count(100, 35) == 15, \
+		"coverage endpoints")
 	_check_invalid_maps()
 	_check_wave_difficulty()
 	_check_round_robin()
@@ -90,7 +98,8 @@ func _run() -> void:
 	_check_runtime("ASSESSMENT")
 	print(Diagnostics.report(maps))
 	if "--report" in OS.get_cmdline_user_args():
-		_check(Diagnostics.save_contact_sheet(maps, "res://build/generated-maps.png") == OK, "save contact sheet")
+		_check(Diagnostics.save_contact_sheet(maps, "res://build/generated-maps.png") == OK, \
+			"save contact sheet")
 		var report := FileAccess.open("res://build/generation-report.txt", FileAccess.WRITE)
 		report.store_line(Diagnostics.report(maps))
 	quit(int(_failures > 0))
@@ -126,7 +135,8 @@ func _snapshot(level: Level) -> Array:
 			data.append(level.terrain_at(Vector2i(x, y)))
 	return data
 
-func _check_routes(map: Diagnostics.MapStats, entrance_counts: Dictionary, exit_counts: Dictionary) -> void:
+func _check_routes(map: Diagnostics.MapStats, entrance_counts: Dictionary, exit_counts: \
+	Dictionary) -> void:
 	var routes: Array[Array] = []
 	var entries := {}
 	var exits := {}
@@ -139,7 +149,8 @@ func _check_routes(map: Diagnostics.MapStats, entrance_counts: Dictionary, exit_
 		entries[cells[0]] = true
 		exits[cells[-1]] = true
 		routes.append(cells)
-		_check(cells.size() - 1 >= maxi(map.level.size.x, map.level.size.y) + 2, "%s minimum route length" % map.word)
+		_check(cells.size() - 1 >= maxi(map.level.size.x, map.level.size.y) + 2, \
+			"%s minimum route length" % map.word)
 	entrance_counts[entries.size()] = true
 	exit_counts[exits.size()] = true
 	var network := Routes.validate(map.level.size, routes)
@@ -148,7 +159,8 @@ func _check_routes(map: Diagnostics.MapStats, entrance_counts: Dictionary, exit_
 		"%s limits adjacent stretches and protects the space between roads" % map.word)
 	_check(road.size() == map.road and map.road_share() <= 0.50, "%s road coverage" % map.word)
 	for cell: Vector2i in road:
-		_check(map.level.terrain_at(cell) == Level.Terrain.ROAD, "%s road/terrain disjointness" % map.word)
+		_check(map.level.terrain_at(cell) == Level.Terrain.ROAD, "%s road/terrain disjointness" % \
+			map.word)
 
 func _check_tiles(map: Diagnostics.MapStats, enhancement_types: Dictionary) -> void:
 	var level := map.level
@@ -209,16 +221,19 @@ func _check_invalid_maps() -> void:
 	folded.append(Vector2i(2, 4))
 	for x: int in range(3, 10):
 		folded.append(Vector2i(x, 4))
-	_check(Routes.validate(size, [folded]) == null, "long adjacent folds within one route are rejected")
+	_check(Routes.validate(size, [folded]) == null, \
+		"long adjacent folds within one route are rejected")
 	var wave := Level.Wave.new(4, 1.0, PackedStringArray(["standard"]), PackedFloat64Array([1.0]))
 	var waves: Array[Level.Wave] = [wave]
 	var tiles: Dictionary[Vector2i, Level.Terrain] = {Vector2i(0, 2): Level.Terrain.BLOCKED}
-	_check(Level.create(size, routes, waves, 20, "", 42, tiles) == null, "level disallows overlapping road and terrain")
+	_check(Level.create(size, routes, waves, 20, "", 42, tiles) == null, \
+		"level disallows overlapping road and terrain")
 	tiles.clear()
 	tiles[Vector2i(1, 1)] = Level.Terrain.DMG
 	var level := Level.create(size, routes, waves, 20, "", 42, tiles)
 	tiles[Vector2i(1, 1)] = Level.Terrain.BLOCKED
-	_check(level.terrain_at(Vector2i(1, 1)) == Level.Terrain.DMG, "level owns independent terrain data")
+	_check(level.terrain_at(Vector2i(1, 1)) == Level.Terrain.DMG, \
+		"level owns independent terrain data")
 
 func _check_round_robin() -> void:
 	var level := Generator.generate("GIZMO").level
@@ -237,13 +252,15 @@ func _check_wave_difficulty() -> void:
 	var hard := Generator.generate("ZZZ").level
 	for index: int in easy.wave_count:
 		_check(easy.wave_at(index).hp_scale < hard.wave_at(index).hp_scale
-			and easy.wave_at(index).count <= hard.wave_at(index).count, "score increases waves at equal length")
+			and easy.wave_at(index).count <= hard.wave_at(index).count, \
+				"score increases waves at equal length")
 
 func _check_runtime(word: String) -> void:
 	var level := Generator.generate(word).level
 	var session := Fixture.generated_session(level)
 	var opening := session.rack
-	_check(opening.length() == 10 and Session.remainder(opening, word) != "!", "%s complete opening rack" % word)
+	_check(opening.length() == 10 and Session.remainder(opening, word) != "!", \
+		"%s complete opening rack" % word)
 	var blocked := Vector2i(-1, -1)
 	var enhanced := Vector2i(-1, -1)
 	for y: int in level.size.y:
@@ -264,7 +281,8 @@ func _check_runtime(word: String) -> void:
 	_check(Fixture.advance(session, 4800) and not session.combat.active, "%s wave completes" % word)
 	var restarted := session.restart()
 	_check(restarted.level == level and restarted.rack == opening and restarted.combat.wave == 0
-		and restarted.combat.core == 10 and restarted.towers.is_empty(), "%s deterministic restart" % word)
+		and restarted.combat.core == 10 and restarted.towers.is_empty(), "%s deterministic restart" % \
+			word)
 
 func _check(condition: bool, description: String) -> bool:
 	if not condition:

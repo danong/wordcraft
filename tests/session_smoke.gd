@@ -15,14 +15,16 @@ func _initialize() -> void:
 	quit(0 if _fixture_victory() and _production_replay() else 1)
 
 func _fixture_victory() -> bool:
-	var session := Session.new(Session.DefaultLevel.create(CampaignBalance.parse("original-v3")), Fixture.local_corpus())
+	var session := Session.new(Session.DefaultLevel.create(CampaignBalance.parse("original-v3")), \
+		Fixture.local_corpus())
 	for wave: int in range(1, 11):
 		_build_defenses(session)
 		_run_wave(session)
 		print("Wave %02d, core %02d, towers %02d" % [wave, session.combat.core, session.towers.size()])
 		var expected_core := 18 if wave == 10 else 20
 		if session.combat.active or session.combat.outcome == "lost" \
-				or session.combat.core != expected_core or session.towers.size() != FIXTURE_TOWER_COUNTS[wave - 1]:
+				or session.combat.core != expected_core or session.towers.size() != FIXTURE_TOWER_COUNTS[wave \
+					- 1]:
 			push_error("Seed 42 fixture replay diverged on wave %d." % wave)
 			return false
 	return session.combat.outcome == "won"
@@ -47,11 +49,13 @@ func _production_replay() -> bool:
 		_run_wave(session)
 		_run_wave(replay)
 		if session.rack != replay.rack or session.rng.state != replay.rng.state \
-				or session.combat.core != replay.combat.core or session.combat.outcome != replay.combat.outcome \
+				or session.combat.core != replay.combat.core or session.combat.outcome != \
+					replay.combat.outcome \
 				or session.combat.active or session.combat.wave != wave:
 			push_error("Seed 42 production replay diverged on wave %d." % wave)
 			return false
-	print("Undefended production core after wave %d: %s" % [session.combat.wave, session.combat.outcome])
+	print("Undefended production core after wave %d: %s" % [session.combat.wave, \
+		session.combat.outcome])
 	return session.combat.outcome == "lost"
 
 func _run_wave(session: Session) -> void:

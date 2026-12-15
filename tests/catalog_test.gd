@@ -51,7 +51,9 @@ func _initialize() -> void:
 		push_error("Dictionary-only word did not produce a standard tower.")
 		quit(1)
 		return
-	for representative: String in ["POISON", "FART", "FIRE", "BLIZZARD", "SNIPER", "HARPOON", "TRAMPOLINE", "RAT", "AIM", "RAFT", "REALLY", "STORM", "ARROW", "FAST", "SWARM", "VOLCANO", "BOMB", "LASER", "ECHO", "HOT", "ROT"]:
+	for representative: String in ["POISON", "FART", "FIRE", "BLIZZARD", "SNIPER", "HARPOON", \
+		"TRAMPOLINE", "RAT", "AIM", "RAFT", "REALLY", "STORM", "ARROW", "FAST", "SWARM", "VOLCANO", \
+		"BOMB", "LASER", "ECHO", "HOT", "ROT"]:
 		if not session.dictionary.has(representative):
 			push_error("Missing representative word " + representative)
 			quit(1)
@@ -88,7 +90,8 @@ func _check_production_specialists(session: GameSession) -> bool:
 		Fixture.configure(session, word)
 		var preview := session.preview_upgrade(word, cell, 0)
 		var tower := session.tower_at(cell)
-		if preview == null or not session.upgrade(word, cell, 0).is_empty() or tower.upgrades[0] != rule.upgrade:
+		if preview == null or not session.upgrade(word, cell, 0).is_empty() or tower.upgrades[0] != \
+			rule.upgrade:
 			push_error("Production specialized upgrade could not be previewed and installed.")
 			return false
 		return true
@@ -106,7 +109,8 @@ func _check_utility_fixtures(session: GameSession) -> bool:
 	}
 	for word: String in expected_triggers:
 		var definition := session.definition_for(word)
-		if definition == null or definition.entry.standard or definition.behaviors.back().trigger != expected_triggers[word]:
+		if definition == null or definition.entry.standard or definition.behaviors.back().trigger != \
+			expected_triggers[word]:
 			push_error("Missing utility behavior for " + word)
 			return false
 	var cell := Vector2i(1, 0)
@@ -117,7 +121,8 @@ func _check_utility_fixtures(session: GameSession) -> bool:
 	var tower := session.tower_at(cell)
 	var initial := tower.configuration.behaviors[0].parameters
 	session.rack = "RAPID"
-	if not session.upgrade("RAPID", cell, 0).is_empty() or tower.configuration.behaviors[0].parameters.interval >= initial.interval:
+	if not session.upgrade("RAPID", cell, 0).is_empty() or \
+		tower.configuration.behaviors[0].parameters.interval >= initial.interval:
 		push_error("RAPID should shorten MINT's coin interval.")
 		return false
 	session.rack = "GOLDEN"
@@ -125,12 +130,14 @@ func _check_utility_fixtures(session: GameSession) -> bool:
 		push_error("GOLDEN should reinforce the periodic income on MINT.")
 		return false
 	var golden := tower.configuration.behaviors[0]
-	if golden.behavior.trigger != GameplayBehavior.Trigger.PERIODIC or golden.behavior.effects != ["coins"]:
+	if golden.behavior.trigger != GameplayBehavior.Trigger.PERIODIC or golden.behavior.effects != \
+		["coins"]:
 		push_error("GOLDEN should attach periodic coin generation.")
 		return false
 	var before_power := tower.configuration.behaviors[0].parameters.coin_amount
 	session.rack = "WALKING"
-	if not session.upgrade("WALKING", cell, 2).is_empty() or tower.configuration.behaviors[0].parameters.coin_amount <= before_power:
+	if not session.upgrade("WALKING", cell, 2).is_empty() or \
+		tower.configuration.behaviors[0].parameters.coin_amount <= before_power:
 		push_error("Generic power should increase the coin amount.")
 		return false
 	session.rack = "COACH"
@@ -138,7 +145,8 @@ func _check_utility_fixtures(session: GameSession) -> bool:
 		push_error("COACH should replace the attached GOLDEN behavior.")
 		return false
 	var support := tower.configuration.behaviors[1]
-	if support.behavior.targeting != GameplayBehavior.Targeting.NEARBY_ALLIES or support.behavior.effects != ["damage_boost"]:
+	if support.behavior.targeting != GameplayBehavior.Targeting.NEARBY_ALLIES or \
+		support.behavior.effects != ["damage_boost"]:
 		push_error("COACH should attach allied damage support.")
 		return false
 	return true
