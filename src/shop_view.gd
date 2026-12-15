@@ -10,7 +10,7 @@ var page: Control
 var rack_view: RackView
 var refresh: Callable
 var _letters: Array[Button] = []
-var strip := Label.new()
+var strip := HBoxContainer.new()
 
 func setup(run: Session, body: Control, rack: RackView, sidebar: VBoxContainer, update: Callable) -> void:
 	session = run
@@ -20,22 +20,26 @@ func setup(run: Session, body: Control, rack: RackView, sidebar: VBoxContainer, 
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sidebar.add_child(strip)
-	strip.add_theme_font_size_override("font_size", 13)
-	strip.add_theme_color_override("font_color", UI.WORD)
-	strip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	strip.custom_minimum_size.y = 22
 	strip.visible = not session.buff.is_empty()
 	if strip.visible:
 		_update_strip()
-		UI.stat_tooltip(strip, strip.tooltip_text)
 
 func _update_strip() -> void:
-	var names := PackedStringArray()
-	var details := PackedStringArray([session.buff + "   " + session.buff_description(session.buff)])
-	for id in session.perks:
-		names.append(id)
-		details.append(id + "   " + Session.Passives.PERKS[id][0])
-	strip.text = session.buff + ("   /   " + " · ".join(names) if not names.is_empty() else "")
-	strip.tooltip_text = "\n".join(details)
+	for child in strip.get_children():
+		strip.remove_child(child)
+		child.queue_free()
+	for id: String in [session.buff] + session.perks:
+		var effect: String = session.buff_description(id) if id == session.buff else Session.Passives.PERKS[id][0]
+		var miniature := Control.new()
+		miniature.custom_minimum_size.x = 18
+		miniature.tooltip_text = id + "   " + effect
+		miniature.draw.connect(func() -> void: UI.emblem(miniature, id, miniature.size / 2, 8))
+		strip.add_child(miniature)
+		if session.perks.size() <= 2 or id == session.buff:
+			var badge := UI.label(id, 15, UI.PLATES[id][1])
+			strip.add_child(badge)
+			UI.stat_tooltip(badge, effect)
 
 func close() -> void:
 	_letters.clear()
@@ -50,7 +54,7 @@ func _panel(title: String) -> VBoxContainer:
 	close()
 	page.process_mode = Node.PROCESS_MODE_DISABLED
 	popup = ColorRect.new()
-	popup.color = Color(0.12, 0.15, 0.16, 0.48)
+	popup.color = Color(0.12, 0.15, 0.16, 0.32)
 	add_child(popup)
 	popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
@@ -58,8 +62,11 @@ func _panel(title: String) -> VBoxContainer:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return UI.menu_panel(center, title, 510)
 
+func _coins(amount: int) -> String:
+	return "1 coin" if amount == 1 else "%d coins" % amount
+
 func open() -> void:
-	var panel := _panel("Shop   /   COINS %d" % session.coins)
+	var panel := _panel("Shop   ·   " + _coins(session.coins))
 	var rules := session.level.balance
 	var row := HBoxContainer.new()
 	panel.add_child(row)
@@ -75,9 +82,15 @@ func open() -> void:
 	if not session.buff.is_empty():
 		panel.add_child(UI.label("%s  ·  %s" % [session.buff, session.buff_description(session.buff)], 15, UI.WORD))
 	var cost := session.perk_cost()
-	panel.add_child(UI.label("PERKS   /   %d coins" % cost if cost >= 0 else "PERKS   /   FULL", 14, UI.MUTED))
-	for id: String in session.perk_offers():
-		UI.choice(panel, id, Session.Passives.PERKS[id][0], _purchase_perk.bind(id), session.coins < cost)
+	panel.add_child(UI.label("Perks   ·   " + _coins(cost) if cost >= 0 else "Perks full", 16, UI.MUTED))
+	var choices := session.perk_offers()
+	var offers := GridContainer.new()
+	offers.columns = clampi(choices.size(), 1, 4)
+	offers.add_theme_constant_override("v_separation", 12)
+	offers.add_theme_constant_override("separation", 12)
+	panel.add_child(offers)
+	for id: String in choices:
+		UI.printed_card(offers, id, Session.Passives.PERKS[id][0], _purchase_perk.bind(id), session.coins < cost)
 	if not session.perks.is_empty():
 		var owned := UI.label("Owned   " + " · ".join(session.perks), 14, UI.ACCENT)
 		panel.add_child(owned)
@@ -138,7 +151,7 @@ func _swap() -> void:
 	_finish_tray(panel, open)
 
 func letters(index: int, swap: bool) -> void:
-	var panel := _panel("Swap     ·     %d coins" % session.level.balance.swap if swap else "Wildcard")
+	var panel := _panel("Swap   ·   " + _coins(session.level.balance.swap) if swap else "Wildcard")
 	if swap:
 		var outgoing := UI.label(session.rack[index], 26, UI.WORD)
 		outgoing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -4,7 +4,7 @@ Production uses **tiers-v8**. See [rules](design.md), [architecture](architectur
 
 ## Presentation
 
-The contents page opens onto a map, a rack and a reference card. Check the retracting reference card on large boards and try a keyboard swap after shuffling. The tray now holds actions, perks and recap. Check route contrast, tile labels and transient ink at both speeds on the largest boards. Compare reduced motion with normal feedback. See [UI conventions](ui.md).
+The title page, Collection spread, shop and rack share print conventions. The board scales into spare width while reserving room for the sliding inspector. Check long entries, multi-effect towers and four active perks at small viewport sizes. Compare discovery stamps, word underlines and combat pigment at both speeds with reduced motion on and off. See [UI conventions](ui.md).
 
 Compare browser frame pacing during dense waves. A short headless Chromium sample on CAT showed fewer animation frames on wave two than the previous theme. Recheck on hardware before drawing conclusions about player performance.
 

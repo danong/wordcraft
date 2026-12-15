@@ -28,7 +28,7 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_rules = developer if developer != null else CampaignBalance.new()
 	var content := UI.menu_panel(self, "New Run", minf(430, get_viewport_rect().size.x - 72))
 	var title := "DEVELOPER" if developer != null else "LEVEL %02d" % _progress.level
-	content.add_child(UI.label("CHALLENGE   ·   " + title, 14, UI.MUTED))
+	content.add_child(UI.label(title, 14, UI.MUTED))
 	var row := HBoxContainer.new()
 	content.add_child(row)
 	for length in range(3, _limit + 1):

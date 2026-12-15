@@ -215,7 +215,7 @@ func _show_menu() -> void:
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 0)
 	var sheet := PanelContainer.new()
-	var stock := UI.stock()
+	var stock := StyleBoxEmpty.new()
 	stock.set_content_margin_all(30)
 	sheet.add_theme_stylebox_override("panel", stock)
 	content.add_child(sheet)
@@ -242,21 +242,14 @@ func _show_menu() -> void:
 			_intro.tween_property(glyph, "modulate:a", 1.0, 0.035)
 			_intro.tween_property(points, "modulate:a", 1.0, 0.055)
 	var wordmark_gap := Control.new()
-	var progress := Progression.new(profile, corpus)
-	var status := UI.label("LEVEL %02d   ·   3–%d LETTERS" % [progress.level, progress.limit] if progress.level > 1 else "LEVEL 01   ·   3 LETTERS", 16, UI.ACCENT)
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var rule := HSeparator.new()
 	rule.custom_minimum_size.y = 21
 	layout.add_child(rule)
-	status.custom_minimum_size.y = 30
-	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	layout.add_child(status)
-	layout.add_child(HSeparator.new())
 	wordmark_gap.custom_minimum_size.y = 26
 	layout.add_child(wordmark_gap)
 
 	var menu := VBoxContainer.new()
-	menu.custom_minimum_size.x = 440
+	menu.custom_minimum_size.x = 270
 	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	menu.add_theme_constant_override("separation", 5)
 	layout.add_child(menu)
@@ -274,9 +267,8 @@ func _show_menu() -> void:
 	UI.command_button(menu, "Statistics", _show_statistics)
 	UI.command_button(menu, "Settings", _show_settings)
 	var chapters := menu.find_children("*", "Button", false, false)
-	var notes := ["3 letters" if progress.limit == 3 else "3–%d letters" % progress.limit, "—" if continue_button.disabled else "Resume", "UTC", "Index", "Records", ""]
 	for i in chapters.size():
-		UI.chapter(chapters[i], ["I", "II", "III", "IV", "V", "VI"][i], notes[i])
+		UI.chapter(chapters[i], ["I", "II", "III", "IV", "V", "VI"][i])
 	if _intro and _intro.is_valid():
 		menu.modulate.a = 0
 		_intro.tween_property(menu, "modulate:a", 1.0, 0.2)

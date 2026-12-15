@@ -44,7 +44,7 @@ func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 
 func fit(board_dimensions: Vector2i, available: Vector2) -> void:
 	_board_size = Vector2(board_dimensions) * CELL
-	_display_scale = minf(1.0, minf(available.x / _board_size.x, available.y / _board_size.y))
+	_display_scale = minf(1.36, minf(available.x / _board_size.x, available.y / _board_size.y))
 	custom_minimum_size = _board_size * _display_scale
 	queue_redraw()
 
@@ -140,8 +140,10 @@ func _draw_tracks() -> void:
 			outgoing[before] = outgoing.get(before, 0) + 1
 			var start := _center(before)
 			var end := _center(after)
-			draw_line(start, end, Color(Palette.WORD, 0.12), 10)
-			draw_line(start, end, Palette.MUTED.lerp(Palette.ACCENT, feedback.clear_time * 2 if not reduced_motion else 0.0), 2.0, true)
+			var normal := (end - start).normalized().orthogonal()
+			draw_line(start, end, Color(Palette.WORD, 0.13), 12)
+			draw_line(start + normal * 4, end + normal * 4, Color(Palette.WORD, 0.38), 1, true)
+			draw_line(start, end, Palette.INK.lerp(Palette.ACCENT, feedback.clear_time * 2 if not reduced_motion else 0.0), 2.0, true)
 			if index % 3 == 2:
 				_arrow(start.lerp(end, 0.60), (end - start).normalized(), Palette.TRACK)
 	var entry_number := 0
@@ -192,13 +194,16 @@ func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
 		if not prospective and ((_selected != null and cells.has(_selected.cell)) or cells.has(_hovered)):
 			line_tint.a = 0.75
 		var axis := Vector2(word["axis"])
-		var offset := Vector2(0, WORD_OFFSET) if axis == Vector2.RIGHT else Vector2(WORD_OFFSET, 0)
+		var offset := Vector2(0, 16) if axis == Vector2.RIGHT else Vector2(19, 0)
 		var start := _center(Vector2(cells.front())) + offset - axis * 18.0
 		var finish := _center(Vector2(cells.back())) + offset + axis * 18.0
 		if prospective:
 			draw_dashed_line(start, finish, line_tint, 1.5, 4.0, true, true)
 		else:
-			draw_line(start, finish, line_tint, 1.5, true)
+			if not reduced_motion and cells.has(_stamp_cell) and _spread < 1:
+				finish = start.lerp(finish, _spread)
+				line_tint.a = 0.9
+			draw_line(start, finish, line_tint, 2, true)
 		for endpoint: Vector2 in [start, finish]:
 			var cap := axis.orthogonal() * 3.0
 			draw_line(endpoint - cap, endpoint + cap, line_tint, 1.5, true)
@@ -225,7 +230,7 @@ func _draw_coverage() -> void:
 			_coverage[tint] = CoverageLayer.new()
 		var layer := _coverage[tint]
 		layer.update(Vector2i(_board_size), groups[tint], support)
-		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.07 if support else 0.045))
+		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.085 if support else 0.06))
 		for edge in layer.edges:
 			draw_polyline(edge, Color(tint, 0.4 if support else 0.24), 1.4, true)
 		for circle: Vector3 in groups[tint]:
@@ -240,6 +245,8 @@ func _add_circle(groups: Dictionary, tint: Color, spot: Vector2, radius: float) 
 		circles.append(circle)
 
 func _draw_source(spot: Vector2, radius: float, tint: Color, support: bool) -> void:
+	var extent := Vector2.ONE * radius * 0.94
+	draw_texture_rect(Palette.BLOOM, Rect2(spot - extent, extent * 2), false, Color(tint, 0.12))
 	if not support:
 		draw_arc(spot, radius, 0, TAU, 96, Color(tint, 0.72), 1.25, true)
 		return
@@ -261,9 +268,9 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
 	var tile := Rect2(spot - Vector2(17, 14), Vector2(34, 29))
-	draw_rect(Rect2(tile.position + Vector2(2, 4), tile.size).grow(1), Color(Palette.INK, 0.16))
+	draw_rect(Rect2(tile.position + Vector2(1, 2), tile.size).grow(1), Color(Palette.INK, 0.1))
 	draw_rect(tile.grow_individual(0, 0, 0, 2), Palette.GRID)
-	draw_rect(tile, Palette.SURFACE)
+	draw_rect(tile, Palette.SURFACE.lerp(tint, 0.07))
 	draw_rect(tile, tint, false)
 	if tower.cell == _stamp_cell and _spread < 1 and not reduced_motion:
 		Palette.bleed(self, spot, 12 + 17 * _spread, Color(tint, 0.32 * (1 - _spread)))
@@ -282,15 +289,14 @@ func _draw_tower(tower: TowerInstance) -> void:
 		var strength := 1.0 - flash.age / 0.12
 		tint = tint.lerp(Palette.effect_color(flash.effect).lightened(0.35), strength)
 		initial.y -= sin(strength * PI) * 2
-		draw_circle(spot, 17, Color(tint, strength * 0.16))
+		Palette.bleed(self, spot, 16 + 10 * (1 - strength), Color(tint, strength * 0.28))
 	_glyph(initial, definition.entry.word.left(1), 27, tint)
 	var tower_word := definition.entry.word
-	var label_size := 9
+	var label_size := 10
 	while label_size > 6 and FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > CELL - 4.0:
 		label_size -= 1
 	var width := FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
-	var label_tint := Palette.MUTED
-	label_tint.a = 0.85
+	var label_tint := Palette.INK
 	draw_string(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 23), tower_word, HORIZONTAL_ALIGNMENT_LEFT, CELL - 4.0, label_size, label_tint)
 	var occupied := tower.upgrades.count(null) < tower.upgrades.size()
 	if occupied:
@@ -446,6 +452,8 @@ func _glyph(spot: Vector2, symbol: String, font_size: int, tint: Color) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, tint)
 
 func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:
+	var extent := Vector2.ONE * radius
+	draw_texture_rect(Palette.BLOOM, Rect2(spot - extent, extent * 2), false, Color(Palette.ACCENT, 0.095))
 	var count := maxi(8, roundi(TAU * radius / 12.0))
 	for index: int in count:
 		var point := spot + Vector2.from_angle(float(index) * TAU / count) * radius

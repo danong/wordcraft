@@ -247,9 +247,9 @@ async function main() {
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_DICTIONARY ${words}`, dictionary);
       await capture(`dictionary-${label}.png`);
-      await click(380, 168);
+      await click(560, 134 - Math.min(extraHeight, 45));
       await capture(`mastery-${label}.png`);
-      await click(475, 168);
+      await click(676, 134 - Math.min(extraHeight, 45));
       await capture(`passives-${label}.png`);
       await pressKey('Escape', 27);
       const statistics = gameLogs.length;
@@ -339,7 +339,12 @@ async function main() {
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
 
-      const enhanced = [549, 165]; // FIRESTORMS places a reach tile at (11, 1).
+      // The right margin expands up to the space needed for the word card.
+      const margin = Math.min(163, (width / scale - 1120) / 2);
+      const cell = Math.min((766 + margin) / 16, (584 + 2 * extraHeight) / 12);
+      const firstX = Math.min(560 - 8 * cell, 794 + margin - 16 * cell);
+      const mapCell = (x, y) => [firstX + (x + 0.5) * cell, 367 + (y - 5.5) * cell];
+      const enhanced = mapCell(11, 1); // FIRESTORMS places a reach tile at (11, 1).
       const placeIndex = gameLogs.length;
       await move(735, 100);
       await typeText('fire');
@@ -353,9 +358,9 @@ async function main() {
       await typeText('storm');
       await capture('campaign-upgrade-preview.png');
       if (screenshotPath) {
-        await move(750, 235);
+        await move(810 + margin, 235);
         await nextFrame();
-        await move(795, 237);
+        await move(844 + margin, 231);
         await delay(1000);
         await capture('campaign-stat-tooltip.png');
       }
@@ -467,9 +472,9 @@ async function main() {
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementRestore);
       if (scenario === 'upgrades') {
         // AFTERIMAGE opens with AGE, FIRE and TAM. The first three cells can form AFT.
-        const age = [55, 118];
-        const fire = [101, 118];
-        const tam = [146, 118];
+        const age = mapCell(0, 0);
+        const fire = mapCell(1, 0);
+        const tam = mapCell(2, 0);
         await typeText('fire');
         await move(...fire);
         await capture('campaign-known-placement.png');
@@ -510,7 +515,7 @@ async function main() {
         await click(1065, 772 + extraHeight);
         await capture('shop.png');
         await nextFrame();
-        await click(461, 298); // Swap
+        await click(461, 285); // Swap
         await nextFrame();
         await capture('shop-tiles.png');
         await typeText('a');
@@ -525,7 +530,7 @@ async function main() {
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;
         await typeText('stone');
-        await click(279, 96); // STONE cell (0, 0).
+        await click(335 - extraHeight * 0.8, 96 - extraHeight); // STONE cell (0, 0).
         await waitForLog('WORDCRAFT_PLACED STONE', stoneIndex);
         const completionIndex = gameLogs.length;
         for (let wave = 1; wave <= 5; wave++) {

@@ -41,10 +41,12 @@ var preview_upgrade := false
 var upgrade_slot := -1
 var preview_words: Array[Dictionary] = []
 
-const CARD_WIDTH := 310.0
+const CARD_WIDTH := 270.0
 const CARD_GUTTER := 28.0
 
 var _card := VBoxContainer.new()
+var _stamp_area := Control.new()
+var _discovery: Label
 var _slide: Tween
 var _card_open := false
 var _slide_progress := 1.0
@@ -71,6 +73,16 @@ func _draw() -> void:
 		draw_line(corner, corner + Vector2(direction.x * 16, 0), UI.TRACK, 3)
 		draw_line(corner, corner + Vector2(0, direction.y * 16), UI.TRACK, 3)
 
+func _discovered(word: String) -> void:
+	if is_instance_valid(_discovery):
+		_discovery.queue_free()
+	_discovery = UI.stamp(_stamp_area, "+ " + word, UI.WORD)
+	_stamp_area.position = Vector2(_right_edge() - 122, _card.size.y + 42)
+	var tween := _discovery.create_tween()
+	tween.tween_interval(1.4)
+	tween.tween_property(_discovery, "modulate:a", 0.0, 0.0 if reduced_motion else 0.3)
+	tween.tween_callback(_discovery.queue_free)
+
 func _show_card(active: bool) -> void:
 	if _card_open == active:
 		return
@@ -84,10 +96,14 @@ func _show_card(active: bool) -> void:
 	_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_slide.tween_method(_set_slide, _slide_progress, target, 0.22)
 
+# Spend the extra horizontal margin on the map before widening the tray.
+func _right_edge() -> float:
+	return page.size.x + clampf((size.x - page.size.x) / 2 - 28, 0, CARD_WIDTH / 2 + CARD_GUTTER)
+
 func _set_slide(progress: float) -> void:
 	_slide_progress = progress
 	_card.visible = progress < 1.0
-	_card.position.x = lerpf(page.size.x - CARD_WIDTH, size.x + 12, progress)
+	_card.position.x = lerpf(_right_edge() - CARD_WIDTH, size.x + 12, progress)
 
 func _ready() -> void:
 	page = VBoxContainer.new()
@@ -131,7 +147,7 @@ func _ready() -> void:
 	tray.add_theme_constant_override("separation", 24)
 	var paper := UI.stock()
 	paper.bg_color = Color("#ebe3cf")
-	paper.border_width_bottom = 4
+	paper.border_width_bottom = 2
 	tray.draw.connect(func() -> void:
 		tray.draw_style_box(paper, Rect2(Vector2.ZERO, tray.size).grow(12)))
 	page.add_child(tray)
@@ -149,12 +165,15 @@ func _ready() -> void:
 	inspector = TowerInspector.new()
 	inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card.add_child(inspector)
+	_stamp_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stamp_area.size = Vector2(122, 40)
+	body.add_child(_stamp_area)
 	inspector.slot_previewed.connect(_preview_slot)
 	inspector.slot_exited.connect(_exit_slot)
 	inspector.slot_chosen.connect(_upgrade_slot)
 	tray.add_child(VSeparator.new())
 	var sidebar := VBoxContainer.new()
-	sidebar.custom_minimum_size.x = CARD_WIDTH
+	sidebar.custom_minimum_size.x = 310
 	sidebar.alignment = BoxContainer.ALIGNMENT_CENTER
 	sidebar.add_theme_constant_override("separation", 6)
 	tray.add_child(sidebar)
@@ -182,14 +201,14 @@ func _ready() -> void:
 	var fit_board := func() -> void:
 		if body.size.y < 40:
 			return
-		var available := Vector2(body.size.x - CARD_WIDTH - CARD_GUTTER, minf(600, body.size.y - 32))
+		var available := Vector2(_right_edge() - CARD_WIDTH - CARD_GUTTER, body.size.y - 32)
 		board.fit(session.level.size, available)
 		board.size = board.custom_minimum_size
 		# Reserve the card edge even while hidden so a hover never moves its target.
 		board.position = ((body.size - board.size) / 2).round()
 		board.position.x = minf(board.position.x, available.x - board.size.x)
 		_card.position.y = 16
-		_card.size = Vector2(CARD_WIDTH, available.y)
+		_card.size = Vector2(CARD_WIDTH, minf(available.y, 354))
 		_set_slide(_slide_progress)
 		queue_redraw()
 	body.resized.connect(fit_board)
@@ -201,6 +220,7 @@ func _ready() -> void:
 		page.offset_top = 16
 		page.offset_bottom = -20
 	resized.connect(center_page)
+	resized.connect(fit_board)
 	center_page.call()
 	_refresh()
 	if not session.corpus_ready:
@@ -366,7 +386,7 @@ func _update_phase() -> void:
 
 func _draw_card(card: Control) -> void:
 	card.draw_style_box(UI.stock(), Rect2(Vector2.ZERO, card.size).grow(10))
-	card.draw_line(Vector2(-10, -9), Vector2(card.size.x + 10, -9), UI.ACCENT, 4)
+	card.draw_line(Vector2(-10, -9), Vector2(card.size.x + 10, -9), UI.ACCENT, 2)
 
 func _refresh() -> void:
 	_update_phase()
@@ -484,9 +504,12 @@ func _upgrade_slot(slot: int) -> void:
 		return
 	var word := rack_view.candidate
 	var replacement := selected.upgrades[slot] != null
+	var new_entry := not knowledge.knows(word, WordKnowledge.Role.UPGRADE)
 	note.text = session.upgrade(word, selected.cell, slot)
 	if note.text.is_empty():
 		board.impress(selected.cell)
+		if new_entry:
+			_discovered(word)
 		rack_view.clear_draft()
 		upgrade_slot = -1
 		note.text = ""
@@ -546,9 +569,12 @@ func _board_click(cell: Vector2i) -> void:
 		selected = null
 		upgrade_slot = -1
 		var word := rack_view.candidate
+		var new_entry := not knowledge.knows(word, WordKnowledge.Role.TOWER)
 		note.text = session.place(word, cell)
 		if note.text.is_empty():
 			board.impress(cell)
+			if new_entry:
+				_discovered(word)
 			rack_view.clear_draft()
 			selected = session.tower_at(cell)
 			var kind := "STANDARD" if selected.definition.entry.standard else "CATALOG"

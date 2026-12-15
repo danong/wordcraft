@@ -353,11 +353,12 @@ func _check_alternate_level() -> void:
 	_check(game.session.level.size == Vector2i(8, 13) and game.phase_label.text.contains("WAVE 00/02")
 		and game.phase_label.text.contains("CORE 09/09"), "Alternate header uses configured wave and core values")
 	await process_frame
-	_check(game.board.custom_minimum_size.y < 650.0, "The tall alternate board scales in the scene layout")
+	_check(game.board.position.y >= 0 and game.board.position.y + game.board.size.y <= game.board.get_parent().size.y,
+		"The tall alternate board fits between the header and rack")
 	var center := game.board.cell_center(Vector2(2, 5))
 	_check(game.board.cell_at(center) == Vector2i(2, 5), "Scaled board cell centers convert back to their coordinates")
 	_check(game.board.cell_at(Vector2(-1, 20)) == Vector2i(-1, -1)
-		and game.board.cell_at(Vector2(400, 700)) == Vector2i(-1, -1), "Board conversion rejects points outside scaled bounds")
+		and game.board.cell_at(game.board.size + Vector2.ONE) == Vector2i(-1, -1), "Board conversion rejects points outside scaled bounds")
 	_check(game.session.buildable(Vector2i(1, 2)) and not game.session.buildable(Vector2i(0, 1)),
 		"Alternate placement accepts open cells and rejects route occupancy")
 	_type_word(game, "TEA")
@@ -445,7 +446,7 @@ func _check_board_enchantments() -> void:
 		and game.board._preview_words.size() == 1 and game.board._preview_range == 0.0
 		and game.inspector._preview.text == "FORMS\n→ ART\nConstruct to discover the enchantment."
 		and not _has_label(game, "Incoming support") and not _has_label(game, "Range")
-		and not _has_label(game, "Undiscovered tower\nConstruct to discover."),
+		and not _has_label(game, "Build to reveal."),
 		"Unknown board role withholds supported placement configuration even when both other roles are known")
 	game._board_click(cell)
 	var summary := preload("res://src/board_words.gd").describe(run.board_words[0])
@@ -774,9 +775,17 @@ func _check_perk_shop() -> void:
 	options[3].pressed.emit()
 	var labels := game.shop.popup.find_children("*", "Label", true, false).map(func(item: Label) -> String: return item.text)
 	_check(run.perks == [expected] and run.coins == 0 and game.shop.popup != null
-		and game.shop.strip.text.contains(expected) and game.shop.strip.tooltip_text.contains(run.buff_description(run.buff))
-		and ("Owned   " + expected) in labels and "PERKS   /   10 coins" in labels,
-		"Second row purchases the matching perk and refreshes the price")
+		and game.shop.strip.get_child(3).text == expected and game.shop.strip.get_child(1).tooltip_text == run.buff_description(run.buff)
+		and ("Owned   " + expected) in labels and "Perks   ·   10 coins" in labels,
+		"Second card purchases the matching perk and refreshes the price")
+	run.coins = 45
+	for purchase in 3:
+		game.shop.open()
+		options = game.shop.popup.find_children("*", "Button", true, false)
+		options[2].pressed.emit()
+	_check(run.perks.size() == 4 and game.shop.strip.get_child_count() == 6
+		and game.shop.strip.get_child(5).tooltip_text.begins_with(run.perks.back()),
+		"All four emblems fit alongside the passive and retain their names")
 	app.free()
 
 func _check_progression() -> void:

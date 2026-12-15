@@ -54,8 +54,9 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 		for index in range(selected.upgrades.size()):
 			var upgrade := selected.upgrades[index]
 			var button := Button.new()
-			var slot := Palette.style(Palette.BG, Palette.LINE)
-			slot.border_width_top = 2
+			var slot := Palette.style(Color.TRANSPARENT, Palette.LINE)
+			slot.set_border_width_all(0)
+			slot.border_width_top = 1
 			button.add_theme_stylebox_override("normal", slot)
 			button.add_theme_stylebox_override("disabled", slot)
 			button.text = upgrade.word if upgrade != null else "+"
@@ -119,7 +120,7 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		if _terrain in LevelDefinition.ENHANCEMENTS:
 			_label(_tower, "Terrain · " + LevelDefinition.terrain_label(_terrain), 13, Palette.MUTED)
 		if not _definition_known:
-			_label(_tower, "Undiscovered tower\nConstruct to discover.", 14, Palette.MUTED)
+			_label(_tower, "Build to reveal.", 14, Palette.MUTED)
 		return
 	if _terrain in LevelDefinition.ENHANCEMENTS:
 		var caption := LevelDefinition.terrain_label(_terrain)
@@ -199,7 +200,7 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 						display = "%s → %s" % [old[id][0], display]
 					break
 		var prefix := "  + " if added_row and not added_behavior else "  "
-		var label := _label(grid, prefix + item[3], 14, color if added_row else Palette.MUTED)
+		var label := _label(grid, prefix + item[3], 15, color if added_row else Palette.MUTED)
 		var value := _label(grid, display, 13 if display.contains(" → ") else 14, color)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value.draw.connect(func() -> void:

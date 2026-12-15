@@ -13,15 +13,18 @@ static func populate(content: Control, result: Dictionary, discoveries: PackedSt
 	seed_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	menu.add_child(seed_title)
 	menu.add_child(HSeparator.new())
-	if not UI.still:
-		heading.create_tween().tween_property(heading, "scale", Vector2.ONE, 0.15).from(Vector2.ONE * 1.15)
+	if won:
+		UI.stamp(heading, result.seed, UI.ACCENT)
+		seed_title.hide()
 	menu.add_child(UI.label("%d / %d waves  ·  %d / %d core" % [
 		result.cleared, result.length, result.core, result.initial], 14, UI.MUTED))
 	for change in changes:
 		menu.add_child(UI.label(change, 16, UI.ACCENT))
 	if not discoveries.is_empty():
 		menu.add_child(HSeparator.new())
-		menu.add_child(UI.label("Discovered this attempt", 17))
+		var discoveries_heading := UI.label("Discoveries", 17)
+		menu.add_child(discoveries_heading)
+		UI.stamp(discoveries_heading, "+ %d" % discoveries.size(), UI.WORD)
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size.y = mini(discoveries.size(), 4) * 24
 		menu.add_child(scroll)

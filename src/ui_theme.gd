@@ -113,7 +113,7 @@ static func _draw_tooltip_underline(label: Label) -> void:
 static func style(fill: Color, border: Color) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
-	box.set_corner_radius_all(2)
+	box.set_corner_radius_all(0)
 	box.border_color = border
 	box.set_border_width_all(1)
 	box.content_margin_left = 10
@@ -126,6 +126,10 @@ static func create() -> Theme:
 	var paper := Theme.new()
 	paper.default_font = FONT
 	paper.default_font_size = 14
+	for kind in ["Button", "OptionButton", "CheckButton", "LineEdit", "TabBar", "TabContainer"]:
+		paper.set_font("font", kind, BOOK)
+		paper.set_font_size("font_size", kind, 15)
+	paper.set_font("normal_font", "RichTextLabel", BOOK)
 	paper.set_color("font_color", "Label", INK)
 	paper.set_stylebox("disabled", "Button", style(BG, SURFACE))
 	paper.set_stylebox("panel", "AcceptDialog", style(SURFACE, LINE))
@@ -178,15 +182,15 @@ static func create() -> Theme:
 	paper.set_color("font_disabled_color", "PopupMenu", TRACK)
 	for kind in ["VScrollBar", "HScrollBar"]:
 		var track := style(BG, BG)
-		track.set_content_margin_all(4)
+		track.set_content_margin_all(2)
 		paper.set_stylebox("scroll", kind, track)
 		for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
-			var thumb := style(TRACK, TRACK)
-			thumb.set_content_margin_all(4)
+			var thumb := style(GRID, GRID)
+			thumb.set_content_margin_all(2)
 			paper.set_stylebox(state, kind, thumb)
 	paper.set_color("default_color", "RichTextLabel", INK)
 	paper.set_color("selection_color", "RichTextLabel", WASH)
-	paper.set_stylebox("normal", "RichTextLabel", style(SURFACE, SURFACE))
+	paper.set_stylebox("normal", "RichTextLabel", StyleBoxEmpty.new())
 	paper.set_stylebox("panel", "ItemList", style(BG, BG))
 	paper.set_color("font_color", "ItemList", INK)
 	paper.set_color("font_selected_color", "ItemList", SURFACE)
@@ -220,7 +224,8 @@ static func button(parent: Container, caption: String, callback: Callable) -> Bu
 static func menu_panel(screen: Control, title: String, width: float = 320.0) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	var box := stock()
-	box.border_width_left = 5
+	box.set_border_width_all(0)
+	box.border_width_top = 2
 	box.border_color = ACCENT if title != "DEFEAT" else DANGER
 	box.content_margin_left = 24
 	box.content_margin_right = 24
@@ -252,7 +257,7 @@ static func command_button(parent: Container, caption: String, callback := Calla
 		control.add_theme_stylebox_override(state, empty)
 	return control
 
-static func chapter(row: Button, numeral: String, note: String) -> void:
+static func chapter(row: Button, numeral: String) -> void:
 	var mark := TextureRect.new()
 	mark.texture = BRUSH
 	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -273,19 +278,21 @@ static func chapter(row: Button, numeral: String, note: String) -> void:
 		var tint := TRACK if row.disabled else WORD
 		row.draw_string(BOOK, Vector2(12, 30), numeral, HORIZONTAL_ALIGNMENT_RIGHT, 32, 16, tint)
 		var start := 82 + int(row.get_theme_font("font").get_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
-		var end := row.size.x - 16
-		row.draw_string(FONT, Vector2(end - 140, 29), note, HORIZONTAL_ALIGNMENT_RIGHT, 140, 13, tint)
-		for x in range(start, int(end - note.length() * 8 - 10), 7):
-			row.draw_circle(Vector2(x, 28), 1, GRID)
 		if row.has_focus():
 			row.draw_circle(Vector2(4, 24), 4, ACCENT)
-			row.draw_line(Vector2(68, 41), Vector2(start - 12, 39), ACCENT, 2, true))
+			var length := float(row.get_meta("stroke", 1.0))
+			row.draw_line(Vector2(68, 41), Vector2(68 + (start - 80) * length, 39), ACCENT, 2, true))
+	row.focus_entered.connect(func() -> void:
+		if not still:
+			row.create_tween().tween_method(func(t: float) -> void:
+				row.set_meta("stroke", t)
+				row.queue_redraw(), 0.0, 1.0, 0.18))
 
 static func stock() -> StyleBoxFlat:
 	var box := style(SURFACE, LINE)
-	box.shadow_size = 7
-	box.shadow_offset = Vector2(2, 5)
-	box.shadow_color = Color(INK, 0.22)
+	box.shadow_size = 3
+	box.shadow_offset = Vector2(1, 2)
+	box.shadow_color = Color(INK, 0.12)
 	return box
 
 static func wash(alpha: float, tint := ACCENT) -> StyleBoxTexture:
@@ -300,32 +307,111 @@ static func wash(alpha: float, tint := ACCENT) -> StyleBoxTexture:
 	box.expand_margin_right = 4
 	return box
 
-static func choice(parent: Container, title: String, description: String, action: Callable,
-		locked := false) -> Button:
-	var row := command_button(parent, "", action)
-	row.disabled = locked
-	row.custom_minimum_size = Vector2(510, 46)
-	row.add_theme_stylebox_override("normal", stock())
-	var unavailable := stock()
-	unavailable.bg_color = BG
-	unavailable.shadow_size = 2
-	unavailable.shadow_offset.y = 1
-	row.add_theme_stylebox_override("disabled", unavailable)
-	row.add_theme_stylebox_override("hover", wash(0.2))
-	var name_label := label(title, 16, MUTED if locked else WORD)
+# Each plate pairs a pigment with a rotational woodcut. The miniature
+# uses the same silhouette without the hairline engraving.
+const PLATES := {
+	"Tempo": [5, ACCENT], "Focus": [4, SLOW], "Embers": [9, BURN],
+	"Echo": [6, STUN], "Edge": [3, DANGER], "Fortune": [8, WORD],
+	"Orbit": [12, BEAM], "Script": [7, MODIFIER],
+	"Crosswords": [4, ACCENT], "Shorthand": [3, WORD], "Workshop": [8, SLOW],
+	"Patron": [6, BURN], "Ballistics": [5, STUN], "Epic": [9, DANGER],
+}
+
+static func emblem(canvas: Control, id: String, center: Vector2, radius: float) -> void:
+	var plate: Array = PLATES[id]
+	var ink: Color = plate[1]
+	var stroke := maxf(1.5, radius * 0.16)
+	match id:
+		"Orbit":
+			canvas.draw_circle(center, radius * 0.4, ink, true, -1, true)
+			canvas.draw_arc(center, radius * 0.78, 0, TAU, 32, ink, stroke * 0.58, true)
+			canvas.draw_circle(center + Vector2(0.55, -0.55) * radius, radius * 0.22, ink, true, -1, true)
+		"Echo":
+			for i in 3:
+				canvas.draw_arc(center + Vector2.LEFT * radius * 0.74, radius * (0.52 + 0.52 * i), -0.67, 0.67, 16, ink, stroke, true)
+		"Tempo":
+			for i in range(-2, 3):
+				var offset := Vector2(i * radius * 0.36, 0)
+				var bar := Vector2.DOWN * radius * (0.9 - absf(i) * 0.28)
+				canvas.draw_line(center + offset - bar, center + offset + bar, ink, stroke, true)
+		"Fortune":
+			for i in 4:
+				var ray := Vector2.from_angle(i * PI / 2)
+				canvas.draw_circle(center + ray * radius * 0.48, radius * 0.4, ink, true, -1, true)
+		"Script":
+			for i in range(-1, 2):
+				var offset := Vector2(i * 0.49, -i * 0.11) * radius
+				var nib := Vector2(0.24, -0.62) * radius
+				canvas.draw_line(center + offset - nib, center + offset + nib, ink, stroke * 1.65, true)
+		_:
+			_rosette(canvas, center, radius, ink, plate[0])
+	if radius > 10:
+		canvas.draw_arc(center, radius * 1.1, 0, TAU, 64, ink, 1, true)
+		for i in 32:
+			var ray := Vector2.from_angle(i * TAU / 32)
+			canvas.draw_line(center + ray * radius * 1.18, center + ray * radius * (1.4 if i % 4 == 0 else 1.27), ink, 1, true)
+
+static func _rosette(canvas: Control, center: Vector2, radius: float, ink: Color, petals: int) -> void:
+	var points := PackedVector2Array()
+	for i in range(petals * 2):
+		var ray := Vector2.from_angle(i * PI / petals - PI / 2)
+		points.append(center + ray * radius * (1.0 if i % 2 == 0 else 0.48))
+	canvas.draw_colored_polygon(points, ink)
+	canvas.draw_circle(center, radius * 0.25, SURFACE, true, -1, true)
+
+static func printed_card(parent: Container, id: String, description: String, action: Callable,
+		locked: bool, foot := "") -> Button:
+	var card := Button.new()
+	parent.add_child(card)
+	card.custom_minimum_size = Vector2(164, 160 if foot.is_empty() else 174)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.disabled = locked or not action.is_valid()
+	if action.is_valid():
+		card.pressed.connect(action)
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var ink: Color = PLATES[id][1]
+	for state in ["normal", "disabled", "hover", "pressed", "focus"]:
+		var paper := stock()
+		paper.bg_color = SURFACE.lerp(ink, 0.035 if state in ["normal", "disabled"] else 0.12)
+		paper.border_color = ink
+		paper.set_border_width_all(2 if state in ["hover", "focus", "pressed"] else 0)
+		paper.border_width_top = 3
+		card.add_theme_stylebox_override(state, paper)
+	card.draw.connect(func() -> void:
+		emblem(card, id, Vector2(card.size.x / 2, 40), 19)
+		card.draw_line(Vector2(12, 96), Vector2(card.size.x - 12, 96), Color(ink, 0.45)))
+	var caption := label(id, 18, ink)
 	var detail := label(description, 15, MUTED if locked else INK)
-	for item: Label in [name_label, detail]:
-		row.add_child(item)
-		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		item.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		item.offset_left = 16 if item == name_label else 145
-		item.offset_right = -16
-		item.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.mouse_entered.connect(func() -> void:
-		var focused := row.get_viewport().gui_get_focus_owner()
-		if focused != null and focused.get_parent() == parent:
-			focused.release_focus())
-	return row
+	var footer := label(foot, 13, MUTED if locked else ACCENT)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for item: Label in [caption, detail, footer]:
+		card.add_child(item)
+		item.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		item.offset_top = 69 if item == caption else (102 if item == detail else 148)
+		item.offset_left = 8
+		item.offset_right = -8
+		item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return card
+
+static func stamp(target: Control, caption: String, tint: Color) -> Label:
+	var mark := label(caption, 13, tint)
+	target.add_child(mark)
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	mark.offset_right = -6
+	mark.offset_left = -112
+	mark.offset_top = -10
+	mark.offset_bottom = 10
+	mark.pivot_offset = Vector2(53, 10)
+	mark.rotation = -0.07
+	mark.draw.connect(func() -> void:
+		mark.draw_rect(Rect2(Vector2.ZERO, mark.size).grow(3), tint, false, 2)
+		mark.draw_rect(Rect2(Vector2.ZERO, mark.size).grow(6), Color(tint, 0.6), false))
+	if not still:
+		var impression := mark.create_tween()
+		impression.tween_property(mark, "scale", Vector2.ONE, 0.16).from(Vector2.ONE * 1.35)
+		impression.parallel().tween_property(mark, "modulate:a", 1.0, 0.13).from(0.1)
+	return mark
 
 static func bleed(canvas: Control, center: Vector2, radius: float, tint: Color) -> void:
 	var extent := Vector2.ONE * radius

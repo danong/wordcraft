@@ -28,28 +28,32 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_knowledge = WordKnowledge.new(profile)
 	_corpus = corpus
 	_progress = Progression.new(profile, corpus)
-	var panel := UI.menu_panel(self, "Collection", minf(710, get_viewport_rect().size.x - 70))
-	tabs.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 220, 370, 530)
-	var folder := UI.stock()
-	folder.bg_color = Color("#f9f3e3")
-	folder.set_content_margin_all(16)
-	tabs.add_theme_stylebox_override("panel", folder)
+	var panel := VBoxContainer.new()
+	add_child(panel)
+	panel.custom_minimum_size.x = minf(950, get_viewport_rect().size.x - 100)
+	panel.add_theme_constant_override("separation", 18)
+	var heading := UI.label("Collection", 34)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(heading)
+	tabs.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 220, 530, 680)
+	var paper := UI.stock()
+	paper.set_content_margin_all(32)
+	paper.border_width_bottom = 3
+	tabs.add_theme_stylebox_override("panel", paper)
+	tabs.tab_alignment = TabBar.ALIGNMENT_CENTER
 	var bar := tabs.get_tab_bar()
-	bar.add_theme_font_override("font", UI.DISPLAY)
-	bar.add_theme_constant_override("h_separation", 6)
 	for state in ["tab_selected", "tab_unselected", "tab_hovered"]:
-		var tab := UI.style(folder.bg_color if state == "tab_selected" else Color("#dfc999"), Color("#b69f72"))
-		tab.corner_radius_top_left = 9
-		tab.corner_radius_top_right = 9
-		tab.content_margin_left = 18
-		tab.content_margin_right = 18
-		tab.content_margin_top = 9
-		tab.content_margin_bottom = 8
-		tab.border_width_bottom = 0 if state == "tab_selected" else 3
+		var tab := UI.style(Color.TRANSPARENT, UI.ACCENT)
+		tab.set_border_width_all(0)
+		tab.content_margin_left = 24
+		tab.content_margin_right = 24
+		tab.content_margin_top = 10
+		tab.content_margin_bottom = 10
+		tab.border_width_bottom = 3 if state == "tab_selected" else 0
 		bar.add_theme_stylebox_override(state, tab)
 		tabs.add_theme_stylebox_override(state, tab)
 	_rows.add_theme_font_override("font", UI.BOOK)
-	_rows.add_theme_stylebox_override("panel", UI.style(folder.bg_color, folder.bg_color))
+	_rows.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_rows.add_theme_stylebox_override("selected", UI.wash(0.2))
 	_rows.add_theme_stylebox_override("selected_focus", UI.wash(0.3))
 	_rows.add_theme_color_override("font_selected_color", UI.INK)
@@ -57,18 +61,19 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	tabs.add_theme_color_override("font_selected_color", UI.ACCENT)
 	panel.add_child(tabs)
 	var menu := _tab("Dictionary")
-	var counts := profile.counts()
-	var eligible := 0
-	var max_length := PlayableCorpus.MAX_INDEX_LENGTH
-	for word: String in corpus.dictionary:
-		if word.length() >= 3 and word.length() <= max_length:
-			eligible += 1
-	menu.add_child(UI.label("%d / %d words  ·  %d tower  ·  %d upgrade  ·  %d board" % [
-		profile.discoveries.size(), eligible, counts.tower, counts.upgrade, counts.board], 14, UI.MUTED))
-	_search.placeholder_text = "Search discovered words"
-	menu.add_child(_search)
+	var spread := HBoxContainer.new()
+	spread.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spread.add_theme_constant_override("separation", 34)
+	menu.add_child(spread)
+	var index := VBoxContainer.new()
+	index.custom_minimum_size.x = 384
+	index.add_theme_constant_override("separation", 14)
+	spread.add_child(index)
+	index.add_child(UI.label("Index" if profile.discoveries.is_empty() else "Index   ·   %d" % profile.discoveries.size(), 19, UI.WORD))
+	_search.placeholder_text = "Find a word"
+	index.add_child(_search)
 	var filters := HBoxContainer.new()
-	menu.add_child(filters)
+	index.add_child(filters)
 	var all_effects := {}
 	for word: String in profile.discoveries:
 		_tags[word] = _effect_tags(word)
@@ -90,30 +95,37 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 		filters.add_child(option)
 		option.item_selected.connect(func(_index: int) -> void: _refresh())
 	_search.text_changed.connect(func(_query: String) -> void: _refresh())
-	var body := HBoxContainer.new()
-	menu.add_child(body)
-	_rows.custom_minimum_size = Vector2(186, clampf(get_viewport_rect().size.y - 435, 110, 305))
-	body.add_child(_rows)
+	_rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	index.add_child(_rows)
+	var fold := Control.new()
+	spread.add_child(fold)
+	fold.draw.connect(func() -> void:
+		for x in range(-24, 25):
+			var density := pow(1.0 - absf(x) / 25.0, 3.0)
+			fold.draw_rect(Rect2(x, -31, 1, fold.size.y + 62), Color(UI.WORD, density * (0.16 if x < 0 else 0.07))))
 	var entry := VBoxContainer.new()
 	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 14)
-	body.add_child(VSeparator.new())
-	body.add_child(entry)
+	entry.add_theme_constant_override("separation", 16)
+	spread.add_child(entry)
+	_headword.add_theme_font_size_override("font_size", 28)
+	_details.add_theme_font_size_override("normal_font_size", 17)
+	_details.add_theme_constant_override("line_separation", 5)
 	_details.add_theme_font_override("normal_font", UI.BOOK)
 	entry.add_child(_headword)
+	entry.add_child(HSeparator.new())
 	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_details.selection_enabled = true
 	entry.add_child(_details)
 	_rows.item_selected.connect(_select)
 	var pages := HBoxContainer.new()
 	pages.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu.add_child(pages)
+	index.add_child(pages)
 	_previous = UI.button(pages, "Previous", func() -> void: _page -= 1; _show_page())
 	pages.add_child(_page_label)
 	_next = UI.button(pages, "Next", func() -> void: _page += 1; _show_page())
 	_mastery(_tab("Mastery"))
 	_passives(_tab("Passives"))
-	UI.button(panel, "Back", back)
+	UI.button(panel, "Back", back).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_refresh()
 	_search.grab_focus()
 
@@ -188,8 +200,9 @@ func _matches_effect(word: String, role: String, effect: String) -> bool:
 func _show_page() -> void:
 	_rows.clear()
 	for word: String in _matches.slice(_page * PAGE_SIZE, (_page + 1) * PAGE_SIZE):
-		_rows.add_item("%s  %d" % [word, GameSession.score(word)])
+		_rows.add_item(word.capitalize())
 	var pages := ceili(float(_matches.size()) / PAGE_SIZE)
+	_page_label.get_parent().visible = pages > 1
 	_page_label.text = "%d / %d" % [_page + 1, maxi(1, pages)]
 	_previous.disabled = _page == 0
 	_next.disabled = _page + 1 >= pages
@@ -203,7 +216,7 @@ func _show_page() -> void:
 func _select(index: int) -> void:
 	var word := _matches[_page * PAGE_SIZE + index]
 	var definition := _corpus.definition_for(word, false)
-	_headword.text = "%s  ·  %d pts" % [word, GameSession.score(word)]
+	_headword.text = word.capitalize()
 	_headword.show()
 	var lines := PackedStringArray()
 	var labels := PackedStringArray()
@@ -212,7 +225,7 @@ func _select(index: int) -> void:
 			labels.append(PlayerProfile.ROLES[WordKnowledge.ROLE_KEYS[role]])
 	if word in _progress.mastered:
 		labels.append("Mastered")
-	lines.append(" · ".join(labels))
+	lines.append("%d pts   ·   " % GameSession.score(word) + " · ".join(labels))
 	if definition != null:
 		lines.append_array(_knowledge.lexical_definitions(definition.entry))
 		if _knowledge.knows(word, WordKnowledge.Role.TOWER):
@@ -227,7 +240,15 @@ func _select(index: int) -> void:
 			lines.append("\nBoard word")
 			lines.append("25% of this contribution per member")
 			lines.append_array(MechanicPresentation.upgrade_lines(_corpus.upgrade_for(word, false)))
-	_details.text = "\n".join(lines)
+	_details.clear()
+	for line in lines:
+		if line.begins_with("\n"):
+			_details.push_font(UI.DISPLAY)
+			_details.push_color(UI.ACCENT)
+		_details.add_text(line + "\n")
+		if line.begins_with("\n"):
+			_details.pop()
+			_details.pop()
 	_details.scroll_to_line(0)
 
 func _append_behavior(lines: PackedStringArray, behavior: ResolvedBehavior) -> void:
@@ -247,35 +268,41 @@ func _tab(title: String) -> VBoxContainer:
 	return body
 
 func _mastery(body: VBoxContainer) -> void:
-	body.add_child(UI.label("Win a campaign to master its seed. Equip it at the same length.", 15, UI.MUTED))
-	var list := RichTextLabel.new()
-	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(list)
+	body.add_child(UI.label("Win a campaign to keep its opening word.", 16, UI.MUTED))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(scroll)
+	var ledger := VBoxContainer.new()
+	ledger.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ledger.add_theme_constant_override("separation", 5)
+	scroll.add_child(ledger)
 	for length in range(3, 11):
-		var words := PackedStringArray()
+		var row := HBoxContainer.new()
+		ledger.add_child(row)
+		var heading := UI.label("%d letters" % length, 17, UI.WORD)
+		heading.custom_minimum_size = Vector2(164, 38)
+		row.add_child(heading)
+		var words := HFlowContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
 		for word in _progress.mastered:
 			if word.length() == length:
-				words.append(word)
-		list.push_color(UI.WORD if length <= _progress.limit else UI.MUTED)
-		list.add_text("%02d letters   " % length)
-		list.pop()
-		if not words.is_empty():
-			list.add_text(" · ".join(words))
-		elif length > _progress.limit:
-			list.add_text("Win a %d-letter campaign" % (length - 1))
-		else:
-			list.add_text("No mastered words")
-		list.newline()
-		list.newline()
+				var imprint := Control.new()
+				imprint.custom_minimum_size = Vector2(122, 40)
+				words.add_child(imprint)
+				UI.stamp(imprint, word, UI.ACCENT)
+		if words.get_child_count() == 0:
+			words.add_child(UI.label("Win with %d letters" % (length - 1) if length > _progress.limit else "—", 15, UI.MUTED))
+		ledger.add_child(HSeparator.new())
 
 func _passives(body: VBoxContainer) -> void:
-	body.add_child(UI.label("Equip one passive per campaign.", 15, UI.MUTED))
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 26)
+	body.add_child(grid)
 	for id: String in Progression.REQUIREMENTS:
-		var row := HBoxContainer.new()
-		body.add_child(row)
 		var owned := id in _progress.unlocked
-		var title := UI.label(id, 17, UI.ACCENT if owned else UI.INK)
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(title)
-		row.add_child(UI.label(("Unlocked   " if owned else "Locked   ") + _progress.requirement(id), 14, UI.MUTED))
-		body.add_child(UI.label(GameSession.Passives.BUFFS[id][0], 15, UI.MUTED))
+		UI.printed_card(grid, id, GameSession.Passives.BUFFS[id][0], Callable(), not owned,
+			"Unlocked" if owned else _progress.requirement(id))

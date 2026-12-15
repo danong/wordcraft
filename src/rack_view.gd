@@ -224,8 +224,8 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 			box.border_width_bottom = 2
 			box.border_color = UI.GRID
 		elif state in ["normal", "hover"]:
-			box.shadow_size = 5 if state == "hover" else 3
-			box.shadow_offset = Vector2(1, 3)
+			box.shadow_size = 3 if state == "hover" else 1
+			box.shadow_offset = Vector2(1, 2)
 			box.shadow_color = Color(UI.INK, 0.24)
 		tile.add_theme_stylebox_override(state, box)
 	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
