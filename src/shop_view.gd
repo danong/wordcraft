@@ -42,6 +42,7 @@ func _update_strip() -> void:
 		if session.perks.size() <= 2 or id == session.buff:
 			var badge := UI.label(id, 15, UI.PLATES[id][1])
 			strip.add_child(badge)
+			UI.highlight(badge, UI.PLATES[id][1])
 			UI.stat_tooltip(badge, effect)
 
 func close() -> void:

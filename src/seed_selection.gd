@@ -91,7 +91,12 @@ func _options(control: OptionButton, values: Array[String], preferred: String) -
 	control.disabled = values.size() <= 1
 
 func _describe(index: int) -> void:
-	_effect.text = Passives.buff_entry(passive.get_item_text(index), _rules)[0]
+	var id := passive.get_item_text(index)
+	var pigment: Color = UI.PLATES[id][1]
+	passive.add_theme_color_override("font_disabled_color", UI.INK)
+	for state in ["normal", "disabled"]:
+		passive.add_theme_stylebox_override(state, UI.wash(0.19, pigment))
+	_effect.text = Passives.buff_entry(id, _rules)[0]
 
 func _validate(raw: String) -> void:
 	var word := _corpus.seed_word(raw)

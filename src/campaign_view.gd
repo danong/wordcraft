@@ -35,6 +35,7 @@ var fast := false
 var core_flash := 0.0
 var selected: TowerInstance
 var hovered := Vector2i(-1, -1)
+var preview_ink := UI.ACCENT
 var preview_range := 0.0
 var preview_letter := ""
 var preview_upgrade := false
@@ -67,13 +68,13 @@ func _draw() -> void:
 		var x := fposmod(bounds.position.x, step)
 		while x < size.x:
 			if not interior.has_point(Vector2(x, y)):
-				draw_rect(Rect2(x, y, 2, 2), Color(UI.GRID, 0.6))
+				draw_rect(Rect2(x, y, 2, 2), Color(UI.GRID, 0.39))
 			x += step
 		y += step
 	for corner: Vector2 in [bounds.position, bounds.end, Vector2(bounds.end.x, bounds.position.y), Vector2(bounds.position.x, bounds.end.y)]:
 		var direction := (bounds.get_center() - corner).sign()
-		draw_line(corner, corner + Vector2(direction.x * 16, 0), UI.TRACK, 3)
-		draw_line(corner, corner + Vector2(0, direction.y * 16), UI.TRACK, 3)
+		draw_line(corner, corner + Vector2(direction.x * 13, 0), UI.TRACK, 2)
+		draw_line(corner, corner + Vector2(0, direction.y * 13), UI.TRACK, 2)
 
 func _discovered(word: String) -> void:
 	if is_instance_valid(_discovery):
@@ -130,6 +131,13 @@ func _ready() -> void:
 	phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if UI.phone else HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(phase_label)
+	var phase_mark := UI.wash(0.16, UI.BURN)
+	phase_label.draw.connect(func() -> void:
+		if combat.active:
+			var face := phase_label.get_theme_font("font")
+			var width := face.get_string_size(phase_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var x := 0.0 if UI.phone else (phase_label.size.x - width) / 2
+			phase_label.draw_style_box(phase_mark, Rect2(x - 3, 0, 48 if UI.phone else 79, phase_label.size.y)))
 	coin_label = UI.label("", 15, UI.WORD)
 	if session.combat.pool_limit >= 0:
 		UI.stat_tooltip(coin_label, "Tower income per wave: %d per tower, %d total. Clear reward: %d." % [
@@ -162,8 +170,9 @@ func _ready() -> void:
 	var tray := BoxContainer.new()
 	tray.add_theme_constant_override("separation", 24)
 	var paper := UI.stock()
-	paper.bg_color = Color("#ebe3cf")
-	paper.border_width_bottom = 2
+	paper.bg_color = Color("#efe9d9")
+	paper.set_border_width_all(0)
+	paper.border_width_top = 1
 	tray.draw.connect(func() -> void:
 		tray.draw_style_box(paper, Rect2(Vector2.ZERO, tray.size).grow(12)))
 	if UI.phone:
@@ -432,7 +441,8 @@ func _update_phase() -> void:
 	var phase := "DEFEND" if combat.active else "BUILD"
 	if not combat.outcome.is_empty():
 		phase = "VICTORY" if combat.outcome == "won" else "DEFEAT"
-	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else UI.MUTED)
+	var ink := UI.BURN.darkened(0.22) if combat.active else UI.MUTED
+	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else ink)
 	coin_label.text = "COINS %d" % session.coins
 	if UI.phone:
 		phase_label.text = "Wave %d/%d   Core %d" % [combat.wave, session.level.wave_count, combat.core]
@@ -446,6 +456,7 @@ func _draw_card(card: Control) -> void:
 
 func _refresh() -> void:
 	_update_phase()
+	rack_view.modulate.a = 0.58 if combat.active else 1.0
 	wave_button.disabled = not session.can_build()
 	shop_button.disabled = not session.can_build()
 	hint_button.disabled = not session.can_build()
@@ -457,6 +468,7 @@ func _refresh() -> void:
 	_update_hover()
 
 func _update_hover() -> void:
+	preview_ink = UI.ACCENT
 	preview_range = 0.0
 	preview_letter = ""
 	preview_upgrade = false
@@ -580,14 +592,18 @@ func _upgrade_slot(slot: int) -> void:
 func _tower_reach(configuration: TowerConfiguration) -> float:
 	var reach := 0.0
 	for resolved: ResolvedBehavior in configuration.behaviors:
+		var prior := reach
 		if not resolved.behavior.delivery.is_empty():
 			reach = maxf(reach, resolved.parameters.reach)
 		elif resolved.behavior.targeting in [GameplayBehavior.Targeting.NEARBY_ALLIES, GameplayBehavior.Targeting.NEARBY_DEATH]:
 			reach = maxf(reach, resolved.parameters.radius)
+		if reach > prior:
+			preview_ink = UI.behavior_color(resolved.behavior)
 	return reach
 
 func _update_board() -> void:
-	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words, preview_upgrade, core_flash)
+	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words,
+			preview_upgrade, core_flash, preview_ink)
 
 func _input(event: InputEvent) -> void:
 	if shop.popup != null and accepting_input and event is InputEventKey:

@@ -4,9 +4,9 @@ Production uses **tiers-v8**. See [rules](design.md), [architecture](architectur
 
 ## Presentation
 
-The title page, Collection spread, shop and rack share print conventions. The board scales into spare width while reserving room for the sliding inspector. Check long entries, multi-effect towers and four active perks at small viewport sizes. Compare discovery stamps, word underlines and combat pigment at both speeds with reduced motion on and off. See [UI conventions](ui.md).
+Primary actions use type and a short rule. Compare the same effect across Dictionary, inspector and range previews. FIRE with STORM exercises multiple pigments. Check the warm Defend header and routes against the quieter rack, including the return to Build.
 
-Compare browser frame pacing during dense waves. A short headless Chromium sample on CAT showed fewer animation frames on wave two than the previous theme. Recheck on hardware before drawing conclusions about player performance.
+Verified upgrades at 1120×810 and reviewed 800×600 upgrades, 1600×900 play and both phone sizes in both orientations during the pass. A two-second headless Chromium sample counted 22 animation frames in the opening AFTERMAGE wave while another browser check was running. This is not comparable to the earlier CAT sample. Check dense later waves on hardware before drawing performance conclusions.
 
 ## Phone checks
 

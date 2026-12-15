@@ -173,6 +173,7 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 	var title := ("+ " if added_behavior else "") + MechanicPresentation.behavior_title(resolved)
 	var heading := _label(_tower, title if added_behavior else "%d.  %s" % [number, title], 16, _addition_color(effect) if added_behavior else Palette.INK)
 	heading.add_theme_font_override("font", Palette.DISPLAY)
+	Palette.highlight(heading, Palette.behavior_color(resolved.behavior))
 	var delivery_tip := MechanicPresentation.delivery_description(resolved.behavior.delivery)
 	Palette.stat_tooltip(heading, delivery_tip)
 	var grid := GridContainer.new()
@@ -201,8 +202,12 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 					break
 		var prefix := "  + " if added_row and not added_behavior else "  "
 		var label := _label(grid, prefix + item[3], 15, color if added_row else Palette.MUTED)
+		if item[2] != "" and item[2] != effect and item[2] != "physical":
+			Palette.highlight(label, Palette.effect_color(item[2]))
 		var value := _label(grid, display, 13 if display.contains(" → ") else 14, color)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if color != Palette.INK:
+			Palette.highlight(value, Palette.effect_color(item[2] if not item[2].is_empty() else effect))
 		value.draw.connect(func() -> void:
 			var span := value.get_theme_font("font").get_string_size(value.text, HORIZONTAL_ALIGNMENT_LEFT, -1, value.get_theme_font_size("font_size"))
 			for x in range(6, int(value.size.x - span.x - 6), 6):

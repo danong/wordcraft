@@ -50,8 +50,13 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 		tab.content_margin_top = 10
 		tab.content_margin_bottom = 10
 		tab.border_width_bottom = 3 if state == "tab_selected" else 0
-		bar.add_theme_stylebox_override(state, tab)
-		tabs.add_theme_stylebox_override(state, tab)
+		var sheet: StyleBox = tab
+		if state == "tab_selected":
+			sheet = UI.wash(0.43)
+			for side in 4:
+				sheet.set_content_margin(side, tab.get_content_margin(side))
+		bar.add_theme_stylebox_override(state, sheet)
+		tabs.add_theme_stylebox_override(state, sheet)
 	_rows.add_theme_font_override("font", UI.BOOK)
 	_rows.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_rows.add_theme_stylebox_override("selected", UI.wash(0.2))
@@ -214,13 +219,14 @@ func _show_page() -> void:
 		_select(0)
 	else:
 		_headword.hide()
-		_details.text = "Build towers, install upgrades, or form board words to fill your Dictionary." if _profile.discoveries.is_empty() else "No matching discoveries."
+		_details.text = "No discoveries" if _profile.discoveries.is_empty() else "No matching discoveries."
 
 func _select(index: int) -> void:
 	var word := _matches[_page * PAGE_SIZE + index]
 	var definition := _corpus.definition_for(word, false)
 	_headword.text = word.capitalize()
 	_headword.show()
+	var pigments: Dictionary[int, Color] = {}
 	var lines := PackedStringArray()
 	var labels := PackedStringArray()
 	for role: WordKnowledge.Role in WordKnowledge.Role.values():
@@ -235,7 +241,7 @@ func _select(index: int) -> void:
 			lines.append("\nTower")
 			var configuration := TowerConfiguration.resolve(definition, {})
 			for behavior: ResolvedBehavior in configuration.behaviors:
-				_append_behavior(lines, behavior)
+				_append_behavior(lines, behavior, pigments)
 		if _knowledge.knows(word, WordKnowledge.Role.UPGRADE):
 			lines.append("\nUpgrade")
 			lines.append_array(MechanicPresentation.upgrade_lines(_corpus.upgrade_for(word, false)))
@@ -244,24 +250,32 @@ func _select(index: int) -> void:
 			lines.append("25% of this contribution per member")
 			lines.append_array(MechanicPresentation.upgrade_lines(_corpus.upgrade_for(word, false)))
 	_details.clear()
-	for line in lines:
+	for i in lines.size():
+		var line := lines[i]
+		if pigments.has(i):
+			_details.push_bgcolor(Color(pigments[i], 0.22))
 		if line.begins_with("\n"):
 			_details.push_font(UI.DISPLAY)
 			_details.push_color(UI.ACCENT)
-		_details.add_text(line + "\n")
+		_details.add_text(line)
+		if pigments.has(i):
+			_details.pop()
+		_details.add_text("\n")
 		if line.begins_with("\n"):
 			_details.pop()
 			_details.pop()
 	_details.scroll_to_line(0)
 
-func _append_behavior(lines: PackedStringArray, behavior: ResolvedBehavior) -> void:
+func _append_behavior(lines: PackedStringArray, behavior: ResolvedBehavior,
+		pigments: Dictionary[int, Color]) -> void:
+	pigments[lines.size()] = UI.behavior_color(behavior.behavior)
 	lines.append(MechanicPresentation.behavior_title(behavior))
 	var rows := MechanicPresentation.rows(behavior)
 	for id: String in rows:
 		var row: Array = rows[id]
 		lines.append("  %s  %s" % [row[3], row[0]])
 	for secondary: ResolvedBehavior in behavior.secondaries:
-		_append_behavior(lines, secondary)
+		_append_behavior(lines, secondary, pigments)
 
 func _tab(title: String) -> VBoxContainer:
 	var body := VBoxContainer.new()

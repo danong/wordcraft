@@ -1,7 +1,7 @@
 extends RefCounted
 
 const BOOK := preload("res://assets/DejaVuSerif.ttf")
-const BRUSH := preload("res://assets/brush.png")
+const GOLD := Color("#ffce38")
 const BLOOM := preload("res://assets/bloom.png")
 static var still := false
 const FONT := preload("res://assets/DejaVuSansMono.ttf")
@@ -17,19 +17,19 @@ const TRACK := Color("#727569")
 const ACCENT := Color("#166457")
 const WORD := Color("#895716")
 const DANGER := Color("#a33527")
-const POISON := Color("#53691f")
-const BURN := Color("#b34812")
-const SLOW := Color("#245d91")
-const STUN := Color("#62448c")
+const POISON := Color("#50751c")
+const BURN := Color("#ca490f")
+const SLOW := Color("#1d60ae")
+const STUN := Color("#7040a1")
 const KNOCKBACK := Color("#87501b")
-const LIGHTNING := Color("#906306")
-const WET := Color("#146782")
+const LIGHTNING := Color("#ac7100")
+const WET := Color("#00798e")
 const OIL := Color("#745330")
-const BLEED := Color("#a32949")
+const BLEED := Color("#b51e48")
 const PULL := Color("#814080")
 const BEAM := Color("#006963")
 const AREA := Color("#485593")
-const MODIFIER := Color("#883866")
+const MODIFIER := Color("#a12c79")
 
 static func effect_color(effect: String) -> Color:
 	match effect:
@@ -70,7 +70,9 @@ static func status_glyph(effect: String) -> String:
 static func tower_color(definition: TowerDefinition) -> Color:
 	if definition.behaviors.is_empty():
 		return INK
-	var behavior := definition.behaviors[0]
+	return behavior_color(definition.behaviors[0])
+
+static func behavior_color(behavior: GameplayBehavior) -> Color:
 	var effect := MechanicPresentation.behavior_effect(behavior)
 	if effect != "physical":
 		return effect_color(effect)
@@ -233,10 +235,19 @@ static func button(parent: Container, caption: String, callback: Callable) -> Bu
 		control.pressed.connect(callback)
 	parent.add_child(control)
 	if caption in ["Start wave", "Next Challenge", "Start", "Resume", "Start official attempt…", "Start practice"]:
-		for state in ["normal", "hover", "pressed"]:
-			control.add_theme_stylebox_override(state, wash(1.0, INK if state == "normal" else ACCENT))
-		for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-			control.add_theme_color_override(state, Color.WHITE)
+		var rule := style(Color.TRANSPARENT, ACCENT)
+		rule.set_border_width_all(0)
+		control.add_theme_stylebox_override("normal", rule)
+		control.draw.connect(func() -> void:
+			if not control.disabled:
+				var face := control.get_theme_font("font")
+				var size := control.get_theme_font_size("font_size")
+				var width := face.get_string_size(control.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+				var center := Vector2(control.size.x / 2, control.size.y / 2 + 12)
+				var half := Vector2(minf(width / 2 + 4, control.size.x / 2), 0)
+				control.draw_line(center - half, center + half, ACCENT, 2))
+		control.add_theme_font_override("font", DISPLAY)
+		control.add_theme_color_override("font_color", ACCENT)
 	return control
 
 static func menu_panel(screen: Control, title: String, width: float = 320.0) -> VBoxContainer:
@@ -286,22 +297,19 @@ static func command_button(parent: Container, caption: String, callback := Calla
 	return control
 
 static func chapter(row: Button, numeral: String) -> void:
-	var mark := TextureRect.new()
-	mark.texture = BRUSH
-	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var mark := Control.new()
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.show_behind_parent = true
 	row.add_child(mark)
 	mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mark.modulate = Color(ACCENT, 0)
-	mark.pivot_offset.y = 24
-	row.mouse_entered.connect(func() -> void:
-		if row.disabled:
-			return
-		mark.modulate.a = 0.22
-		if not still:
-			mark.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(mark, "scale", Vector2.ONE, 0.16).from(Vector2(0.36, 0.6)))
-	row.mouse_exited.connect(func() -> void: mark.modulate.a = 0)
+	row.mouse_entered.connect(mark.queue_redraw)
+	row.mouse_exited.connect(mark.queue_redraw)
+	row.focus_entered.connect(mark.queue_redraw)
+	row.focus_exited.connect(mark.queue_redraw)
+	mark.draw.connect(func() -> void:
+		if row.has_focus() or (row.is_hovered() and not row.disabled):
+			var width := row.get_theme_font("font").get_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+			mark.draw_style_box(wash(0.44 if row.has_focus() else 0.26), Rect2(62, 10, width + 16, 29)))
 	row.draw.connect(func() -> void:
 		var tint := TRACK if row.disabled else WORD
 		row.draw_string(BOOK, Vector2(12, 30), numeral, HORIZONTAL_ALIGNMENT_RIGHT, 32, 16, tint)
@@ -323,16 +331,43 @@ static func stock() -> StyleBoxFlat:
 	box.shadow_color = Color(INK, 0.12)
 	return box
 
-static func wash(alpha: float, tint := ACCENT) -> StyleBoxTexture:
-	var box := StyleBoxTexture.new()
-	box.texture = BRUSH
-	box.modulate_color = Color(tint, alpha)
+class Marker extends StyleBox:
+	var pigment: Color
+
+	func _draw(canvas: RID, rect: Rect2) -> void:
+		var left := rect.position.x
+		var right := rect.end.x
+		var y := rect.get_center().y
+		var h := minf(8, rect.size.y * 0.29)
+		if rect.size.x < 8 or h < 1:
+			return
+		var points := PackedVector2Array([
+			Vector2(left, y+h), Vector2(left+3, y-h+1),
+			Vector2(right, y-h-1), Vector2(right-2, y+h-1)])
+		RenderingServer.canvas_item_add_polygon(canvas, points, PackedColorArray([pigment]))
+
+static func highlight(label_node: Label, pigment: Color) -> void:
+	var mark := Control.new()
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.show_behind_parent = true
+	label_node.add_child(mark)
+	mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var stroke := wash(0.24, pigment)
+	mark.draw.connect(func() -> void:
+		var font := label_node.get_theme_font("font")
+		var size := label_node.get_theme_font_size("font_size")
+		var span := font.get_string_size(label_node.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+		var width := minf(mark.size.x, span.x)
+		var x := (mark.size.x - width) * label_node.horizontal_alignment * 0.5
+		mark.draw_style_box(stroke, Rect2(x-3, 0, width+6, mark.size.y)))
+
+static func wash(alpha: float, tint := GOLD) -> StyleBox:
+	var box := Marker.new()
+	box.pigment = Color(tint, alpha)
 	box.content_margin_left = 10
 	box.content_margin_right = 10
 	box.content_margin_top = 5
 	box.content_margin_bottom = 5
-	box.expand_margin_left = 4
-	box.expand_margin_right = 4
 	return box
 
 # Each plate pairs a pigment with a rotational woodcut. The miniature
@@ -409,6 +444,8 @@ static func printed_card(parent: Container, id: String, description: String, act
 		emblem(card, id, Vector2(card.size.x / 2, 40), 19)
 		card.draw_line(Vector2(12, 96), Vector2(card.size.x - 12, 96), Color(ink, 0.45)))
 	var caption := label(id, 18, ink)
+	if not locked:
+		highlight(caption, ink)
 	var detail := label(description, 15, MUTED if locked else INK)
 	var footer := label(foot, 13, MUTED if locked else ACCENT)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

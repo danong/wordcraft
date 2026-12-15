@@ -203,7 +203,7 @@ func _check_application() -> void:
 	_check(app.screen == Main.Screen.MENU, "Back closes Daily Challenge")
 	_press(app, "Collection")
 	_check(app.screen == Main.Screen.DICTIONARY and app.dictionary_screen._rows.item_count == 0
-		and app.dictionary_screen._details.text.contains("fill your Dictionary"), "Dictionary opens with an empty collection")
+		and app.dictionary_screen._details.text == "No discoveries", "Dictionary opens with an empty collection")
 	_escape(app)
 	_check(app.screen == Main.Screen.MENU, "Escape closes Dictionary")
 	_press(app, "Statistics")
@@ -372,9 +372,12 @@ func _check_alternate_level() -> void:
 		await RenderingServer.frame_post_draw
 		var image := game.get_viewport().get_texture().get_image()
 		_check(image.save_png(screenshot) == OK, "Alternate screenshot saved")
+	_check(UI.effect_color("burn") != UI.effect_color("oil"), "Burn and oil use distinct inks")
 	for wave: int in range(1, 3):
+		_check(game.rack_view.modulate.a == 1.0, "Construction returns to full ink between waves")
 		_check(not game.wave_button.disabled, "Wave button enables between waves")
 		game.wave_button.pressed.emit()
+		_check(game.rack_view.modulate.a < 1.0, "Construction recedes during combat")
 		_check(game.phase_label.text.begins_with("DEFEND") and game.phase_label.text.contains("WAVE %02d/02" % wave),
 			"Scene displays the active configured wave")
 		for tick: int in 2500:
