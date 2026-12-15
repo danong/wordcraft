@@ -24,9 +24,14 @@ else
 TEST_GAME_LINT_DEP = lint
 endif
 
+ifneq ($(strip $(CF_PAGES)),)
+lint:
+	@echo 'Skipping lint on Cloudflare Pages'
+else
 lint:
 	@$(PYTHON) -m unittest discover -s scripts -p 'test_*.py'
 	@$(PYTHON) scripts/check_gdlint.py
+endif
 
 import:
 	@$(GODOT_LOCAL) --headless --path . --editor --import
