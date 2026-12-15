@@ -16,6 +16,14 @@ TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_
 
 .PHONY: composition-audit generation-report generation-screenshot import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync lint
 
+# Cloudflare Pages sets CF_PAGES in its build environment. Keep lint in local
+# test runs, but don't make Pages builds depend on developer lint tooling.
+ifneq ($(strip $(CF_PAGES)),)
+TEST_GAME_LINT_DEP =
+else
+TEST_GAME_LINT_DEP = lint
+endif
+
 lint:
 	@$(PYTHON) -m unittest discover -s scripts -p 'test_*.py'
 	@$(PYTHON) scripts/check_gdlint.py
@@ -46,7 +54,7 @@ test-catalog:
 	@$(PYTHON) tools/semantic/test_playable_v2.py
 	@$(PYTHON) tools/semantic/generate.py --check
 
-test-game: lint import
+test-game: $(TEST_GAME_LINT_DEP) import
 	@set -e; for suite in $(if $(TEST),$(TEST),$(TEST_SUITES)); do \
 		echo "Running $$suite"; \
 		$(GODOT_LOCAL) --headless --path . --script "tests/$$suite.gd"; \
