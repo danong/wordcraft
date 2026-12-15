@@ -1,5 +1,9 @@
 # Wordcraft — Design philosophy
 
+## Copy policy
+
+Default to no additional text. Do not introduce subtitles, secondary labels, decorative metadata, instructional sentences, redundant descriptions, or contextual coaching without explicit authorization. Prefer functional labels, mechanical values, validation errors, and visual affordances. Follow these conventions when changing any screen.
+
 Wordcraft is a printed strategy game. A dictionary title page opens onto a tactical map, a rack of letter tiles and a column of reference notes. Its mechanical depth should exceed its visual complexity.
 
 **Restrained at rest, expressive in motion.**
@@ -39,7 +43,7 @@ Wet ink is transient. Dry ink persists. Draw word connections as the tile lands,
 
 On the Web a coarse primary pointer selects a 560 × 630 logical minimum with expanding aspect. Use the browser’s contained viewport and Godot canvas resizing. Fit the whole board above the tray in portrait and to its left in landscape. Keep the same rack and selection through rotation. The inspector covers the tray, leaving the map available for retargeting.
 
-Tap rack tiles in order. Tap a drafted letter to return it or Clear to start over. Choose a wildcard from the letter grid. With a valid draft, tap a cell to preview placement, then Place. For upgrades tap a tower and a slot, then Install or Replace. Close returns to the draft. Tap a tower without a draft to inspect it. Tap underlined mechanics and passive marks for explanations. Use Start for each wave and Pause before leaving the tab.
+Compose with rack tiles in order. Return a drafted letter by selecting it. Select a wildcard from the letter grid. Select a board cell to preview placement, then confirm with Place. For upgrades, select a tower and slot, then confirm with Install or Replace. Close preserves the draft. Select a tower without a draft to inspect it. Select underlined mechanics and passive marks to open their details.
 
 ## Campaign navigation
 

@@ -16,7 +16,7 @@ Install Godot 4.7.1 and GNU Make. Run `make run` for the native game or open `pr
 - **Reroll** costs two coins the first time each build phase and five thereafter. Start with two coins and earn two more per cleared wave. Tower earnings are capped per wave. Hover over COINS for limits. Income towers can fund additional purchases, including rack expansion. **Start wave** sends enemies along the marked routes. Speed can be doubled during combat.
 - Spend letters between waves. A cleared wave replenishes the rack. Hold the core through every wave to win. Use **Pause** or Escape after clearing the draft and selection to open the pause menu. **Restart run** replays the same seed.
 
-The playable dictionary covers everyday English. Unclassified words use standard towers, and figurative or ambiguous senses can yield surprising specialized towers. Play with keyboard and mouse on desktop or tap tiles on a recent iPhone or Pixel. Tap a cell to preview the word, then Place. To upgrade, compose the word, tap a tower and choose a slot before confirming.
+The playable dictionary covers everyday English. Unclassified words use standard towers, and figurative or ambiguous senses can yield surprising specialized towers. Play with keyboard and mouse on desktop or touch on a recent iPhone or Pixel.
 
 ## Verify and export
 

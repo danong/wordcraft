@@ -51,6 +51,7 @@ var _slide: Tween
 var _confirm: Button
 var _card_open := false
 var _slide_progress := 1.0
+var _last_touch_ms := -1000
 
 func _draw() -> void:
 	if not board or not board.is_inside_tree():
@@ -453,11 +454,6 @@ func _refresh() -> void:
 	reroll_button.disabled = not session.can_reroll()
 	reroll_button.tooltip_text = "Need %d more coins" % (cost - session.coins) if session.coins < cost else ""
 	rack_view.refresh()
-	if UI.phone and note.text.is_empty() and session.towers.is_empty() and session.can_build() and session.config != null:
-		if rack_view.candidate.is_empty() and session.rack.begins_with(session.config.opening):
-			note.text = "Tap letters to spell " + session.config.opening
-		elif session.word_error(rack_view.candidate).is_empty():
-			note.text = "Tap a cell to place " + rack_view.candidate
 	_update_hover()
 
 func _update_hover() -> void:
@@ -601,8 +597,6 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		if not event.is_action("pause"):
 			rack_view.compose(event)
-	elif UI.phone:
-		return
 	elif event is InputEventMouseMotion:
 		var next_cell := board.cell_at(board.get_local_mouse_position())
 		if next_cell != hovered:
@@ -610,7 +604,7 @@ func _input(event: InputEvent) -> void:
 			upgrade_slot = -1
 			_update_hover()
 
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not UI.phone:
 		_board_click(board.cell_at(board.get_local_mouse_position()))
 
 func _dismiss() -> void:
@@ -620,14 +614,31 @@ func _dismiss() -> void:
 	_refresh()
 
 func _touch_board(event: InputEvent) -> void:
-	if not accepting_input or shop.popup != null or not event is InputEventScreenTouch:
+	if not accepting_input or shop.popup != null:
 		return
-	if event.pressed or event.canceled or event.index != 0 or not Rect2(Vector2.ZERO, board.size).has_point(event.position):
+	var point: Vector2
+	if event is InputEventScreenTouch:
+		if event.pressed or event.canceled or event.index != 0:
+			return
+		point = event.position
+	elif event is InputEventMouseButton:
+		if not UI.phone or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if Time.get_ticks_msec() - _last_touch_ms < 500:
+			return
+		point = board.get_local_mouse_position()
+	else:
 		return
-	hovered = board.cell_at(event.position)
+	if not Rect2(Vector2.ZERO, board.size).has_point(point):
+		return
+	if event is InputEventScreenTouch:
+		_last_touch_ms = Time.get_ticks_msec()
+	hovered = board.cell_at(point)
+	if hovered.x < 0:
+		return
 	selected = session.tower_at(hovered)
 	upgrade_slot = -1
-	_update_hover()
+	_board_click(hovered)
 
 func _choose_slot(slot: int) -> void:
 	_preview_slot(slot)
