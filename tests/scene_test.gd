@@ -40,6 +40,7 @@ func _check_coverage() -> void:
 
 func _run() -> void:
 	_check_coverage()
+	_check_completion_sheet()
 	await _check_production_previews()
 	if not OS.get_environment("WORDCRAFT_COMPOSITION_SCREENSHOTS").is_empty():
 		quit(failures)
@@ -341,7 +342,7 @@ func _check_application() -> void:
 	_press(app, "New run")
 	var retained := app.session
 	app.seed_selection._validate("FIRESTORMS")
-	_check(app.seed_selection._details.text == "10 letters  /  15 pts  /  10 waves",
+	_check(app.seed_selection._details.text == "15 pts  /  10 waves",
 		"Seed selection lists length, score and campaign length")
 	_escape(app)
 	_check(app.screen == Main.Screen.MENU and app.session == retained, "Cancelling Begin retains the unfinished run")
@@ -395,7 +396,7 @@ func _check_alternate_level() -> void:
 			if not game.combat.active:
 				break
 	_check(game.phase_label.text == "VICTORY     WAVE 02/02     CORE 02/09"
-		and game.note.text == "Victory. Core held for all 2 waves.", "Scene displays configured victory and remaining core")
+		and game.note.text.is_empty(), "Scene displays configured victory and remaining core")
 	_check(app.screen == Main.Screen.COMPLETION, "Victory opens campaign completion")
 	_press(app, "Replay seed")
 	game = app.campaign
@@ -819,8 +820,9 @@ func _check_progression() -> void:
 		app.campaign.wave_button.pressed.emit()
 		run.combat._spawn_remaining = 0
 		run.step()
-	_check(app.screen == Main.Screen.COMPLETION and app.lifecycle.changes.size() == 3
-		and app.lifecycle.changes.has("Mastered   TEA") and app.lifecycle.changes.has("Passive   + Workshop"),
+	_check(app.screen == Main.Screen.COMPLETION and app.lifecycle.changes.previous_level == 1
+		and app.lifecycle.changes.level == 2 and app.lifecycle.changes.limit == 4
+		and app.lifecycle.changes.mastered == ["TEA"] and app.lifecycle.changes.passives == ["Workshop"],
 		"Victory announces mastery, advancement and the passive")
 	_press(app, "Replay Seed")
 	_check(app.session.rack == original and app.session.config == run.config, "Replay freezes loadout after advancement")
@@ -857,7 +859,43 @@ func _check_progression() -> void:
 		app.campaign.wave_button.pressed.emit()
 		run.combat._spawn_remaining = 0
 		run.step()
-	_check(app.lifecycle.changes.size() == 1 and app.lifecycle.changes.has("Mastered   RAT"), "Earlier victories master without leveling")
+	_check(app.lifecycle.changes.previous_level == app.lifecycle.changes.level and app.lifecycle.changes.mastered == ["RAT"], "Earlier victories master without leveling")
 	_press(app, "Next Challenge")
 	_check(app.seed_selection.passive.text == "Workshop", "Last passive remains selected")
 	app.free()
+
+func _check_completion_sheet() -> void:
+	var still := UI.still
+	UI.still = true
+	var result := {"result": "won", "seed": "SPURRING", "cleared": 8, "length": 8,
+		"core": 10, "initial": 10, "score": 11, "slots": 5, "towers": 4}
+	var rewards := Progression.Changes.new()
+	rewards.previous_level = 6
+	rewards.level = 7
+	rewards.limit = 9
+	rewards.mastered.append("SPURRING")
+	for first in [true, false]:
+		var sheet := CenterContainer.new()
+		root.add_child(sheet)
+		Main.Completion.populate(sheet, result, PackedStringArray(["FIRE", "STORM"]),
+			quit, quit, quit, rewards)
+		var labels := PackedStringArray()
+		for label: Label in sheet.find_children("*", "Label", true, false):
+			labels.append(label.text)
+		_check(labels.count("SPURRING") == 1 and labels.has("MASTERED") == first
+			and labels.has("LEVEL VI → VII") == first, "Only first mastery announces rewards")
+		var toggle: Button
+		for button: Button in sheet.find_children("*", "Button", true, false):
+			if button.text.begins_with("+2 discoveries"):
+				toggle = button
+		_check(toggle != null, "Discovery count is interactive")
+		if toggle:
+			var list := toggle.get_parent().get_child(toggle.get_index() + 1)
+			_check(not list.visible, "Discoveries start collapsed")
+			toggle.button_pressed = true
+			_check(list.visible and list.get_child(0).text == "FIRE\nSTORM", "Disclosure reveals discoveries")
+			toggle.button_pressed = false
+			_check(not list.visible, "Disclosure closes")
+		sheet.free()
+		rewards = Progression.Changes.new()
+	UI.still = still

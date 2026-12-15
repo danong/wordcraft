@@ -7,7 +7,7 @@ var session: GameSession
 var attempt: CampaignAttempt
 var profile: PlayerProfile
 var persistence: WordcraftPersistence
-var changes := PackedStringArray()
+var changes := Progression.Changes.new()
 var _initial: Progression
 
 func _init(run: GameSession, identity: CampaignAttempt, player: PlayerProfile, store: WordcraftPersistence) -> void:

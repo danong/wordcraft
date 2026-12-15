@@ -27,14 +27,13 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_limit = 10 if developer != null else _progress.limit
 	_rules = developer if developer != null else CampaignBalance.new()
 	var content := UI.menu_panel(self, "New Run", minf(430, get_viewport_rect().size.x - 72))
-	var title := "DEVELOPER" if developer != null else "LEVEL %02d" % _progress.level
-	var level := UI.label(title, 14, UI.WORD)
-	level.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	level.draw.connect(func() -> void:
-		level.draw_rect(Rect2(Vector2.ZERO, level.size).grow_individual(5, 3, 5, 3), UI.WORD, false))
-	content.add_child(level)
 	var row := HBoxContainer.new()
 	content.add_child(row)
+	var level := UI.label("DEVELOPER" if developer != null else "LEVEL " + UI.ROMAN[_progress.level], 14, UI.WORD)
+	UI.impression(row, level, UI.WORD, false)
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(space)
 	for length in range(3, _limit + 1):
 		_tier.add_item("%d letters" % length)
 	_tier.select(_limit - 3)
@@ -44,9 +43,10 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_entry.select_all_on_focus = true
 	_entry.add_theme_font_override("font", UI.DISPLAY)
-	_entry.add_theme_font_size_override("font_size", 24)
+	_entry.add_theme_font_size_override("font_size", 34)
 	_entry.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(_entry)
+	content.add_child(_entry)
+	_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.button(row, "Random", _randomize)
 	content.add_child(_details)
 	content.add_child(HSeparator.new())
@@ -55,8 +55,11 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	grid.add_theme_constant_override("h_separation", 24)
 	content.add_child(grid)
 	grid.add_theme_constant_override("v_separation", 8)
-	for field: OptionButton in [opening, passive]:
-		field.add_theme_font_override("font", UI.FONT)
+	for field: Control in [_entry, _tier, opening, passive]:
+		for state in ["normal", "disabled", "read_only"]:
+			field.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		if field != _entry:
+			field.add_theme_font_override("font", UI.FONT)
 		UI.ruled(field)
 	grid.add_child(UI.label("Opening word", 16))
 	grid.add_child(opening)
@@ -64,7 +67,9 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	opening.tooltip_text = "Master a seed to supply letters for challenges of the same length."
 	grid.add_child(UI.label("Passive", 16))
 	grid.add_child(passive)
-	content.add_child(_effect)
+	grid.add_child(Control.new())
+	_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	grid.add_child(_effect)
 	if _rules.wordplay:
 		var choices := _progress.unlocked.duplicate()
 		if developer != null:
@@ -101,9 +106,9 @@ func _options(control: OptionButton, values: Array[String], preferred: String) -
 func _describe(index: int) -> void:
 	var id := passive.get_item_text(index)
 	var pigment: Color = UI.PLATES[id][1]
-	passive.add_theme_color_override("font_disabled_color", UI.INK)
-	for state in ["normal", "disabled"]:
-		passive.add_theme_stylebox_override(state, UI.wash(0.19, pigment))
+	for state in ["font_color", "font_disabled_color"]:
+		passive.add_theme_color_override(state, pigment)
+	_effect.add_theme_color_override("font_color", pigment)
 	_effect.text = Passives.buff_entry(id, _rules)[0]
 
 func _validate(raw: String) -> void:
@@ -117,7 +122,7 @@ func _validate(raw: String) -> void:
 	_tier.select(word.length() - 3)
 	var preferred: String = _profile.openings.get(str(word.length()), "")
 	_options(opening, _progress.openings(word), opening.text if opening.text.length() == word.length() else preferred)
-	_details.text = "%d letters  /  %d pts  /  %d waves" % [word.length(), GameSession.score(word), word.length()]
+	_details.text = "%d pts  /  %d waves" % [GameSession.score(word), word.length()]
 	_details.add_theme_color_override("font_color", UI.ACCENT)
 
 func _randomize() -> void:

@@ -42,8 +42,9 @@ var preview_upgrade := false
 var upgrade_slot := -1
 var preview_words: Array[Dictionary] = []
 
-const CARD_WIDTH := 270.0
-const CARD_GUTTER := 28.0
+const TRAY_GAP := 24
+
+var _column_width: float
 
 var _card := VBoxContainer.new()
 var _stamp_area := Control.new()
@@ -98,16 +99,12 @@ func _show_card(active: bool) -> void:
 	_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_slide.tween_method(_set_slide, _slide_progress, target, 0.22)
 
-# Spend the extra horizontal margin on the map before widening the tray.
-func _right_edge() -> float:
-	return page.size.x + clampf((size.x - page.size.x) / 2 - 28, 0, CARD_WIDTH / 2 + CARD_GUTTER)
-
 func _set_slide(progress: float) -> void:
 	_slide_progress = progress
 	_card.visible = progress < 1.0
 	if UI.phone:
 		return
-	_card.position.x = lerpf(_right_edge() - CARD_WIDTH, size.x + 12, progress)
+	_card.position.x = lerpf(page.size.x - _column_width, size.x + 12, progress)
 
 func _ready() -> void:
 	page = VBoxContainer.new()
@@ -167,7 +164,7 @@ func _ready() -> void:
 	body.add_child(board)
 
 	var tray := BoxContainer.new()
-	tray.add_theme_constant_override("separation", 24)
+	tray.add_theme_constant_override("separation", TRAY_GAP)
 	var paper := UI.stock()
 	paper.bg_color = Color("#efe9d9")
 	paper.set_border_width_all(0)
@@ -228,7 +225,8 @@ func _ready() -> void:
 		inspector.slot_exited.connect(_exit_slot)
 		tray.add_child(VSeparator.new())
 	var sidebar := VBoxContainer.new()
-	sidebar.custom_minimum_size.x = 310
+	if UI.phone:
+		sidebar.custom_minimum_size.x = 310
 	sidebar.alignment = BoxContainer.ALIGNMENT_CENTER
 	sidebar.add_theme_constant_override("separation", 6)
 	tray.add_child(sidebar)
@@ -259,25 +257,28 @@ func _ready() -> void:
 	var fit_card := func() -> void:
 		if body.size.y < 40:
 			return
-		_card.size = Vector2(CARD_WIDTH, minf(inspector.content_height(), minf(body.size.y - 32, 410)))
-		_stamp_area.position = Vector2(_right_edge() - 122, _card.size.y + 42)
+		_card.size = Vector2(_column_width, minf(inspector.content_height(), minf(body.size.y - 32, 410)))
+		_card.position.y = clampf(board.position.y, 16, maxf(16, body.size.y - _card.size.y - 72))
+		_stamp_area.position = Vector2(page.size.x - 122, _card.position.y + _card.size.y + 26)
 	if not UI.phone:
 		inspector.content_changed.connect(fit_card)
 	var fit_board := func() -> void:
 		if body.size.y < 40:
 			return
-		var available := Vector2(_right_edge() - CARD_WIDTH - CARD_GUTTER, body.size.y - 32)
+		if not UI.phone:
+			_column_width = maxf(roundf(page.size.x * 0.30), actions.get_combined_minimum_size().x)
+			sidebar.custom_minimum_size.x = _column_width
+		var available := Vector2(page.size.x - _column_width - 2 * TRAY_GAP - 4, body.size.y - 32)
 		if UI.phone:
 			available = body.size - Vector2(16, 24)
 		board.fit(session.level.size, available)
 		board.size = board.custom_minimum_size
 		# Reserve the card edge even while hidden so a hover never moves its target.
-		board.position = ((body.size - board.size) / 2).round()
-		board.position.x = minf(board.position.x, available.x - board.size.x)
+		board.position = ((Vector2(available.x, body.size.y) - board.size) / 2).round()
 		if UI.phone:
+			board.position.x += 8
 			queue_redraw()
 			return
-		_card.position.y = 16
 		fit_card.call()
 		_set_slide(_slide_progress)
 		queue_redraw()
@@ -400,15 +401,11 @@ func _physics_process(delta: float) -> void:
 		if session.step():
 			if combat.outcome != "lost" and not reduced_motion:
 				board.feedback.clear_time = 0.48
+			note.text = ""
 			if combat.outcome.is_empty():
-				note.text = ""
 				selected = null
 				upgrade_slot = -1
 				print("WORDCRAFT_CLEARED ", combat.wave, " RACK ", session.rack.length())
-			elif combat.outcome == "won":
-				note.text = "Victory. Core held for all %d waves." % session.level.wave_count
-			else:
-				note.text = "Defeat. The core fell."
 			_refresh()
 			break
 	if combat.core < previous_core and not reduced_motion:
@@ -462,8 +459,10 @@ func _update_phase() -> void:
 			session.level.wave_count, combat.core, session.level.initial_core]
 
 func _draw_card(card: Control) -> void:
-	card.draw_style_box(UI.stock(), Rect2(Vector2.ZERO, card.size).grow(10))
-	card.draw_line(Vector2(-10, -9), Vector2(card.size.x + 10, -9), UI.ACCENT, 2)
+	var stock := UI.stock()
+	stock.bg_color = Color("#fff2d9")
+	card.draw_style_box(stock, Rect2(Vector2.ZERO, card.size).grow(10))
+	card.draw_line(Vector2(-5, 1), Vector2(-5, card.size.y + 6), Color(UI.DANGER, 0.52))
 
 func _refresh() -> void:
 	_update_phase()

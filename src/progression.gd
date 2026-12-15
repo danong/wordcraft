@@ -51,14 +51,22 @@ func openings(word: String) -> Array[String]:
 		options.append(word)
 	return options
 
-func changes(after: Progression) -> PackedStringArray:
-	var lines := PackedStringArray()
+class Changes:
+	var mastered: Array[String] = []
+	var passives: Array[String] = []
+	var previous_level: int
+	var level: int
+	var limit: int
+
+func changes(after: Progression) -> Changes:
+	var rewards := Changes.new()
+	rewards.previous_level = level
+	rewards.level = after.level
+	rewards.limit = after.limit
 	for word in after.mastered:
 		if word not in mastered:
-			lines.append("Mastered   " + word)
-	if after.level > level:
-		lines.append("Level %d   /   %d letters unlocked" % [after.level, after.limit])
+			rewards.mastered.append(word)
 	for id in after.unlocked:
 		if id not in unlocked:
-			lines.append("Passive   + " + id)
-	return lines
+			rewards.passives.append(id)
+	return rewards

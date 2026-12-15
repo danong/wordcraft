@@ -62,24 +62,37 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 		for index in range(selected.upgrades.size()):
 			var upgrade := selected.upgrades[index]
 			var button := Button.new()
-			var slot := Palette.style(Color.TRANSPARENT, Palette.LINE)
-			slot.set_border_width_all(0)
-			slot.border_width_top = 1
+			var ink := Palette.ACCENT if upgrade == null else Palette.WORD
+			var slot := Palette.style(Palette.SURFACE, ink)
+			slot.set_content_margin_all(3)
+			slot.border_width_bottom = 3
 			button.add_theme_font_override("font", Palette.FONT)
-			button.add_theme_font_size_override("font_size", 15 if Palette.phone else 14)
-			if upgrade != null:
-				slot.set_border_width_all(1)
-				slot.border_color = Palette.ACCENT
-				slot.bg_color = Color(Palette.ACCENT, 0.05)
-				button.add_theme_color_override("font_color", Palette.ACCENT)
-				button.add_theme_color_override("font_disabled_color", Palette.ACCENT)
+			button.add_theme_font_size_override("font_size", 21 if upgrade == null else 14)
+			button.add_theme_color_override("font_color", ink)
+			button.add_theme_color_override("font_disabled_color", Palette.MUTED)
 			button.add_theme_stylebox_override("normal", slot)
-			button.add_theme_stylebox_override("disabled", slot)
+			button.add_theme_stylebox_override("disabled", Palette.style(Color.TRANSPARENT, Palette.LINE))
+			for state in ["hover", "pressed", "focus"]:
+				var active := Palette.style(Color(ink, 0.18), ink)
+				active.set_content_margin_all(3)
+				active.set_border_width_all(2)
+				button.add_theme_stylebox_override(state, active)
 			button.text = upgrade.word if upgrade != null else "+"
 			button.tooltip_text = upgrade.word if upgrade != null else "Empty slot"
+			if not upgrade_word.is_empty():
+				var action := "Replace " + upgrade.word if upgrade != null else "Install"
+				button.tooltip_text = action + " · " + upgrade_word
 			if not upgrade_word.is_empty() and not upgrade_error.is_empty():
 				button.tooltip_text = upgrade_error
 			button.disabled = not slot_actions or (not upgrade_word.is_empty() and not upgrade_error.is_empty())
+			if not button.disabled and not upgrade_word.is_empty():
+				slot.bg_color = ink
+				button.add_theme_color_override("font_focus_color", Palette.SURFACE)
+				button.add_theme_color_override("font_color", Palette.SURFACE)
+				button.add_theme_color_override("font_hover_color", ink)
+				button.add_theme_color_override("font_pressed_color", ink)
+			if not button.disabled:
+				button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.size_flags_stretch_ratio = 1.0
 			button.clip_text = true
@@ -222,6 +235,7 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 		var prefix := "  + " if added_row and not added_behavior else "  "
 		var label := _label(grid, prefix + item[3], 14, color if added_row else Palette.MUTED)
 		var value := _label(grid, display, 13 if display.contains(" → ") else 14, color)
+		value.add_theme_font_override("font", Palette.FONT)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		if color != Palette.INK and not added_behavior:
 			Palette.highlight(value, Palette.effect_color(item[2] if not item[2].is_empty() else effect))

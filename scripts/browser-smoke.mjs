@@ -263,7 +263,8 @@ async function main() {
     };
     const editWord = async (index) => {
       await waitForLog('WORDCRAFT_SEED_SELECTION', index);
-      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
+      await nextFrame();
+      for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
       await nextFrame();
     };
     // Migrate a historical win in the disposable browser profile. Leave Continue intact.
@@ -367,6 +368,7 @@ async function main() {
         if (gameLogs.slice(completion).some(line => line.includes('WORDCRAFT_COMPLETION'))) break;
       }
       await waitForLog('WORDCRAFT_COMPLETION', completion);
+      await delay(700);
       await capture('completion.png');
       await durableRecord('profile', data => Object.keys(data.campaigns).length === 1);
       if (errors.length) throw new Error(errors.join('\n'));
@@ -415,16 +417,17 @@ async function main() {
       await pressKey('Enter', 13);
       await editWord(advanced);
       await typeText('firestorms');
+      await nextFrame();
       await capture('campaign-start.png');
       const beginIndex = gameLogs.length;
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_READY FIRESTORMS', beginIndex);
       await capture('campaign-board.png');
 
-      // The right margin expands up to the space needed for the word card.
-      const margin = Math.min(163, (width / scale - 1120) / 2);
-      const cell = Math.min((766 + margin) / 16, (584 + 2 * extraHeight) / 12);
-      const firstX = Math.min(560 - 8 * cell, 794 + margin - 16 * cell);
+      // Center the map over the rack, leaving the same column as the tray actions.
+      const mapWidth = 1064 - Math.round(1064 * 0.30) - 52;
+      const cell = Math.min(mapWidth / 16, (584 + 2 * extraHeight) / 12);
+      const firstX = 28 + mapWidth / 2 - 8 * cell;
       const mapCell = (x, y) => [firstX + (x + 0.5) * cell, 367 + (y - 5.5) * cell];
       const enhanced = mapCell(11, 1); // FIRESTORMS places a reach tile at (11, 1).
       const placeIndex = gameLogs.length;
@@ -440,9 +443,9 @@ async function main() {
       await typeText('storm');
       await capture('campaign-upgrade-preview.png');
       if (screenshotPath) {
-        await move(810 + margin, 235);
+        await move(820, 235);
         await nextFrame();
-        await move(844 + margin, 231);
+        await move(840, 231);
         await delay(1000);
         await capture('campaign-stat-tooltip.png');
       }
@@ -533,6 +536,7 @@ async function main() {
       await editWord(replacementIndex);
       const replacementSeed = scenario === 'upgrades' ? 'AFTERIMAGE' : 'STONE';
       await typeText(replacementSeed.toLowerCase());
+      await nextFrame();
       await capture('replacement.png');
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementIndex);
@@ -612,7 +616,7 @@ async function main() {
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;
         await typeText('stone');
-        await click(335 - extraHeight * 0.8, 96 - extraHeight); // STONE cell (0, 0).
+        await click(28 + mapWidth / 2 - 4.5 * (584 + 2 * extraHeight) / 12, 96 - extraHeight); // STONE cell (0, 0).
         await waitForLog('WORDCRAFT_PLACED STONE', stoneIndex);
         const completionIndex = gameLogs.length;
         for (let wave = 1; wave <= 5; wave++) {
@@ -623,6 +627,7 @@ async function main() {
           if (gameLogs.slice(completionIndex).some((line) => line.includes('WORDCRAFT_COMPLETION'))) break;
         }
         await waitForLog('WORDCRAFT_COMPLETION', completionIndex);
+        await delay(700);
         await capture('campaign-completion.png');
         await durableRecord('profile', (data) => data.words.FIRE?.tower && data.words.STORM?.upgrade && data.words.STONE?.tower &&
           Object.values(data.campaigns).length === 2 && Object.values(data.campaigns).some(row => row.seed === 'STONE'));
@@ -662,7 +667,7 @@ async function main() {
         const shareIndex = gameLogs.length;
         // Exercise the selectable fallback under a denied clipboard write.
         await evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Clipboard denied')) } })");
-        await pressKey('Tab', 9, 8); // Shift+Tab from Next Challenge to Copy result.
+        for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9); // Replay, Main menu, Copy result.
         await pressKey('Enter', 13);
         await waitForLog('WORDCRAFT_SHARE SELECTED', shareIndex);
         await capture('daily-share.png');

@@ -254,7 +254,8 @@ static func button(parent: Container, caption: String, callback: Callable) -> Bu
 		control.add_theme_color_override("font_color", ACCENT)
 	return control
 
-static func menu_panel(screen: Control, title: String, width: float = 320.0) -> VBoxContainer:
+static func menu_panel(screen: Control, title: String, width: float = 320.0,
+		bounded := false) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	var box := stock()
 	box.set_border_width_all(0)
@@ -266,7 +267,7 @@ static func menu_panel(screen: Control, title: String, width: float = 320.0) -> 
 	box.content_margin_bottom = 20
 	panel.add_theme_stylebox_override("panel", box)
 	head_rule(panel, 0, box.border_color)
-	if phone:
+	if phone or bounded:
 		var scroll := ScrollContainer.new()
 		screen.add_child(scroll)
 		scroll.add_child(panel)
@@ -314,20 +315,37 @@ static func chapter(row: Button, numeral: String) -> void:
 	mark.draw.connect(func() -> void:
 		if row.has_focus() or (row.is_hovered() and not row.disabled):
 			var width := row.get_theme_font("font").get_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-			mark.draw_style_box(wash(0.44 if row.has_focus() else 0.26), Rect2(62, 10, width + 16, 29)))
+			mark.draw_style_box(wash(0.60) if row.has_focus() else wash(0.15, RULE),
+				Rect2(62, 10, width + 16, 29)))
 	row.draw.connect(func() -> void:
 		var tint := TRACK if row.disabled else WORD
-		row.draw_string(BOOK, Vector2(12, 30), numeral, HORIZONTAL_ALIGNMENT_RIGHT, 32, 16, tint)
-		var start := 82 + int(row.get_theme_font("font").get_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
-		if row.has_focus():
-			row.draw_circle(Vector2(4, 24), 4, ACCENT)
-			var length := float(row.get_meta("stroke", 1.0))
-			row.draw_line(Vector2(68, 41), Vector2(68 + (start - 80) * length, 39), ACCENT, 2, true))
-	row.focus_entered.connect(func() -> void:
-		if not still:
-			row.create_tween().tween_method(func(t: float) -> void:
-				row.set_meta("stroke", t)
-				row.queue_redraw(), 0.0, 1.0, 0.18))
+		row.draw_string(BOOK, Vector2(12, 30), numeral, HORIZONTAL_ALIGNMENT_RIGHT, 32, 16, tint))
+
+const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
+
+# Containers reset the transform of direct children during layout.
+static func impression(parent: Container, mark: Control, tint: Color, double: bool) -> void:
+	var mount := Control.new()
+	mount.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	parent.add_child(mount)
+	mount.add_child(mark)
+	mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fit := func() -> void: mount.custom_minimum_size = mark.get_combined_minimum_size()
+	mark.minimum_size_changed.connect(fit)
+	fit.call()
+	mark.rotation = -0.045
+	mark.pivot_offset = mark.size / 2
+	mark.resized.connect(func() -> void: mark.pivot_offset = mark.size / 2)
+	mark.draw.connect(func() -> void:
+		var frame := Rect2(Vector2.ZERO, mark.size).grow(4)
+		mark.draw_rect(frame, Color(tint, 0.84), false, 2.5, true)
+		if double:
+			mark.draw_rect(frame.grow(5), Color(tint, 0.65), false, 1.5, true)
+		for index in 31:
+			var x := fmod(index * 47.3, frame.size.x)
+			var y := frame.position.y if index % 2 else frame.end.y
+			mark.draw_line(Vector2(x, y), Vector2(x + 2, y), Color(SURFACE, 0.56), 1))
 
 # Keep rules attached to the typeset row as controls resize or wrap.
 static func ruled(row: Control, offset := 2.0) -> void:

@@ -46,6 +46,11 @@ func _ready() -> void:
 	header.add_child(_shuffle_button)
 
 	_tiles = _tile_row()
+	_tiles.draw.connect(func() -> void:
+		var well := Rect2(Vector2.ZERO, _tiles.size).grow(4)
+		_tiles.draw_rect(well, Color("#d9cfb9"))
+		_tiles.draw_line(well.position, Vector2(well.end.x, well.position.y), Color(UI.INK, 0.3), 2)
+		_tiles.draw_line(Vector2(well.position.x, well.end.y), well.end, UI.SURFACE, 2))
 
 	var composition := HBoxContainer.new()
 	composition.add_theme_constant_override("separation", 12)
@@ -228,8 +233,7 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 		if reserved:
 			box.bg_color = Color.TRANSPARENT
 			box.set_border_width_all(0)
-			box.border_width_bottom = 2
-			box.border_color = UI.GRID
+
 		elif state in ["normal", "hover"]:
 			box.shadow_size = 3 if state == "hover" else 2
 			box.shadow_offset = Vector2(1, 2)

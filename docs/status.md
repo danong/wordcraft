@@ -6,6 +6,8 @@ Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local t
 
 ## Presentation
 
+The static UI pass covers chapter focus, ruled registration fields, the shared battlefield and tray layout, and upgrade slips. Completion receives typed progression changes. Check a first mastery against a repeat win and a daily result. Discoveries expand from the count. Defeat uses a separate score record.
+
 The librarian’s desk pass shares printed head rules, warm stock, filed perk tabs and ruled records. Compare a saved victory in Statistics with its latest qualifying Mastery entry. On phones the discovery stamp shares the Close row, clear of the map. Check tile-edge upgrade marks against the board-word underline and compare the graph ruling in Build and Defend.
 
 Routes share a merged band. Hover and placement share coverage fills with matching auras while keeping a precise range outline. Check short drafts and scrolling upgrades on desktop and the tray-sized phone inspector.

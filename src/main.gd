@@ -275,7 +275,7 @@ func _show_menu() -> void:
 	UI.command_button(menu, "Settings", _show_settings)
 	var chapters := menu.find_children("*", "Button", false, false)
 	for i in chapters.size():
-		UI.chapter(chapters[i], ["I", "II", "III", "IV", "V", "VI"][i])
+		UI.chapter(chapters[i], UI.ROMAN[i + 1])
 	if _intro and _intro.is_valid():
 		menu.modulate.a = 0
 		_intro.tween_property(menu, "modulate:a", 1.0, 0.2)
