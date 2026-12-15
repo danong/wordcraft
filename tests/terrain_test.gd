@@ -2,7 +2,7 @@ extends SceneTree
 
 const Fixture := preload("res://tests/game_fixture.gd")
 const DefaultLevel := preload("res://src/default_level.gd")
-const Tile := LevelDefinition.Terrain
+const TILE := LevelDefinition.Terrain
 
 var failures := 0
 
@@ -26,19 +26,19 @@ func _check_tile_parameters() -> void:
 	for tile in LevelDefinition.ENHANCEMENTS:
 		var configuration := TowerConfiguration.resolve(definition, {}, [], tile)
 		var attack := configuration.behaviors[0]
-		var damage_multiplier := 2.0 if tile == Tile.DMG else 1.0
+		var damage_multiplier := 2.0 if tile == TILE.DMG else 1.0
 		_close(attack.parameters.damage, ordinary[0].parameters.damage * damage_multiplier, "Physical impact")
 		_close(attack.parameters_for("lightning").damage, ordinary[0].parameters.damage * damage_multiplier, "Lightning impact")
 		_close(attack.parameters.damage * attack.displacement_damage_scale, ordinary[0].parameters.damage, "Knockback input")
-		_close(attack.parameters.reach, ordinary[0].parameters.reach * (2.0 if tile == Tile.RNG else 1.0), "Attack reach")
+		_close(attack.parameters.reach, ordinary[0].parameters.reach * (2.0 if tile == TILE.RNG else 1.0), "Attack reach")
 		_close(attack.parameters.radius, ordinary[0].parameters.radius, "Attack radius")
-		_close(attack.parameters.interval, TowerConfiguration.MIN_INTERVAL if tile == Tile.SPD else ordinary[0].parameters.interval, "Capped attack interval")
+		_close(attack.parameters.interval, TowerConfiguration.MIN_INTERVAL if tile == TILE.SPD else ordinary[0].parameters.interval, "Capped attack interval")
 		for effect in ["poison", "burn", "bleed", "volatile", "oil"]:
-			var factor := 2.0 if (tile == Tile.DMG and effect != "oil") or (tile == Tile.PSN and effect == "poison") or (tile == Tile.BURN and effect == "burn") else 1.0
+			var factor := 2.0 if (tile == TILE.DMG and effect != "oil") or (tile == TILE.PSN and effect == "poison") or (tile == TILE.BURN and effect == "burn") else 1.0
 			_close(attack.parameters_for(effect).intensity, ordinary[0].parameters.intensity * factor, effect + " intensity")
 			_close(attack.parameters_for(effect).duration, ordinary[0].parameters.duration, effect + " duration")
 		var income := configuration.behaviors[1]
-		_close(income.parameters_for("coins").coin_amount, 4.0 if tile == Tile.GOLD else 2.0, "Coin payout")
+		_close(income.parameters_for("coins").coin_amount, 4.0 if tile == TILE.GOLD else 2.0, "Coin payout")
 		_close(income.parameters.interval, 1.0, "Income interval")
 		_close(configuration.behaviors[2].parameters.radius, 2.5, "Support radius")
 		_close(configuration.behaviors[2].parameters.intensity, 0.25, "Support strength")
@@ -52,19 +52,19 @@ func _check_tile_parameters() -> void:
 	var projectile := Fixture.attack_definition({})
 	var installed: Array[UpgradeDefinition] = [venom, Fixture.authored_upgrade("GOLDEN")]
 	var base := TowerConfiguration.resolve(projectile, {}, installed)
-	var poisoned := TowerConfiguration.resolve(projectile, {}, installed, Tile.PSN)
-	var golden := TowerConfiguration.resolve(projectile, {}, installed, Tile.GOLD)
+	var poisoned := TowerConfiguration.resolve(projectile, {}, installed, TILE.PSN)
+	var golden := TowerConfiguration.resolve(projectile, {}, installed, TILE.GOLD)
 	_close(poisoned.behaviors[0].parameters_for("poison").intensity,
 		base.behaviors[0].parameters_for("poison").intensity * 2, "Poison terrain doubles upgrade-added poison")
 	_close(golden.behaviors[1].parameters_for("coins").coin_amount,
 		base.behaviors[1].parameters_for("coins").coin_amount * 2, "Gold terrain doubles upgrade-added income")
 	var spread := Fixture.attack_definition({"effects": ["poison"], "modifier": "spread"})
 	var ordinary_spread := TowerConfiguration.resolve(spread, {}).behaviors[0]
-	var enhanced_spread := TowerConfiguration.resolve(spread, {}, [], Tile.PSN).behaviors[0]
+	var enhanced_spread := TowerConfiguration.resolve(spread, {}, [], TILE.PSN).behaviors[0]
 	_close(enhanced_spread.secondaries[0].parameters_for("poison").intensity,
 		ordinary_spread.secondaries[0].parameters_for("poison").intensity * 2, "Spread rate scales once")
 	var fast := Fixture.attack_definition({"interval": 0.5})
-	var tempo := TowerConfiguration.resolve(fast, {}, [], Tile.SPD)
+	var tempo := TowerConfiguration.resolve(fast, {}, [], TILE.SPD)
 	_close(tempo.behaviors[0].parameters.interval, 0.25, "Speed doubles uncapped frequency")
 	var amplified := tempo.with_support({"behavior_rate": 0.5, "attack_rate": 0.5})
 	_close(amplified.behaviors[0].parameters.interval, 0.125, "Speed multiplies incoming tempo")
@@ -79,7 +79,7 @@ func _check_tile_parameters() -> void:
 
 func _check_status_execution() -> void:
 	var defense := Fixture.attack_definition({"effects": ["poison", "burn", "stun", "root", "oil"], "duration": 8.0})
-	var tower := TowerInstance.new(Vector2i.ZERO, defense, Tile.DMG)
+	var tower := TowerInstance.new(Vector2i.ZERO, defense, TILE.DMG)
 	var attack := tower.configuration.behaviors[0]
 	var session := Fixture.create_session()
 	var path := session.level.route_at(0)
@@ -100,7 +100,7 @@ func _check_status_execution() -> void:
 func _check_prospective_resolution() -> void:
 	var level := LevelDefinition.create(Vector2i(8, 6),
 		[[Vector2i(0, 5), Vector2i(7, 5)]], DefaultLevel.waves(), 20, "FIRESTONE", 42,
-		{Vector2i(3, 0): Tile.DMG})
+		{Vector2i(3, 0): TILE.DMG})
 	var session := GameSession.new(level, Fixture.local_corpus(Fixture.WORDS + ["EXPLOSIVE", "VENOMOUS", "GOLDEN"]))
 	var cell := Vector2i(3, 0)
 	_check(Fixture.place(session, "AIM", Vector2i(1, 0)).is_empty(), "Place A")
@@ -135,7 +135,7 @@ func _check_prospective_resolution() -> void:
 	_check(session.upgrade("EXPLOSIVE", cell).is_empty(), "Install secondary upgrade")
 	var actual := tower.effective_configuration.behaviors[0]
 	_close(actual.parameters.damage, prospective.parameters.damage, "Installed upgrade matches preview")
-	var ordinary := TowerConfiguration.resolve(tower.definition, tower.bonuses, tower.upgrades, Tile.ORDINARY, tower.passives).with_support(tower.support_bonuses)
+	var ordinary := TowerConfiguration.resolve(tower.definition, tower.bonuses, tower.upgrades, TILE.ORDINARY, tower.passives).with_support(tower.support_bonuses)
 	_close(actual.secondaries[0].parameters.damage, ordinary.behaviors[0].secondaries[0].parameters.damage * 2.0, "Splash damage doubles once")
 	_close(actual.secondaries[0].parameters.radius, ordinary.behaviors[0].secondaries[0].parameters.radius, "Splash radius stays fixed")
 	_close(actual.secondaries[0].parameters.damage, prospective.secondaries[0].parameters.damage, "Installed secondary matches preview")

@@ -1,0 +1,205 @@
+{
+  "tool_version": "4.5.0",
+  "findings": {
+    "src/attack_delivery.gd": {
+      "max-line-length": 2
+    },
+    "src/balance.gd": {
+      "class-definitions-order": 18,
+      "max-line-length": 1
+    },
+    "src/behavior_execution.gd": {
+      "max-line-length": 7
+    },
+    "src/board_view.gd": {
+      "class-definitions-order": 5,
+      "max-line-length": 10
+    },
+    "src/board_words.gd": {
+      "max-line-length": 3
+    },
+    "src/campaign_completion.gd": {
+      "max-line-length": 1
+    },
+    "src/campaign_config.gd": {
+      "max-line-length": 3
+    },
+    "src/campaign_lifecycle.gd": {
+      "max-line-length": 1
+    },
+    "src/campaign_view.gd": {
+      "class-definitions-order": 3,
+      "max-line-length": 16,
+      "max-returns": 1
+    },
+    "src/combat.gd": {
+      "class-definitions-order": 15,
+      "max-line-length": 4
+    },
+    "src/combat_feedback.gd": {
+      "max-line-length": 2
+    },
+    "src/coverage_layer.gd": {
+      "class-definitions-order": 2
+    },
+    "src/daily_screen.gd": {
+      "max-line-length": 3
+    },
+    "src/default_level.gd": {
+      "max-line-length": 1
+    },
+    "src/dictionary_screen.gd": {
+      "class-definitions-order": 1,
+      "max-line-length": 5
+    },
+    "src/effect_resolution.gd": {
+      "max-line-length": 3
+    },
+    "src/enemy_status.gd": {
+      "class-definitions-order": 22
+    },
+    "src/gameplay_behavior.gd": {
+      "max-line-length": 2
+    },
+    "src/generated_routes.gd": {
+      "max-line-length": 3
+    },
+    "src/generated_terrain.gd": {
+      "max-line-length": 1
+    },
+    "src/level_definition.gd": {
+      "class-definitions-order": 2,
+      "function-arguments-number": 1,
+      "max-line-length": 10,
+      "max-returns": 1
+    },
+    "src/level_generator.gd": {
+      "max-line-length": 2
+    },
+    "src/local_records.gd": {
+      "max-line-length": 1,
+      "max-returns": 1
+    },
+    "src/main.gd": {
+      "class-definitions-order": 13,
+      "max-line-length": 12
+    },
+    "src/mechanic_presentation.gd": {
+      "max-line-length": 28
+    },
+    "src/persistence.gd": {
+      "class-definitions-order": 8,
+      "max-line-length": 17,
+      "max-returns": 1
+    },
+    "src/playable_corpus.gd": {
+      "class-definitions-order": 2,
+      "max-line-length": 3
+    },
+    "src/player_profile.gd": {
+      "max-line-length": 6,
+      "max-returns": 1
+    },
+    "src/progression.gd": {
+      "max-line-length": 1
+    },
+    "src/rack_view.gd": {
+      "max-line-length": 10
+    },
+    "src/resolved_behavior.gd": {
+      "max-line-length": 1
+    },
+    "src/seed_selection.gd": {
+      "class-definitions-order": 2,
+      "max-line-length": 3
+    },
+    "src/semantic_catalog.gd": {
+      "max-line-length": 1
+    },
+    "src/semantic_catalog_v2.gd": {
+      "max-line-length": 19,
+      "max-returns": 3
+    },
+    "src/session.gd": {
+      "class-definitions-order": 9,
+      "max-line-length": 17,
+      "max-public-methods": 1,
+      "max-returns": 1
+    },
+    "src/shop_view.gd": {
+      "class-definitions-order": 1,
+      "max-line-length": 8
+    },
+    "src/snapshot_values.gd": {
+      "max-line-length": 1
+    },
+    "src/statistics_screen.gd": {
+      "max-line-length": 6
+    },
+    "src/tower_configuration.gd": {
+      "max-line-length": 15
+    },
+    "src/tower_inspector.gd": {
+      "max-line-length": 10
+    },
+    "src/tower_instance.gd": {
+      "max-line-length": 2
+    },
+    "src/ui_theme.gd": {
+      "class-definitions-order": 28,
+      "max-line-length": 11
+    },
+    "src/upgrade_definition.gd": {
+      "max-line-length": 2
+    },
+    "src/word_knowledge.gd": {
+      "class-definitions-order": 1,
+      "max-line-length": 1
+    },
+    "tests/balance.gd": {
+      "max-line-length": 7
+    },
+    "tests/board_words_test.gd": {
+      "max-line-length": 3
+    },
+    "tests/catalog_test.gd": {
+      "max-line-length": 7,
+      "max-returns": 2
+    },
+    "tests/catalog_v2_test.gd": {
+      "max-line-length": 33,
+      "max-returns": 1
+    },
+    "tests/combat_test.gd": {
+      "max-line-length": 50
+    },
+    "tests/composition_audit.gd": {
+      "max-line-length": 22
+    },
+    "tests/game_fixture.gd": {
+      "class-definitions-order": 1,
+      "max-line-length": 2
+    },
+    "tests/generation_diagnostics.gd": {
+      "max-line-length": 2
+    },
+    "tests/generator_test.gd": {
+      "max-line-length": 18
+    },
+    "tests/persistence_test.gd": {
+      "max-line-length": 52
+    },
+    "tests/scene_test.gd": {
+      "max-line-length": 57
+    },
+    "tests/session_smoke.gd": {
+      "max-line-length": 4
+    },
+    "tests/session_test.gd": {
+      "max-line-length": 44
+    },
+    "tests/terrain_test.gd": {
+      "max-line-length": 33
+    }
+  }
+}

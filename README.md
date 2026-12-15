@@ -42,6 +42,8 @@ The Godot Compatibility renderer uses WebGL 2. The single-thread export loads wi
 
 The generated word list and semantic JSON ship with the game. Run `make corpus` with the existing CPU environment to regenerate the production V2 catalog. See [offline generation](tools/semantic/README.md) for uv setup, model and data versions, regeneration and inspection. See the [rules](docs/design.md), [architecture](docs/architecture.md), and [current status](docs/status.md) for development context.
 
+Run `uv tool install gdtoolkit==4.5.0` once to install the pinned GDScript linter, then use `make lint`. The gate uses gdlint defaults and checks `src/` and `tests/` against `.gdlint-baseline.json`; findings may decrease, but must not increase for any file and rule.
+
 ## Cloudflare
 
 Build with `make web`. For an existing static site, copy the contents of `build/web/` into its publish tree under `lexicon-td/` and use the site's normal deployment workflow. Keep the generated filenames together and link to `/lexicon-td/` with its trailing slash. For a standalone Cloudflare Pages project, upload `build/web/` as the project's asset directory. Check the resulting preview URL before promoting it. The build checks the 25 MiB per-file limit. [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)

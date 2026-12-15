@@ -14,7 +14,12 @@ GODOT_LOCAL = bash scripts/godot-local.sh "$(GODOT)"
 BROWSER_ARGS = --scenario=$(SCENARIO) --viewport=$(VIEWPORT) $(if $(SCREENSHOT),--screenshot="$(SCREENSHOT)")
 TEST_SUITES = session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test generator_test terrain_test persistence_test composition_audit
 
-.PHONY: composition-audit generation-report generation-screenshot import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync
+.PHONY: composition-audit generation-report generation-screenshot import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync lint
+
+lint:
+	@$(PYTHON) -m unittest discover -s scripts -p 'test_*.py'
+	@$(PYTHON) scripts/check_gdlint.py
+
 import:
 	@$(GODOT_LOCAL) --headless --path . --editor --import
 

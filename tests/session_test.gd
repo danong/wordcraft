@@ -315,9 +315,9 @@ func _alternate_campaign(session: GameSession) -> Array:
 	return trace
 
 func _test_balance() -> void:
-	var generator := preload("res://src/level_generator.gd")
-	var old := generator.generate("CAT", CampaignBalance.parse("original-v3")).level
-	var current := generator.generate("CAT", CampaignBalance.parse("development-v7")).level
+	var Generator := preload("res://src/level_generator.gd")
+	var old := Generator.generate("CAT", CampaignBalance.parse("original-v3")).level
+	var current := Generator.generate("CAT", CampaignBalance.parse("development-v7")).level
 	check(old.initial_core == 20 and current.initial_core == 10, "Versioned starting health")
 	for index in 3:
 		var wave := current.wave_at(index)

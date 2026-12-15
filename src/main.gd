@@ -558,8 +558,7 @@ func _choose_daily(challenge: DailyChallenge, official: bool) -> void:
 	if official:
 		var message := "Starting uses your one official attempt for %s UTC. You can resume from the menu." % challenge.date
 		if _active_attempt() != null:
-			message += "
-" + _replacement_message()
+			message += "\n" + _replacement_message()
 		_confirm("Start official attempt?", message, "Start official attempt", begin)
 	else:
 		_confirm_replacement("Start practice?", "Start practice", begin)

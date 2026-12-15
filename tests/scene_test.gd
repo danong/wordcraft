@@ -79,7 +79,7 @@ func _run() -> void:
 			_check(game.inspector._slots == slot_row and game.inspector._slots.get_child(1) == prior_slot,
 				"Preview keeps the slot controls in place")
 			var change := "%.1fs → %.1fs" % [tower.effective_configuration.behaviors[0].parameters.interval, game.session.preview_upgrade("CART", cell, 1).behaviors[0].parameters.interval]
-			_check(_label_color(game, change) == preload("res://src/ui_theme.gd").DANGER,
+			_check(_label_color(game, change) == UI.DANGER,
 				"A reduced interval is shown in coral")
 			_check(_has_label(game, "Interval")
 				and _has_label(game, change)
@@ -93,10 +93,10 @@ func _run() -> void:
 		game._refresh()
 		var installed := _slot_button(game, 1)
 		installed.mouse_entered.emit()
-		_check(_label_color(game, "%.1fs" % tower.effective_configuration.behaviors[0].parameters.interval) == preload("res://src/ui_theme.gd").ACCENT,
+		_check(_label_color(game, "%.1fs" % tower.effective_configuration.behaviors[0].parameters.interval) == UI.ACCENT,
 			"Hovering an installed upgrade highlights its contribution")
 		installed.mouse_exited.emit()
-		_check(_label_color(game, "%.1fs" % tower.effective_configuration.behaviors[0].parameters.interval) == preload("res://src/ui_theme.gd").INK,
+		_check(_label_color(game, "%.1fs" % tower.effective_configuration.behaviors[0].parameters.interval) == UI.INK,
 			"Leaving an installed upgrade clears its highlight")
 
 		Fixture.configure(game.session, "CART")
