@@ -252,6 +252,13 @@ func _ready() -> void:
 	reroll_button = UI.button(actions, "Reroll", _reroll)
 	shop_button = UI.button(actions, "Shop", shop.open)
 	shop_button.visible = session.level.balance.wordplay
+	var fit_card := func() -> void:
+		if body.size.y < 40:
+			return
+		_card.size = Vector2(CARD_WIDTH, minf(inspector.content_height(), minf(body.size.y - 32, 410)))
+		_stamp_area.position = Vector2(_right_edge() - 122, _card.size.y + 42)
+	if not UI.phone:
+		inspector.content_changed.connect(fit_card)
 	var fit_board := func() -> void:
 		if body.size.y < 40:
 			return
@@ -267,7 +274,7 @@ func _ready() -> void:
 			queue_redraw()
 			return
 		_card.position.y = 16
-		_card.size = Vector2(CARD_WIDTH, minf(available.y, 354))
+		fit_card.call()
 		_set_slide(_slide_progress)
 		queue_redraw()
 	body.resized.connect(fit_board)

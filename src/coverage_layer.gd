@@ -3,18 +3,23 @@ extends RefCounted
 # One mask per color. Write opaque spans, then tint the whole union once.
 # Rebuild only when the board or the sources change, never for hover or animation.
 var _dashed := false
+var _preview := Vector3.ZERO
 var _size: Vector2i
 var _circles: Array
 var texture: ImageTexture
 var edges: Array[PackedVector2Array] = []
 
-func update(size: Vector2i, circles: Array, dashed: bool) -> void:
-	if size == _size and circles == _circles and dashed == _dashed:
+func update(size: Vector2i, circles: Array, dashed: bool, preview := Vector3.ZERO) -> void:
+	if preview == _preview and size == _size and circles == _circles and dashed == _dashed:
 		return
+	_preview = preview
 	_size = size
 	_dashed = dashed
 	_circles = circles.duplicate()
-	texture = ImageTexture.create_from_image(_mask(size, circles))
+	var fill := circles
+	if preview.z > 0 and not circles.has(preview):
+		fill = circles + [preview]
+	texture = ImageTexture.create_from_image(_mask(size, fill))
 	edges.clear()
 	for circle: Vector3 in circles:
 		_outline(circle, dashed)

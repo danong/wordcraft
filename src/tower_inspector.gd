@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+signal content_changed
 signal slot_previewed(slot: int)
 signal slot_exited(slot: int)
 signal slot_chosen(slot: int)
@@ -19,6 +20,11 @@ var _draft := ""
 var _terrain := LevelDefinition.Terrain.ORDINARY
 var _enchantments: Array[Dictionary] = []
 
+
+func content_height() -> float:
+	var chrome := get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	return chrome + _tower.get_combined_minimum_size().y
+
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	_scroll = ScrollContainer.new()
@@ -32,6 +38,8 @@ func _ready() -> void:
 	_slots = HBoxContainer.new()
 	_slots.add_theme_constant_override("separation", 6)
 	add_child(_slots)
+	_tower.minimum_size_changed.connect(content_changed.emit)
+	minimum_size_changed.connect(content_changed.emit)
 	refresh(null, null, [])
 
 func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[Dictionary],
@@ -202,11 +210,9 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 					break
 		var prefix := "  + " if added_row and not added_behavior else "  "
 		var label := _label(grid, prefix + item[3], 15, color if added_row else Palette.MUTED)
-		if item[2] != "" and item[2] != effect and item[2] != "physical":
-			Palette.highlight(label, Palette.effect_color(item[2]))
 		var value := _label(grid, display, 13 if display.contains(" → ") else 14, color)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if color != Palette.INK:
+		if color != Palette.INK and not added_behavior:
 			Palette.highlight(value, Palette.effect_color(item[2] if not item[2].is_empty() else effect))
 		value.draw.connect(func() -> void:
 			var span := value.get_theme_font("font").get_string_size(value.text, HORIZONTAL_ALIGNMENT_LEFT, -1, value.get_theme_font_size("font_size"))

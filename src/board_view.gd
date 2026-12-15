@@ -11,6 +11,10 @@ const WORD_OFFSET := 14.0
 const Feedback := preload("res://src/combat_feedback.gd")
 const CoverageLayer := preload("res://src/coverage_layer.gd")
 var _coverage: Dictionary[Color, CoverageLayer] = {}
+var _track_level: Level
+var _tracks: Array[PackedVector2Array] = []
+var _band: ImageTexture
+var _fields: Dictionary[Color, CoverageLayer] = {}
 var feedback := Feedback.new()
 var _session: Session
 var _hovered := Vector2i(-1, -1)
@@ -124,9 +128,42 @@ func _draw_terrain() -> void:
 					Level.Terrain.BURN: pigment = Palette.BURN
 					Level.Terrain.PSN: pigment = Palette.POISON
 					Level.Terrain.RNG, Level.Terrain.SPD: pigment = Palette.ACCENT
-				_glyph(center + Vector2(0, -19), Level.terrain_label(tile), 10, pigment)
+				_glyph(center + Vector2(0, -20), Level.terrain_label(tile), 10, pigment)
+
+# Stamp round caps and axis-aligned spans into one opaque plate, including
+# shared branches. Phase changes only retint the finished impression.
+func _prepare_tracks() -> void:
+	_track_level = _session.level
+	_tracks.clear()
+	var caps := []
+	var spans: Array[Rect2i] = []
+	const HALF := 7
+	for index in _track_level.route_count:
+		var points := _track_level.route_at(index)
+		for i in points.size():
+			var point := _center(points[i])
+			points[i] = point
+			caps.append(Vector3(point.x, point.y, HALF))
+			if i > 0:
+				var span := Rect2i(Vector2i(points[i - 1]), Vector2i(point - points[i - 1])).abs()
+				spans.append(span.grow_individual(HALF, 0, HALF, 0)
+					if span.size.x == 0 else span.grow_individual(0, HALF, 0, HALF))
+		_tracks.append(points)
+	var mask := CoverageLayer._mask(Vector2i(_board_size), caps)
+	for span in spans:
+		mask.fill_rect(span, Color.WHITE)
+	_band = ImageTexture.create_from_image(mask)
 
 func _draw_tracks() -> void:
+	if _track_level != _session.level:
+		_prepare_tracks()
+	var active := _session.combat.active
+	draw_texture(_band, Vector2.ZERO,
+		Color(Palette.BURN, 0.13) if active else Color(Palette.WORD, 0.09))
+	var ink := Palette.INK if active else Palette.MUTED
+	ink = ink.lerp(Palette.ACCENT, feedback.clear_time * 2 if not reduced_motion else 0.0)
+	for track in _tracks:
+		draw_polyline(track, ink, 1.8, true)
 	var visited_edges: Dictionary = {}
 	var incoming: Dictionary[Vector2, int] = {}
 	var outgoing: Dictionary[Vector2, int] = {}
@@ -147,11 +184,6 @@ func _draw_tracks() -> void:
 			outgoing[before] = outgoing.get(before, 0) + 1
 			var start := _center(before)
 			var end := _center(after)
-			var active := _session.combat.active
-			var band := Color(Palette.BURN, 0.16) if active else Color(Palette.WORD, 0.105)
-			draw_line(start, end, band, 14, true)
-			var ink := Palette.INK if active else Palette.MUTED
-			draw_line(start, end, ink.lerp(Palette.ACCENT, feedback.clear_time * 2 if not reduced_motion else 0.0), 1.8, true)
 			if index % 3 == 2:
 				_arrow(start.lerp(end, 0.60), (end - start).normalized(), Palette.TRACK)
 	var entry_number := 0
@@ -160,7 +192,7 @@ func _draw_tracks() -> void:
 		entry_number += 1
 		draw_rect(Rect2(entry - Vector2(8, 8), Vector2(16, 16)), Palette.BG)
 		_arrow(entry, entries[cell], Palette.ACCENT)
-		_track_label(entry + Vector2(4, -17), "IN %02d" % entry_number, Palette.MUTED)
+		_track_label(entry + Vector2(4, -20), "IN %02d" % entry_number, Palette.MUTED)
 	for cell: Vector2 in incoming:
 		if incoming[cell] > 1 or outgoing.get(cell, 0) > 1:
 			draw_circle(_center(cell), 5.0, Palette.TRACK, true, -1.0, true)
@@ -179,7 +211,9 @@ func _draw_tracks() -> void:
 		_glyph(core, "C", 17, Palette.SURFACE)
 		var below := Vector2i(exit) + Vector2i.DOWN
 		var crowded := _session.level.terrain_at(below) in Level.ENHANCEMENTS
-		var label_offset := -20.0 if below.y >= _session.level.size.y or (crowded and exit.y > 0) else 20.0
+		var above := below.y >= _session.level.size.y or (crowded and exit.y > 0)
+		var label_offset := -23.0 if above else 23.0
+		label_offset = clampf(label_offset, 6 - core.y, _board_size.y - core.y - 6)
 		_track_label(core + Vector2(0, label_offset), "CORE", tint)
 
 func _track_label(spot: Vector2, caption: String, tint: Color) -> void:
@@ -231,6 +265,12 @@ func _draw_coverage() -> void:
 		for resolved in tower.configuration.behaviors:
 			if TowerConfiguration.is_support(resolved):
 				_add_circle(groups, Palette.ACCENT, spot, CELL * resolved.parameters.radius)
+	# Include the preview in the fill union, but keep its exact boundary independent.
+	var preview := Vector3.ZERO
+	if _preview_range > 0.0:
+		var center := _center(Vector2(_hovered))
+		preview = Vector3(center.x, center.y, CELL * _preview_range)
+		groups.get_or_add(_preview_ink, [])
 	for tint: Color in _coverage.keys():
 		if not groups.has(tint):
 			_coverage.erase(tint)
@@ -239,11 +279,14 @@ func _draw_coverage() -> void:
 		if not _coverage.has(tint):
 			_coverage[tint] = CoverageLayer.new()
 		var layer := _coverage[tint]
-		layer.update(Vector2i(_board_size), groups[tint], support)
-		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.11 if support else 0.085))
+		layer.update(Vector2i(_board_size), groups[tint], support,
+			preview if tint == _preview_ink else Vector3.ZERO)
+		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.055 if support else 0.042))
 		for edge in layer.edges:
-			draw_polyline(edge, Color(tint, 0.4 if support else 0.24), 1.4, true)
+			draw_polyline(edge, Color(tint, 0.28 if support else 0.19), 1.4, true)
 		for circle: Vector3 in groups[tint]:
+			if circle == preview and not support:
+				continue
 			var spot := Vector2(circle.x, circle.y)
 			if spot == _center(Vector2(_hovered)) or (_selected != null and spot == _center(Vector2(_selected.cell))):
 				_draw_source(spot, circle.z, tint, support)
@@ -275,13 +318,13 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var spot := _center(Vector2(tower.cell))
 	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
-	var tile := Rect2(spot - Vector2(17, 14), Vector2(34, 29))
+	var tile := Rect2(spot - Vector2(17, 13), Vector2(34, 27))
 	draw_rect(Rect2(tile.position + Vector2(1, 2), tile.size).grow(1), Color(Palette.INK, 0.15))
 	draw_rect(tile.grow_individual(0, 0, 0, 2), Palette.LINE.darkened(0.19))
 	draw_rect(tile, Palette.SURFACE.lerp(tint, 0.045))
 	draw_rect(tile, Color(tint, 0.66), false)
 	draw_line(tile.position + Vector2.ONE, tile.position + Vector2(33, 1), Color.WHITE)
-	draw_line(tile.position, tile.position + Vector2(0, 27), Color(tint, 0.34), 1.5)
+	draw_line(tile.position, tile.position + Vector2(0, tile.size.y), Color(tint, 0.34), 1.5)
 	if tower.cell == _stamp_cell and _spread < 1 and not reduced_motion:
 		Palette.bleed(self, spot, 12 + 17 * _spread, Color(tint, 0.32 * (1 - _spread)))
 		draw_line(tile.end - Vector2(34, 0), tile.end - Vector2(34 * (1 - _spread), 0), tint, 3)
@@ -293,7 +336,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 			draw_line(Vector2(x, spot.y - 11), Vector2(x, spot.y + 11), frame, 1.5, true)
 			draw_line(Vector2(x, spot.y - 11), Vector2(x - side * 4, spot.y - 11), frame, 1.5, true)
 			draw_line(Vector2(x, spot.y + 11), Vector2(x - side * 4, spot.y + 11), frame, 1.5, true)
-	var initial := spot
+	var initial := spot - Vector2(0, 1)
 	if feedback.flashes.has(tower.cell) and not reduced_motion:
 		var flash := feedback.flashes[tower.cell]
 		var strength := 1.0 - flash.age / 0.12
@@ -308,7 +351,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 		label_size -= 1
 	var width := FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
 	var label_tint := Palette.INK
-	draw_string(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 23), tower_word, HORIZONTAL_ALIGNMENT_LEFT, CELL - 4.0, label_size, label_tint)
+	draw_string(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 24), tower_word, HORIZONTAL_ALIGNMENT_LEFT, CELL - 4.0, label_size, label_tint)
 	var occupied := tower.upgrades.count(null) < tower.upgrades.size()
 	if occupied:
 		var marks := ""
@@ -317,7 +360,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 		var mark_width := FONT.get_string_size(marks, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		var mark_tint := Palette.ACCENT
 		mark_tint.a = 0.7
-		draw_string(FONT, spot + Vector2(-mark_width * 0.5, 14), marks, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, mark_tint)
+		draw_string(FONT, spot + Vector2(-mark_width * 0.5, 13), marks, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, mark_tint)
 	var enchantment_count := 0
 	for word: Dictionary in _session.board_words:
 		if word["members"].has(tower.cell):
@@ -326,16 +369,26 @@ func _draw_tower(tower: TowerInstance) -> void:
 		draw_circle(spot + Vector2(WORD_OFFSET, WORD_OFFSET), 3.0, Palette.WORD, true, -1.0, true)
 
 func _draw_fields(combat: CombatRuntime) -> void:
+	var groups := {}
 	for field: CombatRuntime.GroundField in combat.fields:
 		var effect := MechanicPresentation.behavior_effect(field.resolved.behavior)
-		var spot := _center(field.position)
-		var radius := CELL * field.resolved.parameters.radius
-		var tint := Palette.effect_color(effect)
-		tint.a = 0.12
-		Palette.bleed(self, spot, radius, tint)
-		tint.a = 0.65
-		_draw_ring(spot, radius, tint)
-		_glyph(spot + Vector2(0, 18), Palette.status_glyph(effect), 16, tint)
+		_add_circle(groups, Palette.effect_color(effect), _center(field.position),
+			CELL * field.resolved.parameters.radius)
+	for tint: Color in _fields.keys():
+		if not groups.has(tint):
+			_fields.erase(tint)
+	for tint: Color in groups:
+		if not _fields.has(tint):
+			_fields[tint] = CoverageLayer.new()
+		var layer := _fields[tint]
+		layer.update(Vector2i(_board_size), groups[tint], true)
+		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.13))
+		for edge in layer.edges:
+			draw_polyline(edge, Color(tint, 0.65), 1.6, true)
+	for field: CombatRuntime.GroundField in combat.fields:
+		var effect := MechanicPresentation.behavior_effect(field.resolved.behavior)
+		_glyph(_center(field.position) + Vector2(0, 18), Palette.status_glyph(effect),
+			16, Palette.effect_color(effect))
 
 func _draw_combat(combat: CombatRuntime) -> void:
 	for shot in feedback.shots:
@@ -463,7 +516,7 @@ func _glyph(spot: Vector2, symbol: String, font_size: int, tint: Color) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, tint)
 
 func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:
-	draw_circle(spot, radius, Color(tint, 0.075))
+	draw_arc(spot, radius, 0, TAU, 144, Color(tint, 0.46), 1.2, true)
 	var count := maxi(8, roundi(TAU * radius / 12.0))
 	for index: int in count:
 		var point := spot + Vector2.from_angle(float(index) * TAU / count) * radius

@@ -192,7 +192,10 @@ static func create() -> Theme:
 		paper.set_stylebox("normal", kind, rule)
 		paper.set_stylebox("disabled", kind, style(Color.TRANSPARENT, Color.TRANSPARENT))
 		for state in ["hover", "pressed"]:
-			paper.set_stylebox(state, kind, wash(0.21 if state == "hover" else 0.38))
+			var underline := rule.duplicate() as StyleBoxFlat
+			underline.border_color = ACCENT if state == "hover" else INK
+			underline.border_width_bottom = 2
+			paper.set_stylebox(state, kind, underline)
 	paper.set_stylebox("panel", "PopupMenu", style(SURFACE, TRACK))
 	paper.set_stylebox("hover", "PopupMenu", style(WASH, WASH))
 	paper.set_color("font_color", "PopupMenu", INK)

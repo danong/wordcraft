@@ -31,6 +31,12 @@ func _check_coverage() -> void:
 	circles.pop_front()
 	layer.update(size, circles, true)
 	_check(layer.texture != texture and layer.edges.size() > 10, "Source changes rebuild dashed coverage")
+	layer.update(size, [], false, Vector3(30, 50, 20))
+	var preview := layer.texture
+	_check(preview != texture and layer.edges.is_empty(),
+		"Preview adds fill without a second outline")
+	layer.update(size, [], false, Vector3(60, 50, 20))
+	_check(layer.texture != preview, "Moving a preview invalidates its cached wash")
 
 func _run() -> void:
 	_check_coverage()
@@ -362,6 +368,10 @@ func _check_alternate_level() -> void:
 	_check(game.session.buildable(Vector2i(1, 2)) and not game.session.buildable(Vector2i(0, 1)),
 		"Alternate placement accepts open cells and rejects route occupancy")
 	_type_word(game, "TEA")
+	await process_frame
+	await process_frame
+	_check(game._card.size.y == game.inspector.content_height() and game._card.size.y < 410,
+		"A short draft fits its reference card without reserving the maximum height")
 	game._board_click(Vector2i(8, 0))
 	_check(game.session.towers.is_empty() and game.rack_view.candidate == "TEA",
 		"Clicks outside alternate board bounds cannot place towers or spend the draft")

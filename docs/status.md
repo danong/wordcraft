@@ -4,9 +4,11 @@ Production uses **tiers-v8**. See [rules](design.md), [architecture](architectur
 
 ## Presentation
 
+Routes share a merged band. Hover and placement share coverage fills with matching auras while keeping a precise range outline. Check short drafts and scrolling upgrades on desktop and the tray-sized phone inspector.
+
 Primary actions use type and a short rule. Compare the same effect across Dictionary, inspector and range previews. FIRE with STORM exercises multiple pigments. Check the warm Defend header and routes against the quieter rack, including the return to Build.
 
-Verified upgrades at 1120×810 and reviewed 800×600 upgrades, 1600×900 play and both phone sizes in both orientations during the pass. A two-second headless Chromium sample counted 22 animation frames in the opening AFTERMAGE wave while another browser check was running. This is not comparable to the earlier CAT sample. Check dense later waves on hardware before drawing performance conclusions.
+Verified the polish pass with upgrades at 1120×810 and touch at 393×852. The prior pass reviewed 800×600 upgrades, 1600×900 play and both phone sizes in both orientations during the pass. A two-second headless Chromium sample counted 22 animation frames in the opening AFTERMAGE wave while another browser check was running. This is not comparable to the earlier CAT sample. Check dense later waves on hardware before drawing performance conclusions.
 
 ## Phone checks
 
