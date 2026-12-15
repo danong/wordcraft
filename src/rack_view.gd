@@ -223,7 +223,7 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 	for state: String in states:
 		var box: StyleBoxFlat = states[state]
 		box.set_content_margin_all(3)
-		box.set_corner_radius_all(4)
+		box.set_corner_radius_all(2)
 		box.border_width_bottom = 1 if state in ["pressed", "disabled"] else 4
 		if reserved:
 			box.bg_color = Color.TRANSPARENT
@@ -231,7 +231,7 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 			box.border_width_bottom = 2
 			box.border_color = UI.GRID
 		elif state in ["normal", "hover"]:
-			box.shadow_size = 3 if state == "hover" else 1
+			box.shadow_size = 3 if state == "hover" else 2
 			box.shadow_offset = Vector2(1, 2)
 			box.shadow_color = Color(UI.INK, 0.24)
 		tile.add_theme_stylebox_override(state, box)

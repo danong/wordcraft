@@ -43,20 +43,21 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	tabs.tab_alignment = TabBar.ALIGNMENT_CENTER
 	var bar := tabs.get_tab_bar()
 	for state in ["tab_selected", "tab_unselected", "tab_hovered"]:
-		var tab := UI.style(Color.TRANSPARENT, UI.ACCENT)
+		var tab := UI.style(UI.SURFACE if state == "tab_hovered" else UI.BG, UI.LINE)
 		tab.set_border_width_all(0)
 		tab.content_margin_left = 24
 		tab.content_margin_right = 24
 		tab.content_margin_top = 10
 		tab.content_margin_bottom = 10
-		tab.border_width_bottom = 3 if state == "tab_selected" else 0
-		var sheet: StyleBox = tab
+		tab.border_width_top = 1
+		tab.border_width_left = 1
+		tab.border_width_right = 1
 		if state == "tab_selected":
-			sheet = UI.wash(0.43)
-			for side in 4:
-				sheet.set_content_margin(side, tab.get_content_margin(side))
-		bar.add_theme_stylebox_override(state, sheet)
-		tabs.add_theme_stylebox_override(state, sheet)
+			tab.bg_color = UI.SURFACE
+			tab.border_width_top = 3
+			tab.border_color = UI.ACCENT
+		bar.add_theme_stylebox_override(state, tab)
+		tabs.add_theme_stylebox_override(state, tab)
 	_rows.add_theme_font_override("font", UI.BOOK)
 	_rows.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_rows.add_theme_stylebox_override("selected", UI.wash(0.2))
@@ -285,32 +286,63 @@ func _tab(title: String) -> VBoxContainer:
 	return body
 
 func _mastery(body: VBoxContainer) -> void:
-	body.add_child(UI.label("Win a campaign to keep its opening word.", 16, UI.MUTED))
+	var wins := {}
+	for record in _profile.recent():
+		if record.result == "won" and record.get("daily", {}).is_empty() \
+				and record.seed.length() == record.length:
+			if not wins.has(record.seed):
+				wins[record.seed] = record
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(scroll)
 	var ledger := VBoxContainer.new()
 	ledger.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ledger.add_theme_constant_override("separation", 5)
+	ledger.add_theme_constant_override("separation", 6)
 	scroll.add_child(ledger)
+	_record_row(ledger, "LENGTH", "WORD", "SCORE", "CORE")
 	for length in range(3, 11):
-		var row := HBoxContainer.new()
-		ledger.add_child(row)
-		var heading := UI.label("%d letters" % length, 17, UI.WORD)
-		heading.custom_minimum_size = Vector2(164, 38)
-		row.add_child(heading)
-		var words := HFlowContainer.new()
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(words)
+		var group := "%d letters" % length
 		for word in _progress.mastered:
 			if word.length() == length:
-				var imprint := Control.new()
-				imprint.custom_minimum_size = Vector2(122, 40)
-				words.add_child(imprint)
-				UI.stamp(imprint, word, UI.ACCENT)
-		if words.get_child_count() == 0:
-			words.add_child(UI.label("Win with %d letters" % (length - 1) if length > _progress.limit else "—", 15, UI.MUTED))
-		ledger.add_child(HSeparator.new())
+				var win: Dictionary = wins[word]
+				_record_row(ledger, group, word, "%d" % win.score, "%d/%d" % [win.core, win.initial], true)
+				group = ""
+		if not group.is_empty():
+			var prompt := "Win with %d letters" % (length - 1) if length > _progress.limit else "—"
+			_record_row(ledger, group, prompt, "", "")
+
+func _record_row(ledger: VBoxContainer, length_label: String, word: String,
+		score: String, core: String, won := false) -> void:
+	var row := HBoxContainer.new()
+	ledger.add_child(row)
+	row.custom_minimum_size.y = 42
+	UI.ruled(row, 3)
+	var length_field := UI.label(length_label, 14, UI.WORD)
+	length_field.custom_minimum_size.x = 94 if UI.phone else 140
+	row.add_child(length_field)
+	var entry := Control.new()
+	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(entry)
+	if won:
+		var imprint := Control.new()
+		imprint.size = Vector2(122, 42)
+		imprint.position.x = 6
+		entry.add_child(imprint)
+		UI.stamp(imprint, word, UI.ACCENT, false)
+	else:
+		var prompt := UI.label(word, 14, UI.MUTED)
+		entry.add_child(prompt)
+		prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		prompt.offset_left = 6
+		prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for value: String in [score, core]:
+		var figure := UI.label(value, 14, UI.INK)
+		figure.custom_minimum_size.x = 62 if UI.phone else 146
+		figure.draw.connect(func() -> void:
+			figure.draw_line(Vector2(-2, -figure.position.y - 3),
+				Vector2(-2, row.size.y - figure.position.y + 3), Color(UI.RULE, 0.46)))
+		figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_child(figure)
 
 func _passives(body: VBoxContainer) -> void:
 	body.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -32,17 +32,32 @@ func populate(profile: PlayerProfile, back: Callable, reset: Callable) -> void:
 		menu.add_child(UI.label("No completed campaigns yet.", 14, UI.MUTED))
 	else:
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size.y = mini(recent.size(), 5) * 46
+		scroll.custom_minimum_size.y = mini(recent.size(), 5) * 49
 		menu.add_child(scroll)
 		var rows := VBoxContainer.new()
+		rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rows.add_theme_constant_override("separation", 7)
 		scroll.add_child(rows)
 		for record: Dictionary in recent.slice(0, 10):
 			var date := Time.get_date_string_from_unix_time(int(record.at))
-			rows.add_child(UI.label("%s  ·  %s  ·  %s" % [date, record.seed, "Victory" if record.result == "won" else "Defeat"], 15))
+			var line := HBoxContainer.new()
+			rows.add_child(line)
+			UI.ruled(line, 3)
+			var data := VBoxContainer.new()
+			data.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(data)
+			data.add_child(UI.label("%s  ·  %s" % [date, record.seed], 14))
+			var imprint := Control.new()
+			imprint.custom_minimum_size = Vector2(122, 42)
+			line.add_child(imprint)
+			var won: bool = record.result == "won"
+			UI.stamp(imprint, "Victory" if won else "Defeat", UI.ACCENT if won else UI.DANGER, false)
 			var daily: Dictionary = record.get("daily", {})
 			var mode := "" if daily.is_empty() else "  ·  Daily %s" % ResultShare.designation(daily).to_lower()
-			rows.add_child(UI.label("%d / %d waves  ·  %d / %d core%s" % [
-				record.cleared, record.length, record.core, record.initial, mode], 13, UI.MUTED))
+			var detail := UI.label("%d/%d waves  ·  %d/%d core%s" % [
+				record.cleared, record.length, record.core, record.initial, mode], 13, UI.MUTED)
+			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			data.add_child(detail)
 	if reset.is_valid():
 		UI.button(menu, "Reset profile…", reset)
 	UI.button(menu, "Back", back).grab_focus()

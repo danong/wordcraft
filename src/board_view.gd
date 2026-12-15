@@ -102,10 +102,14 @@ func _print_tile(progress: float) -> void:
 	queue_redraw()
 
 func _draw_grid() -> void:
-	draw_rect(Rect2(Vector2.ZERO, _board_size), Color(Palette.LINE, 0.38), false)
+	var ruling := Color(Palette.RULE, 0.19 if _session.can_build() else 0.11)
+	for x in _session.level.size.x + 1:
+		draw_line(Vector2(x * CELL, 0), Vector2(x * CELL, _board_size.y), ruling)
+	for y in _session.level.size.y + 1:
+		draw_line(Vector2(0, y * CELL), Vector2(_board_size.x, y * CELL), ruling)
 	for y: int in range(1, _session.level.size.y):
 		for x: int in range(1, _session.level.size.x):
-			draw_rect(Rect2(Vector2(x, y) * CELL - Vector2.ONE, Vector2(2, 2)), Color(Palette.TRACK, 0.53))
+			draw_rect(Rect2(Vector2(x, y) * CELL - Vector2.ONE, Vector2(2, 2)), Color(Palette.TRACK, 0.35))
 	if _session.can_build() and _session.buildable(_hovered):
 		var cell := Rect2(Vector2(_hovered) * CELL + Vector2(2, 2), Vector2.ONE * (CELL - 4))
 		draw_rect(cell, Palette.WASH)
@@ -120,7 +124,7 @@ func _draw_terrain() -> void:
 			if tile == Level.Terrain.BLOCKED:
 				for offset in range(-32, 33, 7):
 					var a := Vector2(maxi(-18, offset - 18), mini(18, offset + 18))
-					draw_line(center + a, center + Vector2(a.y, a.x + sin(offset)), Palette.LINE, 1.3, true)
+					draw_line(center + a, center + Vector2(a.y, a.x + sin(offset)), Color(Palette.TRACK, 0.42), 1.1, true)
 				_glyph(center, "×", 16, Palette.TRACK)
 			elif tile in Level.ENHANCEMENTS:
 				var pigment := Palette.WORD
@@ -318,11 +322,14 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var spot := _center(Vector2(tower.cell))
 	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
+	if tower.cell == _stamp_cell and not reduced_motion and _spread < 0.45:
+		spot.y += sin(PI * _spread / 0.45) * 2.0
 	var tile := Rect2(spot - Vector2(17, 13), Vector2(34, 27))
 	draw_rect(Rect2(tile.position + Vector2(1, 2), tile.size).grow(1), Color(Palette.INK, 0.15))
 	draw_rect(tile.grow_individual(0, 0, 0, 2), Palette.LINE.darkened(0.19))
-	draw_rect(tile, Palette.SURFACE.lerp(tint, 0.045))
-	draw_rect(tile, Color(tint, 0.66), false)
+	draw_rect(tile, Palette.SURFACE.lerp(tint, 0.065))
+	draw_rect(tile, Color(tint, 0.78), false)
+	draw_rect(tile.grow(-2), Color(tint, 0.19), false)
 	draw_line(tile.position + Vector2.ONE, tile.position + Vector2(33, 1), Color.WHITE)
 	draw_line(tile.position, tile.position + Vector2(0, tile.size.y), Color(tint, 0.34), 1.5)
 	if tower.cell == _stamp_cell and _spread < 1 and not reduced_motion:
@@ -352,15 +359,11 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var width := FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
 	var label_tint := Palette.INK
 	draw_string(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 24), tower_word, HORIZONTAL_ALIGNMENT_LEFT, CELL - 4.0, label_size, label_tint)
-	var occupied := tower.upgrades.count(null) < tower.upgrades.size()
-	if occupied:
-		var marks := ""
-		for upgrade: UpgradeDefinition in tower.upgrades:
-			marks += "●" if upgrade != null else "○"
-		var mark_width := FONT.get_string_size(marks, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		var mark_tint := Palette.ACCENT
-		mark_tint.a = 0.7
-		draw_string(FONT, spot + Vector2(-mark_width * 0.5, 13), marks, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, mark_tint)
+	if tower.upgrades.count(null) < tower.upgrades.size():
+		for index in tower.upgrades.size():
+			var tab := Rect2(spot + Vector2(index * 10 - 13, 11), Vector2(6, 3))
+			var installed := tower.upgrades[index] != null
+			draw_rect(tab, Palette.ACCENT if installed else Palette.GRID, installed)
 	var enchantment_count := 0
 	for word: Dictionary in _session.board_words:
 		if word["members"].has(tower.cell):
@@ -447,7 +450,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 				var tail := start.lerp(finish, maxf(0, progress - 0.17))
 				if head.distance_squared_to(tail) > 0.01:
 					draw_colored_polygon(PackedVector2Array([tail, head + wing, head - wing]), Color(tint, tint.a * 0.55))
-				draw_circle(head, 5, Color(tint, tint.a * 0.18))
+				Palette.bleed(self, head, 7, Color(tint, tint.a * 0.24))
 				draw_circle(head, 2.3, tint)
 	feedback.draw_impacts(self, CELL, reduced_motion)
 	for enemy: CombatRuntime.Enemy in combat.enemies:

@@ -68,19 +68,18 @@ func _draw() -> void:
 		var x := fposmod(bounds.position.x, step)
 		while x < size.x:
 			if not interior.has_point(Vector2(x, y)):
-				draw_rect(Rect2(x, y, 2, 2), Color(UI.GRID, 0.39))
+				draw_rect(Rect2(x, y, 2, 2), Color(UI.GRID, 0.25))
 			x += step
 		y += step
 	for corner: Vector2 in [bounds.position, bounds.end, Vector2(bounds.end.x, bounds.position.y), Vector2(bounds.position.x, bounds.end.y)]:
 		var direction := (bounds.get_center() - corner).sign()
-		draw_line(corner, corner + Vector2(direction.x * 13, 0), UI.TRACK, 2)
-		draw_line(corner, corner + Vector2(0, direction.y * 13), UI.TRACK, 2)
+		draw_line(corner, corner + Vector2(direction.x * 16, 0), UI.TRACK, 2)
+		draw_line(corner, corner + Vector2(0, direction.y * 16), UI.TRACK, 2)
 
 func _discovered(word: String) -> void:
 	if is_instance_valid(_discovery):
 		_discovery.queue_free()
 	_discovery = UI.stamp(_stamp_area, "+ " + word, UI.WORD)
-	_stamp_area.position = Vector2(_right_edge() - 122, _card.size.y + 42)
 	var tween := _discovery.create_tween()
 	tween.tween_interval(1.4)
 	tween.tween_property(_discovery, "modulate:a", 0.0, 0.0 if reduced_motion else 0.3)
@@ -199,6 +198,9 @@ func _ready() -> void:
 		UI.button(bar, "Close", _dismiss)
 		_confirm = UI.button(bar, "Place", _commit)
 		_confirm.size_flags_horizontal = SIZE_EXPAND_FILL
+		_stamp_area.size_flags_horizontal = SIZE_EXPAND_FILL
+		bar.add_child(_stamp_area)
+		_stamp_area.hide()
 		var align := func() -> void:
 			_card.position = tray.position + workspace.position + page.position
 			_card.size = tray.size
@@ -210,12 +212,14 @@ func _ready() -> void:
 		body.add_child(_card)
 	_card.visible = false
 	_card.draw.connect(_draw_card.bind(_card))
+	UI.head_rule(_card, 10, UI.ACCENT)
 	inspector = TowerInspector.new()
 	inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card.add_child(inspector)
 	_stamp_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stamp_area.size = Vector2(122, 40)
-	body.add_child(_stamp_area)
+	if not UI.phone:
+		_stamp_area.size = Vector2(122, 40)
+		body.add_child(_stamp_area)
 	if UI.phone:
 		inspector.slot_chosen.connect(_choose_slot)
 	else:
@@ -509,6 +513,7 @@ func _update_hover() -> void:
 	_show_card(definition != null and (not UI.phone or selected != null or placement != null))
 	if UI.phone:
 		_confirm.visible = placement != null
+		_stamp_area.visible = not _confirm.visible
 		_confirm.text = "Place " + candidate
 		if placement != null and session.construction_cost() > 0:
 			_confirm.text += "  ·  %d coin" % session.construction_cost()
@@ -667,6 +672,7 @@ func _choose_slot(slot: int) -> void:
 	_preview_slot(slot)
 	if not rack_view.candidate.is_empty():
 		_confirm.visible = true
+		_stamp_area.hide()
 		_confirm.text = ("Replace " if selected.upgrades[slot] else "Install ") + rack_view.candidate
 
 func _commit() -> void:

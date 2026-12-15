@@ -826,6 +826,18 @@ func _check_progression() -> void:
 	_check(app.session.rack == original and app.session.config == run.config, "Replay freezes loadout after advancement")
 	_escape(app)
 	_press(app, "Main menu")
+	_press(app, "Collection")
+	var mastery := app.dictionary_screen.tabs.get_node("Mastery")
+	var entries := PackedStringArray()
+	for label: Label in mastery.find_children("*", "Label", true, false):
+		entries.append(label.text)
+	_check(entries.count("TEA") == 1 and "3" in entries and "10/10" in entries,
+		"Mastery stamps the winning word with score and surviving core")
+	_escape(app)
+	_press(app, "Statistics")
+	_check(app._overlay.find_children("*", "Label", true, false).any(
+		func(label: Label) -> bool: return label.text == "Victory"), "Statistics stamps completed wins")
+	_press(app, "Back")
 	_press(app, "New Run")
 	setup = app.seed_selection
 	_check(setup._entry.text.length() == 4, "Next tier is the default")

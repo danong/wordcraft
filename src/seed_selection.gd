@@ -28,7 +28,11 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_rules = developer if developer != null else CampaignBalance.new()
 	var content := UI.menu_panel(self, "New Run", minf(430, get_viewport_rect().size.x - 72))
 	var title := "DEVELOPER" if developer != null else "LEVEL %02d" % _progress.level
-	content.add_child(UI.label(title, 14, UI.MUTED))
+	var level := UI.label(title, 14, UI.WORD)
+	level.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	level.draw.connect(func() -> void:
+		level.draw_rect(Rect2(Vector2.ZERO, level.size).grow_individual(5, 3, 5, 3), UI.WORD, false))
+	content.add_child(level)
 	var row := HBoxContainer.new()
 	content.add_child(row)
 	for length in range(3, _limit + 1):
@@ -50,6 +54,10 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
 	content.add_child(grid)
+	grid.add_theme_constant_override("v_separation", 8)
+	for field: OptionButton in [opening, passive]:
+		field.add_theme_font_override("font", UI.FONT)
+		UI.ruled(field)
 	grid.add_child(UI.label("Opening word", 16))
 	grid.add_child(opening)
 	opening.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -245,7 +245,11 @@ func _show_menu() -> void:
 			_intro.tween_property(glyph, "modulate:a", 1.0, 0.035)
 			_intro.tween_property(points, "modulate:a", 1.0, 0.055)
 	var wordmark_gap := Control.new()
-	var rule := HSeparator.new()
+	var rule := Control.new()
+	rule.draw.connect(func() -> void:
+		var end := Vector2(rule.size.x, 0)
+		rule.draw_line(Vector2(0, 9), end + Vector2(0, 9), UI.ACCENT, 2)
+		rule.draw_line(Vector2(0, 14), end + Vector2(0, 14), UI.ACCENT))
 	rule.custom_minimum_size.y = 21
 	layout.add_child(rule)
 	wordmark_gap.custom_minimum_size.y = 26

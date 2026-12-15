@@ -3,26 +3,26 @@ extends RefCounted
 const BOOK := preload("res://assets/DejaVuSerif.ttf")
 const GOLD := Color("#ffce38")
 const BLOOM := preload("res://assets/bloom.png")
-static var still := false
 const FONT := preload("res://assets/DejaVuSansMono.ttf")
 const DISPLAY := preload("res://assets/DejaVuSerifCondensed-Bold.ttf")
 const WASH := Color("#dce9df")
 const BG := Color("#f3efe4")
-const SURFACE := Color("#fffdf6")
+const SURFACE := Color("#fffaf0")
 const INK := Color("#252c30")
 const MUTED := Color("#5e605a")
+const RULE := Color("#94b1b6")
 const LINE := Color("#c8c2b2")
 const GRID := Color("#a7a391")
 const TRACK := Color("#727569")
 const ACCENT := Color("#166457")
 const WORD := Color("#895716")
 const DANGER := Color("#a33527")
-const POISON := Color("#50751c")
-const BURN := Color("#ca490f")
-const SLOW := Color("#1d60ae")
-const STUN := Color("#7040a1")
+const POISON := Color("#447022")
+const BURN := Color("#c43819")
+const SLOW := Color("#185385")
+const STUN := Color("#693993")
 const KNOCKBACK := Color("#87501b")
-const LIGHTNING := Color("#ac7100")
+const LIGHTNING := Color("#a46a00")
 const WET := Color("#00798e")
 const OIL := Color("#745330")
 const BLEED := Color("#b51e48")
@@ -94,6 +94,7 @@ static func label(value: String, font_size: int = 16, color: Color = INK) -> Lab
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
 
+static var still := false
 static var phone := false
 
 static func stat_tooltip(label: Label, description: String) -> void:
@@ -264,6 +265,7 @@ static func menu_panel(screen: Control, title: String, width: float = 320.0) -> 
 	box.content_margin_top = 20
 	box.content_margin_bottom = 20
 	panel.add_theme_stylebox_override("panel", box)
+	head_rule(panel, 0, box.border_color)
 	if phone:
 		var scroll := ScrollContainer.new()
 		screen.add_child(scroll)
@@ -326,6 +328,17 @@ static func chapter(row: Button, numeral: String) -> void:
 			row.create_tween().tween_method(func(t: float) -> void:
 				row.set_meta("stroke", t)
 				row.queue_redraw(), 0.0, 1.0, 0.18))
+
+# Keep rules attached to the typeset row as controls resize or wrap.
+static func ruled(row: Control, offset := 2.0) -> void:
+	row.draw.connect(func() -> void:
+		var y := row.size.y + offset
+		row.draw_line(Vector2(0, y), Vector2(row.size.x, y), Color(RULE, 0.6)))
+
+static func head_rule(sheet: Control, inset: float, pigment: Color) -> void:
+	sheet.draw.connect(func() -> void:
+		var left := Vector2(-inset, -inset + 5)
+		sheet.draw_line(left, left + Vector2(sheet.size.x + inset * 2, 0), Color(pigment, 0.53)))
 
 static func stock() -> StyleBoxFlat:
 	var box := style(SURFACE, LINE)
@@ -441,14 +454,15 @@ static func printed_card(parent: Container, id: String, description: String, act
 		paper.bg_color = SURFACE.lerp(ink, 0.035 if state in ["normal", "disabled"] else 0.12)
 		paper.border_color = ink
 		paper.set_border_width_all(2 if state in ["hover", "focus", "pressed"] else 0)
-		paper.border_width_top = 3
+		paper.border_width_top = 1
 		card.add_theme_stylebox_override(state, paper)
 	card.draw.connect(func() -> void:
+		var tab := Rect2(12, -3, 38, 6)
+		card.draw_rect(tab, ink)
+		card.draw_line(Vector2(12, 7), Vector2(card.size.x - 12, 7), Color(ink, 0.28))
 		emblem(card, id, Vector2(card.size.x / 2, 40), 19)
 		card.draw_line(Vector2(12, 96), Vector2(card.size.x - 12, 96), Color(ink, 0.45)))
 	var caption := label(id, 18, ink)
-	if not locked:
-		highlight(caption, ink)
 	var detail := label(description, 15, MUTED if locked else INK)
 	var footer := label(foot, 13, MUTED if locked else ACCENT)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -461,7 +475,7 @@ static func printed_card(parent: Container, id: String, description: String, act
 		item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return card
 
-static func stamp(target: Control, caption: String, tint: Color) -> Label:
+static func stamp(target: Control, caption: String, tint: Color, animate := true) -> Label:
 	var mark := label(caption, 13, tint)
 	target.add_child(mark)
 	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -475,7 +489,7 @@ static func stamp(target: Control, caption: String, tint: Color) -> Label:
 	mark.draw.connect(func() -> void:
 		mark.draw_rect(Rect2(Vector2.ZERO, mark.size).grow(3), tint, false, 2)
 		mark.draw_rect(Rect2(Vector2.ZERO, mark.size).grow(6), Color(tint, 0.6), false))
-	if not still:
+	if animate and not still:
 		var impression := mark.create_tween()
 		impression.tween_property(mark, "scale", Vector2.ONE, 0.16).from(Vector2.ONE * 1.35)
 		impression.parallel().tween_property(mark, "modulate:a", 1.0, 0.13).from(0.1)
