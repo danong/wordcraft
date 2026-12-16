@@ -1,7 +1,7 @@
 LEXICON DATA NOTICES
 ====================
 
-The shipped catalog includes WordNet 3.0 definitions and a selected English
+The shipped catalog and tower inspector include WordNet 3.0 definitions and a selected English
 word list with frequency values derived from wordfreq 3.1.1. The catalog also
 contains project-generated classifications and Scrabble letter scores; those
 fields are not from WordNet or wordfreq.
@@ -9,7 +9,7 @@ fields are not from WordNet or wordfreq.
 WordNet 3.0
 -----------
 
-The definitions in the catalog are derived from WordNet 3.0, a lexical database
+The definitions in the game are derived from WordNet 3.0, a lexical database
 for English. WordNet's license requires this notice and disclaimer to appear
 on all copies of the database and documentation, including modifications.
 

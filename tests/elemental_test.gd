@@ -9,12 +9,21 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var rules := Rules.new()
+	for word: String in ["DRIP", "DRIPS", "DRIPPED", "DRIPPING"]:
+		assert(rules.identity(word).element == "water")
+		assert("drop" in Rules.definitions[word])
 	var examples := {
+		"SEASON": "nature", "SEA": "water", "CARPET": "physical", "CAR": "lightning",
+		"RIP": "physical", "RIPS": "physical", "EMUS": "nature", "DUNES": "earth",
+		"DAMS": "water", "ERUPTED": "fire", "AND": "physical", "THE": "physical",
 		"EMU": "nature", "DUNE": "earth", "DAM": "water", "ERUPT": "fire",
 		"OIL": "fire", "AUTO": "lightning", "WOULD": "physical", "EAT": "physical",
 	}
 	for word: String in examples:
 		assert(rules.identity(word).element == examples[word])
+	assert("hydrocarbons" in Rules.definitions.OIL)
+	assert("burn" in Rules.definitions.ERUPT)
+	assert("natural periods" in Rules.definitions.SEASON)
 	assert(Rules.affinity_label("physical", 0) == "Physical")
 	var shapes := {"THAT": "aura", "BOOK": "blast", "WOULD": "beam", "AND": "projectile"}
 	for word: String in shapes:
@@ -96,11 +105,26 @@ func _run() -> void:
 	var view := app.campaign
 	assert(view.wave_button.text == "Start" and not view.publish_button.visible)
 	assert(not view.shop_button.visible and view.shop.perk.disabled)
+	await process_frame
+	var tray := view.rack_view.get_parent() as Control
+	var bounds := tray.get_global_rect()
+	var board := view.board.get_global_rect()
+	view._hint()
+	await process_frame
+	assert(view.note.visible and tray.get_global_rect() == bounds)
+	view._unavailable_letter("Z")
+	await process_frame
+	assert(view.board.get_global_rect() == board and tray.get_global_rect() == bounds)
 	for letter in "FIRE":
 		var event := InputEventKey.new()
 		event.pressed = true
 		event.unicode = letter.unicode_at(0)
 		view.rack_view.compose(event)
+	await process_frame
+	assert(not view.note.visible and tray.get_global_rect() == bounds)
+	var labels := view.inspector.find_children("*", "Label", true, false)
+	assert(labels.any(func(label: Label) -> bool: return label.text == Rules.definitions.FIRE))
+	assert(labels.any(func(label: Label) -> bool: return label.text == "Build to reveal."))
 	view._board_click(Vector2i(1, 1))
 	assert(app.profile.placements.projectile == 50)
 	assert(view.knowledge.mastered("TEA"))

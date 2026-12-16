@@ -38,15 +38,19 @@ class Resolution:
 	var special := ""
 
 
-var entries: Dictionary
+static var entries: Dictionary
+static var definitions: Dictionary
 
 
 func _init() -> void:
+	if not definitions.is_empty():
+		return
 	var catalog: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string("res://data/elements.json")
 	)
-	assert(catalog.version == 1)
+	assert(catalog.version == 2)
 	entries = catalog.entries
+	definitions = catalog.definitions
 
 
 static func affinity_label(element: String, strength: int) -> String:

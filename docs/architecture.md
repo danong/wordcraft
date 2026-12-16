@@ -2,7 +2,7 @@
 
 The Godot scene translates input into session commands and draws state. The session coordinates the rack, lexicon, occupancy and combat. The catalog is generated offline and shipped as static data.
 
-In v9, the offline generator derives a sparse elemental index from the dictionary, selected V2 definitions and WordNet families. GameSession projects a word into a single attack. TowerConfiguration resolves both lines with ElementalRules before applying terrain and passives. ElementalState resolves gauge changes and EffectResolution applies the result. The shared score and snapshot fields retain their legacy names. Older presets retain the composition path below.
+In v9, the offline generator scores up to four WordNet senses per dictionary word in usage order. Highest affinity wins, with usage breaking ties. A secondary one-point match requires at least a quarter of the leading usage count and at least one observation. Authored affinities and neutral words retain precedence. The index stores the winning definition and part of speech for preview alongside sparse elemental assignments. Words never inherit another entry’s assignment. GameSession projects a word into a single attack. TowerConfiguration resolves both lines with ElementalRules before applying terrain and passives. ElementalState resolves gauge changes and EffectResolution applies the result. The shared score and snapshot fields retain their legacy names. Older presets retain the composition path below.
 
 ```text
 versioned catalog → SemanticCatalog → LexicalEntry + TowerDefinition + UpgradeDefinition

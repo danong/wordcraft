@@ -2,7 +2,7 @@
 
 ## Elemental campaigns · v9
 
-Words build towers or pay Ink. The rack starts at ten tiles. Construction reveals the word and permanently counts toward its delivery mastery. At 50 placements, drafts reveal that delivery even for unknown words.
+Words build towers or pay Ink. The rack starts at ten tiles. The inspector shows one available WordNet definition before discovery. Construction reveals the tower and permanently counts toward its delivery mastery. At 50 placements, drafts reveal that delivery even for unknown words.
 
 Meaning supplies a single element with weak, medium or strong affinity (1–3). Physical is the fallback with zero affinity. Scrabble points supply power. Check spelling in order. Matching ends give Aura, any repeat gives Blast, five or more letters give Beam, and remaining words give Projectile.
 

@@ -6,7 +6,7 @@ Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local t
 
 ## Elemental gameplay
 
-The index covers 8,254 of 79,758 words using WordNet categories and definition cues across the selected and first three senses. The tray shows Sell for eligible drafts and inline purchases in place of the wave recap.
+The index includes 70,517 preview definitions and 8,368 elemental assignments across 79,758 playable words. The inspector shows the selected sense before discovery. Tray messages temporarily replace the perk strip without resizing the tray. The tray shows Sell for eligible drafts and inline purchases in place of the wave recap.
 
 Run `make test-game TEST=elemental_test` for delivery, reactions, resonance, Firestorm, word sales, inline purchases, wave recycling, restoration and mastery. The Web play scenario sells STORM after building FIRE. Rebuild the elemental index with `tools/semantic/.venv/bin/python tools/semantic/elements.py`.
 

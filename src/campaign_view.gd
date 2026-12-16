@@ -234,7 +234,17 @@ func _ready() -> void:
 	note = UI.label("", 14, UI.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.y = 38
-	sidebar.add_child(note)
+	if session.level.balance.elemental:
+		var message_area := Control.new()
+		message_area.custom_minimum_size.y = 42
+		sidebar.add_child(message_area)
+		message_area.add_child(note)
+		note.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		note.max_lines_visible = 2
+		note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	else:
+		sidebar.add_child(note)
 	recap = Label.new()
 	sidebar.add_child(recap)
 	recap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -245,6 +255,10 @@ func _ready() -> void:
 	recap.add_theme_font_size_override("font_size", 13)
 	add_child(shop)
 	shop.setup(session, page, rack_view, sidebar, _refresh)
+	if session.level.balance.elemental:
+		shop.strip.reparent(note.get_parent(), false)
+		shop.strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		note.hide()
 	var actions := HBoxContainer.new()
 	sidebar.add_child(actions)
 	actions.alignment = BoxContainer.ALIGNMENT_END
@@ -302,6 +316,7 @@ func _ready() -> void:
 	_refresh()
 	if not session.corpus_ready:
 		note.text = "The playable corpus failed to load."
+		_show_recap(null)
 		push_error("Playable corpus is missing or invalid.")
 	else:
 		print("WORDCRAFT_READY ", session.level.seed_word)
@@ -330,6 +345,7 @@ func _request_pause() -> void:
 func _show_recap(tower: TowerInstance) -> void:
 	if session.level.balance.elemental:
 		note.visible = not note.text.is_empty()
+		shop.strip.visible = not note.visible and not session.buff.is_empty()
 		return
 	var report := combat.report
 	recap.visible = session.can_build() and report != null and report.weakest >= 0 and note.text.is_empty() and rack_view.candidate.is_empty()
