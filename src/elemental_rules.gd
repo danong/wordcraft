@@ -40,6 +40,7 @@ class Resolution:
 
 static var entries: Dictionary
 static var definitions: Dictionary
+static var reasons: Dictionary
 
 
 func _init() -> void:
@@ -48,9 +49,10 @@ func _init() -> void:
 	var catalog: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string("res://data/elements.json")
 	)
-	assert(catalog.version == 2)
+	assert(catalog.version == 3)
 	entries = catalog.entries
 	definitions = catalog.definitions
+	reasons = catalog.reasons
 
 
 static func affinity_label(element: String, strength: int) -> String:

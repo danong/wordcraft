@@ -24,6 +24,10 @@ func _run() -> void:
 	assert("hydrocarbons" in Rules.definitions.OIL)
 	assert("burn" in Rules.definitions.ERUPT)
 	assert("natural periods" in Rules.definitions.SEASON)
+	assert(Rules.reasons.STABILITY == "stability → ground → earth")
+	assert(not Rules.reasons.has("WOULD"))
+	for word: String in Rules.entries:
+		assert(Rules.reasons[word].ends_with(" → " + Rules.entries[word][0]))
 	assert(Rules.affinity_label("physical", 0) == "Physical")
 	var shapes := {"THAT": "aura", "BOOK": "blast", "WOULD": "beam", "AND": "projectile"}
 	for word: String in shapes:
@@ -125,8 +129,11 @@ func _run() -> void:
 	var labels := view.inspector.find_children("*", "Label", true, false)
 	assert(labels.any(func(label: Label) -> bool: return label.text == Rules.definitions.FIRE))
 	assert(labels.any(func(label: Label) -> bool: return label.text == "Build to reveal."))
+	assert(not labels.any(func(label: Label) -> bool: return label.text == Rules.reasons.FIRE))
 	view._board_click(Vector2i(1, 1))
 	assert(app.profile.placements.projectile == 50)
+	labels = view.inspector.find_children("*", "Label", true, false)
+	assert(labels.any(func(label: Label) -> bool: return label.text == Rules.reasons.FIRE))
 	assert(view.knowledge.mastered("TEA"))
 	for letter in "TEA":
 		var event := InputEventKey.new()

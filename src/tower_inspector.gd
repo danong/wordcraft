@@ -149,6 +149,11 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 			meaning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			meaning.max_lines_visible = 3
 			meaning.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		if _definition_known or _current != null:
+			var reason: String = GameSession.ElementRules.reasons.get(_definition.entry.word, "")
+			if not reason.is_empty():
+				var chain := _label(_tower, reason, 14, Palette.WORD)
+				chain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	elif configuration != null and not _definition.entry.senses.is_empty():
 		title.mouse_filter = Control.MOUSE_FILTER_PASS
 		title.tooltip_text = _definition.entry.senses[_definition.entry.selected_sense]

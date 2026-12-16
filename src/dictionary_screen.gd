@@ -261,8 +261,10 @@ func _select(index: int) -> void:
 			lines.append("Board · %s · +%.2f" % [
 				GameSession.ElementRules.affinity_label(identity.element, identity.affinity),
 				identity.score * 0.25])
-		if definition != null:
-			lines.append_array(_knowledge.lexical_definitions(definition.entry))
+		if GameSession.ElementRules.definitions.has(word):
+			lines.append(GameSession.ElementRules.definitions[word])
+		if _knowledge.knows(word, WordKnowledge.Role.TOWER) and GameSession.ElementRules.reasons.has(word):
+			lines.append(GameSession.ElementRules.reasons[word])
 	elif definition != null:
 		lines.append_array(_knowledge.lexical_definitions(definition.entry))
 		if _knowledge.knows(word, WordKnowledge.Role.TOWER):

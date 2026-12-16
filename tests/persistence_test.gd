@@ -346,8 +346,12 @@ func _check_profile() -> void:
 	_check(matches.find("ART") < matches.find("EAT") and matches.find("EAT") < matches.find("TEA"),
 		"Equal scores sort by spelling")
 	app.dictionary_screen._select(matches.find("ART"))
-	_check(app.dictionary_screen._details.get_parsed_text().contains("Physical")
-		and not app.dictionary_screen._details.get_parsed_text().contains("\nBoard word"),
+	var art := app.dictionary_screen.elemental.identity("ART")
+	var details := app.dictionary_screen._details.get_parsed_text()
+	_check(details.contains(GameSession.ElementRules.affinity_label(art.element, art.affinity))
+		and details.contains(GameSession.ElementRules.definitions.ART)
+		and details.contains(GameSession.ElementRules.reasons.ART)
+		and not details.contains("Board ·"),
 		"Construction reveals tower details while board discovery stays independent")
 	var entry := LexicalEntry.new()
 	entry.word = "ZEPHYR"
