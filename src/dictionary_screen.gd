@@ -255,10 +255,12 @@ func _select(index: int) -> void:
 	if elemental:
 		var identity := elemental.identity(word)
 		if _knowledge.knows(word, WordKnowledge.Role.TOWER):
-			lines.append(identity.element.capitalize() + " %d · " % identity.affinity + identity.delivery.capitalize())
+			var element := GameSession.ElementRules.affinity_label(identity.element, identity.affinity)
+			lines.append(element + " · " + identity.delivery.capitalize())
 		if _knowledge.knows(word, WordKnowledge.Role.BOARD):
-			lines.append("Board · %s %d · +%.2f" % [
-				identity.element.capitalize(), identity.affinity, identity.score * 0.25])
+			lines.append("Board · %s · +%.2f" % [
+				GameSession.ElementRules.affinity_label(identity.element, identity.affinity),
+				identity.score * 0.25])
 		if definition != null:
 			lines.append_array(_knowledge.lexical_definitions(definition.entry))
 	elif definition != null:

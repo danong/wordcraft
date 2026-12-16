@@ -82,8 +82,9 @@ static func describe(word: Dictionary, include_bonus := true) -> String:
 	if include_bonus:
 		if word.get("identity") != null:
 			var item: GameSession.ElementRules.Identity = word.identity
-			caption += " · %s %d · +%.2f" % [
-				item.element.capitalize(), item.affinity, item.score * word.strength]
+			caption += " · %s · +%.2f" % [
+				GameSession.ElementRules.affinity_label(item.element, item.affinity),
+				item.score * word.strength]
 		elif word.has("upgrade"):
 			caption += "  · %s%% upgrade" % (100 * word.strength)
 		else:

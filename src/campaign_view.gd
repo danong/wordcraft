@@ -145,7 +145,7 @@ func _ready() -> void:
 	if UI.phone:
 		speed_button.custom_minimum_size.x = 56
 	wave_button = UI.button(header, "Start wave", _start_wave)
-	if UI.phone:
+	if UI.phone or session.level.balance.elemental:
 		wave_button.text = "Start"
 	wave_button.add_theme_font_override("font", UI.DISPLAY)
 	pause_button = UI.button(header, "Pause", _request_pause)
@@ -252,11 +252,11 @@ func _ready() -> void:
 		UI.button(actions, "Clear", clear_escape_context)
 		actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	hint_button = UI.button(actions, "Hint", _hint)
-	if session.level.balance.elemental:
-		publish_button = UI.button(actions, "Publish", _publish)
 	reroll_button = UI.button(actions, "Reroll", _reroll)
 	shop_button = UI.button(actions, "Shop", shop.open)
-	shop_button.visible = session.level.balance.wordplay
+	shop_button.visible = session.level.balance.wordplay and not session.level.balance.elemental
+	if session.level.balance.elemental:
+		publish_button = UI.button(actions, "Sell", _publish)
 	var fit_card := func() -> void:
 		if body.size.y < 40:
 			return
@@ -328,6 +328,9 @@ func _request_pause() -> void:
 		pause_requested.emit()
 
 func _show_recap(tower: TowerInstance) -> void:
+	if session.level.balance.elemental:
+		note.visible = not note.text.is_empty()
+		return
 	var report := combat.report
 	recap.visible = session.can_build() and report != null and report.weakest >= 0 and note.text.is_empty() and rack_view.candidate.is_empty()
 	note.visible = not recap.visible
@@ -478,6 +481,7 @@ func _refresh() -> void:
 	_update_phase()
 	rack_view.modulate.a = 0.58 if combat.active else 1.0
 	wave_button.disabled = not session.can_build()
+	shop.refresh_items()
 	shop_button.disabled = not session.can_build()
 	hint_button.disabled = not session.can_build()
 	var cost := session.reroll_cost()
@@ -497,8 +501,9 @@ func _update_hover() -> void:
 	if publish_button != null:
 		var valid := session.word_error(candidate).is_empty()
 		publish_button.disabled = session.published or not valid or not session.can_build()
-		publish_button.text = "Publish +%d" % Session.score(candidate) if valid else "Publish"
-		wave_button.text = "Start +%d" % session.rack.length() if session.can_build() else "Start"
+		publish_button.visible = not publish_button.disabled
+		if valid:
+			publish_button.text = "Sell +%d Ink" % Session.score(candidate)
 		reroll_button.tooltip_text = ""
 	var definition: TowerDefinition
 	var tower := session.tower_at(hovered)

@@ -9,6 +9,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var rules := Rules.new()
+	var examples := {
+		"EMU": "nature", "DUNE": "earth", "DAM": "water", "ERUPT": "fire",
+		"OIL": "fire", "AUTO": "lightning", "WOULD": "physical", "EAT": "physical",
+	}
+	for word: String in examples:
+		assert(rules.identity(word).element == examples[word])
+	assert(Rules.affinity_label("physical", 0) == "Physical")
 	var shapes := {"THAT": "aura", "BOOK": "blast", "WOULD": "beam", "AND": "projectile"}
 	for word: String in shapes:
 		assert(rules.identity(word).delivery == shapes[word])
@@ -80,12 +87,15 @@ func _run() -> void:
 	run.coins = 10
 	assert(not run.exchange())
 	var app := preload("res://src/main.gd").new()
-	app.session = GameSession.new(level, run.corpus, false)
+	var config := CampaignConfig.authored(level, "Shorthand")
+	app.session = GameSession.new(level, run.corpus, false, config)
 	app.session.rack = "FIRETEA"
 	app.profile.placements.projectile = 49
 	root.add_child(app)
 	await process_frame
 	var view := app.campaign
+	assert(view.wave_button.text == "Start" and not view.publish_button.visible)
+	assert(not view.shop_button.visible and view.shop.perk.disabled)
 	for letter in "FIRE":
 		var event := InputEventKey.new()
 		event.pressed = true
@@ -99,9 +109,23 @@ func _run() -> void:
 		event.pressed = true
 		event.unicode = letter.unicode_at(0)
 		view.rack_view.compose(event)
-	assert(not view.publish_button.disabled)
+	assert(view.publish_button.visible and view.publish_button.text == "Sell +3 Ink")
 	view.publish_button.pressed.emit()
 	assert(app.session.rack == "" and app.session.coins == 3)
+	assert(not view.publish_button.visible and not view.shop.wildcard.disabled)
+	view.shop.wildcard.pressed.emit()
+	assert(app.session.rack == "?" and app.session.coins == 0)
+	app.session.coins = 5
+	view._refresh()
+	view.shop.perk.pressed.emit()
+	var options := view.shop.popup.find_children("*", "Button", true, false)
+	assert(options.size() == 4 and app.session.coins == 5)
+	view.shop.close()
+	assert(app.session.coins == 5)
+	view.shop.perk.pressed.emit()
+	options = view.shop.popup.find_children("*", "Button", true, false)
+	options[0].pressed.emit()
+	assert(app.session.coins == 0 and app.session.perks.size() == 1 and view.shop.popup == null)
 	app.queue_free()
 	await process_frame
 	quit()

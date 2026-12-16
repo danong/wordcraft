@@ -454,7 +454,7 @@ async function main() {
         await delay(1000);
         await capture('campaign-stat-tooltip.png');
       }
-      await publishDraft();
+      await click(1030, 768 + extraHeight); // Sell STORM
       await waitForLog('WORDCRAFT_PUBLISHED STORM', publishIndex);
       await capture('campaign-published.png');
       await nextFrame();
@@ -615,15 +615,7 @@ async function main() {
         await publishDraft();
         const sale = await durableRecord('campaign', data => data.build.published && data.build.coins > 0);
         await capture('shop-ready.png');
-        await click(908, 740);
-        await capture('wave-route.png');
-        await move(...fire);
-        await capture('wave-tower.png');
-        await click(908, 740);
-        await click(1065, 772 + extraHeight);
-        await capture('shop.png');
-        await nextFrame();
-        await click(461, 285); // Swap
+        await click(920, 734 + extraHeight); // Inline Swap
         await nextFrame();
         await capture('shop-tiles.png');
         await typeText(sale.build.rack[0].toLowerCase());

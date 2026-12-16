@@ -1,5 +1,7 @@
 """Generate the sparse elemental index alongside the frozen V2 catalog."""
 import json
+import re
+from functools import lru_cache
 from collections import Counter
 from pathlib import Path
 from random import Random
@@ -23,8 +25,12 @@ FAMILIES = {
              "sail kite fly wing flight", "freedom whisper yeet"),
 }
 ROOTS = {
+    "geological_formation.n.01": ("earth", 2), "soil.n.02": ("earth", 2),
+    "fuel.n.01": ("fire", 2), "petroleum.n.01": ("fire", 2),
+    "motor_vehicle.n.01": ("lightning", 1), "electricity.n.01": ("lightning", 3),
+    "plant_part.n.01": ("nature", 2), "body_of_water.n.01": ("water", 3),
     "animal.n.01": ("nature", 2), "plant.n.02": ("nature", 3),
-    "body_of_water.n.01": ("water", 3), "liquid.n.01": ("water", 2),
+    "liquid.n.01": ("water", 2),
     "wind.n.01": ("wind", 3), "mineral.n.01": ("earth", 2),
     "rock.n.02": ("earth", 3), "watercraft.n.01": ("water", 2),
     "fire.n.01": ("fire", 3), "electrical_device.n.01": ("lightning", 2),
@@ -41,6 +47,33 @@ def delivery(word):
     if len(set(word)) < len(word):
         return "blast"
     return "beam" if len(word) >= 5 else "projectile"
+
+
+# Restrict definition evidence to concrete cues. Figurative seeds like
+# "resolve" are useful on their own but noisy inside unrelated glosses.
+CUES = {
+    "fire": "fire flame flames burning burn ignite combustion heat lava volcanic fuel combustible hydrocarbons",
+    "water": "water ocean sea rain river lake aquatic underwater moisture wet",
+    "ice": "ice frozen freezing snow frost glacier cold",
+    "lightning": "lightning electricity electric electrical electronic magnetic voltage",
+    "nature": "plant plants animal animals bird tree flower leaves insect forest vegetation",
+    "earth": "rock stone soil sand clay earth mountain mineral metal",
+    "wind": "wind winds breeze gust tornado airflow airborne",
+}
+GLOSS = {cue: element for element, cues in CUES.items() for cue in cues.split()}
+
+
+@lru_cache(None)
+def evidence(sense):
+    for node in [sense, *sense.closure(lambda s: s.hypernyms())]:
+        if node.name() in ROOTS:
+            return ROOTS[node.name()]
+    tokens = re.findall(r"\b[a-z]+\b", sense.definition())
+    hits = Counter(GLOSS[token] for token in tokens if token in GLOSS)
+    if hits:
+        element, count = hits.most_common(1)[0]
+        return element, min(2, count)
+    return None
 
 
 def classify(word, selected):
@@ -61,8 +94,18 @@ def classify(word, selected):
             continue
         if lemma.name() in OVERRIDES and lemma.name() == wn.morphy(word):
             return OVERRIDES[lemma.name()]
-    return next((ROOTS[node.name()] for node in [sense, *sense.closure(lambda s: s.hypernyms())]
-                 if node.name() in ROOTS), None)
+    # Strong category evidence can beat a passing mention in the selected
+    # gloss. Prefer the selected sense on ties and discount alternate senses.
+    best = evidence(sense)
+    if sense not in senses[:3] and best and best[1] == 1:
+        best = None
+    for other in senses[:3]:
+        if other == sense:
+            continue
+        match = evidence(other)
+        if match and (other == senses[0] or match[1] >= 2) and (not best or match[1] > best[1]):
+            best = match
+    return best
 
 
 def generate():

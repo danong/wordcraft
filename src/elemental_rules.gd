@@ -49,6 +49,10 @@ func _init() -> void:
 	entries = catalog.entries
 
 
+static func affinity_label(element: String, strength: int) -> String:
+	return element.capitalize() if strength == 0 else "%s %d" % [element.capitalize(), strength]
+
+
 static func delivery_for(word: String) -> String:
 	if word[0] == word[-1]:
 		return "aura"

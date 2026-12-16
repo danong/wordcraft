@@ -209,11 +209,12 @@ func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, compari
 		var stats := resolved.parameters
 		var base := _definition.behaviors[0]
 		if base.element != attack.element or base.affinity != attack.affinity:
-			_label(_tower, "Base · %s %d" % [base.element.capitalize(), base.affinity], 13, Palette.MUTED)
+			var original := GameSession.ElementRules.affinity_label(base.element, base.affinity)
+			_label(_tower, "Base · " + original, 13, Palette.MUTED)
 		if not attack.special.is_empty():
 			_label(_tower, attack.special, 18, Palette.ACCENT)
-		_label(_tower, "%s %d · %s" % [
-			attack.element.capitalize(), attack.affinity, shape], 16, Palette.INK)
+		var current := GameSession.ElementRules.affinity_label(attack.element, attack.affinity)
+		_label(_tower, current + " · " + shape, 16, Palette.INK)
 		_label(_tower, "%.1f dmg · %.2fs · %.1f range" % [
 			stats.damage if attack.element == "physical" else stats.damage * 0.78,
 			stats.interval, stats.reach], 14, Palette.WORD)

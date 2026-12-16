@@ -12,7 +12,7 @@ Each enemy carries one decaying elemental gauge. Reapplication keeps the greater
 
 Fire burns, Water slows, Ice chills then freezes, Nature stacks poison, Earth weakens armor, Lightning stuns and Wind pushes back. Water reacts with Fire, Ice, Lightning, Nature and Earth to produce Steam, Freeze, Conduct, Growth and Mud respectively. Fire also reacts with Ice, Lightning and Nature for Melt, Overload and Wildfire.
 
-Each build permits one publication for the full word score and one ten-Ink reroll. Publishing spends the letters without discovery. Reroll replaces the entire rack without recycling. Defending converts every unused tile into one Ink. No starting balance or clear reward. A new rack arrives after a clear. Costs remain one Ink per additional placement or swap, three per wildcard, twelve per expansion and 5/10/15/20 for perks.
+Each build permits one word sale for the full word score and one ten-Ink reroll. Selling spends the letters without discovery. Wildcards and swaps are available in the tray. Buy perk opens three choices and charges Ink on selection. Reroll replaces the entire rack without recycling. Defending converts every unused tile into one Ink. No starting balance or clear reward. A new rack arrives after a clear. Costs remain one Ink per additional placement or swap, three per wildcard, twelve per expansion and 5/10/15/20 for perks.
 
 ## Earlier rules · through v8
 
