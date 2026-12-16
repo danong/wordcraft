@@ -567,8 +567,16 @@ func _check_checkpoint_migration() -> void:
 	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
 	run.towers[0].cooldowns[0] = 0.125
 	var base := run.build_snapshot()
-	_check(DailyChallenge.RULESET == 9 and CampaignBalance.DEFAULT == "tiers-v9",
+	_check(DailyChallenge.RULESET == 10 and CampaignBalance.DEFAULT == "tiers-v10",
 		"Daily and ordinary games use the released balance")
+	var v9 := Generator.generate("FIRE", CampaignBalance.parse("tiers-v9")).level
+	var setup := CampaignConfig.restore(run.corpus, "FIRE", "FIRE", CampaignConfig.STANDARD,
+		v9.balance, "campaign")
+	var prior := GameSession.new(v9, run.corpus, true, setup)
+	_check(store.save_campaign(prior, id), "Save prior rack rules")
+	var restored := store.load_campaign(run.corpus)
+	_check(restored != null and restored.level.balance.spec == "tiers-v9"
+		and restored.rng.state == prior.rng.state, "Continue v9 with its original rack stream")
 	var old := Generator.generate("FIRE", CampaignBalance.parse("development-v7")).level
 	var historical := GameSession.new(old, run.corpus).build_snapshot()
 	historical.erase("mode")

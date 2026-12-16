@@ -16,6 +16,26 @@ var _rescue_words := PackedStringArray()
 var _specialists := PackedStringArray()
 var _seed_words := PackedStringArray()
 var _tiers := {}
+var _common := PackedStringArray()
+
+func common_words() -> PackedStringArray:
+	if _common.is_empty():
+		var by_frequency := {}
+		for word: String in catalog:
+			var frequency := catalog[word].entry.zipf
+			if not by_frequency.has(frequency):
+				by_frequency[frequency] = []
+			by_frequency[frequency].append(word)
+		var ranks := by_frequency.keys()
+		ranks.sort()
+		ranks.reverse()
+		for rank: float in ranks:
+			by_frequency[rank].sort()
+			for word: String in by_frequency[rank]:
+				_common.append(word)
+				if _common.size() == 1000:
+					return _common
+	return _common
 
 func _init(local_definitions: Dictionary[String, TowerDefinition] = {}, catalog_path := "res://data/words.json", dictionary_path := "res://data/dictionary.txt") -> void:
 	if not local_definitions.is_empty():

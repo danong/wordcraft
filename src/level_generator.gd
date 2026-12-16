@@ -78,7 +78,7 @@ static func _dimensions(length: int) -> Vector2i:
 static func _waves(length: int, score: int, rng: RandomNumberGenerator, rules: CampaignBalance) -> Array[LevelDefinition.Wave]:
 	var waves: Array[LevelDefinition.Wave] = []
 	var difficulty := (score - 3) / (score + 15.0)
-	var tiered := rules.spec.get_slice(":", 0) in [CampaignBalance.TIERS, CampaignBalance.ELEMENTAL]
+	var tiered := rules.elemental or rules.spec.get_slice(":", 0) == CampaignBalance.TIERS
 	var tier := (length - 3) / 7.0
 	if tiered:
 		difficulty = 0.48 * tier + 0.16 * difficulty

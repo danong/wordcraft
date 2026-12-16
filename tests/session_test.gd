@@ -58,8 +58,23 @@ func _initialize() -> void:
 	check(not spelling.exchange(), "Combat blocks exchange")
 	check_rack_purchases()
 	_check_refill_order()
+	_check_random_racks()
 	check_wave_income()
 	quit(failures)
+
+func _check_random_racks() -> void:
+	var words := PackedStringArray(["ART", "RAT", "STONE"])
+	check(not Session.covers_five("ARTZZZZZZZ", words), "Anagrams cannot reuse tiles")
+	check(Session.covers_five("AARRTT", words), "Repeated words can use separate copies")
+	check(Session.covers_five("NOTES", words), "One five-letter word qualifies")
+	var run := Session.new(Session.DefaultLevel.create(), Fixture.local_corpus(["ZZZ"]))
+	var replay := run.restart()
+	check(run.rack.begins_with("FIRESTONE") and run.rack == replay.rack,
+		"Fixed openings skip the common word requirement")
+	for game: Session in [run, replay]:
+		Fixture.configure(game, "FIRE", 10)
+		check(game.exchange() and game.rack.count("Z") >= 6, "Bounded fallback covers five tiles")
+	check(run.rack == replay.rack and run.rng.state == replay.rng.state, "Seeded reroll replay")
 
 func _check_refill_order() -> void:
 	var session := Fixture.opening_session()

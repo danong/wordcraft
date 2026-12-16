@@ -1,8 +1,12 @@
 # Current handoff
 
-Production uses **tiers-v9**. Campaign and profile saves start fresh. Settings are retained. The existing tier report covers v8. Balance work is deferred. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
+Production uses **tiers-v10**. Ordinary v9 checkpoints retain their original draws. Daily attempts use the new ruleset. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
+
+## Fresh racks
+
+Wave refills and rerolls require five usable tiles across the top 1,000 ranked words. Fixed openings and expansions draw freely. All 70,000 sampled racks passed (seeds 0–9,999 for each capacity 10–16). At ten tiles, 82.69% passed on the first draw and racks averaged 4.23 vowels. On the 64-seed tier panel the development policy won 33 runs under v10 and 34 under v9. Nine outcomes changed. Reproduce with `TIERS=1 godot --headless --path . --script tests/balance.gd -- development/tiers-v9 development/tiers-v10`.
 
 ## Elemental gameplay
 

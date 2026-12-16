@@ -1,6 +1,8 @@
 # Rules
 
-## Elemental campaigns · v9
+## Elemental campaigns · v10
+
+Draw letters independently with replacement using the 98 nonblank Scrabble tiles. A fresh rack after a clear or reroll must supply at least five tiles across one or more of the 1,000 most frequent ranked playable words. Each tile counts once. The threshold stays at five after expansion. Fixed opening words keep their letters and receive unrestricted draws for the remaining slots. Individual expansion draws are unrestricted too.
 
 Words build towers or pay Ink. The rack starts at ten tiles. The inspector shows one available WordNet definition before discovery. Construction reveals the tower and its elemental association in the inspector and dictionary. Each placement permanently counts toward its delivery mastery. At 50 placements, drafts reveal that delivery even for unknown words.
 
@@ -16,7 +18,7 @@ Each build permits one word sale for the full word score and one ten-Ink reroll.
 
 ## Earlier rules · through v8
 
-The following reference describes older presets. The v9 rules above supersede its upgrades, combat, income, rack retention and discovery behavior.
+The following reference describes older presets. The v10 rules above supersede its upgrades, combat, income, rack retention and discovery behavior.
 
 A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** starts with ten tiles and spends matching copies on construction and upgrades. A **lexical entry** holds the spelling, score and available senses. A **base tower definition** supplies the word's gameplay behaviors. The semantic catalog supplies custom definitions, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a cell and contributes its base word's first letter. Its **resolved configuration** combines its base definition, installed upgrades, campaign passives, current board enchantments and the cell’s permanent terrain modifier. Incoming support produces the effective configuration.
 

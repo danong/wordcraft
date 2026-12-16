@@ -201,6 +201,8 @@ func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> Gam
 	var incompatible: bool = ruleset != GameSession.RULESET or daily.get("ruleset", ruleset) != ruleset
 	incompatible = incompatible or run.level.balance.spec != CampaignBalance.DEFAULT
 	var previous: bool = ruleset == 7 and daily.is_empty() and run.level.balance.spec == CampaignBalance.DEVELOPMENT
+	previous = previous or (ruleset == 9 and daily.is_empty()
+		and run.level.balance.spec == CampaignBalance.ELEMENTAL)
 	previous = previous or (ruleset == 8 and daily.is_empty() and run.level.balance.spec == CampaignBalance.TIERS)
 	if incompatible and not previous:
 		campaign_feedback = "This checkpoint uses a different combat ruleset. Start a new run to play under the current rules."
@@ -245,7 +247,8 @@ static func _matches_attempt(run: GameSession, daily: Dictionary) -> bool:
 
 func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> bool:
 	var identity := attempt if attempt != null else CampaignAttempt.new()
-	if run.level.balance.spec not in [CampaignBalance.DEFAULT, CampaignBalance.DEVELOPMENT, CampaignBalance.TIERS] or not _matches_attempt(run, identity.daily):
+	if run.level.balance.spec not in [CampaignBalance.DEFAULT, CampaignBalance.ELEMENTAL,
+			CampaignBalance.DEVELOPMENT, CampaignBalance.TIERS] or not _matches_attempt(run, identity.daily):
 		return false
 	if not _recovery_unstaged.is_empty():
 		campaign_feedback = "Campaign checkpointing is suspended until the completed result can be saved."
@@ -255,7 +258,8 @@ func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> bool:
 	if snapshot.is_empty():
 		return false
 	var result := _records.write_record("campaign", CAMPAIGN_VERSION, {"attempt": identity.id, "daily": identity.daily,
-		"ruleset": {CampaignBalance.DEVELOPMENT: 7, CampaignBalance.TIERS: 8}.get(
+		"ruleset": {CampaignBalance.DEVELOPMENT: 7, CampaignBalance.TIERS: 8,
+			CampaignBalance.ELEMENTAL: 9}.get(
 			run.level.balance.spec, GameSession.RULESET), "build": snapshot})
 	campaign_feedback = "" if result == OK else "Progress could not be saved. Check local storage permissions."
 	feedback_changed.emit()

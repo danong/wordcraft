@@ -2,7 +2,7 @@ class_name GameSession
 extends RefCounted
 
 const ElementRules := preload("res://src/elemental_rules.gd")
-const RULESET := 9
+const RULESET := 10
 const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested
@@ -163,6 +163,9 @@ static func remainder(letters: String, word: String) -> String:
 	return letters
 
 func refill(offer_specialist := false, preserve_letters := false) -> void:
+	if level.balance.random_racks:
+		_fill_random()
+		return
 	var retained := rack.length()
 	while rack.length() < rack_capacity:
 		_draw_letter()
@@ -184,8 +187,43 @@ func refill(offer_specialist := false, preserve_letters := false) -> void:
 	if not options.is_empty():
 		_insert_word(options[rng.randi_range(0, options.size() - 1)], retained)
 
+func _fill_random() -> void:
+	if not rack.is_empty():
+		while rack.length() < rack_capacity:
+			_draw_letter()
+		return
+	var common := corpus.common_words()
+	for attempt in 16:
+		rack = ""
+		while rack.length() < rack_capacity:
+			_draw_letter()
+		if covers_five(rack, common):
+			return
+	# Bound retries even for a small fixture vocabulary.
+	var options := PackedStringArray()
+	for word: String in common:
+		if word.length() <= rack_capacity:
+			options.append(word if word.length() >= 5 else word + word)
+	if not options.is_empty():
+		_insert_word(options[rng.randi_range(0, options.size() - 1)], 0)
+
+static func covers_five(letters: String, words: PackedStringArray) -> bool:
+	# Any two playable words spend at least six tiles.
+	var short := PackedStringArray()
+	for word: String in words:
+		var left := remainder(letters, word)
+		if left == "!":
+			continue
+		if word.length() >= 5:
+			return true
+		short.append(word)
+		for other: String in short:
+			if remainder(left, other) != "!":
+				return true
+	return false
+
 func _draw_letter() -> void:
-	var pool := "AEIOU" if rack.length() % 3 == 0 else BAG
+	var pool := "AEIOU" if not level.balance.random_racks and rack.length() % 3 == 0 else BAG
 	rack += pool[rng.randi_range(0, pool.length() - 1)]
 
 func _offer_specialist(retained: int) -> void:

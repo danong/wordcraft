@@ -19,6 +19,22 @@ func _initialize() -> void:
 		push_error("Invented word accepted.")
 		quit(1)
 		return
+	var fresh := Session.new(Session.DefaultLevel.create(), session.corpus)
+	var common := fresh.corpus.common_words()
+	if common.size() != 1000 or common[0] != "WAS" or common[999] != "OPPORTUNITY":
+		push_error("Expected the top thousand ranked words")
+		quit(1)
+		return
+	for capacity in range(10, 17):
+		fresh.rack_capacity = capacity
+		for seed_value in 20:
+			fresh.rng.seed = seed_value
+			fresh.rack = ""
+			fresh.refill(true)
+			if fresh.rack.length() != capacity or not Session.covers_five(fresh.rack, common):
+				push_error("Fresh rack failed common word coverage")
+				quit(1)
+				return
 	var opening_hints := session.hints()
 	if opening_hints.is_empty():
 		push_error("Opening rack has no hints.")
