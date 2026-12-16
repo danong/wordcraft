@@ -1,7 +1,8 @@
 class_name GameSession
 extends RefCounted
 
-const RULESET := 8
+const ElementRules := preload("res://src/elemental_rules.gd")
+const RULESET := 9
 const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested
@@ -30,6 +31,8 @@ var corpus_ready: bool:
 	get: return corpus.corpus_ready
 var rack := ""
 var rack_capacity := BASE_RACK_CAPACITY
+var elemental_rules: ElementRules
+var published := false
 var coins := 0
 var constructions := 0
 var towers: Array[TowerInstance] = []
@@ -120,6 +123,8 @@ func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = n
 	_level = definition if definition != null else DefaultLevel.create()
 	assert(setup == null or (setup.challenge == level.seed_word and setup.balance.spec == level.balance.spec))
 	assert(level.is_valid, "GameSession requires a valid level.")
+	if level.balance.elemental:
+		elemental_rules = ElementRules.new()
 	coins = level.balance.opening
 	_apply_passives()
 	rng.seed = level.rack_seed
@@ -226,10 +231,23 @@ func _insert_word(word: String, retained: int) -> void:
 func can_build() -> bool:
 	return corpus_ready and not combat.active and combat.outcome.is_empty()
 
+func publish(raw: String) -> bool:
+	if not level.balance.elemental or published or not can_build() or not word_error(raw).is_empty():
+		return false
+	var word := normalize(raw)
+	rack = remainder(rack, word)
+	coins += score(word)
+	published = true
+	checkpoint_requested.emit()
+	return true
+
 func start_wave() -> bool:
 	if not can_build() or combat.wave >= level.wave_count:
 		return false
 	checkpoint_requested.emit()
+	if level.balance.elemental:
+		coins += rack.length()
+		rack = ""
 	combat.start_wave(towers)
 	return combat.active
 
@@ -247,6 +265,7 @@ func step() -> bool:
 	if combat.outcome.is_empty():
 		refill(combat.wave % 2 == 0)
 		constructions = 0
+		published = false
 		exchanges = FIRST_REROLLS_PER_BUILD
 		checkpoint_requested.emit()
 	else:
@@ -254,10 +273,12 @@ func step() -> bool:
 	return true
 
 func reroll_cost() -> int:
+	if level.balance.elemental:
+		return 10
 	return level.balance.first if exchanges > 0 else REROLL_COIN_COST
 
 func can_reroll() -> bool:
-	return can_build() and coins >= reroll_cost()
+	return can_build() and coins >= reroll_cost() and (not level.balance.elemental or exchanges > 0)
 
 func exchange() -> bool:
 	if not can_reroll():
@@ -289,7 +310,17 @@ func expand_rack() -> bool:
 	return true
 
 func definition_for(word: String, remember := true) -> TowerDefinition:
-	return corpus.definition_for(word, remember)
+	var original := corpus.definition_for(word, remember)
+	if original == null and elemental_rules and word in ElementRules.LEGENDS:
+		original = preload("res://src/semantic_catalog.gd").standard(word, score(word))
+	if original == null or elemental_rules == null:
+		return original
+	var result := TowerDefinition.new()
+	result.entry = original.entry
+	result.upgrade = UpgradeDefinition.with_power(word, original.entry.score, 0.0)
+	result.elemental_rules = elemental_rules
+	result.behaviors = [ElementRules.attack(ElementRules.resolve(elemental_rules.identity(word)))]
+	return result
 
 func tower_at(cell: Vector2i) -> TowerInstance:
 	return occupancy.get(cell)
@@ -338,7 +369,7 @@ func word_error(raw: String) -> String:
 	var word := normalize(raw)
 	if raw.strip_edges().length() < 3:
 		return "Use at least 3 letters."
-	if not dictionary.has(word):
+	if not dictionary.has(word) and not (elemental_rules and word in ElementRules.LEGENDS):
 		return "Not in the wordcraft dictionary."
 	if remainder(rack, word) == "!":
 		return "The rack lacks the required letters."
@@ -368,6 +399,8 @@ func place(raw: String, cell: Vector2i) -> String:
 	var word := normalize(raw)
 	var price := construction_cost()
 	if not can_afford_construction():
+		if level.balance.elemental:
+			return "Build · %d Ink" % price
 		return "Build · %d coin" % price if price == 1 else "Build · %d coins" % price
 	coins -= price
 	constructions += 1
@@ -441,6 +474,8 @@ func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:
 	return preview.words if preview != null else []
 
 func upgrade_error(raw: String, cell: Vector2i, slot: int = -1) -> String:
+	if level.balance.elemental:
+		return "Upgrades unavailable."
 	if not can_build():
 		return "Upgrade between waves."
 	var tower := tower_at(cell)
@@ -500,7 +535,7 @@ func build_snapshot() -> Dictionary:
 	return {"mode": config.mode if config != null else "", "opening": config.opening if config != null else "",
 		"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
 		"constructions": constructions, "buff": buff, "perks": perks.duplicate(),
-		"coins": coins, "exchanges": exchanges, "rng": str(rng.state),
+		"published": published, "coins": coins, "exchanges": exchanges, "rng": str(rng.state),
 		"towers": placed, "combat": combat.build_snapshot(towers)}
 
 static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, legacy_save := false) -> GameSession:
@@ -545,6 +580,10 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 		return null
 	run.rack = data.rack
 	run.rack_capacity = int(data.capacity)
+	if definition.balance.elemental:
+		if not data.get("published") is bool:
+			return null
+		run.published = data.published
 	run.coins = int(data.coins)
 	if definition.balance.fee > 0 and not data.has("constructions"):
 		return null
@@ -569,7 +608,7 @@ func _restore_tower(data: Variant) -> bool:
 		var upgrade: Variant = slots[index]
 		if upgrade == null:
 			continue
-		if not _valid_saved_word(upgrade) or installed.has(upgrade):
+		if level.balance.elemental or not _valid_saved_word(upgrade) or installed.has(upgrade):
 			return false
 		tower.upgrades[index] = corpus.upgrade_for(upgrade, false)
 		if tower.upgrades[index] == null:
@@ -580,4 +619,5 @@ func _restore_tower(data: Variant) -> bool:
 	return true
 
 func _valid_saved_word(word: Variant) -> bool:
-	return word is String and word.length() <= MAX_RACK_CAPACITY 		and normalize(word) == word and dictionary.has(word)
+	return word is String and word.length() <= MAX_RACK_CAPACITY 		and normalize(word) == word \
+		and (dictionary.has(word) or (elemental_rules and word in ElementRules.LEGENDS))

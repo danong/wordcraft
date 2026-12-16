@@ -4,7 +4,7 @@ const Fixture := preload("res://tests/game_fixture.gd")
 const Session := preload("res://src/session.gd")
 
 func _initialize() -> void:
-	var session := Session.new()
+	var session := Session.new(Fixture.legacy_level())
 	var words: Dictionary = session.catalog
 	if not session.corpus_ready or session.dictionary.size() != 79758:
 		push_error("Expected the production V2 catalog and all 79,758 playable words.")
@@ -58,7 +58,7 @@ func _initialize() -> void:
 			push_error("Missing representative word " + representative)
 			quit(1)
 			return
-	var legacy := GameSession.new(null, Fixture.mechanics_corpus())
+	var legacy := GameSession.new(Fixture.legacy_level(), Fixture.mechanics_corpus())
 	if not legacy.corpus_ready:
 		push_error("The authored mechanics fixture could not load.")
 		quit(1)

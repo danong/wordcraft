@@ -52,14 +52,14 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 		return false
 	var parameters := resolved.parameters
 	var hit := AttackDelivery.select(Vector2(tower.cell), parameters.reach, parameters.radius,
-		behavior.delivery, resolved.piercing, behavior.effects[0], combat.enemies)
+		behavior.delivery, resolved.piercing, behavior.pigment, combat.enemies)
 	if hit == null:
 		return false
 	for listener in tower.configuration.behaviors:
 		if listener.behavior.trigger == GameplayBehavior.Trigger.ON_ATTACK:
 			EffectResolution.apply_untargeted(combat, tower, listener)
 	var damage := parameters.damage
-	combat.fired.emit(tower.cell, behavior.effects[0])
+	combat.fired.emit(tower.cell, behavior.pigment)
 	var critical := behavior.effects.has("physical") and parameters.critical > 0.0 and rng.randf() < parameters.critical
 	if critical:
 		damage *= CRITICAL_FACTOR
@@ -98,6 +98,8 @@ static func _apply_hits(combat: Combat, tower: TowerInstance, resolved: Resolved
 	var lightning := resolved.behavior.effects.has("lightning")
 	var origin := Vector2.ZERO
 	for enemy in targets:
+		if not resolved.behavior.element.is_empty() and not combat.enemies.has(enemy):
+			continue
 		if lightning and conductor == null and enemy.status.wet > 0.0:
 			conductor = enemy
 			origin = enemy.position

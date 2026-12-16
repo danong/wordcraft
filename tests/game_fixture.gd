@@ -13,12 +13,15 @@ const WORDS := [
 	"RHYTHM", "GOLDEN", "RAPID",
 ]
 
+static func legacy_level() -> Level:
+	return Session.DefaultLevel.create(CampaignBalance.parse("tiers-v8"))
+
 static func equipped_session() -> Session:
-	var level := Session.DefaultLevel.create()
+	var level := Session.DefaultLevel.create(CampaignBalance.parse("tiers-v8"))
 	return Session.new(level, local_corpus(), true, CampaignConfig.authored(level, "Shorthand"))
 
 static func opening_session() -> Session:
-	return Session.new(null, local_corpus())
+	return Session.new(legacy_level(), local_corpus())
 
 static func alternate_level() -> Level:
 	var waves: Array[Level.Wave] = [
@@ -31,7 +34,8 @@ static func alternate_level() -> Level:
 		[Vector2i(0, 6), Vector2i(4, 6), Vector2i(4, 3)],
 		[Vector2i(7, 12), Vector2i(7, 8)],
 	]
-	return Level.create(Vector2i(8, 13), routes, waves, 9, "TEARAT", 73)
+	return Level.create(Vector2i(8, 13), routes, waves, 9, "TEARAT", 73, {}, -1, -1, "",
+		CampaignBalance.parse("tiers-v8"))
 
 static func alternate_session() -> Session:
 	return Session.new(alternate_level(), local_corpus())
@@ -144,7 +148,7 @@ static func attack_definition(row: Dictionary) -> TowerDefinition:
 
 
 static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
-	return Session.new(null, PlayableCorpus.new({}, catalog_path, dictionary_path))
+	return Session.new(legacy_level(), PlayableCorpus.new({}, catalog_path, dictionary_path))
 
 static func win(profile: PlayerProfile, word: String, daily := {}) -> void:
 	profile.campaigns[CampaignAttempt.new().id] = {"seed": word, "score": Session.score(word),

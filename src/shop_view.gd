@@ -30,7 +30,7 @@ func _update_strip() -> void:
 		strip.remove_child(child)
 		child.queue_free()
 	for id: String in [session.buff] + session.perks:
-		var effect: String = session.buff_description(id) if id == session.buff else Session.Passives.PERKS[id][0]
+		var effect: String = session.buff_description(id) if id == session.buff else Session.Passives.perk_entry(id, session.level.balance)[0]
 		var miniature := Control.new()
 		miniature.custom_minimum_size.x = 18
 		if UI.phone:
@@ -67,6 +67,8 @@ func _panel(title: String) -> VBoxContainer:
 	return UI.menu_panel(center, title, 480 if UI.phone else 510)
 
 func _coins(amount: int) -> String:
+	if session.level.balance.elemental:
+		return "%d Ink" % amount
 	return "1 coin" if amount == 1 else "%d coins" % amount
 
 func open() -> void:
@@ -94,13 +96,14 @@ func open() -> void:
 	offers.add_theme_constant_override("separation", 12)
 	panel.add_child(offers)
 	for id: String in choices:
-		UI.printed_card(offers, id, Session.Passives.PERKS[id][0], _purchase_perk.bind(id), session.coins < cost)
+		UI.printed_card(offers, id, Session.Passives.perk_entry(id, session.level.balance)[0],
+			_purchase_perk.bind(id), session.coins < cost)
 	if not session.perks.is_empty():
 		var owned := UI.label("Owned   " + " · ".join(session.perks), 14, UI.ACCENT)
 		panel.add_child(owned)
 		var details := PackedStringArray()
 		for id in session.perks:
-			details.append(id + "   " + Session.Passives.PERKS[id][0])
+			details.append(id + "   " + Session.Passives.perk_entry(id, session.level.balance)[0])
 		UI.stat_tooltip(owned, "\n".join(details))
 	_focus_panel(UI.button(panel, "Close", close))
 

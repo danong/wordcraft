@@ -84,7 +84,7 @@ func _check_records() -> void:
 	_check(not FileAccess.file_exists(_directory.path_join("campaign.json")) and _contents("settings") != newer_settings,
 		"Explicit settings changes replace an unsupported record without creating a campaign")
 
-	_store.save_campaign(GameSession.new(null, _corpus))
+	_store.save_campaign(GameSession.new(Fixture.legacy_level(), _corpus))
 	_write("campaign.json.tmp", "{unfinished")
 	_check(_store.load_campaign(_corpus) != null, "Interrupted staging write leaves the prior checkpoint intact")
 	var saved_id := _store.loaded_attempt.id
@@ -103,7 +103,7 @@ func _check_records() -> void:
 	_store.clear_campaign()
 
 func _check_trace() -> void:
-	var generated := Generator.generate("FIRESTORMS").level
+	var generated := Generator.generate("FIRESTORMS", CampaignBalance.parse("tiers-v8")).level
 	var generated_snapshot := _encode(generated.snapshot())
 	var generated_copy := LevelDefinition.from_snapshot(JSON.parse_string(generated_snapshot))
 	_check(generated_copy != null and _encode(generated_copy.snapshot()) == generated_snapshot,
@@ -115,7 +115,7 @@ func _check_trace() -> void:
 		[fixture.wave_at(1), fixture.wave_at(1), fixture.wave_at(0)],
 		20, "FIRESTONE", -9223372036854775807,
 		{Vector2i(3, 0): LevelDefinition.Terrain.DMG, Vector2i(4, 0): LevelDefinition.Terrain.BLOCKED},
-		9223372036854775807, -9223372036854775808, "FIRE")
+		9223372036854775807, -9223372036854775808, "FIRE", fixture.balance)
 	var level_copy := LevelDefinition.from_snapshot(JSON.parse_string(_encode(level.snapshot())))
 	_check(level_copy != null and _encode(level_copy.snapshot()) == _encode(level.snapshot()),
 		"Complete level round trip preserves route order, terrain, mixes, armor and signed seeds")
@@ -222,12 +222,11 @@ func _check_lifecycle() -> void:
 	_check(Fixture.place(run, "FIRE", site).is_empty() and _contents("campaign") != fresh,
 		"Successful placement checkpoints")
 	var previous := _contents("campaign")
-	_check(Fixture.upgrade(run, "STONE", site, 1).is_empty() and _contents("campaign") != previous,
-		"Upgrade installation checkpoints")
+	Fixture.configure(run, "STONE", 30)
+	_check(run.publish("STONE") and _contents("campaign") != previous, "Publication checkpoints")
 	previous = _contents("campaign")
-	_check(Fixture.upgrade(run, "RAT", site, 1).is_empty() and _contents("campaign") != previous,
-		"Upgrade replacement checkpoints")
-	previous = _contents("campaign")
+	_check(not run.publish("RAT") and _contents("campaign") == previous,
+		"Rejected publication preserves checkpoint")
 	Fixture.configure(run, "FIRE", 30)
 	_check(run.expand_rack() and _contents("campaign") != previous, "Rack expansion checkpoints")
 	previous = _contents("campaign")
@@ -256,7 +255,8 @@ func _check_lifecycle() -> void:
 	app._show_menu()
 	app.continue_button.pressed.emit()
 	run = app.session
-	_check(run.can_build() and run.combat.wave == 0 and run.tower_at(site).upgrades[1].word == "RAT"
+	_check(run.can_build() and run.combat.wave == 0 and run.published
+		and run.tower_at(site).definition.entry.word == "FIRE"
 		and _contents("campaign") == pre_wave, "Reload restores the exact pre-wave build")
 	run.start_wave()
 	run.combat.core = 0
@@ -284,7 +284,7 @@ func _check_lifecycle() -> void:
 	app.free()
 
 func _check_isolation() -> void:
-	var normal_save := FileAccess.get_sha256("user://records/campaign.json") if FileAccess.file_exists("user://records/campaign.json") else ""
+	var normal_save := FileAccess.get_sha256("user://records-v9/campaign.json") if FileAccess.file_exists("user://records-v9/campaign.json") else ""
 	var app := MAIN_SCENE.instantiate() as Main
 	app.session = Fixture.alternate_session()
 	root.add_child(app)
@@ -296,12 +296,13 @@ func _check_isolation() -> void:
 	app.corpus = _corpus
 	root.add_child(app)
 	_check(app.persistence == null, "Headless launch does not attach player storage")
-	var after := FileAccess.get_sha256("user://records/campaign.json") if FileAccess.file_exists("user://records/campaign.json") else ""
+	var after := FileAccess.get_sha256("user://records-v9/campaign.json") if FileAccess.file_exists("user://records-v9/campaign.json") else ""
 	_check(after == normal_save, "Fixture actions did not touch player progress")
 	app.free()
 
 func _check_profile() -> void:
 	var app := _launch()
+	_store.reset_profile(app.profile)
 	app._begin_campaign(Fixture.alternate_session())
 	var run := app.session
 	var id := app.attempt.id
@@ -345,9 +346,9 @@ func _check_profile() -> void:
 	_check(matches.find("ART") < matches.find("EAT") and matches.find("EAT") < matches.find("TEA"),
 		"Equal scores sort by spelling")
 	app.dictionary_screen._select(matches.find("ART"))
-	_check(app.dictionary_screen._details.get_parsed_text().contains("\nUpgrade")
+	_check(app.dictionary_screen._details.get_parsed_text().contains("Physical")
 		and not app.dictionary_screen._details.get_parsed_text().contains("\nBoard word"),
-		"Construction reveals upgrade details while board discovery stays independent")
+		"Construction reveals tower details while board discovery stays independent")
 	var entry := LexicalEntry.new()
 	entry.word = "ZEPHYR"
 	entry.senses = ["A selected interpretation"]
@@ -562,7 +563,7 @@ func _check_checkpoint_migration() -> void:
 	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
 	run.towers[0].cooldowns[0] = 0.125
 	var base := run.build_snapshot()
-	_check(DailyChallenge.RULESET == 8 and base.level.balance == "tiers-v8",
+	_check(DailyChallenge.RULESET == 9 and CampaignBalance.DEFAULT == "tiers-v9",
 		"Daily and ordinary games use the released balance")
 	var old := Generator.generate("FIRE", CampaignBalance.parse("development-v7")).level
 	var historical := GameSession.new(old, run.corpus).build_snapshot()

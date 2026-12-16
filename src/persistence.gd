@@ -24,13 +24,15 @@ var _pending: Dictionary[String, Dictionary] = {}
 var _recovery_unstaged: Dictionary[String, bool] = {}
 var _profile_dirty := false
 var _records: Records
+var _preferences: Records
 
-func _init(directory := "user://records") -> void:
+func _init(directory := "user://records-v9") -> void:
 	_records = Records.new(directory)
+	_preferences = Records.new("user://records") if directory == "user://records-v9" else _records
 
 func load_settings(settings: ApplicationSettings) -> void:
 	settings_feedback = ""
-	var result := _records.read_record("settings", SETTINGS_VERSION)
+	var result := _preferences.read_record("settings", SETTINGS_VERSION)
 	if result.has("error"):
 		settings_feedback = "Settings storage is %s. Change a setting to save new preferences." % result.error
 		return
@@ -44,7 +46,7 @@ func load_settings(settings: ApplicationSettings) -> void:
 	settings.reduced_motion = motion
 
 func save_settings(settings: ApplicationSettings) -> void:
-	var result := _records.write_record("settings", SETTINGS_VERSION,
+	var result := _preferences.write_record("settings", SETTINGS_VERSION,
 		{"speed": settings.speed, "reduced_motion": settings.reduced_motion})
 	settings_feedback = "" if result == OK else "Settings could not be saved. Check local storage permissions."
 	feedback_changed.emit()
@@ -66,7 +68,7 @@ func load_profile(profile: PlayerProfile) -> void:
 	var expanded := false
 	for word: String in profile.discoveries:
 		var roles: Dictionary = profile.discoveries[word]
-		if roles.has("tower"):
+		if roles.has("tower") and profile.placements.is_empty():
 			expanded = profile.discover(word, "upgrade", roles.tower.attempt, roles.tower.at) or expanded
 	retry_profile(profile, expanded)
 
@@ -78,6 +80,8 @@ func reset_profile(profile: PlayerProfile) -> bool:
 		return false
 	profile_locked = false
 	profile_feedback = ""
+	profile.placements.clear()
+	profile.secrets.clear()
 	profile.discoveries.clear()
 	profile.campaigns.clear()
 	profile.official.clear()
@@ -197,6 +201,7 @@ func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> Gam
 	var incompatible: bool = ruleset != GameSession.RULESET or daily.get("ruleset", ruleset) != ruleset
 	incompatible = incompatible or run.level.balance.spec != CampaignBalance.DEFAULT
 	var previous: bool = ruleset == 7 and daily.is_empty() and run.level.balance.spec == CampaignBalance.DEVELOPMENT
+	previous = previous or (ruleset == 8 and daily.is_empty() and run.level.balance.spec == CampaignBalance.TIERS)
 	if incompatible and not previous:
 		campaign_feedback = "This checkpoint uses a different combat ruleset. Start a new run to play under the current rules."
 		return null
@@ -214,7 +219,8 @@ static func _recover_discoveries(run: GameSession, profile: PlayerProfile, id: S
 		var word := tower.definition.entry.word
 		changed = profile.discover(word, "tower", id, null) or changed
 		var provenance: Dictionary = profile.discoveries[word].tower
-		changed = profile.discover(word, "upgrade", provenance.attempt, provenance.at) or changed
+		if not run.level.balance.elemental:
+			changed = profile.discover(word, "upgrade", provenance.attempt, provenance.at) or changed
 		for upgrade in tower.upgrades:
 			if upgrade != null:
 				changed = profile.discover(upgrade.word, "upgrade", id, null) or changed
@@ -239,7 +245,7 @@ static func _matches_attempt(run: GameSession, daily: Dictionary) -> bool:
 
 func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> bool:
 	var identity := attempt if attempt != null else CampaignAttempt.new()
-	if run.level.balance.spec not in [CampaignBalance.DEFAULT, CampaignBalance.DEVELOPMENT] or not _matches_attempt(run, identity.daily):
+	if run.level.balance.spec not in [CampaignBalance.DEFAULT, CampaignBalance.DEVELOPMENT, CampaignBalance.TIERS] or not _matches_attempt(run, identity.daily):
 		return false
 	if not _recovery_unstaged.is_empty():
 		campaign_feedback = "Campaign checkpointing is suspended until the completed result can be saved."
@@ -249,7 +255,8 @@ func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> bool:
 	if snapshot.is_empty():
 		return false
 	var result := _records.write_record("campaign", CAMPAIGN_VERSION, {"attempt": identity.id, "daily": identity.daily,
-		"ruleset": 7 if run.level.balance.spec == CampaignBalance.DEVELOPMENT else GameSession.RULESET, "build": snapshot})
+		"ruleset": {CampaignBalance.DEVELOPMENT: 7, CampaignBalance.TIERS: 8}.get(
+			run.level.balance.spec, GameSession.RULESET), "build": snapshot})
 	campaign_feedback = "" if result == OK else "Progress could not be saved. Check local storage permissions."
 	feedback_changed.emit()
 	return result == OK

@@ -4,6 +4,7 @@ extends CenterContainer
 const UI := preload("res://src/ui_theme.gd")
 const PAGE_SIZE := 24
 
+var elemental: GameSession.ElementRules
 var _progress: Progression
 var tabs := TabContainer.new()
 var _profile: PlayerProfile
@@ -81,6 +82,13 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	var filters := HBoxContainer.new()
 	index.add_child(filters)
 	var all_effects := {}
+	if elemental:
+		for shape: String in GameSession.ElementRules.SPELLING:
+			var count := int(profile.placements.get(shape, 0))
+			var detail := str(count) + "/50"
+			if count >= 50:
+				detail = GameSession.ElementRules.SPELLING[shape]
+			index.add_child(UI.label(shape.capitalize() + " · " + detail, 13, UI.MUTED))
 	for word: String in profile.discoveries:
 		_tags[word] = _effect_tags(word)
 		for role: String in _tags[word]:
@@ -89,6 +97,8 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_role.add_item("All roles")
 	for label: String in PlayerProfile.ROLES.values():
 		_role.add_item(label)
+	if elemental:
+		_role.set_item_disabled(2, true)
 	_effect.add_item("All effects")
 	var effects := all_effects.keys()
 	effects.sort()
@@ -143,6 +153,12 @@ func popup_visible() -> bool:
 
 func _effect_tags(word: String) -> Dictionary:
 	var tags := {}
+	if elemental:
+		var identity := elemental.identity(word)
+		for role: String in ["tower", "board"]:
+			if _profile.discoveries[word].has(role):
+				tags[role] = [identity.element, identity.delivery]
+		return tags
 	var definition := _corpus.definition_for(word, false)
 	if definition == null:
 		return tags
@@ -231,12 +247,21 @@ func _select(index: int) -> void:
 	var lines := PackedStringArray()
 	var labels := PackedStringArray()
 	for role: WordKnowledge.Role in WordKnowledge.Role.values():
-		if _knowledge.knows(word, role):
+		if _knowledge.knows(word, role) and (not elemental or role != WordKnowledge.Role.UPGRADE):
 			labels.append(PlayerProfile.ROLES[WordKnowledge.ROLE_KEYS[role]])
 	if word in _progress.mastered:
 		labels.append("Mastered")
 	lines.append("%d pts   ·   " % GameSession.score(word) + " · ".join(labels))
-	if definition != null:
+	if elemental:
+		var identity := elemental.identity(word)
+		if _knowledge.knows(word, WordKnowledge.Role.TOWER):
+			lines.append(identity.element.capitalize() + " %d · " % identity.affinity + identity.delivery.capitalize())
+		if _knowledge.knows(word, WordKnowledge.Role.BOARD):
+			lines.append("Board · %s %d · +%.2f" % [
+				identity.element.capitalize(), identity.affinity, identity.score * 0.25])
+		if definition != null:
+			lines.append_array(_knowledge.lexical_definitions(definition.entry))
+	elif definition != null:
 		lines.append_array(_knowledge.lexical_definitions(definition.entry))
 		if _knowledge.knows(word, WordKnowledge.Role.TOWER):
 			lines.append("\nTower")

@@ -195,7 +195,7 @@ async function main() {
             request.onerror = () => { db.close(); reject(request.error); };
             request.onsuccess = () => {
               const cursor = request.result;
-              if (cursor && !cursor.key.endsWith('/records/' + ${JSON.stringify(name)} + '.json')) {
+              if (cursor && !cursor.key.endsWith(${JSON.stringify(name === 'settings' ? '/records/' : '/records-v9/')} + ${JSON.stringify(name)} + '.json')) {
                 cursor.continue();
                 return;
               }
@@ -281,7 +281,7 @@ async function main() {
           request.onsuccess = () => {
             const cursor = request.result;
             if (!cursor) return reject(Error('profile missing'));
-            if (!cursor.key.endsWith('/records/profile.json')) return cursor.continue();
+            if (!cursor.key.endsWith('/records-v9/profile.json')) return cursor.continue();
             const entry = cursor.value;
             const record = JSON.parse(new TextDecoder().decode(entry.contents));
             record.data = {words: {}, campaigns: {['a'.repeat(64)]: {
@@ -357,7 +357,7 @@ async function main() {
         await waitForLog('WORDCRAFT_PLACED', from, 1500);
       };
       await build(0);
-      await tap(width - 195 * unit, 44 * unit);
+      await tap(width - 235 * unit, 44 * unit);
       const completion = gameLogs.length;
       for (let wave = 1; wave <= 3; wave++) {
         const from = gameLogs.length;
@@ -439,9 +439,14 @@ async function main() {
       await click(...enhanced);
       await waitForLog('WORDCRAFT_PLACED FIRE', placeIndex);
 
-      const upgradeIndex = gameLogs.length;
+      const publishDraft = async () => {
+        const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
+        await send('Input.dispatchKeyEvent', { ...enter, type: 'rawKeyDown', modifiers: 2 });
+        await send('Input.dispatchKeyEvent', { ...enter, type: 'keyUp' });
+      };
+      const publishIndex = gameLogs.length;
       await typeText('storm');
-      await capture('campaign-upgrade-preview.png');
+      await capture('campaign-publish-preview.png');
       if (screenshotPath) {
         await move(820, 235);
         await nextFrame();
@@ -449,9 +454,9 @@ async function main() {
         await delay(1000);
         await capture('campaign-stat-tooltip.png');
       }
-      await click(...enhanced);
-      await waitForLog('WORDCRAFT_UPGRADED STORM SLOT 1 ADDED', upgradeIndex);
-      await capture('campaign-upgraded.png');
+      await publishDraft();
+      await waitForLog('WORDCRAFT_PUBLISHED STORM', publishIndex);
+      await capture('campaign-published.png');
       await nextFrame();
       finalShot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
 
@@ -480,7 +485,7 @@ async function main() {
       await waitForLog('WORDCRAFT_RESUMED', continueIndex);
 
       const checkpoint = await durableRecord('campaign', (data) =>
-        data.build.level.seed_word === 'FIRESTORMS' && data.build.towers[0]?.upgrades[0] === 'STORM');
+        data.build.level.seed_word === 'FIRESTORMS' && data.build.published && data.build.coins === 7 && data.build.rack === 'S');
       const restoredMarker = `WORDCRAFT_RESTORED WAVE 0 TOWERS 1 RACK ${checkpoint.build.rack} COINS ${checkpoint.build.coins}`;
       await reload();
       const settingsIndex = gameLogs.length;
@@ -576,7 +581,7 @@ async function main() {
         await typeText('fire');
         await move(...fire);
         await capture('campaign-unknown-board-word.png');
-        await durableRecord('profile', (data) => data.words.FIRE?.tower && data.words.STORM?.upgrade);
+        await durableRecord('profile', (data) => data.words.FIRE?.tower && !data.words.STORM?.tower);
         index = gameLogs.length;
         await click(...fire);
         await waitForLog('WORDCRAFT_PLACED FIRE', index);
@@ -592,6 +597,23 @@ async function main() {
           }
         }
         await waitForLog('WORDCRAFT_CLEARED', index, 90000);
+        // The formation spends all ten letters. Publish from the refill to fund a swap.
+        const fresh = await durableRecord('campaign', data => data.build.combat.wave === 1);
+        if (fresh.build.coins !== 0) throw new Error('unexpected wave income');
+        const dictionary = await readFile(new URL('../data/dictionary.txt', import.meta.url), 'utf8');
+        const word = dictionary.split('\n').find(candidate => {
+          if (candidate.length !== 3) return false;
+          let letters = fresh.build.rack;
+          for (const char of candidate) {
+            if (!letters.includes(char)) return false;
+            letters = letters.replace(char, '');
+          }
+          return !letters.startsWith('B');
+        });
+        if (!word) throw new Error('no publishable short word in refill');
+        await typeText(word.toLowerCase());
+        await publishDraft();
+        const sale = await durableRecord('campaign', data => data.build.published && data.build.coins > 0);
         await capture('shop-ready.png');
         await click(908, 740);
         await capture('wave-route.png');
@@ -604,14 +626,13 @@ async function main() {
         await click(461, 285); // Swap
         await nextFrame();
         await capture('shop-tiles.png');
-        await typeText('a');
+        await typeText(sale.build.rack[0].toLowerCase());
         await pressKey('Enter', 13);
         await nextFrame();
         await capture('shop-letters.png');
-        await typeText('c');
-        await pressKey('ArrowLeft', 37);
+        await typeText('b');
         await pressKey('Enter', 13); // B
-        await durableRecord('campaign', (data) => data.build.combat.wave === 1 && data.build.coins === 3 && data.build.rack.startsWith('B'));
+        await durableRecord('campaign', (data) => data.build.combat.wave === 1 && data.build.coins === sale.build.coins - 1 && data.build.rack.startsWith('B'));
       }
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;
@@ -629,10 +650,10 @@ async function main() {
         await waitForLog('WORDCRAFT_COMPLETION', completionIndex);
         await delay(700);
         await capture('campaign-completion.png');
-        await durableRecord('profile', (data) => data.words.FIRE?.tower && data.words.STORM?.upgrade && data.words.STONE?.tower &&
+        await durableRecord('profile', (data) => data.words.FIRE?.tower && !data.words.STORM?.tower && data.words.STONE?.tower &&
           Object.values(data.campaigns).length === 2 && Object.values(data.campaigns).some(row => row.seed === 'STONE'));
         await reload();
-        await reviewProfile(3, 2, 'populated');
+        await reviewProfile(2, 2, 'populated');
         let dailyIndex = gameLogs.length;
         await pressKey('Tab', 9);
         await pressKey('Enter', 13);

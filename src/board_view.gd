@@ -322,6 +322,8 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var spot := _center(Vector2(tower.cell))
 	var definition := tower.definition
 	var tint := Palette.tower_color(definition)
+	if definition.elemental_rules:
+		tint = Palette.behavior_color(tower.effective_configuration.behaviors[0].behavior)
 	if tower.cell == _stamp_cell and not reduced_motion and _spread < 0.45:
 		spot.y += sin(PI * _spread / 0.45) * 2.0
 	var tile := Rect2(spot - Vector2(17, 13), Vector2(34, 27))

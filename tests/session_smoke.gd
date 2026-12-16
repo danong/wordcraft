@@ -30,8 +30,8 @@ func _fixture_victory() -> bool:
 	return session.combat.outcome == "won"
 
 func _production_replay() -> bool:
-	var session := Session.new()
-	var replay := Session.new()
+	var session := Session.new(Fixture.legacy_level())
+	var replay := Session.new(Fixture.legacy_level())
 	if not session.corpus_ready or not replay.corpus_ready:
 		push_error("Production replay could not load the corpus.")
 		return false

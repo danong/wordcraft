@@ -8,6 +8,7 @@ signal slot_chosen(slot: int)
 const BoardWords := preload("res://src/board_words.gd")
 const Palette := preload("res://src/ui_theme.gd")
 
+var mastered := false
 var _scroll: ScrollContainer
 var _tower: VBoxContainer
 var _slots: HBoxContainer
@@ -57,8 +58,8 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 	for child in _slots.get_children():
 		_slots.remove_child(child)
 		child.queue_free()
-	_slots.visible = selected != null
-	if selected != null:
+	_slots.visible = selected != null and selected.definition.elemental_rules == null
+	if _slots.visible:
 		for index in range(selected.upgrades.size()):
 			var upgrade := selected.upgrades[index]
 			var button := Button.new()
@@ -148,6 +149,10 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 	if configuration == null:
 		if _terrain in LevelDefinition.ENHANCEMENTS:
 			_label(_tower, "Terrain · " + LevelDefinition.terrain_label(_terrain), 13, Palette.MUTED)
+		if mastered:
+			var shape := GameSession.ElementRules.delivery_for(_definition.entry.word)
+			var rule: String = GameSession.ElementRules.SPELLING[shape]
+			_label(_tower, shape.capitalize() + " · " + rule, 14, Palette.WORD)
 		if not _definition_known:
 			_label(_tower, "Build to reveal.", 14, Palette.MUTED)
 		return
@@ -178,7 +183,7 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		_tower.add_child(HSeparator.new())
 		for word: Dictionary in _enchantments:
 			var label := _label(_tower, "Word · " + BoardWords.describe(word), 13, Palette.WORD)
-			if word.has("upgrade"):
+			if word.has("upgrade") and word.get("identity") == null:
 				Palette.stat_tooltip(label, "Full contribution\n" + "\n".join(MechanicPresentation.upgrade_lines(word.upgrade)))
 
 func _show_behaviors(current: Array[ResolvedBehavior], previous: Array[ResolvedBehavior],
@@ -198,6 +203,21 @@ func _show_behaviors(current: Array[ResolvedBehavior], previous: Array[ResolvedB
 
 func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, comparing: bool, attribution: bool, number: int) -> void:
 	var effect := MechanicPresentation.behavior_effect(resolved.behavior)
+	if not resolved.behavior.element.is_empty():
+		var attack := resolved.behavior
+		var shape := "Blast" if attack.delivery == "pulse" else attack.delivery.capitalize()
+		var stats := resolved.parameters
+		var base := _definition.behaviors[0]
+		if base.element != attack.element or base.affinity != attack.affinity:
+			_label(_tower, "Base · %s %d" % [base.element.capitalize(), base.affinity], 13, Palette.MUTED)
+		if not attack.special.is_empty():
+			_label(_tower, attack.special, 18, Palette.ACCENT)
+		_label(_tower, "%s %d · %s" % [
+			attack.element.capitalize(), attack.affinity, shape], 16, Palette.INK)
+		_label(_tower, "%.1f dmg · %.2fs · %.1f range" % [
+			stats.damage if attack.element == "physical" else stats.damage * 0.78,
+			stats.interval, stats.reach], 14, Palette.WORD)
+		return
 	var added_behavior := comparing and prior == null
 	var title := ("+ " if added_behavior else "") + MechanicPresentation.behavior_title(resolved)
 	var heading := _label(_tower, title if added_behavior else "%d.  %s" % [number, title], 16, _addition_color(effect) if added_behavior else Palette.INK)

@@ -420,7 +420,7 @@ func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
 	return combat
 
 func _test_combat_vocabulary() -> void:
-	var session := GameSession.new(null, Fixture.mechanics_corpus())
+	var session := GameSession.new(Fixture.legacy_level(), Fixture.mechanics_corpus())
 	session.coins = 3
 	var volcano := _build_fixture(session, Vector2i(0, 1), "VOLCANO", ["MAGNETIC"])
 	var fart := _build_fixture(session, Vector2i(1, 1), "FART", ["CONTAGIOUS"])
@@ -619,7 +619,7 @@ func _test_anchors_and_rewind() -> void:
 		"rewind moves a faster enemy farther and clamps at the entrance")
 
 func _test_self_upgrade() -> void:
-	var run := GameSession.new()
+	var run := GameSession.new(Fixture.legacy_level())
 	var cell := Vector2i(1, 0)
 	_check(Fixture.place(run, "AIR", cell).is_empty(), "place production AIR")
 	var tower := run.tower_at(cell)

@@ -180,7 +180,7 @@ func _visible(configuration: TowerConfiguration) -> Array:
 	return result
 
 func _check_commands(corpus: PlayableCorpus) -> void:
-	var run := GameSession.new(null, corpus)
+	var run := GameSession.new(Fixture.legacy_level(), corpus)
 	_check(Fixture.place(run, "AIR", CELL).is_empty(), "place AIR via session")
 	_check(Fixture.place(run, "COACH", CELL + Vector2i.RIGHT).is_empty(), "place COACH support")
 	var tower := run.tower_at(CELL)
@@ -220,7 +220,7 @@ func _check_commands(corpus: PlayableCorpus) -> void:
 		"repeated resolution does not compound")
 
 func _check_combat(corpus: PlayableCorpus) -> void:
-	var run := GameSession.new(null, corpus)
+	var run := GameSession.new(Fixture.legacy_level(), corpus)
 	var path := PackedVector2Array([CELL, CELL + Vector2i.RIGHT])
 	_check(Fixture.place(run, "AIR", CELL).is_empty(), "place aura")
 	var aura := run.tower_at(CELL)
@@ -232,7 +232,7 @@ func _check_combat(corpus: PlayableCorpus) -> void:
 	_check(run.combat.events.size() == 1 and upgraded.interval == original.interval
 		and upgraded.damage > original.damage and is_equal_approx(target.hp, 100.0 - upgraded.damage),
 		"reinforced aura launches one stronger hit at the original cadence")
-	run = GameSession.new(null, corpus)
+	run = GameSession.new(Fixture.legacy_level(), corpus)
 	_check(Fixture.place(run, "ICE", CELL).is_empty(), "place control tower")
 	var tower := run.tower_at(CELL)
 	_check(Fixture.upgrade(run, "SPARK", CELL).is_empty(), "attach lightning to control")
@@ -244,7 +244,7 @@ func _check_combat(corpus: PlayableCorpus) -> void:
 		and enemy.status.chill > 0.0, "control impact survives lightning attachment")
 	_check(attack.parameters_for("lightning").damage > attack.parameters.damage *
 		corpus.upgrade_for("SPARK").effect_factors.lightning.damage, "lightning attachments reinforce")
-	run = GameSession.new(null, corpus)
+	run = GameSession.new(Fixture.legacy_level(), corpus)
 	_check(Fixture.place(run, "POISON", CELL).is_empty(), "place production poison")
 	tower = run.tower_at(CELL)
 	for word in ["VENOM", "TOXIC", "FIRE"]:

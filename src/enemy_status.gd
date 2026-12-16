@@ -1,5 +1,6 @@
 class_name EnemyStatus
 extends RefCounted
+const State := preload("res://src/elemental_state.gd")
 
 class PoisonStack:
 	# Keep the catalog-era component precision for accumulation and expiry.
@@ -21,6 +22,8 @@ const CONTAGION_INTERVAL := 0.5
 const CONTAGION_RADIUS := 1.25
 const CONTAGION_DURATION_LIMIT := 1.5
 const CONTAGION_INTENSITY_FACTOR := 0.65
+
+var elemental: State
 
 static func freeze_duration(duration: float) -> float:
 	return minf(duration * 0.4, 0.85)
@@ -120,7 +123,24 @@ func tick_damage(dt: float) -> TickDamage:
 		burn_source = null
 	return result
 
+func clear_element() -> void:
+	slow = 0
+	wet = 0
+	sunder = 0
+	chill = 0
+	stun = 0
+	burn = 0
+	burn_damage = 0
+	burn_source = null
+	poison_stacks.clear()
+	poison = 0
+
 func tick_control(dt: float) -> void:
+	if elemental != null:
+		var active := elemental.element != ""
+		elemental.tick(dt)
+		if active and elemental.element == "":
+			clear_element()
 	slow = maxf(0.0, slow - dt)
 	stun = maxf(0.0, stun - dt)
 	chill = maxf(0.0, chill - dt)

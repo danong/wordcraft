@@ -100,7 +100,8 @@ func _check_status_execution() -> void:
 func _check_prospective_resolution() -> void:
 	var level := LevelDefinition.create(Vector2i(8, 6),
 		[[Vector2i(0, 5), Vector2i(7, 5)]], DefaultLevel.waves(), 20, "FIRESTONE", 42,
-		{Vector2i(3, 0): TILE.DMG})
+		{Vector2i(3, 0): TILE.DMG},
+		-1, -1, "", CampaignBalance.parse("tiers-v8"))
 	var session := GameSession.new(level, Fixture.local_corpus(Fixture.WORDS + ["EXPLOSIVE", "VENOMOUS", "GOLDEN"]))
 	var cell := Vector2i(3, 0)
 	_check(Fixture.place(session, "AIM", Vector2i(1, 0)).is_empty(), "Place A")

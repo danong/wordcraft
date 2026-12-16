@@ -22,16 +22,30 @@ const PERKS := {
 const COSTS := [5, 10, 15, 20]
 
 static func buff_entry(id: String, rules: CampaignBalance) -> Array:
+	if rules.elemental:
+		if id == "Workshop":
+			return ["+25% area radius", {"radius": 0.25}]
+		if id == "Patron":
+			return ["+15% impact damage", {"damage": 0.15}]
 	if id == "Patron" and rules.producer < 0:
 		return ["Double tower income", {"coin_amount": 1.0}]
 	return BUFFS[id]
+
+static func perk_entry(id: String, rules: CampaignBalance) -> Array:
+	if rules.elemental:
+		match id:
+			"Embers": return ["+20% impact damage", {"damage": 0.2}]
+			"Echo": return ["+12% attack rate", {"interval": 0.12}]
+			"Tempo": return ["+18% attack rate", {"interval": 0.18}]
+			"Orbit": return ["+30% area radius", {"radius": 0.3}]
+	return PERKS[id]
 
 static func effects(buff: String, perks: Array[String], rules: CampaignBalance) -> Dictionary:
 	var totals := {}
 	for id in perks + [buff]:
 		if id.is_empty():
 			continue
-		var entry: Array = buff_entry(id, rules) if id == buff else PERKS[id]
+		var entry: Array = buff_entry(id, rules) if id == buff else perk_entry(id, rules)
 		for key: String in entry[1]:
 			totals[key] = totals.get(key, 0.0) + entry[1][key]
 	return totals

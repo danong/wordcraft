@@ -47,7 +47,7 @@ func _initialize() -> void:
 			var topology := Diagnostics.measure(level, generated.score,
 				generated.attempts, generated.used_fallback).topology
 			var setup: CampaignConfig
-			if rules.spec.begins_with(CampaignBalance.DEFAULT):
+			if rules.elemental or rules.spec.begins_with(CampaignBalance.DEFAULT):
 				var passive := pair.get_slice("@", 1) if "@" in pair else CampaignConfig.STANDARD
 				var opening := word
 				if pair.count("@") == 2:

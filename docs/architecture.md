@@ -2,6 +2,8 @@
 
 The Godot scene translates input into session commands and draws state. The session coordinates the rack, lexicon, occupancy and combat. The catalog is generated offline and shipped as static data.
 
+In v9, the offline generator derives a sparse elemental index from the dictionary, selected V2 definitions and WordNet families. GameSession projects a word into a single attack. TowerConfiguration resolves both lines with ElementalRules before applying terrain and passives. ElementalState resolves gauge changes and EffectResolution applies the result. The shared score and snapshot fields retain their legacy names. Older presets retain the composition path below.
+
 ```text
 versioned catalog → SemanticCatalog → LexicalEntry + TowerDefinition + UpgradeDefinition
 base + passives + installed and board contributions → composition and parameters → terrain → source configuration
@@ -67,7 +69,7 @@ Settings are application-scoped and shared with the reusable settings screen. De
 
 The application coordinates initialization, pre-wave and post-wave checkpoints, campaign replacement, and completion. Persistence stages a replacement before the application discards an unfinished run with a checkpoint. The completion view receives the result and discovery summary from the application. `GameSession` signals successful build commands and checkpoint boundaries. Successful construction and upgrade commands emit typed word-use batches after applying their changes. The application registers discoveries before saving build checkpoints. Restoration rebuilds board enchantments without emitting word-use events. The settings screen reports committed control changes to the application. The board and settings consumers work with the session and settings models directly.
 
-`WordcraftPersistence` owns record versions, preference validation, and recovery feedback. `LocalRecords` reads and atomically replaces independent files under `user://records/`. Each JSON record has a `kind`, an integer `version`, and a `data` object. Files are limited to 2 MiB. A sibling staging file is flushed and closed before rename. Startup reads the committed file, so a staging file left by an interruption cannot shadow it. Godot syncs Web files to origin-local IndexedDB asynchronously. The Web package reports sync errors in the UI. Closing a tab before the browser commits a write can leave the previous durable checkpoint.
+`WordcraftPersistence` owns record versions, preference validation, and recovery feedback. `LocalRecords` reads and atomically replaces independent game files under `user://records-v9/` and settings under `user://records/`. Each JSON record has a `kind`, an integer `version`, and a `data` object. Files are limited to 2 MiB. A sibling staging file is flushed and closed before rename. Startup reads the committed file, so a staging file left by an interruption cannot shadow it. Godot syncs Web files to origin-local IndexedDB asynchronously. The Web package reports sync errors in the UI. Closing a tab before the browser commits a write can leave the previous durable checkpoint.
 
 | Record | Payload |
 | --- | --- |
@@ -99,7 +101,7 @@ Web official gameplay waits for readback of the matching checkpoint and registra
 
 ## Balance selection
 
-`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is [tiers-v8](tiers.md). Length drives wave difficulty, with a smaller score adjustment. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage excludes experimental selectors.
+`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is tiers-v9. The [tier report](tiers.md) describes v8. Length drives wave difficulty, with a smaller score adjustment. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage excludes experimental selectors.
 
 Use an isolated development launch with an explicit seed or `--authored`. After `make import`, for example, run
 

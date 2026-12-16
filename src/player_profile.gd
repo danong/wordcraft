@@ -6,6 +6,8 @@ const Rules := preload("res://src/word_rules.gd")
 const ROLES := {"tower": "Tower", "upgrade": "Upgrade", "board": "Board word"}
 const LIMIT := 2147483647
 
+var placements: Dictionary = {}
+var secrets: Dictionary = {}
 var discoveries: Dictionary = {}
 var campaigns: Dictionary = {}
 var openings := {}
@@ -128,10 +130,20 @@ func restore(data: Dictionary) -> bool:
 			if saved[key] is String and str(saved[key].length()) == key:
 				openings[key] = saved[key]
 	passive = data.passive if data.get("passive") is String else ""
+	for key in ["placements", "secrets"]:
+		if not data.get(key, {}) is Dictionary:
+			return false
+	for key: Variant in data.get("placements", {}):
+		if key not in ["aura", "blast", "projectile", "beam"] \
+				or not Values.integer(data.placements[key], 0, 9007199254740991):
+			return false
+	placements = data.get("placements", {})
+	secrets = data.get("secrets", {})
 	discoveries = data.words
 	campaigns = data.campaigns
 	official = participation
 	return true
 
 func snapshot() -> Dictionary:
-	return {"openings": openings, "passive": passive, "words": discoveries, "campaigns": campaigns, "official": official}
+	return {"placements": placements, "secrets": secrets,
+		"openings": openings, "passive": passive, "words": discoveries, "campaigns": campaigns, "official": official}

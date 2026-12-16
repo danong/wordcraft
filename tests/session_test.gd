@@ -435,7 +435,8 @@ func _test_opportunity() -> void:
 	combat.award_coins(run.towers[0], 0.5)
 	check(combat.coins_earned == 7, "Fraction survives without banking excess whole coins")
 	var level := LevelDefinition.create(Vector2i(8, 6), [[Vector2i(0, 5), Vector2i(7, 5)]],
-		Session.DefaultLevel.waves(), 10, "FIRESTONE", 1, {Vector2i.ZERO: LevelDefinition.Terrain.GOLD})
+		Session.DefaultLevel.waves(), 10, "FIRESTONE", 1, {Vector2i.ZERO: LevelDefinition.Terrain.GOLD},
+		-1, -1, "", CampaignBalance.parse("tiers-v8"))
 	run = Session.new(level, run.corpus, true, CampaignConfig.authored(level, "Patron"))
 	check(Fixture.place(run, "BANK", Vector2i.ZERO).is_empty(),
 		"Choose Patron and build on GOLD")

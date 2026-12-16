@@ -504,6 +504,8 @@ func _show_dictionary() -> void:
 	_transition(Screen.DICTIONARY)
 	dictionary_screen = DictionaryScreen.new()
 	_mount(dictionary_screen)
+	if _balance.elemental:
+		dictionary_screen.elemental = Session.ElementRules.new()
 	dictionary_screen.populate(profile, corpus, _show_menu)
 	print("WORDCRAFT_DICTIONARY ", profile.discoveries.size())
 

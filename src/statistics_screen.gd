@@ -24,7 +24,7 @@ func populate(profile: PlayerProfile, back: Callable, reset: Callable) -> void:
 		menu.add_child(UI.label("Longest win  %s (%d waves)" % [stats.longest.seed, stats.longest.length], 15))
 	var counts := profile.counts()
 	menu.add_child(UI.label("%d unique words" % profile.discoveries.size(), 16))
-	menu.add_child(UI.label("%d tower  ·  %d upgrade  ·  %d board" % [counts.tower, counts.upgrade, counts.board], 14, UI.MUTED))
+	menu.add_child(UI.label("%d tower  ·  %d board  ·  %d secrets" % [counts.tower, counts.board, profile.secrets.size()], 14, UI.MUTED))
 	menu.add_child(HSeparator.new())
 	menu.add_child(UI.label("Recent campaigns", 18))
 	var recent := profile.recent()

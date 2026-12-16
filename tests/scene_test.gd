@@ -420,7 +420,8 @@ func _check_alternate_level() -> void:
 func _check_board_enchantments() -> void:
 	var level := LevelDefinition.create(Vector2i(8, 6),
 		[[Vector2i(0, 5), Vector2i(7, 5)]], preload("res://src/default_level.gd").waves(), 20, "FIRESTONE", 42,
-		{Vector2i(3, 0): LevelDefinition.Terrain.DMG})
+		{Vector2i(3, 0): LevelDefinition.Terrain.DMG},
+		-1, -1, "", CampaignBalance.parse("tiers-v8"))
 	var run := Session.new(level, Fixture.local_corpus())
 	var app := _application(run)
 	var game := app.campaign
@@ -684,7 +685,7 @@ func _check_purchases(game: CampaignView) -> void:
 	game._refresh()
 
 func _check_production_previews() -> void:
-	var app := _application(Session.new())
+	var app := _application(Session.new(Fixture.legacy_level()))
 	var game := app.campaign
 	var cell := Vector2i(1, 0)
 	Fixture.configure(game.session, "AIR")

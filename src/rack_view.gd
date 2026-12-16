@@ -146,6 +146,9 @@ func refresh() -> void:
 		var dots := "● ".repeat(remaining) if remaining <= 5 else str(remaining)
 		_rack_title.text += "    BUILD  " + (dots if remaining else "%d coin" % price + ("" if price == 1 else "s"))
 		_rack_title.tooltip_text = "Free builds remaining: %d. Extra towers cost %d. Upgrades use letters only." % [remaining, _session.level.balance.fee]
+		if _session.level.balance.elemental:
+			_rack_title.tooltip_text = ""
+			_rack_title.text = _rack_title.text.replace("coins", "Ink").replace("coin", "Ink")
 		_rack_title.add_theme_color_override("font_color", UI.DANGER if price > _session.coins else UI.WORD)
 	else:
 		_rack_title.tooltip_text = ""
@@ -183,7 +186,8 @@ func refresh() -> void:
 
 func _update_expansion(build: bool) -> void:
 	var cost := _session.expansion_cost()
-	_expand_button.text = "Expand · %d coins" % cost
+	_expand_button.text = ("Expand · %d Ink" if _session.level.balance.elemental
+		else "Expand · %d coins") % cost
 	_expand_button.disabled = not _session.can_expand_rack()
 	_expand_button.tooltip_text = "+1 rack slot"
 	if _session.rack_at_capacity_limit():

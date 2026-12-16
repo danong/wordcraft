@@ -11,6 +11,11 @@ var _profile: PlayerProfile
 func _init(profile: PlayerProfile) -> void:
 	_profile = profile
 
+func mastered(word: String) -> bool:
+	if word.length() < 3 or word in GameSession.ElementRules.LEGENDS:
+		return false
+	return _profile.placements.get(GameSession.ElementRules.delivery_for(word), 0) >= 50
+
 func knows(word: String, role: Role) -> bool:
 	return _profile.discoveries.get(word, {}).has(ROLE_KEYS[role])
 

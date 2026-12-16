@@ -1,5 +1,23 @@
 # Rules
 
+## Elemental campaigns · v9
+
+Words build towers or pay Ink. The rack starts at ten tiles. Construction reveals the word and permanently counts toward its delivery mastery. At 50 placements, drafts reveal that delivery even for unknown words.
+
+Meaning supplies a single element with weak, medium or strong affinity (1–3). Physical is the fallback with zero affinity. Scrabble points supply power. Check spelling in order. Matching ends give Aura, any repeat gives Blast, five or more letters give Beam, and remaining words give Projectile.
+
+Each maximal horizontal or vertical dictionary word of three or more tower initials adds a quarter of its own points to every member before perk adjustments. Add the affinities of the tower and both lines. The highest individual affinity supplies the active element. The base wins ties, followed by the higher scoring line and then horizontal. Changes to a line recalculate its contribution immediately. Two strong lines can transform their intersection. FIRE crossing WIND creates Firestorm. Authored legends take priority.
+
+Each enemy carries one decaying elemental gauge. Reapplication keeps the greater strength. An incompatible hit replaces the state. A reaction consumes the incoming application and subtracts its strength from the original gauge. Physical hits normally preserve the gauge. Physical attacks shatter frozen targets and fracture Earth. Wind spreads other elements or creates Dust with Earth.
+
+Fire burns, Water slows, Ice chills then freezes, Nature stacks poison, Earth weakens armor, Lightning stuns and Wind pushes back. Water reacts with Fire, Ice, Lightning, Nature and Earth to produce Steam, Freeze, Conduct, Growth and Mud respectively. Fire also reacts with Ice, Lightning and Nature for Melt, Overload and Wildfire.
+
+Each build permits one publication for the full word score and one ten-Ink reroll. Publishing spends the letters without discovery. Reroll replaces the entire rack without recycling. Defending converts every unused tile into one Ink. No starting balance or clear reward. A new rack arrives after a clear. Costs remain one Ink per additional placement or swap, three per wildcard, twelve per expansion and 5/10/15/20 for perks.
+
+## Earlier rules · through v8
+
+The following reference describes older presets. The v9 rules above supersede its upgrades, combat, income, rack retention and discovery behavior.
+
 A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** starts with ten tiles and spends matching copies on construction and upgrades. A **lexical entry** holds the spelling, score and available senses. A **base tower definition** supplies the word's gameplay behaviors. The semantic catalog supplies custom definitions, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a cell and contributes its base word's first letter. Its **resolved configuration** combines its base definition, installed upgrades, campaign passives, current board enchantments and the cell’s permanent terrain modifier. Incoming support produces the effective configuration.
 
 A **behavior** combines a **trigger** (when it executes), **targeting** (who or what it affects), optional **delivery** (how it reaches the target), an ordered list of **effects** (the operations it performs), and numerical **parameters**. An **effect** may apply a **status**, which persists over time. Critical adjusts an attack, Pierce extends its delivery, and Spread adds an on-hit poison behavior. The **power budget** comes from standard English Scrabble points.

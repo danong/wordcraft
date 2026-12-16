@@ -29,7 +29,9 @@ static func scan(occupancy: Dictionary[Vector2i, TowerInstance], lookup: Callabl
 				if definition == null:
 					continue
 				if semantic:
-					words.append({"text": text, "members": members, "axis": axis,
+					var rules := definition.elemental_rules
+					var identity := rules.identity(text) if rules else null
+					words.append({"text": text, "members": members, "axis": axis, "identity": identity,
 						"upgrade": definition.upgrade, "strength": strength})
 					continue
 				var key := bonus_key(definition)
@@ -78,7 +80,11 @@ static func describe(word: Dictionary, include_bonus := true) -> String:
 	var direction := "→" if word["axis"] == Vector2i.RIGHT else "↓"
 	var caption := "%s %s" % [direction, word["text"]]
 	if include_bonus:
-		if word.has("upgrade"):
+		if word.get("identity") != null:
+			var item: GameSession.ElementRules.Identity = word.identity
+			caption += " · %s %d · +%.2f" % [
+				item.element.capitalize(), item.affinity, item.score * word.strength]
+		elif word.has("upgrade"):
 			caption += "  · %s%% upgrade" % (100 * word.strength)
 		else:
 			caption += "  " + bonus_description(word["key"])

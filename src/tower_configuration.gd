@@ -34,6 +34,8 @@ static func has_projectile_specialization(score: int, behavior: GameplayBehavior
 static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 		upgrades: Array[UpgradeDefinition] = [], terrain := LevelDefinition.Terrain.ORDINARY,
 		passives: Dictionary = {}) -> TowerConfiguration:
+	if definition.elemental_rules != null:
+		return _elemental(definition, bonuses, terrain, passives)
 	var ordered: Array[UpgradeDefinition] = []
 	for upgrade in upgrades:
 		if upgrade != null:
@@ -370,3 +372,18 @@ static func _attack_parameters(score: int, behavior: GameplayBehavior, bonuses: 
 	result.intensity = BehaviorParameters.base_value(overrides.intensity, damage * 0.56 / duration) * damage_factor
 	result.critical = clampf(BehaviorParameters.base_value(overrides.critical, 0.0) + float(bonuses.get("critical", 0.0)), 0.0, 1.0)
 	return result
+
+static func _elemental(definition: TowerDefinition, bonuses: Dictionary,
+		terrain: LevelDefinition.Terrain, passives: Dictionary) -> TowerConfiguration:
+	var rules := definition.elemental_rules
+	var base := rules.identity(definition.entry.word)
+	var row := rules.identity(bonuses[Vector2i.RIGHT].word) if bonuses.has(Vector2i.RIGHT) else null
+	var column := rules.identity(bonuses[Vector2i.DOWN].word) if bonuses.has(Vector2i.DOWN) else null
+	var result := TowerDefinition.ElementRules.resolve(base, row, column)
+	var local := TowerDefinition.new()
+	local.entry = definition.entry
+	var attack := TowerDefinition.ElementRules.attack(result)
+	var budget := base.score + (result.power - base.score) * board_strength(passives) * 4.0
+	attack.overrides.damage = (2.3 + 0.84 * budget) * float(TUNING[attack.delivery][0])
+	local.behaviors = [attack]
+	return resolve(local, {}, [], terrain, passives)

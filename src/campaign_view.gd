@@ -22,6 +22,7 @@ var inspector: TowerInspector
 var phase_label: Label
 var wave_button: Button
 var speed_button: Button
+var publish_button: Button
 var reroll_button: Button
 var pause_button: Button
 var coin_label: Label
@@ -135,7 +136,7 @@ func _ready() -> void:
 			var x := 0.0 if UI.phone else (phase_label.size.x - width) / 2
 			phase_label.draw_style_box(phase_mark, Rect2(x - 3, 0, 48 if UI.phone else 79, phase_label.size.y)))
 	coin_label = UI.label("", 15, UI.WORD)
-	if session.combat.pool_limit >= 0:
+	if not session.level.balance.elemental and session.combat.pool_limit >= 0:
 		UI.stat_tooltip(coin_label, "Tower income per wave: %d per tower, %d total. Clear reward: %d." % [
 			session.combat.producer_limit, session.combat.pool_limit, session.level.balance.reward])
 	header.add_child(coin_label)
@@ -251,6 +252,8 @@ func _ready() -> void:
 		UI.button(actions, "Clear", clear_escape_context)
 		actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	hint_button = UI.button(actions, "Hint", _hint)
+	if session.level.balance.elemental:
+		publish_button = UI.button(actions, "Publish", _publish)
 	reroll_button = UI.button(actions, "Reroll", _reroll)
 	shop_button = UI.button(actions, "Shop", shop.open)
 	shop_button.visible = session.level.balance.wordplay
@@ -451,7 +454,7 @@ func _update_phase() -> void:
 		phase = "VICTORY" if combat.outcome == "won" else "DEFEAT"
 	var ink := UI.BURN.darkened(0.22) if combat.active else UI.MUTED
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else ink)
-	coin_label.text = "COINS %d" % session.coins
+	coin_label.text = ("INK %d" if session.level.balance.elemental else "COINS %d") % session.coins
 	if UI.phone:
 		phase_label.text = "Wave %d/%d   Core %d" % [combat.wave, session.level.wave_count, combat.core]
 	else:
@@ -463,6 +466,13 @@ func _draw_card(card: Control) -> void:
 	stock.bg_color = Color("#fff2d9")
 	card.draw_style_box(stock, Rect2(Vector2.ZERO, card.size).grow(10))
 	card.draw_line(Vector2(-5, 1), Vector2(-5, card.size.y + 6), Color(UI.DANGER, 0.52))
+
+func _publish() -> void:
+	var word := rack_view.candidate
+	if session.publish(word):
+		print("WORDCRAFT_PUBLISHED ", word)
+		rack_view.clear_draft()
+		_refresh()
 
 func _refresh() -> void:
 	_update_phase()
@@ -484,6 +494,12 @@ func _update_hover() -> void:
 	preview_upgrade = false
 	preview_words = []
 	var candidate := rack_view.candidate
+	if publish_button != null:
+		var valid := session.word_error(candidate).is_empty()
+		publish_button.disabled = session.published or not valid or not session.can_build()
+		publish_button.text = "Publish +%d" % Session.score(candidate) if valid else "Publish"
+		wave_button.text = "Start +%d" % session.rack.length() if session.can_build() else "Start"
+		reroll_button.tooltip_text = ""
 	var definition: TowerDefinition
 	var tower := session.tower_at(hovered)
 	var placement := session.preview_placement(candidate, hovered)
@@ -515,7 +531,9 @@ func _update_hover() -> void:
 		_stamp_area.visible = not _confirm.visible
 		_confirm.text = "Place " + candidate
 		if placement != null and session.construction_cost() > 0:
-			_confirm.text += "  ·  %d coin" % session.construction_cost()
+			var unit := "Ink" if session.level.balance.elemental else "coin"
+			_confirm.text += "  ·  %d " % session.construction_cost() + unit
+	inspector.mastered = session.level.balance.elemental and knowledge.mastered(candidate)
 	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error,
 		prospective, session.level.terrain_at(hovered) if placement != null else LevelDefinition.Terrain.ORDINARY,
 		knowledge.knows(candidate, WordKnowledge.Role.TOWER))
@@ -531,6 +549,8 @@ func _update_hover() -> void:
 	_update_board()
 
 func _show_upgrade(tower: TowerInstance, slot: int) -> void:
+	if session.level.balance.elemental:
+		return
 	var word := rack_view.candidate
 	if tower == null or word.is_empty() or not session.can_build():
 		return
@@ -622,6 +642,11 @@ func _input(event: InputEvent) -> void:
 	if shop.popup != null or not accepting_input:
 		return
 	if event is InputEventKey:
+		if (publish_button and event.pressed and not event.echo and event.keycode == KEY_ENTER
+				and event.ctrl_pressed and not publish_button.disabled):
+			_publish()
+			get_viewport().set_input_as_handled()
+			return
 		if not event.is_action("pause"):
 			rack_view.compose(event)
 	elif event is InputEventMouseMotion:
@@ -694,7 +719,8 @@ func _board_click(cell: Vector2i) -> void:
 		note.text = ""
 		var word := rack_view.candidate
 		var slot := tower.upgrades.find(null)
-		if not word.is_empty() and session.can_build() and slot >= 0:
+		if (not session.level.balance.elemental and not word.is_empty()
+				and session.can_build() and slot >= 0):
 			var error := session.upgrade_error(word, cell, slot)
 			if error.is_empty():
 				_upgrade_slot(slot)

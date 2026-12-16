@@ -1,10 +1,14 @@
 # Current handoff
 
-Production uses **tiers-v8**. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
+Production uses **tiers-v9**. Campaign and profile saves start fresh. Settings are retained. The existing tier report covers v8. Balance work is deferred. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
 
-## Presentation
+## Elemental gameplay
+
+Run `make test-game TEST=elemental_test` for delivery, reactions, resonance, Firestorm, publication, wave recycling, restoration and mastery. The Web play scenario publishes STORM after building FIRE. Rebuild the elemental index with `tools/semantic/.venv/bin/python tools/semantic/elements.py`.
+
+## Earlier presentation notes
 
 The static UI pass covers chapter focus, ruled registration fields, the shared battlefield and tray layout, and upgrade slips. Completion receives typed progression changes. Check a first mastery against a repeat win and a daily result. Discoveries expand from the count. Defeat uses a separate score record.
 

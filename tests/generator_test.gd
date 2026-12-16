@@ -75,8 +75,8 @@ func _run() -> void:
 		_check(topologies.get(name, 0) >= 50, "frequent %s maps" % name)
 	_check(entrance_counts.size() == 3 and exit_counts.size() == 3, \
 		"observed all entrance and exit counts")
-	_check(enhancement_types.size() == 6 and portraits > 60, \
-		"all enhancements and portrait maps occur")
+	_check(enhancement_types.size() == 3 and portraits > 60, \
+		"all three elemental-era enhancements and portrait maps occur")
 	_check(fallback < 5 and retried < 180, "bounded retries and rare fallback")
 	for size: Vector2i in [Vector2i(10, 8), Vector2i(12, 10), Vector2i(14, 12), Vector2i(16, 12)]:
 		var routes := Routes.fallback(size)

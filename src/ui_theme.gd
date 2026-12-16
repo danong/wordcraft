@@ -73,6 +73,8 @@ static func tower_color(definition: TowerDefinition) -> Color:
 	return behavior_color(definition.behaviors[0])
 
 static func behavior_color(behavior: GameplayBehavior) -> Color:
+	if behavior.element != "":
+		return effect_color(behavior.pigment)
 	var effect := MechanicPresentation.behavior_effect(behavior)
 	if effect != "physical":
 		return effect_color(effect)
