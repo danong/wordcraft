@@ -9,6 +9,9 @@ const SeedSelection := preload("res://src/seed_selection.gd")
 const UI := preload("res://src/ui_theme.gd")
 const WordRules := preload("res://src/word_rules.gd")
 
+const Tutorial := preload("res://src/tutorial_campaign.gd")
+const PaperNote := preload("res://src/tutorial_note.gd")
+
 enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY }
 
 var corpus: PlayableCorpus
@@ -28,6 +31,7 @@ var settings_screen: SettingsScreen
 var continue_button: Button
 var dialog: ConfirmationDialog
 
+var _tutorial_setup := false
 var _daily_date := ""
 var _official_start_failed := false
 var _confirming_official := false
@@ -218,6 +222,7 @@ func _mount(content: CenterContainer, dim := false) -> void:
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func _show_menu() -> void:
+	_tutorial_setup = false
 	_transition(Screen.MENU)
 	if session != null and not _resumable():
 		_discard_campaign()
@@ -281,6 +286,7 @@ func _show_menu() -> void:
 	UI.command_button(menu, "Collection", _show_dictionary)
 	UI.command_button(menu, "Statistics", _show_statistics)
 	UI.command_button(menu, "Settings", _show_settings)
+	UI.command_button(menu, "Play tutorial", _play_tutorial)
 	var chapters := menu.find_children("*", "Button", false, false)
 	for i in chapters.size():
 		UI.chapter(chapters[i], UI.ROMAN[i + 1])
@@ -291,7 +297,45 @@ func _show_menu() -> void:
 		new_run.grab_focus()
 	else:
 		continue_button.grab_focus()
+	if profile.tutorial_choice.is_empty() and persistence != null:
+		menu.hide()
+		var welcome := PaperNote.new("New to Wordcraft? I can show you the ropes.", 300)
+		layout.add_child(welcome)
+		var play := welcome.action("Play tutorial", _play_tutorial)
+		welcome.action("Skip", func() -> void:
+			_save_tutorial_choice("skip")
+			_show_menu())
+		if _intro and _intro.is_valid():
+			welcome.hide()
+			_intro.tween_callback(func() -> void:
+				welcome.show()
+				play.grab_focus())
+		else:
+			play.grab_focus()
+	elif profile.tutorial_menu in [1, 2, 3]:
+		var copies := [
+			"You'll find all your discoveries in the Collection.",
+			"As you master words, you'll unlock longer campaigns, " +
+				"new passives and a greater choice of opening letters.",
+			"If you fancy a challenge, there's a new word for everyone to play each day.",
+		]
+		var paper := PaperNote.new(copies[profile.tutorial_menu - 1], 340)
+		layout.add_child(paper)
+		paper.action("Dismiss", func() -> void:
+			profile.tutorial_menu += 1
+			_save_tutorial_choice(profile.tutorial_choice)
+			_show_menu()).grab_focus()
 	print("WORDCRAFT_MENU")
+
+func _save_tutorial_choice(choice: String) -> void:
+	profile.tutorial_choice = choice
+	if persistence != null:
+		persistence.retry_profile(profile, true)
+
+func _play_tutorial() -> void:
+	_save_tutorial_choice("play")
+	_tutorial_setup = true
+	_show_seed(Tutorial.SEED)
 
 func _new_run() -> void:
 	_show_seed()
@@ -306,11 +350,16 @@ func _show_seed(previous := "") -> void:
 	var warning := ""
 	if active != null:
 		warning = _replacement_message() if active.is_official() else "Starting replaces your run."
-	seed_selection.setup(corpus, profile, previous, warning, _balance if _developer else null)
+	seed_selection.setup(corpus, profile, previous, warning,
+		_balance if _developer else null, _tutorial_setup)
 	print("WORDCRAFT_SEED_SELECTION")
 
 func _choose_seed(raw: String) -> void:
 	if screen != Screen.SEED:
+		return
+	if _tutorial_setup:
+		_start(CampaignConfig.create(corpus, Tutorial.SEED, Tutorial.SEED, CampaignConfig.STANDARD,
+			CampaignBalance.new(), "tutorial"))
 		return
 	var word := corpus.seed_word(raw)
 	var config := CampaignConfig.create(corpus, word, seed_selection.opening.text,
@@ -322,6 +371,9 @@ func _choose_seed(raw: String) -> void:
 
 func _start(config: CampaignConfig, context: CampaignAttempt = null) -> void:
 	if config == null:
+		return
+	if config.mode == "tutorial":
+		_begin_campaign(Session.new(Tutorial.level(config.balance), corpus, true, config))
 		return
 	var generated := LevelGenerator.generate(config.challenge, config.balance)
 	if generated == null:
@@ -453,6 +505,9 @@ func _close_settings() -> void:
 		_show_menu()
 
 func _show_completion() -> void:
+	if session.is_tutorial and profile.tutorial_menu == 0:
+		profile.tutorial_menu = 1
+		_save_tutorial_choice(profile.tutorial_choice)
 	_transition(Screen.COMPLETION)
 	print("WORDCRAFT_COMPLETION ", session.combat.outcome)
 	var content := CenterContainer.new()

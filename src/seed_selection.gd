@@ -4,6 +4,7 @@ signal seed_chosen(word: String)
 signal back_requested
 
 const UI := preload("res://src/ui_theme.gd")
+const PaperNote := preload("res://src/tutorial_note.gd")
 const Passives := preload("res://src/passives.gd")
 
 var _corpus: PlayableCorpus
@@ -20,7 +21,7 @@ var opening := OptionButton.new()
 var passive := OptionButton.new()
 
 func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, warning: String,
-		developer: CampaignBalance = null) -> void:
+		developer: CampaignBalance = null, tutorial := false) -> void:
 	_corpus = corpus
 	_profile = profile
 	_progress = Progression.new(profile, corpus)
@@ -47,7 +48,8 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_entry.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(_entry)
 	_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UI.button(row, "Random", _randomize)
+	var random := UI.button(row, "Random", _randomize)
+	random.visible = not tutorial
 	content.add_child(_details)
 	content.add_child(HSeparator.new())
 	var grid := GridContainer.new()
@@ -84,6 +86,15 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 		var notice := UI.label(warning, 14, UI.DANGER)
 		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		content.add_child(notice)
+	if tutorial:
+		_entry.editable = false
+		_entry.add_theme_color_override("font_uneditable_color", UI.INK)
+		_tier.disabled = true
+		_options(passive, [CampaignConfig.STANDARD], CampaignConfig.STANDARD)
+		passive.disabled = true
+		_describe(passive.selected)
+		var copy := "Every campaign begins with a seed word. Let's start with HEY."
+		content.add_child(PaperNote.new(copy, 300))
 	_begin = UI.button(content, "Start", _submit)
 	_begin.add_theme_color_override("font_color", UI.ACCENT)
 	UI.button(content, "Back", back_requested.emit)
@@ -91,6 +102,9 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_entry.text_submitted.connect(func(_value: String) -> void: _submit())
 	_entry.text = previous if previous != "" else corpus.random_seed_word(_limit)
 	_validate(_entry.text)
+	if tutorial:
+		_options(opening, [previous], previous)
+		PaperNote.mark(_begin, func() -> bool: return true)
 	_begin.grab_focus()
 
 func popup_visible() -> bool:

@@ -15,6 +15,7 @@ var candidate: String:
 			word += _assigned.get(index, _session.rack[index])
 		return word
 
+var rack_title: Label
 var sell_slot := CenterContainer.new()
 var _session: Session
 var _assigned := {}
@@ -22,7 +23,6 @@ var _pulled: Array[int] = []
 var _order: Array[int] = []
 var _rack_snapshot := ""
 var _shuffle_rng := RandomNumberGenerator.new()
-var _rack_title: Label
 var _shuffle_button: Button
 var _expand_button: Button
 var _tiles: HFlowContainer
@@ -34,9 +34,9 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 5)
 	var header := HBoxContainer.new()
 	add_child(header)
-	_rack_title = UI.label("", 15, UI.MUTED)
-	_rack_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_rack_title)
+	rack_title = UI.label("", 15, UI.MUTED)
+	rack_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(rack_title)
 	_expand_button = Button.new()
 	_expand_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_expand_button.pressed.connect(expansion_requested.emit)
@@ -162,20 +162,20 @@ func refresh() -> void:
 	_composition.queue_redraw()
 	var build := _session.can_build()
 	var available := _order.size() - _pulled.size()
-	_rack_title.text = "Rack  %d/%d" % [available, _session.rack_capacity]
+	rack_title.text = "Rack  %d/%d" % [available, _session.rack_capacity]
 	if build and _session.level.balance.fee:
 		var price := _session.construction_cost()
 		var remaining := _session.free_constructions()
 		var dots := "● ".repeat(remaining) if remaining <= 5 else str(remaining)
-		_rack_title.text += "    Build  " + (dots if remaining else "%d coin" % price + ("" if price == 1 else "s"))
-		_rack_title.tooltip_text = "Free builds remaining: %d. Extra towers cost %d. Upgrades use letters only." % [remaining, _session.level.balance.fee]
+		rack_title.text += "    Build  " + (dots if remaining else "%d coin" % price + ("" if price == 1 else "s"))
+		rack_title.tooltip_text = "Free builds remaining: %d. Extra towers cost %d. Upgrades use letters only." % [remaining, _session.level.balance.fee]
 		if _session.level.balance.elemental:
-			_rack_title.tooltip_text = ""
-			_rack_title.text = _rack_title.text.replace("coins", "Ink").replace("coin", "Ink")
-		_rack_title.add_theme_color_override("font_color", UI.DANGER if price > _session.coins else UI.WORD)
+			rack_title.tooltip_text = ""
+			rack_title.text = rack_title.text.replace("coins", "Ink").replace("coin", "Ink")
+		rack_title.add_theme_color_override("font_color", UI.DANGER if price > _session.coins else UI.WORD)
 	else:
-		_rack_title.tooltip_text = ""
-		_rack_title.add_theme_color_override("font_color", UI.MUTED)
+		rack_title.tooltip_text = ""
+		rack_title.add_theme_color_override("font_color", UI.MUTED)
 	_update_expansion(build)
 	_shuffle_button.disabled = not build or available < 2
 	_clear_row(_tiles)

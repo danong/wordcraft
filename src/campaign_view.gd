@@ -13,6 +13,19 @@ const TowerInspector := preload("res://src/tower_inspector.gd")
 
 signal pause_requested
 
+const PaperNote := preload("res://src/tutorial_note.gd")
+const TUTORIAL_COPY := [
+	"Your goal is to defend the core against waves of enemies. Any word you can " +
+	"spell from the tray can become a tower. Try placing one on the map.",
+	"The more Scrabble points a word is worth, the more powerful its tower. Some " +
+	"words have special elemental properties, too. Try building another tower!",
+	"You can sell a word for its score in Ink, or earn one Ink for every unused " +
+	"tile when a wave begins. Spend it on perks and extra letters. Whenever you're " +
+	"ready, start the first wave.",
+	"Here's a little trick: spelling words with the initials of neighboring towers " +
+	"makes them stronger. Think carefully about where you place your next tower.",
+]
+
 var session: Session
 var knowledge: WordKnowledge
 var accepting_input := false
@@ -49,6 +62,8 @@ var preview_words: Array[Dictionary] = []
 
 const TRAY_GAP := 24
 
+var _tutorial_note: PanelContainer
+var _tutorial_lesson := -1
 var _column_width: float
 
 var _card := VBoxContainer.new()
@@ -352,6 +367,11 @@ func _ready() -> void:
 	resized.connect(center_page)
 	resized.connect(fit_board)
 	center_page.call()
+	if session.is_tutorial:
+		PaperNote.mark(rack_view.rack_title, func() -> bool: return _tutorial_lesson == 0)
+		PaperNote.mark(inspector, func() -> bool: return _tutorial_lesson == 1)
+		for target in [rack_view.sell_slot, coin_label, wave_button]:
+			PaperNote.mark(target, func() -> bool: return _tutorial_lesson == 2)
 	_refresh()
 	if not session.corpus_ready:
 		note.text = "The playable corpus failed to load."
@@ -553,7 +573,36 @@ func _publish() -> void:
 		rack_view.clear_draft()
 		_refresh()
 
+func _refresh_tutorial() -> void:
+	var lesson := -1
+	if session.can_build():
+		if combat.wave == 0 and session.tutorial_step <= 2:
+			lesson = session.tutorial_step
+		elif combat.wave == 1 and session.tutorial_step == 3:
+			lesson = 3
+	if lesson == _tutorial_lesson:
+		return
+	_tutorial_lesson = lesson
+	board.tutorial_lesson = lesson
+	for target in [rack_view.rack_title, inspector, rack_view.sell_slot, coin_label, wave_button]:
+		target.queue_redraw()
+	if _tutorial_note != null:
+		page.remove_child(_tutorial_note)
+		_tutorial_note.queue_free()
+		_tutorial_note = null
+	if lesson >= 0:
+		var paper := PaperNote.new(TUTORIAL_COPY[lesson], 380)
+		_tutorial_note = paper
+		page.add_child(paper)
+		page.move_child(paper, 2)
+		if lesson == 3:
+			paper.action("Dismiss", func() -> void:
+				session.dismiss_tutorial()
+				_refresh())
+
 func _refresh() -> void:
+	if session.is_tutorial:
+		_refresh_tutorial()
 	_update_phase()
 	rack_view.modulate.a = 0.58 if combat.active else 1.0
 	wave_button.disabled = not session.can_build()

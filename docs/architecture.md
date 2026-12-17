@@ -90,6 +90,10 @@ The saved level remains the source of route, wave, and terrain data when the gen
 Each completed attempt writes a separate `completion-<attempt>.json` recovery record, then writes the result to the profile. The native path clears normal recovery files after the profile write. The browser keeps recovery files until a later launch reads the corresponding result from IndexedDB. This lets the next campaign write its own checkpoint independently of the previous completion. Startup reconciles receipts by attempt ID and suppresses Continue for completed attempts. Failed completion writes remain pending in memory. When both result and recovery writes fail, checkpoint replacement waits for a later save boundary to retry.
 
 Browser storage sync is asynchronous across these files. Closing or reloading before either the receipt or the profile result reaches IndexedDB can restore the earlier build checkpoint, and recent discoveries can likewise be lost before sync. A durable, validated checkpoint can recover its committed tower, upgrade and board roles when the profile write was interrupted. Recovery keeps prior provenance, records unknown discovery time as null, and emits no gameplay signals. Once either the result or its receipt is durable, startup can recover the completion and deduplicate it. Invalid profiles remain on disk with progression writes disabled until the player confirms Reset profile in Statistics. The reset changes only the profile. Unresolved campaign completion receipts can still be recovered.
+## First-time tutorial
+
+The profile records the welcome decision and menu note progress. The tutorial uses a validated HEY loadout and its own authored level and scheduled racks. Its build checkpoints carry the current lesson and follow the usual pre-wave rewind on reload. Tutorial results use the ordinary completion record and qualify for mastery. Replay starts a new attempt through the usual setup and replacement path.
+
 ## Daily challenge and result sharing
 
 `DailyChallenge` hashes the UTC date and seed schedule version using the generator's stable spelling hash, then takes the index modulo a fixed ordered pool of playable seeds. `LevelGenerator` builds the campaign from that seed. Update the gameplay ruleset when changing the pool, selection, generator, or gameplay rules that affect comparable results. Advance the separate seed schedule version only when changing the schedule. Checkpoints store the generated level and require the current daily ruleset and standardized loadout. History and share text retain the original date and version even when older rules can no longer be played.
@@ -159,6 +163,7 @@ Compatible self-upgrades merge in configuration resolution and keep the base beh
 | --- | --- |
 | Balance and fixed-seed experiments | `src/balance.gd`, `tests/balance.gd`, [report](tiers.md) |
 | Progression and loadouts | `src/progression.gd`, `src/campaign_config.gd`, `src/campaign_lifecycle.gd`, `src/shop_view.gd` |
+| First-time tutorial | `src/tutorial_campaign.gd`, `src/tutorial_note.gd`, `src/main.gd`, `src/campaign_view.gd` |
 | Daily selection, attempts and sharing | `src/daily_challenge.gd`, `src/campaign_attempt.gd`, `src/result_share.gd` |
 | Level authoring and terrain lookup | `src/default_level.gd`, `src/level_definition.gd` |
 | Word-seeded levels | `src/level_generator.gd`, `src/generated_routes.gd`, `src/generated_terrain.gd` |

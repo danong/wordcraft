@@ -39,11 +39,11 @@ async function main() {
     },
   });
   const { scenario, viewport, screenshot: screenshotPath } = values;
-  if (!['boot', 'play', 'upgrades', 'touch'].includes(scenario)) {
-    throw new Error('choose --scenario=boot, play, upgrades, or touch');
+  if (!['boot', 'play', 'upgrades', 'touch', 'tutorial'].includes(scenario)) {
+    throw new Error('choose --scenario=boot, play, upgrades, touch, or tutorial');
   }
   if (!/^[1-9]\d*x[1-9]\d*$/.test(viewport) || positionals.length > 1) {
-    throw new Error('usage: browser-smoke.mjs [url] [--scenario=boot|play|upgrades|touch] [--viewport=WIDTHxHEIGHT] [--screenshot=path.png]');
+    throw new Error('usage: browser-smoke.mjs [url] [--scenario=boot|play|upgrades|touch|tutorial] [--viewport=WIDTHxHEIGHT] [--screenshot=path.png]');
   }
   const [width, height] = viewport.split('x').map(Number);
   const [url = 'http://127.0.0.1:8060/web/'] = positionals;
@@ -217,10 +217,11 @@ async function main() {
     };
     await send('Page.enable');
     await send('Runtime.enable');
+    const phone = scenario === 'touch' || (scenario === 'tutorial' && width < 600);
     await send('Emulation.setDeviceMetricsOverride', {
-      width, height, deviceScaleFactor: 1, mobile: scenario === 'touch',
+      width, height, deviceScaleFactor: 1, mobile: phone,
     });
-    if (scenario === 'touch') await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    if (phone) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await send('Page.navigate', { url });
     await waitForLog('WORDCRAFT_MENU', 0, 45000);
     const { result } = await evaluate(`(() => {
@@ -235,6 +236,12 @@ async function main() {
 
     await capture('typing.png');
     await delay(1150);
+    await capture('welcome.png');
+    if (scenario !== 'tutorial') {
+      await pressKey('Tab', 9);
+      await pressKey('Enter', 13);
+      await durableRecord('profile', data => data.tutorial_choice === 'skip');
+    }
     await capture('main-menu.png');
     if (screenshotPath && scenario !== 'touch') {
       await move(515, 439);
@@ -298,9 +305,17 @@ async function main() {
       await reload();
       await delay(1100);
       await capture('advanced-menu.png');
-      for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
+      for (let tab = 0; tab < 6; tab++) await pressKey('Tab', 9);
     };
-    if (scenario === 'touch') {
+    if (scenario === 'tutorial') {
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_SEED_SELECTION', 0);
+      await capture('tutorial-setup.png');
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_READY HEY', 0);
+      await durableRecord('campaign', data => data.build.mode === 'tutorial');
+      await capture('tutorial-construction.png');
+    } else if (scenario === 'touch') {
       const tap = async (x, y) => {
         await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
         await nextFrame();
@@ -311,7 +326,7 @@ async function main() {
       const portrait = height > width;
       const unit = portrait ? width / 560 : height / 630;
       const center = (offset) => tap(width / 2, height / 2 + offset * unit);
-      await center(-86);
+      await center(-112);
       await capture('setup.png');
       await center(110);
       await waitForLog('WORDCRAFT_READY', 0);
@@ -376,7 +391,7 @@ async function main() {
       const outcome = gameLogs.find(line => line.includes('WORDCRAFT_COMPLETION'));
       await reload();
       await delay(1100);
-      await center(112);
+      await center(86);
       await waitForLog('WORDCRAFT_DICTIONARY', completion, 3000);
       await capture('collection.png');
       if (errors.length) throw new Error(errors.join('\n'));
@@ -384,7 +399,7 @@ async function main() {
       return;
     }
     let finalShot;
-    if (scenario !== 'boot') {
+    if (scenario !== 'boot' && scenario !== 'tutorial') {
       await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await nextFrame();
@@ -537,7 +552,7 @@ async function main() {
       await reload();
       const replacementIndex = gameLogs.length;
       // Continue is focused on startup. Move backward to New Run.
-      for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
+      for (let tab = 0; tab < 6; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await editWord(replacementIndex);
       const replacementSeed = scenario === 'upgrades' ? 'AFTERIMAGE' : 'STONE';

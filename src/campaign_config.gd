@@ -2,8 +2,9 @@ class_name CampaignConfig
 extends RefCounted
 
 const Passives := preload("res://src/passives.gd")
+const Tutorial := preload("res://src/tutorial_campaign.gd")
 const STANDARD := "Shorthand"
-const MODES := ["campaign", "official", "practice", "developer"]
+const MODES := ["campaign", "official", "practice", "developer", "tutorial"]
 
 var challenge: String:
 	get: return _challenge
@@ -43,7 +44,9 @@ static func restore(corpus: PlayableCorpus, word: String, letters: String, id: S
 		return null
 	if rules.wordplay and not Passives.BUFFS.has(id) or not rules.wordplay and id != "":
 		return null
-	if kind in ["official", "practice"] and (letters != word or id != STANDARD):
+	if kind == "tutorial" and (word != Tutorial.SEED or rules.spec != CampaignBalance.DEFAULT):
+		return null
+	if kind in ["official", "practice", "tutorial"] and (letters != word or id != STANDARD):
 		return null
 	return _make(word, letters, id, rules, kind)
 

@@ -4,6 +4,10 @@ Production uses **tiers-v10**. Ordinary v9 checkpoints retain their original dra
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
 
+## First-time tutorial
+
+A fresh profile offers the three-wave HEY tutorial after the logo. Replay from the main menu. The guided portion ends in the second build phase, and wins count toward mastery. Check lifecycle and progression with `make test-game TEST=scene_test`. Capture the desktop and phone setup and opening build with `make browser-local SCENARIO=tutorial VIEWPORT=390x844 SCREENSHOT=build/tutorial-phone/result.png` after Web export. Use `1120x810` for desktop.
+
 ## Illustration review
 
 Build-phase pennants number the entrances. Combat keeps direction arrows and the open-book Core seal. Earlier campaigns share the ink creatures and use the status sheet for their additional effects. The top row of each plate capture shows these marks at reference and combat sizes.

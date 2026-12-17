@@ -87,6 +87,8 @@ func reset_profile(profile: PlayerProfile) -> bool:
 	profile.official.clear()
 	profile.openings.clear()
 	profile.passive = ""
+	profile.tutorial_choice = ""
+	profile.tutorial_menu = 0
 	_profile_dirty = false
 	feedback_changed.emit()
 	return true
@@ -242,6 +244,8 @@ func stage_campaign(profile: PlayerProfile, run: GameSession, attempt: CampaignA
 static func _matches_attempt(run: GameSession, daily: Dictionary) -> bool:
 	if run.config == null:
 		return daily.is_empty() and run.level.seed_word.is_empty()
+	if run.config.mode == "tutorial":
+		return daily.is_empty()
 	return run.config.mode == CampaignAttempt.mode_for(daily) and (daily.is_empty() or (
 		daily.ruleset == GameSession.RULESET and run.config.challenge == DailyChallenge.new(daily.date).seed))
 

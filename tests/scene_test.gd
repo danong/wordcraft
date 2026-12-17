@@ -47,6 +47,7 @@ func _run() -> void:
 		return
 	await _check_alternate_level()
 	await _check_application()
+	_check_tutorial()
 	_check_progression()
 	_check_perk_shop()
 	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
@@ -183,6 +184,81 @@ func _enter_seed(app: Main, word: String) -> void:
 	app.seed_selection._entry.text = word
 	app.seed_selection._validate(word)
 	app.seed_selection._begin.pressed.emit()
+
+func _check_tutorial() -> void:
+	var app := MAIN_SCENE.instantiate() as Main
+	var folder := "user://tutorial-test-" + CampaignAttempt.new().id
+	var store := WordcraftPersistence.new(folder)
+	app.persistence = store
+	app.settings.reduced_motion = true
+	root.add_child(app)
+	_press(app, "Skip")
+	var restored_profile := PlayerProfile.new()
+	store.load_profile(restored_profile)
+	_check(restored_profile.tutorial_choice == "skip", "Skipping survives reload")
+	_press(app, "Play tutorial")
+	_check(app.seed_selection._entry.text == "HEY", "Replay preselects HEY")
+	_press(app, "Start")
+	var game := app.campaign
+	var run := app.session
+	_check(run.is_tutorial and run.rack == "HEYFIRECAT" and game._tutorial_lesson == 0,
+		"Accepting opens the authored campaign and first build note")
+	_type_word(game, "FAIR")
+	game._board_click(Vector2i(2, 3))
+	_check(game._tutorial_lesson == 1, "An unprompted word advances the lesson")
+	var restored := store.load_campaign(app.corpus, restored_profile)
+	_check(restored != null and restored.is_tutorial and restored.tutorial_step == 1,
+		"Checkpoint restores the first placement and note")
+	_type_word(game, "TECH")
+	game._board_click(Vector2i(3, 3))
+	_check(game._tutorial_lesson == 2, "A second placement advances to Economy")
+	game._start_wave()
+	while run.combat.active:
+		game._physics_process(1.0 / 60.0)
+	_check(game._tutorial_lesson == 3 and run.rack == "ICEWINDART",
+		"First clear offers the board-word note and next rack")
+	run.dismiss_tutorial()
+	var after_note := store.load_campaign(app.corpus, restored_profile)
+	_check(after_note != null and after_note.tutorial_step == 4,
+		"Reload does not repeat the dismissed board-word note")
+	game._refresh()
+	_check(game._tutorial_lesson == -1, "Dismissal ends guidance without a board word")
+	for phase in [1, 2]:
+		if not run.can_build():
+			break
+		var word: String = "WIND" if phase == 1 else "STONE"
+		_type_word(game, word)
+		game._board_click(Vector2i(phase + 3, 3))
+		game._start_wave()
+		while run.combat.active:
+			game._physics_process(1.0 / 60.0)
+	_check(app.screen == Main.Screen.COMPLETION and run.combat.outcome == "won"
+		and "HEY" in Progression.new(app.profile, app.corpus).mastered,
+		"Tutorial victory reaches the normal completion and mastery record")
+	app._show_menu()
+	for index in 3:
+		_press(app, "Dismiss")
+	_check(app.profile.tutorial_menu == 4, "Menu notes each dismiss")
+	_press(app, "Play tutorial")
+	_press(app, "Start")
+	game = app.campaign
+	run = app.session
+	game._start_wave()
+	var rewind := store.load_campaign(app.corpus, restored_profile)
+	_check(rewind != null and rewind.combat.wave == 0 and rewind.tutorial_step == 3,
+		"Early start rewinds combat without restoring the opening lesson")
+	_check(game._tutorial_lesson == -1, "Early start clears opening guidance")
+	while run.combat.active:
+		game._physics_process(1.0 / 60.0)
+	game._start_wave()
+	while run.combat.active:
+		game._physics_process(1.0 / 60.0)
+	_check(app.screen == Main.Screen.COMPLETION and run.combat.outcome == "lost",
+		"Starting waves without towers can end in ordinary defeat")
+	app.free()
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
 
 func _check_application() -> void:
 	var app := MAIN_SCENE.instantiate() as Main

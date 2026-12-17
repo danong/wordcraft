@@ -13,6 +13,8 @@ var discoveries: Dictionary = {}
 var campaigns: Dictionary = {}
 var openings := {}
 var passive := ""
+var tutorial_choice := ""
+var tutorial_menu := 0
 # One official registration per UTC date. Results live in campaigns.
 var official: Dictionary = {}
 
@@ -152,6 +154,12 @@ func restore(data: Dictionary) -> bool:
 			return false
 		if not record.has("at") or (record.at != null and not Values.integer(record.at, 0, 253402300799)):
 			return false
+	var choice: Variant = data.get("tutorial_choice", "skip")
+	var menu: Variant = data.get("tutorial_menu", 0)
+	if choice not in ["", "skip", "play"] or not Values.integer(menu, 0, 4):
+		return false
+	tutorial_choice = choice
+	tutorial_menu = int(menu)
 	reactions = records
 	discoveries = data.words
 	campaigns = data.campaigns
@@ -159,5 +167,6 @@ func restore(data: Dictionary) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"reactions": reactions, "placements": placements, "secrets": secrets,
+	return {"tutorial_choice": tutorial_choice, "tutorial_menu": tutorial_menu,
+		"reactions": reactions, "placements": placements, "secrets": secrets,
 		"openings": openings, "passive": passive, "words": discoveries, "campaigns": campaigns, "official": official}

@@ -3,6 +3,7 @@ extends RefCounted
 
 signal reaction_discovered(event: Combat.Reaction)
 
+const Tutorial := preload("res://src/tutorial_campaign.gd")
 const ElementRules := preload("res://src/elemental_rules.gd")
 const RULESET := 10
 const Passives := preload("res://src/passives.gd")
@@ -36,6 +37,11 @@ var rack_capacity := BASE_RACK_CAPACITY
 var elemental_rules: ElementRules
 var published := false
 var coins := 0
+
+var tutorial_step := 0
+var is_tutorial: bool:
+	get: return config != null and config.mode == "tutorial"
+
 var constructions := 0
 var towers: Array[TowerInstance] = []
 var occupancy: Dictionary[Vector2i, TowerInstance] = {}
@@ -140,7 +146,10 @@ func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = n
 	corpus = shared_corpus if shared_corpus != null else PlayableCorpus.new()
 	if corpus_ready and initialize_rack:
 		rack = config.opening if config != null else level.opening_letters
-		refill(false, not level.seed_word.is_empty())
+		if is_tutorial:
+			rack = Tutorial.RACKS[0]
+		else:
+			refill(false, not level.seed_word.is_empty())
 
 func restart() -> GameSession:
 	var setup := config
@@ -284,6 +293,8 @@ func publish(raw: String) -> bool:
 func start_wave() -> bool:
 	if not can_build() or combat.wave >= level.wave_count:
 		return false
+	if is_tutorial:
+		tutorial_step = 4 if combat.wave > 0 else 3
 	checkpoint_requested.emit()
 	if level.balance.elemental:
 		coins += rack.length()
@@ -303,7 +314,12 @@ func step() -> bool:
 		return false
 	combat.attacks.clear()
 	if combat.outcome.is_empty():
-		refill(combat.wave % 2 == 0)
+		if is_tutorial:
+			rack = Tutorial.RACKS[combat.wave]
+			while rack.length() < rack_capacity:
+				_draw_letter()
+		else:
+			refill(combat.wave % 2 == 0)
 		constructions = 0
 		published = false
 		exchanges = FIRST_REROLLS_PER_BUILD
@@ -455,6 +471,8 @@ func place(raw: String, cell: Vector2i) -> String:
 	for item: Dictionary in board_words:
 		if item.members.has(cell):
 			enchanted.append(item.text)
+	if is_tutorial and tutorial_step < 2:
+		tutorial_step += 1
 	words_committed.emit(word, "", enchanted)
 	checkpoint_requested.emit()
 	return ""
@@ -572,11 +590,19 @@ func build_snapshot() -> Dictionary:
 			slots.append(null if upgrade == null else upgrade.word)
 		placed.append({"cell": [tower.cell.x, tower.cell.y], "word": tower.definition.entry.word,
 			"upgrades": slots, "cooldowns": tower.cooldown_snapshot()})
-	return {"mode": config.mode if config != null else "", "opening": config.opening if config != null else "",
+	var snapshot := {"mode": config.mode if config != null else "", "opening": config.opening if config != null else "",
 		"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
 		"constructions": constructions, "buff": buff, "perks": perks.duplicate(),
 		"published": published, "coins": coins, "exchanges": exchanges, "rng": str(rng.state),
 		"towers": placed, "combat": combat.build_snapshot(towers)}
+	if is_tutorial:
+		snapshot["tutorial_step"] = tutorial_step
+	return snapshot
+
+func dismiss_tutorial() -> void:
+	if is_tutorial and can_build() and combat.wave == 1 and tutorial_step == 3:
+		tutorial_step = 4
+		checkpoint_requested.emit()
 
 static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, legacy_save := false) -> GameSession:
 	if not data is Dictionary or not shared_corpus.corpus_ready:
@@ -603,6 +629,11 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 		if setup == null:
 			return null
 	var run := GameSession.new(definition, shared_corpus, false, setup)
+	if run.is_tutorial:
+		if definition.wave_count != Tutorial.RACKS.size() \
+				or not Values.integer(data.get("tutorial_step"), 0, 4):
+			return null
+		run.tutorial_step = int(data.tutorial_step)
 	for id: Variant in bought:
 		if run.buff.is_empty() or not id is String or id not in run.perk_offers():
 			return null
