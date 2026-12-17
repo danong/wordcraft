@@ -257,7 +257,9 @@ func _show_menu() -> void:
 			points.modulate.a = 0
 			_intro.tween_property(glyph, "modulate:a", 1.0, 0.035)
 			_intro.tween_property(points, "modulate:a", 1.0, 0.055)
-	var wordmark_gap := Control.new()
+	var wordmark_gap := UI.label("Alpha", 14, UI.MUTED)
+	wordmark_gap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wordmark_gap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var rule := Control.new()
 	rule.draw.connect(func() -> void:
 		var end := Vector2(rule.size.x, 0)
@@ -491,7 +493,8 @@ func _show_settings() -> void:
 	if persistence != null:
 		settings_screen.changed.connect(persistence.save_settings.bind(settings))
 	settings_screen.changed.connect(func() -> void: UI.still = settings.reduced_motion)
-	settings_screen.setup(settings)
+	var reset := _confirm_profile_reset.bind(true) if persistence != null else Callable()
+	settings_screen.setup(settings, reset)
 	UI.still = settings.reduced_motion
 	print("WORDCRAFT_SETTINGS ", settings.speed, " MOTION ", settings.reduced_motion)
 
@@ -582,9 +585,20 @@ func _show_statistics() -> void:
 	content.populate(profile, _show_menu, reset)
 	print("WORDCRAFT_STATISTICS ", profile.campaigns.size())
 
-func _confirm_profile_reset() -> void:
-	_confirm("Reset player profile?", "Delete saved discoveries and history?", "Reset profile", func() -> void:
-		if persistence.reset_profile(profile):
+func _confirm_profile_reset(fresh_start := false) -> void:
+	var message := "Delete saved discoveries and history?"
+	if fresh_start:
+		message = "Delete your profile, campaign history, and current run?"
+	_confirm("Reset player profile?", message, "Reset profile", func() -> void:
+		if not persistence.reset_profile(profile, fresh_start):
+			return
+		if fresh_start:
+			_discard_campaign()
+			_saved_run = null
+			_saved_attempt = null
+			attempt = null
+			_show_menu()
+		else:
 			persistence.retry_profile(profile)
 			_show_statistics()
 	)

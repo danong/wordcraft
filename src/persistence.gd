@@ -72,7 +72,15 @@ func load_profile(profile: PlayerProfile) -> void:
 			expanded = profile.discover(word, "upgrade", roles.tower.attempt, roles.tower.at) or expanded
 	retry_profile(profile, expanded)
 
-func reset_profile(profile: PlayerProfile) -> bool:
+func reset_profile(profile: PlayerProfile, fresh_start := false) -> bool:
+	if fresh_start:
+		var records := _records.names_with_prefix(COMPLETION_PREFIX)
+		records.append("campaign")
+		for record in records:
+			if _records.clear_record(record) != OK:
+				profile_feedback = "Player profile could not be reset."
+				feedback_changed.emit()
+				return false
 	var empty := PlayerProfile.new()
 	if _records.write_record("profile", PROFILE_VERSION, empty.snapshot()) != OK:
 		profile_feedback = "Player profile could not be reset."
@@ -80,15 +88,12 @@ func reset_profile(profile: PlayerProfile) -> bool:
 		return false
 	profile_locked = false
 	profile_feedback = ""
-	profile.placements.clear()
-	profile.secrets.clear()
-	profile.discoveries.clear()
-	profile.campaigns.clear()
-	profile.official.clear()
-	profile.openings.clear()
-	profile.passive = ""
-	profile.tutorial_choice = ""
-	profile.tutorial_menu = 0
+	profile.restore(empty.snapshot())
+	if fresh_start:
+		_pending.clear()
+		_recovery_unstaged.clear()
+		loaded_attempt = null
+		campaign_feedback = ""
 	_profile_dirty = false
 	feedback_changed.emit()
 	return true

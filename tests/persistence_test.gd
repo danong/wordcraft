@@ -389,6 +389,34 @@ func _check_profile() -> void:
 	app.persistence.retry_profile(app.profile)
 	_check(not app.persistence.profile_locked and app.profile.campaigns.has(ended.id),
 		"Pending completion saves after reset")
+	app.profile.tutorial_choice = "play"
+	app.persistence.retry_profile(app.profile, true)
+	app.free()
+
+	_store.save_campaign(Fixture.opening_session(), CampaignAttempt.new())
+	app = _launch()
+	app._resume()
+	records.write_record("completion-" + ended.id, 1, result)
+	app._show_pause()
+	app._show_settings()
+	for child: Node in app.settings_screen.find_children("*", "Button", true, false):
+		var button := child as Button
+		if button.text != "Reset profile":
+			continue
+		button.pressed.emit()
+		app.dialog.canceled.emit()
+		_check(app.session != null and app.profile.tutorial_choice == "play",
+			"Cancel preserves the active campaign and profile")
+		button.pressed.emit()
+		app.dialog.confirmed.emit()
+		break
+	_check(app.screen == Main.Screen.MENU and app.session == null and app.continue_button.disabled
+		and app.profile.snapshot() == PlayerProfile.new().snapshot(),
+		"Settings reset returns to the fresh welcome")
+	app.free()
+	app = _launch()
+	_check(app.profile.snapshot() == PlayerProfile.new().snapshot() and app.continue_button.disabled
+		and _contents("settings") == settings, "A reload stays fresh and retains application settings")
 	app.free()
 
 
