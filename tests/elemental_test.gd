@@ -9,6 +9,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var rules := Rules.new()
+	assert("computer game" in Rules.definitions.SIM)
+	assert(not Rules.entries.has("SIM") and not Rules.reasons.has("SIM"))
 	for word: String in ["DRIP", "DRIPS", "DRIPPED", "DRIPPING"]:
 		assert(rules.identity(word).element == "water")
 		assert("drop" in Rules.definitions[word])

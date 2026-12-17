@@ -19,23 +19,23 @@ func _check_coverage() -> void:
 	var mask := layer._mask(size, circles)
 	_check(mask.get_pixel(40, 50).a == 1 and mask.get_pixel(70, 50).a == 1
 		and mask.get_pixel(70, 10).a == 0, "Coverage fills the union and preserves gaps")
-	layer.update(size, circles, false)
+	var wash := layer._wash(size, circles)
+	_check(wash.get_pixel(40, 50).a == 1 and wash.get_pixel(70, 10).a == 0,
+		"Pigment pools in the center and stays inside reach")
+	var edge := wash.get_pixel(40, 14).a
+	_check(edge > 0 and edge < 1, "The edge of the wash feathers out")
+	circles.reverse()
+	_check(wash.get_data() == layer._wash(size, circles).get_data(), "Overlaps preserve the strongest pigment")
+	layer.update(size, circles)
 	var texture := layer.texture
-	layer.update(size, circles, false)
-	_check(layer.texture == texture and not layer.edges.is_empty(), "Unchanged coverage reuses the texture")
-	for edge in layer.edges:
-		for point in edge:
-			if point.distance_to(Vector2(40, 50)) < 39 or point.distance_to(Vector2(100, 50)) < 39:
-				_check(false, "Overlapping and nested ranges have no interior edges")
-				return
+	layer.update(size, circles)
+	_check(layer.texture == texture, "Unchanged coverage reuses the texture")
 	circles.pop_front()
-	layer.update(size, circles, true)
-	_check(layer.texture != texture and layer.edges.size() > 10, "Source changes rebuild dashed coverage")
-	layer.update(size, [], false, Vector3(30, 50, 20))
+	layer.update(size, circles)
+	_check(layer.texture != texture, "Source changes rebuild coverage")
+	layer.update(size, [], Vector3(30, 50, 20))
 	var preview := layer.texture
-	_check(preview != texture and layer.edges.is_empty(),
-		"Preview adds fill without a second outline")
-	layer.update(size, [], false, Vector3(60, 50, 20))
+	layer.update(size, [], Vector3(60, 50, 20))
 	_check(layer.texture != preview, "Moving a preview invalidates its cached wash")
 
 func _run() -> void:

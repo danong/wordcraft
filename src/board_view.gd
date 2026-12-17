@@ -273,7 +273,7 @@ func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
 				for i in cells.size():
 					var phase := absf(_spread * cells.size() - i - 0.5)
 					if phase < 0.7:
-						draw_circle(_center(cells[i]), 22, Color(tint, 0.36 * (1 - phase)))
+						Palette.bleed(self, _center(cells[i]), 22, Color(tint, 0.36 * (1 - phase)))
 				finish = start.lerp(finish, _spread)
 				line_tint.a = 0.9
 			draw_line(start, finish, line_tint, 2, true)
@@ -308,11 +308,9 @@ func _draw_coverage() -> void:
 		if not _coverage.has(tint):
 			_coverage[tint] = CoverageLayer.new()
 		var layer := _coverage[tint]
-		layer.update(Vector2i(_board_size), groups[tint], support,
+		layer.update(Vector2i(_board_size), groups[tint],
 			preview if tint == _preview_ink else Vector3.ZERO)
 		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.055 if support else 0.042))
-		for edge in layer.edges:
-			draw_polyline(edge, Color(tint, 0.28 if support else 0.19), 1.4, true)
 		for circle: Vector3 in groups[tint]:
 			if circle == preview and not support:
 				continue
@@ -386,7 +384,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 			Ink.mark(self, badge, 5.5, behavior.element)
 		if not reduced_motion and _spread < 1 and _changes.get(tower.cell) != [behavior.element,behavior.special]:
 			var radius := 30 if behavior.special else 21
-			draw_arc(spot, radius * _spread, 0, TAU, 32, Color(tint, 1-_spread), 3, true)
+			Palette.bleed(self, spot, radius * _spread, Color(tint, 0.42 * (1 - _spread)))
 	var tower_word := definition.entry.word
 	var label_size := 10
 	while label_size > 6 and FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > CELL - 4.0:
@@ -422,10 +420,8 @@ func _draw_fields(combat: CombatRuntime) -> void:
 		if not _fields.has(tint):
 			_fields[tint] = CoverageLayer.new()
 		var layer := _fields[tint]
-		layer.update(Vector2i(_board_size), groups[tint], true)
+		layer.update(Vector2i(_board_size), groups[tint])
 		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.13))
-		for edge in layer.edges:
-			draw_polyline(edge, Color(tint, 0.65), 1.6, true)
 	var printed: Array[CombatRuntime.GroundField] = []
 	for field: CombatRuntime.GroundField in combat.fields:
 		var effect := MechanicPresentation.behavior_effect(field.resolved.behavior)
@@ -463,16 +459,9 @@ func _draw_combat(combat: CombatRuntime) -> void:
 		var finish := _center(attack.end)
 		if attack.radius > 0.0:
 			var radius := CELL * attack.radius
-			draw_arc(start, radius, 0, TAU, 72, Color(tint, tint.a * 0.65), 1.5, true)
-			if not reduced_motion:
-				Palette.bleed(self, start, radius * progress, Color(tint, (1 - progress) * 0.17))
-				draw_arc(start, radius * (1 - (1 - progress) ** 3), 0, TAU, 64, Color(tint, 1 - progress), 3, true)
-				if attack.delivery == "splash":
-					draw_circle(start, radius, Color(tint, (1 - progress) * 0.15))
-					for i in 10:
-						var ray := Vector2.from_angle(i * TAU / 10) * radius
-						draw_line(start + ray * progress, start + ray * (progress + 0.09), tint, 2)
-
+			var spread: float = 1.0 if reduced_motion else 1.0 - pow(1.0 - progress, 3)
+			var density := 0.24 if attack.delivery == "splash" else 0.17
+			Palette.bleed(self, start, radius * spread, Color(tint, density * tint.a))
 		elif attack.delivery == "beam":
 			draw_line(start, finish, Color(tint, tint.a * 0.24), 6, true)
 			draw_line(start, finish, tint.darkened(0.2), 1.5, true)
@@ -551,11 +540,6 @@ func _glyph(spot: Vector2, symbol: String, font_size: int, tint: Color) -> void:
 
 func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:
 	draw_arc(spot, radius, 0, TAU, 144, Color(tint, 0.46), 1.2, true)
-	var count := maxi(8, roundi(TAU * radius / 12.0))
-	for index: int in count:
-		var point := spot + Vector2.from_angle(float(index) * TAU / count) * radius
-		if Rect2(Vector2.ZERO, _board_size).has_point(point):
-			draw_circle(point, 1.0, tint)
 
 func _health(enemy: CombatRuntime.Enemy, spot: Vector2, tint: Color) -> void:
 	var hit := feedback.hits.get(enemy) as Feedback.Hit

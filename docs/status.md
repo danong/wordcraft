@@ -24,7 +24,9 @@ Wave refills and rerolls require five usable tiles across the top 1,000 ranked w
 
 ## Elemental gameplay
 
-The index includes 70,517 preview definitions and 37,384 elemental assignments with short explanations across 79,758 playable words. The inspector shows the selected sense before discovery. Construction reveals the association in the inspector and dictionary. Among the 10,000 most frequent playable words, 5,447 are elemental, including 736 Ice and 674 Nature. Tray messages temporarily replace the perk strip without resizing the tray. The tray shows inline purchases in place of the wave recap.
+The preview index includes 47 hand-written glosses for words without WordNet readings, including SIM. Maintain these in `tools/semantic/preview_glosses.json`. Generation adds them after classifying elements. Combat and passive coverage use feathered pigment without outlines. Inspect or preview a tower for its exact range.
+
+The index includes 70,564 preview definitions and 37,384 elemental assignments with short explanations across 79,758 playable words. The inspector shows the selected sense before discovery. Construction reveals the association in the inspector and dictionary. Among the 10,000 most frequent playable words, 5,447 are elemental, including 736 Ice and 674 Nature. Tray messages temporarily replace the perk strip without resizing the tray. The tray shows inline purchases in place of the wave recap.
 
 Run `make test-game TEST=elemental_test` for delivery, reactions, resonance, Firestorm, word sales, inline purchases, wave recycling, restoration and mastery. The Web play scenario sells STORM after building FIRE. Rebuild the elemental index with `tools/semantic/.venv/bin/python tools/semantic/elements.py`.
 

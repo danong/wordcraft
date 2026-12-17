@@ -283,6 +283,12 @@ def generate():
             index[word] = element, score
             steps = [part for part in (cue, bridge) if part != element]
             reasons[word] = " → ".join(dict.fromkeys([*steps, element]))
+    # Supplement display text only after all gameplay decisions are final.
+    supplements = json.loads(Path(__file__).with_name("preview_glosses.json").read_text())
+    for word, gloss in supplements.items():
+        if word not in candidates:
+            raise ValueError(f"Unknown preview word {word}")
+        definitions.setdefault(word, gloss)
     payload = {"version": 3, "entries": index, "definitions": definitions, "reasons": reasons}
     (DATA / "elements.json").write_text(json.dumps(payload, separators=(",", ":")) + "\n")
     print("Definitions", len(definitions), "elemental", len(index))
