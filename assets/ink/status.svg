@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+<g fill="white">
+<!-- Poison, burn, slow, freeze -->
+<path d="M5 27Q-2 6 29 3Q26 30 9 26L23 10Z"/>
+<path d="M48 30C26 21 49 12 42 1Q55 7 52 17L58 10Q66 27 48 30"/>
+<path d="M66 5H94V10H66ZM70 14H90V19H70ZM75 23H85V28H75Z"/>
+<path stroke="white" stroke-width="4" d="M112 2V30M100 9L124 23M100 23L124 9"/>
+<!-- Stun, root, wet, oil -->
+<path d="M20 33L3 50H14L9 63L29 44H17Z"/>
+<path stroke="white" stroke-width="4" fill="none" d="M48 34V61M48 42L38 49V57M48 46L58 52V60"/>
+<path d="M80 34C78 41 69 46 69 51A11 11 0 0 0 91 51C91 46 82 41 80 34"/>
+<path fill-rule="evenodd" d="M112 34C110 41 101 46 101 51A11 11 0 0 0 123 51C123 46 114 41 112 34M112 44Q101 57 112 57Q123 57 112 44"/>
+<!-- Bleed, vulnerability, sunder, contagion -->
+<path d="M3 89L12 66H17L8 89ZM14 94L23 71H28L19 94Z"/>
+<path fill-rule="evenodd" d="M48 66A14 14 0 1 0 48 94A14 14 0 1 0 48 66M48 70A10 10 0 1 1 48 90A10 10 0 1 1 48 70"/><circle cx="48" cy="80" r="5"/>
+<path d="M68 68L80 65L74 82L80 80L75 92Q66 87 68 68M85 67L93 69Q95 88 80 95L87 74L81 76Z"/>
+<circle cx="112" cy="72" r="6"/><circle cx="104" cy="86" r="6"/><circle cx="120" cy="86" r="6"/>
+<!-- Volatile, pull -->
+<path d="M16 97L20 106L30 103L24 112L30 121L20 118L16 127L12 118L2 121L8 112L2 103L12 106Z"/>
+<path d="M34 109H46V103L57 112L46 121V115H34ZM58 99H62V125H58Z"/>
+</g></svg>

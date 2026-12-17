@@ -161,7 +161,7 @@ func _ready() -> void:
 			var face := phase_label.get_theme_font("font")
 			var width := face.get_string_size(phase_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 			var x := 0.0 if UI.phone else (phase_label.size.x - width) / 2
-			phase_label.draw_style_box(phase_mark, Rect2(x - 3, 0, 48 if UI.phone else 79, phase_label.size.y)))
+			phase_label.draw_style_box(phase_mark, Rect2(x - 3, 0, 48 if UI.phone else 65, phase_label.size.y)))
 	coin_label = UI.label("", 15, UI.WORD)
 	if not session.level.balance.elemental and session.combat.pool_limit >= 0:
 		UI.stat_tooltip(coin_label, "Tower income per wave: %d per tower, %d total. Clear reward: %d." % [
@@ -526,16 +526,16 @@ func _unavailable_letter(letter: String) -> void:
 	_show_recap(null)
 
 func _update_phase() -> void:
-	var phase := "DEFEND" if combat.active else "BUILD"
+	var phase := "Defend" if combat.active else "Build"
 	if not combat.outcome.is_empty():
-		phase = "VICTORY" if combat.outcome == "won" else "DEFEAT"
+		phase = "Victory" if combat.outcome == "won" else "Defeat"
 	var ink := UI.BURN.darkened(0.22) if combat.active else UI.MUTED
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else ink)
-	coin_label.text = ("INK %d" if session.level.balance.elemental else "COINS %d") % session.coins
+	coin_label.text = ("Ink %d" if session.level.balance.elemental else "Coins %d") % session.coins
 	if UI.phone:
 		phase_label.text = "Wave %d/%d   Core %d" % [combat.wave, session.level.wave_count, combat.core]
 	else:
-		phase_label.text = "%s     WAVE %02d/%02d     CORE %02d/%02d" % [phase, combat.wave,
+		phase_label.text = "%s     Wave %d/%d     Core %d/%d" % [phase, combat.wave,
 			session.level.wave_count, combat.core, session.level.initial_core]
 
 func _draw_card(card: Control) -> void:

@@ -209,8 +209,15 @@ func _draw_tracks() -> void:
 	for cell: Vector2 in entries:
 		var entry := _center(cell)
 		entry_number += 1
-		_arrow(entry, entries[cell], Palette.ACCENT)
-		_track_label(entry + Vector2(4, -20), "IN %02d" % entry_number, Palette.MUTED)
+		var direction := entries[cell]
+		if not active:
+			var flag := entry + Vector2(0, 15 if direction.y < 0 else -11)
+			draw_line(entry, flag, Palette.ACCENT, 2, true)
+			draw_colored_polygon(PackedVector2Array([
+				flag + Vector2(-1, -10), flag + Vector2(20, -10), flag + Vector2(16, -2),
+				flag + Vector2(20, 6), flag + Vector2(-1, 6)]), Palette.ACCENT)
+			_glyph(flag + Vector2(8, -2), str(entry_number), 13, Palette.SURFACE)
+		_arrow(entry + direction * 9, direction, Palette.ACCENT)
 	for cell: Vector2 in incoming:
 		if incoming[cell] > 1 or outgoing.get(cell, 0) > 1:
 			draw_circle(_center(cell), 5.0, Palette.TRACK, true, -1.0, true)
@@ -226,13 +233,13 @@ func _draw_tracks() -> void:
 		draw_circle(core, 17, Palette.SURFACE, true, -1, true)
 		draw_arc(core, 16, 0, TAU, 40, tint, 1.5, true)
 		draw_circle(core, 13, tint, true, -1, true)
-		_glyph(core, "C", 17, Palette.SURFACE)
+		draw_texture_rect(Ink.BOOK, Rect2(core - Vector2.ONE * 10, Vector2.ONE * 20), false, Palette.SURFACE)
 		var below := Vector2i(exit) + Vector2i.DOWN
 		var crowded := _session.level.terrain_at(below) in Level.ENHANCEMENTS
 		var above := below.y >= _session.level.size.y or (crowded and exit.y > 0)
 		var label_offset := -23.0 if above else 23.0
 		label_offset = clampf(label_offset, 6 - core.y, _board_size.y - core.y - 6)
-		_track_label(core + Vector2(0, label_offset), "CORE", tint)
+		_track_label(core + Vector2(0, label_offset), "Core", tint)
 
 func _track_label(spot: Vector2, caption: String, tint: Color) -> void:
 	var half_width := FONT.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x * 0.5
@@ -433,8 +440,7 @@ func _draw_fields(combat: CombatRuntime) -> void:
 				var ink := Ink.color(Ink.PLATES[field.reaction][0])
 				Palette.bleed(self, _center(field.position), CELL * 0.8, Color(ink, 0.16))
 			continue
-		_glyph(_center(field.position) + Vector2(0, 18), Palette.status_glyph(effect),
-			16, Palette.effect_color(effect))
+		Ink.status(self, _center(field.position) + Vector2(0, 18), 9, effect, Palette.effect_color(effect))
 
 func _draw_combat(combat: CombatRuntime) -> void:
 	for shot in feedback.shots:
@@ -479,10 +485,8 @@ func _draw_combat(combat: CombatRuntime) -> void:
 			draw_dashed_line(start, finish, tint, 1.5, 4.0, true, true)
 			_arrow(start.lerp(finish, 0.55), start.direction_to(finish), tint)
 		else:
-			if reduced_motion and attack.element != "":
-				draw_circle(finish, 4, tint)
-			elif reduced_motion:
-				_glyph(finish + Vector2(10, 0), ":" if attack.delivery == "swarm" else "*", 17, tint)
+			if reduced_motion:
+				draw_circle(finish, 4, tint, true, -1, true)
 			elif attack.delivery == "swarm":
 				var side := start.direction_to(finish).orthogonal()
 				for i in 3:
@@ -507,13 +511,11 @@ func _draw_combat(combat: CombatRuntime) -> void:
 func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
 	var spot := _center(enemy.position)
 	var status := enemy.status
+	Ink.creature(self, spot, enemy, not reduced_motion and status.freeze <= 0 and status.stun <= 0)
 	if _session.level.balance.elemental:
-		Ink.creature(self, spot, enemy, not reduced_motion and status.freeze <= 0 and status.stun <= 0)
 		_health(enemy, spot, Palette.INK)
 		return
 	var durations: Dictionary[String, float] = {
-		"freeze": status.freeze,
-		"stun": status.stun,
 		"root": status.root,
 		"slow": maxf(status.slow, status.chill) if status.freeze <= 0.0 else 0.0,
 		"burn": status.burn,
@@ -531,29 +533,13 @@ func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
 		if durations[effect] > 0.0:
 			active.append(effect)
 	var tint := Palette.DANGER if active.is_empty() else Palette.effect_color(active[0])
-	var symbol := "#" if enemy.kind == "tank" else ("x" if enemy.kind == "runner" else "o")
-	var hit := feedback.hits.get(enemy) as Feedback.Hit
-	if hit != null and hit.effect != "tick" and not reduced_motion:
-		tint = tint.lerp(Palette.INK, maxf(0, 1 - hit.age * 9))
-	if status.freeze > 0:
-		draw_rect(Rect2(spot - Vector2(10, 11), Vector2(20, 22)), Palette.SLOW, false)
-	if status.volatile_time > 0:
-		var size := 2.0 if reduced_motion else 2.0 + sin(status.volatile_time * 10)
-		draw_circle(spot + Vector2(11, -7), size, Palette.effect_color("volatile"))
-	if not reduced_motion:
-		for effect in ["burn", "poison"]:
-			var remaining: float = durations[effect]
-			if remaining > 0:
-				var t := fposmod(remaining * 2, 1)
-				draw_circle(spot + Vector2(10 if effect == "burn" else -10, t * 16 - 9), 1.6, Palette.effect_color(effect))
-	_glyph(spot, symbol, 23, tint)
 	_health(enemy, spot, tint)
 	for offset: int in range(0, active.size(), 5):
 		var count := mini(5, active.size() - offset)
-		var row := spot + Vector2(-4.0 * (count - 1), 14 + 10 * floori(offset / 5.0))
+		var row := spot + Vector2(-5.0 * (count - 1), 19 + 10 * floori(offset / 5.0))
 		for column: int in count:
 			var effect := active[offset + column]
-			_glyph(row + Vector2(column * 8, 0), Palette.status_glyph(effect), 12,
+			Ink.status(self, row + Vector2(column * 10, 0), 5, effect,
 				Palette.effect_color(effect))
 
 func _glyph(spot: Vector2, symbol: String, font_size: int, tint: Color) -> void:

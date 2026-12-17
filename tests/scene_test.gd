@@ -149,7 +149,7 @@ func _run() -> void:
 	_check(game.session.coins == 2 and game.session.towers.is_empty()
 		and game.session.rack_capacity == Session.BASE_RACK_CAPACITY
 		and game.session.reroll_cost() == 2 and game.rack_view.candidate.is_empty()
-		and game.selected == null and game.coin_label.text == "COINS 2",
+		and game.selected == null and game.coin_label.text == "Coins 2",
 		"Restart resets the session, draft, selection and displayed balance")
 
 	app.free()
@@ -243,7 +243,7 @@ func _check_application() -> void:
 	var level := run.level
 	var opening := run.rack
 	var initial_rng := run.rng.state
-	_check(run.corpus == corpus and level.seed_word == "FIRE" and game.phase_label.text.contains("WAVE 00/04"),
+	_check(run.corpus == corpus and level.seed_word == "FIRE" and game.phase_label.text.contains("Wave 0/4"),
 		"Seed selection normalizes the seed and creates a campaign with the shared corpus")
 	_check(game.fast and game.board.reduced_motion, "New runs apply both settings")
 	_type_word(game, "FIRE")
@@ -357,8 +357,8 @@ func _check_application() -> void:
 func _check_alternate_level() -> void:
 	var app := _application(Fixture.alternate_session())
 	var game := app.campaign
-	_check(game.session.level.size == Vector2i(8, 13) and game.phase_label.text.contains("WAVE 00/02")
-		and game.phase_label.text.contains("CORE 09/09"), "Alternate header uses configured wave and core values")
+	_check(game.session.level.size == Vector2i(8, 13) and game.phase_label.text.contains("Wave 0/2")
+		and game.phase_label.text.contains("Core 9/9"), "Alternate header uses configured wave and core values")
 	await process_frame
 	_check(game.board.position.y >= 0 and game.board.position.y + game.board.size.y <= game.board.get_parent().size.y,
 		"The tall alternate board fits between the header and rack")
@@ -389,19 +389,19 @@ func _check_alternate_level() -> void:
 		_check(not game.wave_button.disabled, "Wave button enables between waves")
 		game.wave_button.pressed.emit()
 		_check(game.rack_view.modulate.a < 1.0, "Construction recedes during combat")
-		_check(game.phase_label.text.begins_with("DEFEND") and game.phase_label.text.contains("WAVE %02d/02" % wave),
+		_check(game.phase_label.text.begins_with("Defend") and game.phase_label.text.contains("Wave %d/2" % wave),
 			"Scene displays the active configured wave")
 		for tick: int in 2500:
 			game._physics_process(1.0 / 60.0)
 			if not game.combat.active:
 				break
-	_check(game.phase_label.text == "VICTORY     WAVE 02/02     CORE 02/09"
+	_check(game.phase_label.text == "Victory     Wave 2/2     Core 2/9"
 		and game.note.text.is_empty(), "Scene displays configured victory and remaining core")
 	_check(app.screen == Main.Screen.COMPLETION, "Victory opens campaign completion")
 	_press(app, "Replay seed")
 	game = app.campaign
 	game.set_physics_process(false)
-	_check(app.dialog == null and game.phase_label.text == "BUILD     WAVE 00/02     CORE 09/09"
+	_check(app.dialog == null and game.phase_label.text == "Build     Wave 0/2     Core 9/9"
 		and game.session.rack.begins_with("TEARAT"), "Replay restores the alternate level without confirmation")
 	game.combat.core = 1
 	game.wave_button.pressed.emit()
@@ -409,7 +409,7 @@ func _check_alternate_level() -> void:
 		game._physics_process(1.0 / 60.0)
 		if not game.combat.active:
 			break
-	_check(app.screen == Main.Screen.COMPLETION and game.phase_label.text.begins_with("DEFEAT"),
+	_check(app.screen == Main.Screen.COMPLETION and game.phase_label.text.begins_with("Defeat"),
 		"Defeat opens campaign completion")
 	_press(app, "Next Challenge")
 	_check(app.screen == Main.Screen.SEED and app.dialog == null, "New run skips confirmation after defeat")
@@ -666,7 +666,7 @@ func _check_purchases(game: CampaignView) -> void:
 	game.reroll_button.pressed.emit()
 	_check(session.coins == 0 and game.rack_view.candidate.is_empty()
 		and expansion.disabled and game.reroll_button.disabled
-		and game.coin_label.text == "COINS 0",
+		and game.coin_label.text == "Coins 0",
 		"Paid reroll clears the draft and updates affordability and balance")
 
 	_check(Fixture.place(session, "BANK", Vector2i(1, 0)).is_empty(), "Payout fixture places BANK")
@@ -677,7 +677,7 @@ func _check_purchases(game: CampaignView) -> void:
 	session.combat._spawn_remaining = 0
 	game._physics_process(1.0 / 60.0)
 	_check(session.coins > 0 and game.note.text.is_empty()
-		and game.coin_label.text == "COINS %d" % session.coins,
+		and game.coin_label.text == "Coins %d" % session.coins,
 		"Wave-clear payout updates the scene message and balance")
 	_check(game.recap.visible, "Completed wave reuses the message area")
 	_check(game.recap is Label and game.recap.tooltip_text.is_empty() and game.shop_button.tooltip_text.is_empty() and game.reroll_button.tooltip_text.is_empty(), "Quiet recap and actions")

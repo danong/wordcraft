@@ -51,24 +51,6 @@ static func effect_color(effect: String) -> Color:
 		"attack_rate", "damage_boost", "range_boost", "behavior_rate": return ACCENT
 		_: return INK
 
-static func status_glyph(effect: String) -> String:
-	match effect:
-		"poison": return "p"
-		"burn": return "*"
-		"slow", "chill": return "~"
-		"freeze": return "#"
-		"stun": return "+"
-		"root": return "="
-		"wet": return "w"
-		"oil": return "%"
-		"bleed": return "!"
-		"vulnerability": return "v"
-		"sunder": return "-"
-		"contagion": return "c"
-		"volatile": return "^"
-		"pull": return ">"
-		_: return ""
-
 static func tower_color(definition: TowerDefinition) -> Color:
 	if definition.behaviors.is_empty():
 		return INK

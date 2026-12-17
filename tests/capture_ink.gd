@@ -51,6 +51,10 @@ func run() -> void:
 
 
 func _samples(page: Control, t: float) -> void:
+	for i in Ink.EFFECTS.size():
+		var pos := Vector2(60 + i * 76, 40)
+		Ink.status(page, pos, 22, Ink.EFFECTS[i], Ink.color("physical"))
+		Ink.status(page, pos + Vector2(0, 30), 5, Ink.EFFECTS[i], Ink.color("physical"))
 	for i in 12:
 		var id: String = Ink.ids[i]
 		var x := 80 + (i % 4) * 260

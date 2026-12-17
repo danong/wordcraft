@@ -24,6 +24,24 @@ const PLATES := {
 	"dust": ["earth", "Earth + Wind", "Spread earth"],
 	"fracture": ["earth", "Earth + Physical", "Damage ×1.75"]
 }
+const BOOK := preload("res://assets/ink/book.svg")
+const STATUS := preload("res://assets/ink/status.svg")
+const EFFECTS := [
+	"poison",
+	"burn",
+	"slow",
+	"freeze",
+	"stun",
+	"root",
+	"wet",
+	"oil",
+	"bleed",
+	"vulnerability",
+	"sunder",
+	"contagion",
+	"volatile",
+	"pull"
+]
 const REACTIONS := preload("res://assets/ink/reactions.svg")
 const BODIES := preload("res://assets/ink/bodies.svg")
 const FACES := preload("res://assets/ink/faces.svg")
@@ -100,5 +118,13 @@ static func flourish(
 			d = d.rotated(3 * t)
 		var distance: float = r * (0.36 + (1.0 - pow(1.0 - t, 3)) * (0.62 + 0.16 * (i % 3)))
 		var spot := p + d * distance + drift * r * t * t
-		c.draw_circle(spot, (0.75 + i % 3 * 0.35) * fade, Color(pigment, fade * 0.68), true, -1, true)
+		c.draw_circle(
+			spot, (0.75 + i % 3 * 0.35) * fade, Color(pigment, fade * 0.68), true, -1, true
+		)
 	reaction(c, p + drift * r * t * t * 0.48, r, id, t)
+
+
+static func status(c: CanvasItem, p: Vector2, r: float, effect: String, tint: Color) -> void:
+	var index := EFFECTS.find("slow" if effect == "chill" else effect)
+	if index >= 0:
+		plate(c, STATUS, index, p, r, tint)

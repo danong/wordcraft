@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 5)
 	var header := HBoxContainer.new()
 	add_child(header)
-	_rack_title = UI.label("", 14, UI.MUTED)
+	_rack_title = UI.label("", 15, UI.MUTED)
 	_rack_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_rack_title)
 	_expand_button = Button.new()
@@ -162,12 +162,12 @@ func refresh() -> void:
 	_composition.queue_redraw()
 	var build := _session.can_build()
 	var available := _order.size() - _pulled.size()
-	_rack_title.text = "RACK  %02d/%02d" % [available, _session.rack_capacity]
+	_rack_title.text = "Rack  %d/%d" % [available, _session.rack_capacity]
 	if build and _session.level.balance.fee:
 		var price := _session.construction_cost()
 		var remaining := _session.free_constructions()
 		var dots := "● ".repeat(remaining) if remaining <= 5 else str(remaining)
-		_rack_title.text += "    BUILD  " + (dots if remaining else "%d coin" % price + ("" if price == 1 else "s"))
+		_rack_title.text += "    Build  " + (dots if remaining else "%d coin" % price + ("" if price == 1 else "s"))
 		_rack_title.tooltip_text = "Free builds remaining: %d. Extra towers cost %d. Upgrades use letters only." % [remaining, _session.level.balance.fee]
 		if _session.level.balance.elemental:
 			_rack_title.tooltip_text = ""
