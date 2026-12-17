@@ -47,6 +47,8 @@ Use dry ink for routes, grid marks, type and tower identities. Print each connec
 
 ## Illustrated combat
 
+The SVG sheets in `assets/ink/` use 128-unit cells rasterized at 256 pixels. Keep transparent gutters around each illustration. The body and face sheets share a pose grid so pigment can stain the body independently. Reaction cells follow the order of `Ink.PLATES`. Overlap transparent pigment washes with sharper pen contours. Check silhouettes over roads, dark ink and paper before committing.
+
 Keep creature eyes and silhouettes legible above pigment. Draw repeated reactions behind actors and tower initials. Use the same engraved marks in combat, discoveries and the Dictionary. Show a named stamp once per reaction, then let the artwork identify it. Preserve the active gauge, field extent and hit points with reduced motion.
 
 Keep the Sell destination above composition. Use its inkwell, boundary and exact payout to distinguish it from purchases. The wave action previews one Ink per unused letter. Transfer each remaining letter once, including letters still in the draft. A sale transfers one combined blot.

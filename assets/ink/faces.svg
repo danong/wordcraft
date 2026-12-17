@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="512" viewBox="0 0 384 256">
+<g transform="translate(64 64)">
+<circle cx="-15.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="-12.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="-11.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<circle cx="15.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="18.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="19.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<path fill="none" stroke="#fff6dc" stroke-width="3" opacity="1" stroke-linecap="round" d="M-5 14 Q0 22 6 14"/>
+<path fill="#bbd6d6" opacity="0.82" d="M-22 -14 Q-17 -24 -3 -22 Q-15 -18 -22 -14"/>
+</g>
+<g transform="translate(192 64)">
+<circle cx="-7.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="-4.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="-3.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<circle cx="23.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="26.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="27.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<path fill="none" stroke="#fff6dc" stroke-width="3" opacity="1" stroke-linecap="round" d="M5 15 Q12 22 18 13"/>
+<path fill="#bbd6d6" opacity="0.82" d="M-22 -14 Q-17 -24 -3 -22 Q-15 -18 -22 -14"/>
+</g>
+<g transform="translate(320 64)">
+<circle cx="-15.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="-12.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="-11.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<g transform="translate(-15 0) scale(-1 1)">
+<path fill="#141d20" opacity="1" d="M-13 -2 Q-2 -10 16 -20 Q18 -7 -13 -2"/>
+</g>
+<circle cx="15.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="18.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="19.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<g transform="translate(15 0) scale(1 1)">
+<path fill="#141d20" opacity="1" d="M-13 -2 Q-2 -10 16 -20 Q18 -7 -13 -2"/>
+</g>
+<path fill="none" stroke="#a4b7af" stroke-width="2" opacity="0.78" stroke-linecap="round" d="M-34 -18 Q-8 -35 26 -26 M-14 -19 Q5 -25 21 -22"/>
+</g>
+<g transform="translate(64 192)">
+<circle cx="-15.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="-12.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="-11.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<circle cx="15.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="18.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="19.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<path fill="none" stroke="#fff6dc" stroke-width="3" opacity="1" stroke-linecap="round" d="M-5 14 Q0 22 6 14"/>
+<path fill="#bbd6d6" opacity="0.82" d="M-22 -14 Q-17 -24 -3 -22 Q-15 -18 -22 -14"/>
+</g>
+<g transform="translate(192 192)">
+<circle cx="-7.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="-4.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="-3.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<circle cx="23.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="26.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="27.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<path fill="none" stroke="#fff6dc" stroke-width="3" opacity="1" stroke-linecap="round" d="M5 15 Q12 22 18 13"/>
+<path fill="#bbd6d6" opacity="0.82" d="M-22 -14 Q-17 -24 -3 -22 Q-15 -18 -22 -14"/>
+</g>
+<g transform="translate(320 192)">
+<circle cx="-15.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="-12.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="-11.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<g transform="translate(-15 0) scale(-1 1)">
+<path fill="#141d20" opacity="1" d="M-13 -2 Q-2 -10 16 -20 Q18 -7 -13 -2"/>
+</g>
+<circle cx="15.00" cy="1.00" r="11.00" fill="#fff6dc" opacity="1.00"/>
+<circle cx="18.00" cy="2.00" r="5.80" fill="#1a2227" opacity="1.00"/>
+<circle cx="19.00" cy="0.00" r="1.60" fill="#ffffff" opacity="1.00"/>
+<g transform="translate(15 0) scale(1 1)">
+<path fill="#141d20" opacity="1" d="M-13 -2 Q-2 -10 16 -20 Q18 -7 -13 -2"/>
+</g>
+<path fill="none" stroke="#a4b7af" stroke-width="2" opacity="0.78" stroke-linecap="round" d="M-34 -18 Q-8 -35 26 -26 M-14 -19 Q5 -25 21 -22"/>
+</g>
+</svg>

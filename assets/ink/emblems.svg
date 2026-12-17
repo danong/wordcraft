@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 512 256">
+<g transform="translate(64 64) scale(1.16)">
+<path fill="#a7351b" opacity="0.92" d="M-6 40 C-40 24 1 1 -11 -44 C18 -26 2 -11 14 -9 Q24 -11 21 -23 Q42 15 5 40Z"/>
+<path fill="#e65322" opacity="1" d="M-6 40 C-23 11 13 4 -4 -26 Q10 -14 9 3 Q16 14 22 0 Q21 32 -6 40"/>
+<path fill="#f7b435" opacity="1" d="M-6 40 Q-11 25 6 9 Q4 19 10 22 Q9 35 -6 40"/>
+</g>
+<g transform="translate(192 64) scale(1.8)">
+<path fill="#245773" opacity="1" d="M0 -31 C-4 -14 -23 -7 -20 10 C-17 35 20 34 20 7 Q20 -4 0 -31"/>
+<path fill="#fff6da" opacity="0.85" d="M-15 3 Q-17 22 4 23 Q-10 18 -12 0"/>
+</g>
+<g transform="translate(320 64) scale(1.16)">
+<g transform="scale(1.1)">
+<g transform="rotate(0)">
+<path fill="#58abc1" opacity="1" d="M0 0 L-4 -21 -16 -33 -5 -28 0 -48 5 -28 16 -33 4 -21 4 1Z"/>
+</g>
+<g transform="rotate(60)">
+<path fill="#58abc1" opacity="1" d="M0 0 L-4 -21 -16 -33 -5 -28 0 -48 5 -28 16 -33 4 -21 4 1Z"/>
+</g>
+<g transform="rotate(120)">
+<path fill="#58abc1" opacity="1" d="M0 0 L-4 -21 -16 -33 -5 -28 0 -48 5 -28 16 -33 4 -21 4 1Z"/>
+</g>
+<g transform="rotate(180)">
+<path fill="#58abc1" opacity="1" d="M0 0 L-4 -21 -16 -33 -5 -28 0 -48 5 -28 16 -33 4 -21 4 1Z"/>
+</g>
+<g transform="rotate(240)">
+<path fill="#58abc1" opacity="1" d="M0 0 L-4 -21 -16 -33 -5 -28 0 -48 5 -28 16 -33 4 -21 4 1Z"/>
+</g>
+<g transform="rotate(300)">
+<path fill="#58abc1" opacity="1" d="M0 0 L-4 -21 -16 -33 -5 -28 0 -48 5 -28 16 -33 4 -21 4 1Z"/>
+</g>
+</g>
+</g>
+<g transform="translate(448 64) scale(1.16)">
+<g transform="translate(-14 38) rotate(11) scale(2.3)">
+<path fill="#215c4b" opacity="1" d="M0 0 Q-17 -20 10 -36 Q19 -13 0 0"/>
+<path fill="#82a541" opacity="1" d="M0 0 Q-4 -17 10 -36 Q17 -10 0 0"/>
+<path fill="none" stroke="#84cabc" stroke-width="1" opacity="1" stroke-linecap="round" d="M0 0 Q4 -20 10 -36"/>
+</g>
+</g>
+<g transform="translate(64 192) scale(1.16)">
+<path fill="#805030" opacity="1" d="M-45 3 L-30 -26 -6 -40 -14 -8 -4 -12 -23 38 -38 20Z M6 -38 L36 -22 44 14 12 39 -14 40 10 -23 -3 -15Z"/>
+<path fill="#b77d39" opacity="1" d="M-45 3 L-30 -26 -6 -40 -14 -8Z M6 -38 L36 -22 23 -4 6 -10Z M-14 40 L10 -23 23 -4 12 39Z"/>
+<path fill="none" stroke="#f6cc85" stroke-width="1.6" opacity="1" stroke-linecap="round" d="M-44 3 L-19 7 -10 -2 M14 -8 L23 -4 31 17 43 14 M12 37 L31 17"/>
+</g>
+<g transform="translate(192 192) scale(1.16)">
+<path fill="#b07512" opacity="1" d="M17 -50 L-32 6 -6 3 -20 49 34 -14 7 -8Z"/>
+</g>
+<g transform="translate(320 192) scale(1.16)">
+<g transform="rotate(0)">
+<path fill="#215c4b" opacity="1" d="M-5 -5 C-61 -1 -37 -63 21 -38 C-12 -45 -48 -19 -5 -5"/>
+</g>
+<g transform="rotate(120)">
+<path fill="#215c4b" opacity="1" d="M-5 -5 C-61 -1 -37 -63 21 -38 C-12 -45 -48 -19 -5 -5"/>
+</g>
+<g transform="rotate(240)">
+<path fill="#215c4b" opacity="1" d="M-5 -5 C-61 -1 -37 -63 21 -38 C-12 -45 -48 -19 -5 -5"/>
+</g>
+</g>
+<g transform="translate(448 192) scale(1.8)">
+<path fill="#252c30" opacity="1" d="M0 -31 C-4 -14 -23 -7 -20 10 C-17 35 20 34 20 7 Q20 -4 0 -31"/>
+<path fill="#fff6da" opacity="0.85" d="M-15 3 Q-17 22 4 23 Q-10 18 -12 0"/>
+</g>
+</svg>

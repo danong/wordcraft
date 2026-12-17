@@ -52,9 +52,6 @@ func _draw() -> void:
 		var radius := 5.0
 		var press := progress / 0.18 if value else t / 0.18
 		if press < 1:
-			var half := Vector2(14, 14).lerp(Vector2(6, 3), press)
-			draw_rect(Rect2(start - half, half * 2), UI.SURFACE)
-			draw_rect(Rect2(start - half, half * 2), UI.LINE, false)
 			draw_circle(start, 3 + 3 * press, UI.INK)
 			continue
 		t = (t - 0.18) / 0.82

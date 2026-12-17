@@ -163,6 +163,7 @@ func _reactions(body: VBoxContainer) -> void:
 		var row := HBoxContainer.new()
 		list.add_child(row)
 		var art := Control.new()
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		art.custom_minimum_size = Vector2(86,80)
 		row.add_child(art)
 		if not _profile.reactions.has(key):

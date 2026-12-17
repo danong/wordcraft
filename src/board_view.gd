@@ -36,6 +36,7 @@ var _board_size := Vector2.ZERO
 var _display_scale := 1.0
 
 func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	size_flags_horizontal = SIZE_SHRINK_BEGIN
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -208,7 +209,6 @@ func _draw_tracks() -> void:
 	for cell: Vector2 in entries:
 		var entry := _center(cell)
 		entry_number += 1
-		draw_rect(Rect2(entry - Vector2(8, 8), Vector2(16, 16)), Palette.BG)
 		_arrow(entry, entries[cell], Palette.ACCENT)
 		_track_label(entry + Vector2(4, -20), "IN %02d" % entry_number, Palette.MUTED)
 	for cell: Vector2 in incoming:
@@ -375,9 +375,8 @@ func _draw_tower(tower: TowerInstance) -> void:
 	if definition.elemental_rules:
 		var behavior := tower.effective_configuration.behaviors[0].behavior
 		if behavior.element != "physical":
-			var badge := spot + Vector2(13,-9)
-			draw_circle(badge, 6, Palette.SURFACE)
-			Ink.mark(self, badge, 5, behavior.element)
+			var badge := spot + Vector2(12,-7)
+			Ink.mark(self, badge, 5.5, behavior.element)
 		if not reduced_motion and _spread < 1 and _changes.get(tower.cell) != [behavior.element,behavior.special]:
 			var radius := 30 if behavior.special else 21
 			draw_arc(spot, radius * _spread, 0, TAU, 32, Color(tint, 1-_spread), 3, true)
@@ -431,7 +430,8 @@ func _draw_fields(combat: CombatRuntime) -> void:
 					break
 			if not overlap:
 				printed.append(field)
-				Ink.reaction(self, _center(field.position) + Vector2.DOWN * 22, 12, field.reaction, 0.45)
+				var ink := Ink.color(Ink.PLATES[field.reaction][0])
+				Palette.bleed(self, _center(field.position), CELL * 0.8, Color(ink, 0.16))
 			continue
 		_glyph(_center(field.position) + Vector2(0, 18), Palette.status_glyph(effect),
 			16, Palette.effect_color(effect))
@@ -532,7 +532,6 @@ func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
 			active.append(effect)
 	var tint := Palette.DANGER if active.is_empty() else Palette.effect_color(active[0])
 	var symbol := "#" if enemy.kind == "tank" else ("x" if enemy.kind == "runner" else "o")
-	draw_rect(Rect2(spot - Vector2(8, 10), Vector2(16, 20)), Palette.BG)
 	var hit := feedback.hits.get(enemy) as Feedback.Hit
 	if hit != null and hit.effect != "tick" and not reduced_motion:
 		tint = tint.lerp(Palette.INK, maxf(0, 1 - hit.age * 9))
@@ -575,7 +574,7 @@ func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:
 func _health(enemy: CombatRuntime.Enemy, spot: Vector2, tint: Color) -> void:
 	var hit := feedback.hits.get(enemy) as Feedback.Hit
 	var health := clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)
-	var bar := spot + Vector2(-9, -14)
+	var bar := spot + Vector2(-9, -16)
 	draw_line(bar, bar + Vector2(18, 0), Palette.LINE, 3)
 	if hit != null and not reduced_motion:
 		var trail := minf(1, health + hit.fraction * (1 - hit.age / 0.26))
@@ -594,5 +593,5 @@ func _draw_reactions() -> void:
 			var end := _center(target)
 			draw_line(origin, origin.lerp(end,minf(1,t*3)),Color(pigment,0.7*(1-t)),2,true)
 		if event.id in ["steam", "growth"]:
-			origin.y -= 14 + t * 12
-		Ink.reaction(self, origin, 23, event.id, t)
+			origin.y -= 16 + t * 14
+		Ink.flourish(self, origin, 24, event.id, t, pigment)

@@ -4,6 +4,10 @@ Production uses **tiers-v10**. Ordinary v9 checkpoints retain their original dra
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
 
+## Illustration review
+
+Run `godot --path . --script tests/capture_ink.gd` after import with a graphical display. Inspect `build/almanac.png` and `build/plate-00.png` through `plate-23.png` for pose, pigment, scale and transparency. Run `godot --path . --script tests/capture_reactions.gd` for the crowded Steam fixture, reduced motion, sale and recycling frames. These captures use fixed presentation phases. For actual gameplay timing use the browser playthrough.
+
 ## Illustrated combat and Ink
 
 The elemental board uses vector ink creatures, pigment marks and twelve reaction illustrations. First reactions persist across runs and appear in Collection → Reactions and the completion list. Start previews the entire unspent rack, including an uncommitted draft. Sell stays above the draft and shows Sold after use. Closing the phone inspector returns to composition.

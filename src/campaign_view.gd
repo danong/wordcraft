@@ -1,5 +1,6 @@
 extends Control
 
+const BOTTLE := preload("res://assets/ink/inkwell.svg")
 const Motion := preload("res://src/presentation/motion.gd")
 const Ink := preload("res://src/presentation/ink.gd")
 
@@ -96,6 +97,7 @@ func _next_stamp() -> void:
 		return
 	var event := _queue.pop_front() as Combat.Reaction
 	var area := Control.new()
+	area.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	area.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(area)
 	area.size = Vector2(166,54)
@@ -106,7 +108,6 @@ func _next_stamp() -> void:
 	var pigment := Ink.color(Ink.PLATES[event.id][0])
 	_discovery = UI.stamp(area,event.id.to_upper(),pigment,not reduced_motion)
 	area.draw.connect(func() -> void:
-		area.draw_rect(Rect2(Vector2.ZERO,area.size),Color(UI.SURFACE,0.95))
 		Ink.reaction(area,Vector2(22,26),15,event.id,0.48)
 		if event.special == "" and event.id != "shatter":
 			Ink.mark(area,Vector2(9,45),6,event.previous)
@@ -432,9 +433,7 @@ func _draw_sell() -> void:
 	var tint := UI.MUTED if button.disabled else UI.ACCENT
 	button.draw_rect(Rect2(Vector2.ZERO, button.size).grow(-2), tint, false, 1.5)
 	var p := Vector2(22, button.size.y/2)
-	button.draw_rect(Rect2(p-Vector2(8,1),Vector2(16,9)),tint)
-	button.draw_line(p-Vector2(5,4),p+Vector2(5,-4),tint,3)
-	Ink.drop(button,p-Vector2(0,9),2.6,Vector2.DOWN,tint)
+	button.draw_texture_rect(BOTTLE, Rect2(p - Vector2(13,13), Vector2(26,26)), false, tint)
 
 func _transfer(points: PackedVector2Array, value := 0) -> void:
 	if points.is_empty() or not session.level.balance.elemental:
