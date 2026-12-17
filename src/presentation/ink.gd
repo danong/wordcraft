@@ -83,7 +83,7 @@ static func creature(
 
 static func reaction(c: CanvasItem, p: Vector2, r: float, id: String, t: float) -> void:
 	var alpha := 1 - smoothstep(0.62, 1, t)
-	var scale: float = 0.5 + 0.8 * (1 - pow(1 - t, 4))
+	var scale: float = 0.5 + 0.68 * (1 - pow(1 - t, 4))
 	plate(c, REACTIONS, ids.find(id), p, r * scale, Color(1, 1, 1, alpha))
 
 
@@ -93,12 +93,12 @@ static func flourish(
 	var lift := Vector2.UP if id in ["wildfire", "growth", "steam", "dust"] else Vector2.ZERO
 	var drift := Vector2.DOWN if id in ["mud", "melt", "shatter", "fracture"] else lift
 	var fade := 1.0 - smoothstep(0.45, 1.0, t)
-	for i in 7:
+	for i in 4:
 		var angle := i * 2.4
 		var d := Vector2.from_angle(angle)
 		if id == "swirl":
 			d = d.rotated(3 * t)
 		var distance: float = r * (0.36 + (1.0 - pow(1.0 - t, 3)) * (0.62 + 0.16 * (i % 3)))
 		var spot := p + d * distance + drift * r * t * t
-		c.draw_circle(spot, (1.1 + i % 3 * 0.6) * fade, Color(pigment, fade * 0.68), true, -1, true)
+		c.draw_circle(spot, (0.75 + i % 3 * 0.35) * fade, Color(pigment, fade * 0.68), true, -1, true)
 	reaction(c, p + drift * r * t * t * 0.48, r, id, t)

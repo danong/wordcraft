@@ -6,6 +6,8 @@ Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local t
 
 ## Illustration review
 
+Reaction plates use open pen strokes with localized washes and four small satellite drops. Check the fine strokes in Shatter and Overload at play size and keep Steam distinct from the field wash.
+
 Run `godot --path . --script tests/capture_ink.gd` after import with a graphical display. Inspect `build/almanac.png` and `build/plate-00.png` through `plate-23.png` for pose, pigment, scale and transparency. Run `godot --path . --script tests/capture_reactions.gd` for the crowded Steam fixture, reduced motion, sale and recycling frames. These captures use fixed presentation phases. For actual gameplay timing use the browser playthrough.
 
 ## Illustrated combat and Ink
