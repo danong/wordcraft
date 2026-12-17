@@ -45,9 +45,15 @@ Use the shared board transform for paper marks and pointer input. Keep the route
 
 Use dry ink for routes, grid marks, type and tower identities. Print each connected route as a continuous stroke over a single merged band. Use wet pigment for coverage, fields and transient feedback. Merge overlapping fills of the same pigment within each layer before tinting. Trace inspected and prospective radii independently of the wash. Draw word connections as the tile lands, stamp discoveries beside the card, and seal victories with the seed. Use irregular translucent blooms with satellite drops for tile impressions, impacts, splash attacks and core damage. Keep them under enemy glyphs. Reuse bounded feedback state and avoid gameplay randomness. Reduced motion removes the expanding ink and tile impression.
 
+## Illustrated combat
+
+Keep creature eyes and silhouettes legible above pigment. Draw repeated reactions behind actors and tower initials. Use the same engraved marks in combat, discoveries and the Dictionary. Show a named stamp once per reaction, then let the artwork identify it. Preserve the active gauge, field extent and hit points with reduced motion.
+
+Keep the Sell destination above composition. Use its inkwell, boundary and exact payout to distinguish it from purchases. The wave action previews one Ink per unused letter. Transfer each remaining letter once, including letters still in the draft. A sale transfers one combined blot.
+
 ## Phone browsers
 
-On the Web a coarse primary pointer selects a 560 × 630 logical minimum with expanding aspect. Use the browser’s contained viewport and Godot canvas resizing. Fit the whole board above the tray in portrait and to its left in landscape. Keep the same rack and selection through rotation. The inspector covers the tray, leaving the map available for retargeting.
+On the Web a coarse primary pointer selects a 560 × 860 portrait or 960 × 630 landscape logical minimum with expanding aspect. Use the browser’s contained viewport and Godot canvas resizing. Fit the whole board above the tray in portrait and to its left in landscape. Keep the same rack and selection through rotation. The inspector covers the tray, leaving the map available for retargeting.
 
 Compose with rack tiles in order. Return a drafted letter by selecting it. Select a wildcard from the letter grid. Select a board cell to preview placement, then confirm with Place. For upgrades, select a tower and slot, then confirm with Install or Replace. Close preserves the draft. Select a tower without a draft to inspect it. Select underlined mechanics and passive marks to open their details.
 

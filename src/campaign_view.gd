@@ -1,5 +1,8 @@
 extends Control
 
+const Motion := preload("res://src/presentation/motion.gd")
+const Ink := preload("res://src/presentation/ink.gd")
+
 const CombatRuntime := preload("res://src/combat.gd")
 const Session := preload("res://src/session.gd")
 const UI := preload("res://src/ui_theme.gd")
@@ -50,6 +53,7 @@ var _column_width: float
 var _card := VBoxContainer.new()
 var _stamp_area := Control.new()
 var _discovery: Label
+var _queue: Array[Combat.Reaction] = []
 var _slide: Tween
 var _confirm: Button
 var _card_open := false
@@ -80,12 +84,34 @@ func _draw() -> void:
 
 func _discovered(word: String) -> void:
 	if is_instance_valid(_discovery):
-		_discovery.queue_free()
-	_discovery = UI.stamp(_stamp_area, "+ " + word, UI.WORD)
-	var tween := _discovery.create_tween()
-	tween.tween_interval(1.4)
-	tween.tween_property(_discovery, "modulate:a", 0.0, 0.0 if reduced_motion else 0.3)
-	tween.tween_callback(_discovery.queue_free)
+		if _discovery.get_parent() != _stamp_area:
+			_discovery.get_parent().queue_free()
+		else:
+			_discovery.queue_free()
+	_discovery = UI.stamp(_stamp_area, "+ " + word, UI.WORD, not reduced_motion)
+	Motion.retire(_discovery, reduced_motion)
+
+func _next_stamp() -> void:
+	if _queue.is_empty() or is_instance_valid(_discovery):
+		return
+	var event := _queue.pop_front() as Combat.Reaction
+	var area := Control.new()
+	area.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(area)
+	area.size = Vector2(166,54)
+	area.position = _stamp_area.global_position - global_position - Vector2(44,0)
+	if UI.phone:
+		area.position = rack_view.sell_slot.global_position - global_position
+		area.position.x += (rack_view.sell_slot.size.x - area.size.x) / 2
+	var pigment := Ink.color(Ink.PLATES[event.id][0])
+	_discovery = UI.stamp(area,event.id.to_upper(),pigment,not reduced_motion)
+	area.draw.connect(func() -> void:
+		area.draw_rect(Rect2(Vector2.ZERO,area.size),Color(UI.SURFACE,0.95))
+		Ink.reaction(area,Vector2(22,26),15,event.id,0.48)
+		if event.special == "" and event.id != "shatter":
+			Ink.mark(area,Vector2(9,45),6,event.previous)
+			Ink.mark(area,Vector2(33,45),6,event.incoming))
+	Motion.retire(area, reduced_motion)
 
 func _show_card(active: bool) -> void:
 	if _card_open == active:
@@ -144,9 +170,13 @@ func _ready() -> void:
 	speed_button = UI.button(header, "Speed ×1", _toggle_speed)
 	if UI.phone:
 		speed_button.custom_minimum_size.x = 56
+		_update_speed()
 	wave_button = UI.button(header, "Start wave", _start_wave)
-	if UI.phone or session.level.balance.elemental:
+	if UI.phone:
 		wave_button.text = "Start"
+		wave_button.draw.connect(func() -> void:
+			if session.level.balance.elemental and not wave_button.disabled and session.rack.length():
+				Ink.drop(wave_button,Vector2(wave_button.size.x-5,wave_button.size.y/2),3,Vector2.DOWN,UI.WORD))
 	wave_button.add_theme_font_override("font", UI.DISPLAY)
 	pause_button = UI.button(header, "Pause", _request_pause)
 	page.add_child(HSeparator.new())
@@ -162,6 +192,7 @@ func _ready() -> void:
 		page.add_child(body)
 	board = BoardView.new()
 	board.feedback.bind(combat)
+	session.reaction_discovered.connect(func(event: Combat.Reaction) -> void: _queue.append(event))
 	body.add_child(board)
 
 	var tray := BoxContainer.new()
@@ -270,7 +301,11 @@ func _ready() -> void:
 	shop_button = UI.button(actions, "Shop", shop.open)
 	shop_button.visible = session.level.balance.wordplay and not session.level.balance.elemental
 	if session.level.balance.elemental:
-		publish_button = UI.button(actions, "Sell", _publish)
+		rack_view.sell_slot.show()
+		publish_button = UI.button(rack_view.sell_slot, "Sell", _publish)
+		publish_button.custom_minimum_size = Vector2(290,72) if UI.phone else Vector2(210,34)
+		publish_button.add_theme_color_override("font_color",UI.ACCENT)
+		publish_button.draw.connect(_draw_sell)
 	var fit_card := func() -> void:
 		if body.size.y < 40:
 			return
@@ -304,7 +339,10 @@ func _ready() -> void:
 	var center_page := func() -> void:
 		var inset := maxf(28, (size.x - 1064) / 2)
 		if UI.phone:
-			workspace.vertical = size.y > size.x
+			var portrait := size.y >= size.x
+			if workspace.vertical != portrait:
+				workspace.vertical = portrait
+				rack_view.refresh.call_deferred()
 			inset = 18
 		page.offset_left = inset
 		page.offset_right = -inset
@@ -389,9 +427,29 @@ func clear_escape_context() -> bool:
 	_refresh()
 	return true
 
-func _start_wave() -> void:
-	if not accepting_input or not session.start_wave():
+func _draw_sell() -> void:
+	var button := publish_button
+	var tint := UI.MUTED if button.disabled else UI.ACCENT
+	button.draw_rect(Rect2(Vector2.ZERO, button.size).grow(-2), tint, false, 1.5)
+	var p := Vector2(22, button.size.y/2)
+	button.draw_rect(Rect2(p-Vector2(8,1),Vector2(16,9)),tint)
+	button.draw_line(p-Vector2(5,4),p+Vector2(5,-4),tint,3)
+	Ink.drop(button,p-Vector2(0,9),2.6,Vector2.DOWN,tint)
+
+func _transfer(points: PackedVector2Array, value := 0) -> void:
+	if points.is_empty() or not session.level.balance.elemental:
 		return
+	var transfer := preload("res://src/presentation/ink_transfer.gd").new()
+	add_child(transfer)
+	transfer.play(points,coin_label,value,reduced_motion)
+
+func _start_wave() -> void:
+	if not accepting_input:
+		return
+	var points := rack_view.ink_sources() if session.level.balance.elemental else PackedVector2Array()
+	if not session.start_wave():
+		return
+	_transfer(points)
 	rack_view.clear_draft()
 	board.feedback.reset()
 	print("WORDCRAFT_WAVE ", combat.wave)
@@ -410,6 +468,7 @@ func _update_speed() -> void:
 func _physics_process(delta: float) -> void:
 	if not accepting_input:
 		return
+	_next_stamp()
 	if board.feedback.advance(delta):
 		board.queue_redraw()
 	if core_flash > 0.0:
@@ -488,7 +547,9 @@ func _draw_card(card: Control) -> void:
 
 func _publish() -> void:
 	var word := rack_view.candidate
+	var points := rack_view.ink_sources(true)
 	if session.publish(word):
+		_transfer(points, Session.score(word))
 		print("WORDCRAFT_PUBLISHED ", word)
 		rack_view.clear_draft()
 		_refresh()
@@ -497,6 +558,10 @@ func _refresh() -> void:
 	_update_phase()
 	rack_view.modulate.a = 0.58 if combat.active else 1.0
 	wave_button.disabled = not session.can_build()
+	if session.level.balance.elemental:
+		wave_button.text = "Start" if UI.phone else "Start wave"
+		if session.can_build() and session.rack.length():
+			wave_button.text += (" +%d" if UI.phone else " · +%d Ink") % session.rack.length()
 	shop.refresh_items()
 	shop_button.disabled = not session.can_build()
 	hint_button.disabled = not session.can_build()
@@ -517,9 +582,10 @@ func _update_hover() -> void:
 	if publish_button != null:
 		var valid := session.word_error(candidate).is_empty()
 		publish_button.disabled = session.published or not valid or not session.can_build()
-		publish_button.visible = not publish_button.disabled
-		if valid:
-			publish_button.text = "Sell +%d Ink" % Session.score(candidate)
+		publish_button.text = "Sold" if session.published else "Sell"
+		if not publish_button.disabled:
+			publish_button.text = "Sell · +%d Ink" % Session.score(candidate)
+		publish_button.queue_redraw()
 		reroll_button.tooltip_text = ""
 	var definition: TowerDefinition
 	var tower := session.tower_at(hovered)
@@ -725,6 +791,8 @@ func _commit() -> void:
 		_upgrade_slot(upgrade_slot)
 	elif selected == null:
 		_board_click(hovered)
+		if session.level.balance.elemental:
+			return
 	if rack_view.candidate.is_empty():
 		_dismiss()
 
@@ -753,6 +821,7 @@ func _board_click(cell: Vector2i) -> void:
 		upgrade_slot = -1
 		var word := rack_view.candidate
 		var new_entry := not knowledge.knows(word, WordKnowledge.Role.TOWER)
+		board.remember_elements()
 		note.text = session.place(word, cell)
 		if note.text.is_empty():
 			board.impress(cell)

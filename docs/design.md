@@ -10,6 +10,8 @@ Meaning supplies a single element with weak, medium or strong affinity (1–3). 
 
 Each maximal horizontal or vertical dictionary word of three or more tower initials adds a quarter of its own points to every member before perk adjustments. Add the affinities of the tower and both lines. The highest individual affinity supplies the active element. The base wins ties, followed by the higher scoring line and then horizontal. Changes to a line recalculate its contribution immediately. Two strong lines can transform their intersection. FIRE crossing WIND creates Firestorm. Authored legends take priority.
 
+Triggering a reaction records its first occurrence in the shared Dictionary. Only resolved reactions count, including those caused directly by special towers. Reaction discoveries persist independently of campaign outcome and grant no gameplay bonuses.
+
 Each enemy carries one decaying elemental gauge. Reapplication keeps the greater strength. An incompatible hit replaces the state. A reaction consumes the incoming application and subtracts its strength from the original gauge. Physical hits normally preserve the gauge. Physical attacks shatter frozen targets and fracture Earth. Wind spreads other elements or creates Dust with Earth.
 
 Fire burns, Water slows, Ice chills then freezes, Nature stacks poison, Earth weakens armor, Lightning stuns and Wind pushes back. Water reacts with Fire, Ice, Lightning, Nature and Earth to produce Steam, Freeze, Conduct, Growth and Mud respectively. Fire also reacts with Ice, Lightning and Nature for Melt, Overload and Wildfire.

@@ -1,5 +1,8 @@
 extends Control
 
+const Motion := preload("res://src/presentation/motion.gd")
+const Ink := preload("res://src/presentation/ink.gd")
+
 const Session := preload("res://src/session.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const Palette := preload("res://src/ui_theme.gd")
@@ -15,6 +18,9 @@ var _track_level: Level
 var _tracks: Array[PackedVector2Array] = []
 var _band: ImageTexture
 var _fields: Dictionary[Color, CoverageLayer] = {}
+var _changes := {}
+
+
 var feedback := Feedback.new()
 var _session: Session
 var _hovered := Vector2i(-1, -1)
@@ -74,6 +80,7 @@ func _draw() -> void:
 	_draw_terrain()
 	_draw_fields(_session.combat)
 	_draw_tracks()
+	_draw_reactions()
 	if _preview_range > 0.0:
 		_draw_ring(_center(Vector2(_hovered)), CELL * _preview_range, _preview_ink)
 	_draw_words(_session.board_words, false)
@@ -83,6 +90,13 @@ func _draw() -> void:
 	for tower: TowerInstance in _session.towers:
 		_draw_tower(tower)
 	_draw_combat(_session.combat)
+
+func remember_elements() -> void:
+	_changes.clear()
+	for tower in _session.towers:
+		if tower.definition.elemental_rules:
+			var active := tower.effective_configuration.behaviors[0].behavior
+			_changes[tower.cell] = [active.element,active.special]
 
 var _stamp: Tween
 var _stamp_cell: Vector2i
@@ -95,7 +109,7 @@ func impress(cell: Vector2i) -> void:
 		_stamp.kill()
 	_stamp_cell = cell
 	_stamp = create_tween()
-	_stamp.tween_method(_print_tile, 0.0, 1.0, 0.38)
+	_stamp.tween_method(_print_tile, 0.0, 1.0, Motion.IMPRESSION)
 
 func _print_tile(progress: float) -> void:
 	_spread = progress
@@ -249,6 +263,10 @@ func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
 			draw_dashed_line(start, finish, line_tint, 1.5, 4.0, true, true)
 		else:
 			if not reduced_motion and cells.has(_stamp_cell) and _spread < 1:
+				for i in cells.size():
+					var phase := absf(_spread * cells.size() - i - 0.5)
+					if phase < 0.7:
+						draw_circle(_center(cells[i]), 22, Color(tint, 0.36 * (1 - phase)))
 				finish = start.lerp(finish, _spread)
 				line_tint.a = 0.9
 			draw_line(start, finish, line_tint, 2, true)
@@ -354,6 +372,15 @@ func _draw_tower(tower: TowerInstance) -> void:
 		Palette.bleed(self, spot, 16 + 10 * (1 - strength), Color(tint, strength * 0.28))
 	_glyph(initial + Vector2(0.6, 0.8), definition.entry.word.left(1), 27, Color(tint, 0.22))
 	_glyph(initial, definition.entry.word.left(1), 27, tint)
+	if definition.elemental_rules:
+		var behavior := tower.effective_configuration.behaviors[0].behavior
+		if behavior.element != "physical":
+			var badge := spot + Vector2(13,-9)
+			draw_circle(badge, 6, Palette.SURFACE)
+			Ink.mark(self, badge, 5, behavior.element)
+		if not reduced_motion and _spread < 1 and _changes.get(tower.cell) != [behavior.element,behavior.special]:
+			var radius := 30 if behavior.special else 21
+			draw_arc(spot, radius * _spread, 0, TAU, 32, Color(tint, 1-_spread), 3, true)
 	var tower_word := definition.entry.word
 	var label_size := 10
 	while label_size > 6 and FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > CELL - 4.0:
@@ -377,7 +404,10 @@ func _draw_fields(combat: CombatRuntime) -> void:
 	var groups := {}
 	for field: CombatRuntime.GroundField in combat.fields:
 		var effect := MechanicPresentation.behavior_effect(field.resolved.behavior)
-		_add_circle(groups, Palette.effect_color(effect), _center(field.position),
+		var pigment := Palette.effect_color(effect)
+		if field.reaction != "":
+			pigment = Ink.color(Ink.PLATES[field.reaction][0])
+		_add_circle(groups, pigment, _center(field.position),
 			CELL * field.resolved.parameters.radius)
 	for tint: Color in _fields.keys():
 		if not groups.has(tint):
@@ -390,8 +420,19 @@ func _draw_fields(combat: CombatRuntime) -> void:
 		draw_texture(layer.texture, Vector2.ZERO, Color(tint, 0.13))
 		for edge in layer.edges:
 			draw_polyline(edge, Color(tint, 0.65), 1.6, true)
+	var printed: Array[CombatRuntime.GroundField] = []
 	for field: CombatRuntime.GroundField in combat.fields:
 		var effect := MechanicPresentation.behavior_effect(field.resolved.behavior)
+		if field.reaction != "":
+			var overlap := false
+			for other in printed:
+				if other.reaction == field.reaction and other.position.distance_to(field.position) < 1.8:
+					overlap = true
+					break
+			if not overlap:
+				printed.append(field)
+				Ink.reaction(self, _center(field.position) + Vector2.DOWN * 22, 12, field.reaction, 0.45)
+			continue
 		_glyph(_center(field.position) + Vector2(0, 18), Palette.status_glyph(effect),
 			16, Palette.effect_color(effect))
 
@@ -410,7 +451,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 			var spot := _center(attack.start) + Vector2(0, -25.0 + 10.0 * minf(ttl, 1.0))
 			_glyph(spot, attack.effect, 15, coin_tint)
 			continue
-		var tint := Palette.effect_color(attack.effect)
+		var tint := Ink.color(attack.element) if attack.element else Palette.effect_color(attack.effect)
 		tint.a = clampf(ttl * 9.0, 0.0, 1.0)
 		var start := _center(attack.start)
 		var finish := _center(attack.end)
@@ -438,7 +479,9 @@ func _draw_combat(combat: CombatRuntime) -> void:
 			draw_dashed_line(start, finish, tint, 1.5, 4.0, true, true)
 			_arrow(start.lerp(finish, 0.55), start.direction_to(finish), tint)
 		else:
-			if reduced_motion:
+			if reduced_motion and attack.element != "":
+				draw_circle(finish, 4, tint)
+			elif reduced_motion:
 				_glyph(finish + Vector2(10, 0), ":" if attack.delivery == "swarm" else "*", 17, tint)
 			elif attack.delivery == "swarm":
 				var side := start.direction_to(finish).orthogonal()
@@ -453,7 +496,10 @@ func _draw_combat(combat: CombatRuntime) -> void:
 				if head.distance_squared_to(tail) > 0.01:
 					draw_colored_polygon(PackedVector2Array([tail, head + wing, head - wing]), Color(tint, tint.a * 0.55))
 				Palette.bleed(self, head, 7, Color(tint, tint.a * 0.24))
-				draw_circle(head, 2.3, tint)
+				if start != finish:
+					Ink.drop(self, head, 3.2, start.direction_to(finish), tint)
+				else:
+					draw_circle(head, 3, tint)
 	feedback.draw_impacts(self, CELL, reduced_motion)
 	for enemy: CombatRuntime.Enemy in combat.enemies:
 		_draw_enemy(enemy)
@@ -461,6 +507,10 @@ func _draw_combat(combat: CombatRuntime) -> void:
 func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
 	var spot := _center(enemy.position)
 	var status := enemy.status
+	if _session.level.balance.elemental:
+		Ink.creature(self, spot, enemy, not reduced_motion and status.freeze <= 0 and status.stun <= 0)
+		_health(enemy, spot, Palette.INK)
+		return
 	var durations: Dictionary[String, float] = {
 		"freeze": status.freeze,
 		"stun": status.stun,
@@ -498,13 +548,7 @@ func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
 				var t := fposmod(remaining * 2, 1)
 				draw_circle(spot + Vector2(10 if effect == "burn" else -10, t * 16 - 9), 1.6, Palette.effect_color(effect))
 	_glyph(spot, symbol, 23, tint)
-	var health := clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)
-	var bar := spot + Vector2(-9, -14)
-	draw_line(bar, bar + Vector2(18, 0), Palette.LINE, 3)
-	if hit != null and not reduced_motion:
-		var trail := minf(1, health + hit.fraction * (1 - hit.age / 0.26))
-		draw_line(bar, bar + Vector2(18 * trail, 0), Palette.INK, 2)
-	draw_line(bar, bar + Vector2(18 * health, 0), tint, 2)
+	_health(enemy, spot, tint)
 	for offset: int in range(0, active.size(), 5):
 		var count := mini(5, active.size() - offset)
 		var row := spot + Vector2(-4.0 * (count - 1), 14 + 10 * floori(offset / 5.0))
@@ -527,3 +571,28 @@ func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:
 		var point := spot + Vector2.from_angle(float(index) * TAU / count) * radius
 		if Rect2(Vector2.ZERO, _board_size).has_point(point):
 			draw_circle(point, 1.0, tint)
+
+func _health(enemy: CombatRuntime.Enemy, spot: Vector2, tint: Color) -> void:
+	var hit := feedback.hits.get(enemy) as Feedback.Hit
+	var health := clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)
+	var bar := spot + Vector2(-9, -14)
+	draw_line(bar, bar + Vector2(18, 0), Palette.LINE, 3)
+	if hit != null and not reduced_motion:
+		var trail := minf(1, health + hit.fraction * (1 - hit.age / 0.26))
+		draw_line(bar, bar + Vector2(18 * trail, 0), Palette.INK, 2)
+	draw_line(bar, bar + Vector2(18 * health, 0), tint, 2)
+
+func _draw_reactions() -> void:
+	for bloom in feedback.blooms:
+		var event := bloom.event
+		var t := 0.45 if reduced_motion else bloom.age / Feedback.DURATION
+		var origin := _center(event.origin)
+		var pigment := Ink.color(Ink.PLATES[event.id][0])
+		if event.id == "swirl":
+			pigment = Ink.color(event.incoming if event.previous == "wind" else event.previous)
+		for target in event.targets:
+			var end := _center(target)
+			draw_line(origin, origin.lerp(end,minf(1,t*3)),Color(pigment,0.7*(1-t)),2,true)
+		if event.id in ["steam", "growth"]:
+			origin.y -= 14 + t * 12
+		Ink.reaction(self, origin, 23, event.id, t)

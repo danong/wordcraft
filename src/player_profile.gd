@@ -6,6 +6,7 @@ const Rules := preload("res://src/word_rules.gd")
 const ROLES := {"tower": "Tower", "upgrade": "Upgrade", "board": "Board word"}
 const LIMIT := 2147483647
 
+var reactions := {}
 var placements: Dictionary = {}
 var secrets: Dictionary = {}
 var discoveries: Dictionary = {}
@@ -55,6 +56,9 @@ func discovered_in(attempt: String) -> PackedStringArray:
 				roles.append(ROLES[role])
 		if not roles.is_empty():
 			lines.append("%s  ·  %s" % [word, ", ".join(roles)])
+	for key: String in reactions:
+		if reactions[key].attempt == attempt:
+			lines.append(key.capitalize() + "  ·  Reaction")
 	lines.sort()
 	return lines
 
@@ -139,11 +143,21 @@ func restore(data: Dictionary) -> bool:
 			return false
 	placements = data.get("placements", {})
 	secrets = data.get("secrets", {})
+	var records: Variant = data.get("reactions", {})
+	if not records is Dictionary:
+		return false
+	for key: Variant in records:
+		var record: Variant = records[key]
+		if not key is String or not record is Dictionary or not valid_id(record.get("attempt")):
+			return false
+		if not record.has("at") or (record.at != null and not Values.integer(record.at, 0, 253402300799)):
+			return false
+	reactions = records
 	discoveries = data.words
 	campaigns = data.campaigns
 	official = participation
 	return true
 
 func snapshot() -> Dictionary:
-	return {"placements": placements, "secrets": secrets,
+	return {"reactions": reactions, "placements": placements, "secrets": secrets,
 		"openings": openings, "passive": passive, "words": discoveries, "campaigns": campaigns, "official": official}

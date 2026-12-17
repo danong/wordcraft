@@ -15,6 +15,7 @@ var candidate: String:
 			word += _assigned.get(index, _session.rack[index])
 		return word
 
+var sell_slot := CenterContainer.new()
 var _session: Session
 var _assigned := {}
 var _pulled: Array[int] = []
@@ -26,6 +27,7 @@ var _shuffle_button: Button
 var _expand_button: Button
 var _tiles: HFlowContainer
 var _draft: HFlowContainer
+var _composition := HBoxContainer.new()
 var _feedback: Label
 
 func _ready() -> void:
@@ -52,12 +54,21 @@ func _ready() -> void:
 		_tiles.draw_line(well.position, Vector2(well.end.x, well.position.y), Color(UI.INK, 0.3), 2)
 		_tiles.draw_line(Vector2(well.position.x, well.end.y), well.end, UI.SURFACE, 2))
 
-	var composition := HBoxContainer.new()
+	sell_slot.visible = false
+	add_child(sell_slot)
+	var composition := _composition
 	composition.add_theme_constant_override("separation", 12)
 	composition.custom_minimum_size.y = 48 if UI.phone else 34
 	add_child(composition)
 	_draft = _tile_row()
 	composition.add_child(_draft)
+	composition.draw.connect(func() -> void:
+		if not UI.phone and _session and _session.can_build() and _session.level.balance.elemental:
+			var y := composition.size.y - 1
+			composition.draw_line(Vector2(0,y), Vector2(composition.size.x,y), UI.LINE)
+			if candidate.is_empty():
+				composition.draw_line(Vector2(4,y-23), Vector2(4,y-4), UI.ACCENT, 1.5))
+	composition_changed.connect(composition.queue_redraw)
 	_feedback = UI.label("", 13, UI.MUTED)
 	_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -76,6 +87,17 @@ func setup(session: Session) -> void:
 	_order.clear()
 	_rack_snapshot = ""
 	refresh()
+
+func ink_sources(sale := false) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in _order.size():
+		var draft_index := _pulled.find(_order[i])
+		if sale and draft_index < 0:
+			continue
+		var tile := (_draft.get_child(draft_index) if draft_index >= 0
+			else _tiles.get_child(i)) as Control
+		points.append(tile.get_global_rect().get_center())
+	return points
 
 func tile_order() -> Array[int]:
 	return _order.duplicate()
@@ -137,6 +159,7 @@ func refresh() -> void:
 		_rack_snapshot = _session.rack
 		for index: int in range(start, _rack_snapshot.length()):
 			_order.append(index)
+	_composition.queue_redraw()
 	var build := _session.can_build()
 	var available := _order.size() - _pulled.size()
 	_rack_title.text = "RACK  %02d/%02d" % [available, _session.rack_capacity]
@@ -170,7 +193,7 @@ func refresh() -> void:
 	for index: int in range(_pulled.size()):
 		_draft.add_child(_tile(word[index], tint, not build, false, _return_tile.bind(index), true))
 	var pitch := 55.0 if UI.phone else 41.0
-	_draft.custom_minimum_size.x = clampf(_pulled.size() * pitch - 5.0, 0.0, 440.0 if UI.phone else 480.0)
+	_draft.custom_minimum_size.x = clampf(_pulled.size() * pitch - 5.0, 0.0, 405.0 if UI.phone else 480.0)
 	_draft.visible = not word.is_empty()
 	_feedback.add_theme_color_override("font_color", UI.ACCENT if ready else UI.MUTED)
 	if not build:
@@ -180,7 +203,7 @@ func refresh() -> void:
 	elif ready:
 		_feedback.text = "%d pts" % Session.score(word)
 	else:
-		_feedback.text = error
+		_feedback.text = "Unknown word" if UI.phone and error.begins_with("Not in") else error
 		if word.length() >= 3:
 			_feedback.add_theme_color_override("font_color", UI.DANGER)
 
@@ -213,7 +236,10 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 	var tile := Button.new()
 	tile.custom_minimum_size = Vector2(36, 34)
 	if UI.phone:
-		tile.custom_minimum_size = Vector2(50, 48) if draft else Vector2(92, 58)
+		if _session.rack_capacity > 10:
+			tile.custom_minimum_size = Vector2(46, 40) if draft else Vector2(56, 46)
+		else:
+			tile.custom_minimum_size = Vector2(50, 48) if draft else Vector2(92, 58)
 	tile.text = "" if reserved else letter
 	tile.add_theme_font_override("font", UI.DISPLAY)
 	tile.add_theme_font_size_override("font_size", 19)

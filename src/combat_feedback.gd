@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Presentation time continues through the last kill, even after Session clears attacks.
+const DURATION := preload("res://src/presentation/motion.gd").REACTION
 const LIMIT := 96
 const Palette := preload("res://src/ui_theme.gd")
 
@@ -21,17 +22,42 @@ class Hit:
 	var age := 0.0
 	var effect: String
 
+class Flourish:
+	var event: Combat.Reaction
+	var age := 0.0
+
+var blooms: Array[Flourish] = []
+
 var shots: Array[Shot] = []
 var hits: Dictionary[Combat.Enemy, Hit] = {}
 var flashes: Dictionary[Vector2i, Flash] = {}
 var clear_time := 0.0
 
+func _react(event: Combat.Reaction) -> void:
+	for bloom in blooms:
+		if (bloom.age < 0.09 and bloom.event.id == event.id
+				and bloom.event.origin.distance_to(event.origin) < 1.4):
+			return
+	if blooms.size() >= 24:
+		var index := 0
+		for i in blooms.size():
+			if blooms[i].event.id == event.id:
+				index = i
+				break
+		blooms.remove_at(index)
+	var bloom := Flourish.new()
+	bloom.event = event
+	blooms.append(bloom)
+
+
 func bind(combat: Combat) -> void:
+	combat.reacted.connect(_react)
 	combat.impact.connect(_impact)
 	combat.launched.connect(_launch)
 	combat.fired.connect(_fire)
 
 func reset() -> void:
+	blooms.clear()
 	shots.clear()
 	hits.clear()
 	flashes.clear()
@@ -76,8 +102,12 @@ func _impact(enemy: Combat.Enemy, fraction: float, critical: bool, effect: Strin
 	hit.effect = effect
 
 func advance(delta: float) -> bool:
-	if shots.is_empty() and hits.is_empty() and flashes.is_empty() and clear_time <= 0:
+	if blooms.is_empty() and shots.is_empty() and hits.is_empty() and flashes.is_empty() and clear_time <= 0:
 		return false
+	for i in range(blooms.size()-1,-1,-1):
+		blooms[i].age += delta
+		if blooms[i].age >= DURATION:
+			blooms.remove_at(i)
 	clear_time = maxf(0, clear_time - delta)
 	for i in range(shots.size() - 1, -1, -1):
 		var shot := shots[i]
@@ -113,7 +143,7 @@ func draw_impacts(board: Control, cell_size: float, reduced: bool) -> void:
 		if hit.dead:
 			for i in 6:
 				var offset := Vector2.from_angle(i * TAU / 6 + spot.x) * (5 + (1 - (1 - t) ** 2) * (10 + i % 3 * 4))
-				board.draw_string(Palette.FONT, spot + offset, "·'.,:*"[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tint)
+				board.draw_circle(spot + offset, 3 * (1 - t), Palette.INK)
 		elif hit.effect != "tick" and hit.fraction >= 0.08 and t < 0.6:
 			for i in (6 if hit.fraction >= 0.3 else 3):
 				var ray := Vector2.from_angle(i * 2.4 + spot.y)

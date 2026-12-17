@@ -1,6 +1,8 @@
 class_name GameSession
 extends RefCounted
 
+signal reaction_discovered(event: Combat.Reaction)
+
 const ElementRules := preload("res://src/elemental_rules.gd")
 const RULESET := 10
 const Passives := preload("res://src/passives.gd")

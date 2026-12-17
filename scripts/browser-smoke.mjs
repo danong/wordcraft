@@ -335,7 +335,7 @@ async function main() {
         if (wave === 0 ? !spell(opening) : !words.some(spell)) return;
         for (const i of indices) {
           await tap((portrait ? width - 480 * unit : width - 475 * unit) + (i % 5) * 97 * unit,
-            (portrait ? height - 265 * unit : height / 2 - 30 * unit) + Math.floor(i / 5) * 63 * unit);
+            (portrait ? height - 265 * unit : height / 2 + 9 * unit) + Math.floor(i / 5) * 63 * unit);
         }
         await capture('draft.png');
         const [cols, rows] = level.size;
@@ -346,15 +346,16 @@ async function main() {
         const coverage = ([x, y]) => roads.filter(([a, b]) => Math.hypot(x - a, y - b) <= 2.4).length;
         const [x, y] = cells.filter(cell => !occupied.has(String(cell))).sort((a, b) => coverage(b) - coverage(a))[0];
         const boardX = portrait ? width / 2 - 8 * unit : (width - 536 * unit) / 2;
-        const boardY = portrait ? height / 2 - 157 * unit : height / 2 + 35 * unit;
+        const boardY = portrait ? height / 2 - 203 * unit : height / 2 + 35 * unit;
         const step = Math.min((portrait ? 508 : width / unit - 556) / cols,
-          (portrait ? height / unit - 520 : 498) / rows, 68) * unit;
+          (portrait ? height / unit - 605 : 498) / rows, 68) * unit;
         const from = gameLogs.length;
         await tap(boardX + (x + 0.5 - cols / 2) * step, boardY + (y + 0.5 - rows / 2) * step);
         await capture('preview.png');
-        await tap(width - 185 * unit, portrait ? height - 370 * unit : 115 * unit);
+        await tap(width - 185 * unit, portrait ? height - 463 * unit : 105 * unit);
         await capture('built.png');
         await waitForLog('WORDCRAFT_PLACED', from, 1500);
+        await tap(portrait ? 50 * unit : width - 472 * unit, portrait ? height - 463 * unit : 105 * unit);
       };
       await build(0);
       await tap(width - 235 * unit, 44 * unit);
@@ -428,7 +429,7 @@ async function main() {
       const mapWidth = 1064 - Math.round(1064 * 0.30) - 52;
       const cell = Math.min(mapWidth / 16, (584 + 2 * extraHeight) / 12);
       const firstX = 28 + mapWidth / 2 - 8 * cell;
-      const mapCell = (x, y) => [firstX + (x + 0.5) * cell, 367 + (y - 5.5) * cell];
+      const mapCell = (x, y) => [firstX + (x + 0.5) * cell, 347 + (y - 5.5) * cell];
       const enhanced = mapCell(11, 1); // FIRESTORMS places a reach tile at (11, 1).
       const placeIndex = gameLogs.length;
       await move(735, 100);
@@ -454,7 +455,7 @@ async function main() {
         await delay(1000);
         await capture('campaign-stat-tooltip.png');
       }
-      await click(1030, 768 + extraHeight); // Sell STORM
+      await click(375, 695 + extraHeight); // Sell STORM
       await waitForLog('WORDCRAFT_PUBLISHED STORM', publishIndex);
       await capture('campaign-published.png');
       await nextFrame();

@@ -4,13 +4,19 @@ Production uses **tiers-v10**. Ordinary v9 checkpoints retain their original dra
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
 
+## Illustrated combat and Ink
+
+The elemental board uses vector ink creatures, pigment marks and twelve reaction illustrations. First reactions persist across runs and appear in Collection → Reactions and the completion list. Start previews the entire unspent rack, including an uncommitted draft. Sell stays above the draft and shows Sold after use. Closing the phone inspector returns to composition.
+
+Run `make test-game TEST=elemental_test` for reaction records, old profile restoration, sell and recycling, and the expanded phone rack through orientation changes. Check real touch input with `make browser-local SCENARIO=touch VIEWPORT=390x844` or `VIEWPORT=844x390` after Web export. One-handed reach and reaction recognition still need player feedback.
+
 ## Fresh racks
 
 Wave refills and rerolls require five usable tiles across the top 1,000 ranked words. Fixed openings and expansions draw freely. All 70,000 sampled racks passed (seeds 0–9,999 for each capacity 10–16). At ten tiles, 82.69% passed on the first draw and racks averaged 4.23 vowels. On the 64-seed tier panel the development policy won 33 runs under v10 and 34 under v9. Nine outcomes changed. Reproduce with `TIERS=1 godot --headless --path . --script tests/balance.gd -- development/tiers-v9 development/tiers-v10`.
 
 ## Elemental gameplay
 
-The index includes 70,517 preview definitions and 37,384 elemental assignments with short explanations across 79,758 playable words. The inspector shows the selected sense before discovery. Construction reveals the association in the inspector and dictionary. Among the 10,000 most frequent playable words, 5,447 are elemental, including 736 Ice and 674 Nature. Tray messages temporarily replace the perk strip without resizing the tray. The tray shows Sell for eligible drafts and inline purchases in place of the wave recap.
+The index includes 70,517 preview definitions and 37,384 elemental assignments with short explanations across 79,758 playable words. The inspector shows the selected sense before discovery. Construction reveals the association in the inspector and dictionary. Among the 10,000 most frequent playable words, 5,447 are elemental, including 736 Ice and 674 Nature. Tray messages temporarily replace the perk strip without resizing the tray. The tray shows inline purchases in place of the wave recap.
 
 Run `make test-game TEST=elemental_test` for delivery, reactions, resonance, Firestorm, word sales, inline purchases, wave recycling, restoration and mastery. The Web play scenario sells STORM after building FIRE. Rebuild the elemental index with `tools/semantic/.venv/bin/python tools/semantic/elements.py`.
 

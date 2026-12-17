@@ -77,6 +77,7 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 			if behavior.delivery == "chain":
 				origin = enemy.position
 	else:
+		hit.visual.element = behavior.element
 		combat.show_attack(hit.visual)
 	_apply_hits(combat, tower, resolved, hit.targets, damage, center, critical)
 	for secondary in resolved.secondaries:

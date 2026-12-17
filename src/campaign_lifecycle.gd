@@ -19,6 +19,15 @@ func _init(run: GameSession, identity: CampaignAttempt, player: PlayerProfile, s
 	session.finished.connect(_complete_campaign, CONNECT_ONE_SHOT)
 	session.checkpoint_requested.connect(_checkpoint_campaign)
 	session.words_committed.connect(record_words)
+	session.combat.reacted.connect(_reaction)
+
+func _reaction(event: Combat.Reaction) -> void:
+	if profile.reactions.has(event.id):
+		return
+	profile.reactions[event.id] = {"at": PlayerProfile.now(), "attempt": attempt.id}
+	if persistence:
+		persistence.retry_profile(profile, true)
+	session.reaction_discovered.emit(event)
 
 func _checkpoint_campaign() -> void:
 	if persistence != null:

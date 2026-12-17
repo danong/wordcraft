@@ -48,10 +48,18 @@ func _draw() -> void:
 		return
 	draw_texture_rect(_stock, Rect2(Vector2.ZERO, size), true)
 
+func _fit_phone() -> void:
+	var window := get_window()
+	var portrait := window.size.y >= window.size.x
+	var minimum := Vector2i(560, 860) if portrait else Vector2i(960, 630)
+	if window.content_scale_size != minimum:
+		window.content_scale_size = minimum
+
 func _ready() -> void:
 	UI.phone = OS.has_feature("web") and JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches")
 	if UI.phone:
-		get_window().content_scale_size = Vector2i(560, 630)
+		_fit_phone()
+		get_window().size_changed.connect(_fit_phone)
 	var grain := Image.create(128, 128, false, Image.FORMAT_RGB8)
 	var noise := RandomNumberGenerator.new()
 	noise.seed = 1824

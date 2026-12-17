@@ -1,6 +1,8 @@
 class_name DictionaryScreen
 extends CenterContainer
 
+const Ink := preload("res://src/presentation/ink.gd")
+
 const UI := preload("res://src/ui_theme.gd")
 const PAGE_SIZE := 24
 
@@ -46,8 +48,8 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	for state in ["tab_selected", "tab_unselected", "tab_hovered"]:
 		var tab := UI.style(UI.SURFACE if state == "tab_hovered" else UI.BG, UI.LINE)
 		tab.set_border_width_all(0)
-		tab.content_margin_left = 24
-		tab.content_margin_right = 24
+		tab.content_margin_left = 10 if UI.phone else 24
+		tab.content_margin_right = 10 if UI.phone else 24
 		tab.content_margin_top = 10
 		tab.content_margin_bottom = 10
 		tab.border_width_top = 1
@@ -142,11 +144,37 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_next = UI.button(pages, "Next", func() -> void: _page += 1; _show_page())
 	_mastery(_tab("Mastery"))
 	_passives(_tab("Passives"))
+	_reactions(_tab("Reactions"))
 	if UI.phone:
 		_install_layout(panel, spread, index, fold)
 	UI.button(panel, "Back", back).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_refresh()
 	_search.grab_focus()
+
+func _reactions(body: VBoxContainer) -> void:
+	body.add_child(UI.label("%d / %d" % [_profile.reactions.size(), Ink.PLATES.size()], 16, UI.WORD))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for key: String in Ink.PLATES:
+		var row := HBoxContainer.new()
+		list.add_child(row)
+		var art := Control.new()
+		art.custom_minimum_size = Vector2(86,80)
+		row.add_child(art)
+		if not _profile.reactions.has(key):
+			art.draw.connect(func() -> void: art.draw_arc(Vector2(43,40),23,0,TAU,36,UI.GRID,1,true))
+			continue
+		art.draw.connect(func() -> void: Ink.reaction(art, Vector2(43,42),26,key,0.48))
+		var info := VBoxContainer.new()
+		row.add_child(info)
+		var plate: Array = Ink.PLATES[key]
+		info.add_child(UI.label(key.capitalize(),20,Ink.color(plate[0])))
+		info.add_child(UI.label(plate[1],15,UI.INK))
+		info.add_child(UI.label(plate[2],14,UI.MUTED))
 
 func popup_visible() -> bool:
 	return _role.get_popup().visible or _effect.get_popup().visible or _sort.get_popup().visible

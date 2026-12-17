@@ -1,9 +1,19 @@
 class_name Combat
 extends RefCounted
 
+signal reacted(event: Reaction)
 signal impact(enemy: Enemy, fraction: float, critical: bool, effect: String)
 signal launched(visual: Attack)
 signal fired(cell: Vector2i, effect: String)
+
+class Reaction:
+	var id: String
+	var origin: Vector2
+	var previous: String
+	var incoming: String
+	var special: String
+	var targets := PackedVector2Array()
+	var field: GroundField
 
 class Contribution:
 	var damage := 0.0
@@ -50,6 +60,7 @@ class Enemy:
 
 class Attack:
 	extends RefCounted
+	var element := ""
 	var start: Vector2 = Vector2.ZERO
 	var end: Vector2 = Vector2.ZERO
 	var delivery: String = "projectile"
@@ -59,6 +70,7 @@ class Attack:
 	var radius: float = 0.0
 
 class GroundField:
+	var reaction := ""
 	var critical := false
 	var position: Vector2
 	var resolved: ResolvedBehavior

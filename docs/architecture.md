@@ -147,6 +147,12 @@ The campaign view obtains the authoritative placement result from the session. I
 
 Compatible self-upgrades merge in configuration resolution and keep the base behavior’s identity for comparisons and cooldown restoration.
 
+## Reaction feedback
+
+`EffectResolution` emits `Combat.reacted` after resolving collateral targets and before direct lethal damage. The event captures the source position, prior and incoming elements, special, affected positions and optional field. `CampaignLifecycle` records first occurrences in the optional profile reactions map with the same attempt and timestamp provenance as words. It notifies the scene only on first discovery. Previous profiles start empty. No reaction data is required to resume a build.
+
+`CombatFeedback` independently merges nearby repeated events and holds up to 24 flourishes. The board draws fields from live combat state and uses presentation time for flourishes. `src/presentation/` supplies immediate-mode vector plates, shared timing and screen-space Ink transfers. Capture rack positions before a successful command clears the source controls. Animation never credits currency or changes combat.
+
 ## Source map
 
 | Change | Start here |

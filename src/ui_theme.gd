@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Ink := preload("res://src/presentation/ink.gd")
+
 const BOOK := preload("res://assets/DejaVuSerif.ttf")
 const GOLD := Color("#ffce38")
 const BLOOM := preload("res://assets/bloom.png")
@@ -74,7 +76,7 @@ static func tower_color(definition: TowerDefinition) -> Color:
 
 static func behavior_color(behavior: GameplayBehavior) -> Color:
 	if behavior.element != "":
-		return effect_color(behavior.pigment)
+		return Ink.color(behavior.element)
 	var effect := MechanicPresentation.behavior_effect(behavior)
 	if effect != "physical":
 		return effect_color(effect)

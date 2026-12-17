@@ -172,6 +172,14 @@ static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBeha
 		"NULL":
 			damage *= 1.0 + 0.2 * enemy.status.elemental.gauge
 			_mark(enemy, "", 0, damage, source, true)
+	var event: Combat.Reaction
+	if reaction != "":
+		event = Combat.Reaction.new()
+		event.id = reaction
+		event.origin = enemy.position
+		event.previous = previous
+		event.incoming = element
+		event.special = attack.special
 	if reaction in ["shatter", "fracture", "melt"]:
 		damage *= 1.75
 	elif reaction in ["steam", "mud"]:
@@ -182,17 +190,22 @@ static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBeha
 		field.parameters.radius = 1.3
 		field.parameters.duration = 0.75
 		combat.add_field(enemy.position, field, source, damage * 0.24)
+		event.field = combat.fields.back()
+		event.field.reaction = reaction
 	elif (reaction in ["conduct", "overload", "swirl", "wildfire", "growth", "dust"]
 			or attack.special == "Blizzard"):
 		var jumps := 0
 		for other: Combat.Enemy in combat.enemies.duplicate():
 			if other == enemy or enemy.position.distance_to(other.position) > 1.6:
 				continue
+			if reaction != "conduct":
+				event.targets.append(other.position)
 			match reaction:
 				"conduct":
 					if jumps < 3 and (other.status.wet > 0 or attack.special in ["Tempest", "EUREKA"]):
 						combat.add_visual(enemy.position, other.position, "chain", "lightning")
 						combat.damage_enemy(other, damage * 0.65, source, "lightning")
+						event.targets.append(other.position)
 						jumps += 1
 				"overload": combat.damage_enemy(other, damage * 0.7, source, "burn")
 				"freeze":
@@ -204,5 +217,7 @@ static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBeha
 					var spread: String = {"growth": "nature", "wildfire": "fire", "dust": "earth"}.get(
 						reaction, carried)
 					_mark(other, spread, 1, damage, source, true)
+	if event:
+		combat.reacted.emit(event)
 	combat.damage_enemy(enemy, damage if element == "physical" else damage * 0.78,
 		source, "physical", true)
