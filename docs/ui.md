@@ -57,7 +57,7 @@ Keep the Sell destination above composition. Use its inkwell, boundary and exact
 
 On the Web a coarse primary pointer selects a 560 × 860 portrait or 960 × 630 landscape logical minimum with expanding aspect. Use the browser’s contained viewport and Godot canvas resizing. Fit the whole board above the tray in portrait and to its left in landscape. Keep the same rack and selection through rotation. The inspector covers the tray, leaving the map available for retargeting.
 
-Compose with rack tiles in order. Return a drafted letter by selecting it. Select a wildcard from the letter grid. Select a board cell to preview placement, then confirm with Place. For upgrades, select a tower and slot, then confirm with Install or Replace. Close preserves the draft. Select a tower without a draft to inspect it. Select underlined mechanics and passive marks to open their details.
+Compose with rack tiles in order. Return a drafted letter by selecting it. Select a wildcard from the letter grid. Tap a board cell to preview placement. Tap elsewhere or drag the preview to retarget, then confirm with Place. Pinch around the midpoint to zoom up to 2.5×. Drag away from the preview or use two fingers to pan. Desktop uses the wheel and middle-button drag. Fit restores the full map. For upgrades, select a tower and slot, then confirm with Install or Replace. Close preserves the draft. Select a tower without a draft to inspect it. Select underlined mechanics and passive marks to open their details.
 
 ## Campaign navigation
 

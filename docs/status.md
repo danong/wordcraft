@@ -9,6 +9,10 @@ Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local t
 Settings → Reset profile clears the profile and current run, then returns to the welcome offer. It preserves speed and motion preferences.
 A fresh profile offers the three-wave HEY tutorial after the logo. Replay from Settings on the main menu. Next Challenge opens ordinary setup. The title reads the SemVer prerelease from application/config/version in project.godot (initially 0.1.0-alpha). The guided portion ends in the second build phase, and wins count toward mastery. Check lifecycle and progression with `make test-game TEST=scene_test`. Capture the desktop and phone setup and opening build with `make browser-local SCENARIO=tutorial VIEWPORT=390x844 SCREENSHOT=build/tutorial-phone/result.png` after Web export. Use `1120x810` for desktop.
 
+## Map controls
+
+Use the touch browser scenario in portrait and landscape to check preview and confirmation. Zoom and pan are local to the board. The elemental phone fixture checks cancellation and Fit.
+
 ## Illustration review
 
 Build-phase pennants number the entrances. Combat keeps direction arrows and the open-book Core seal. Earlier campaigns share the ink creatures and use the status sheet for their additional effects. The top row of each plate capture shows these marks at reference and combat sizes.

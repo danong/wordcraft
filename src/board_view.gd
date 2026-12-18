@@ -14,6 +14,8 @@ const WORD_OFFSET := 14.0
 const Feedback := preload("res://src/combat_feedback.gd")
 const CoverageLayer := preload("res://src/coverage_layer.gd")
 var tutorial_lesson := -1
+var zoom := 1.0
+var pan := Vector2.ZERO
 var _coverage: Dictionary[Color, CoverageLayer] = {}
 var _track_level: Level
 var _tracks: Array[PackedVector2Array] = []
@@ -35,6 +37,13 @@ var _core_flash := 0.0
 var reduced_motion := false
 var _board_size := Vector2.ZERO
 var _display_scale := 1.0
+
+func navigate(anchor: Vector2, factor: float, shift: Vector2) -> void:
+	var previous := zoom
+	zoom = clampf(previous * factor, 1.0, 2.5)
+	pan = anchor + shift - (anchor - pan) * (zoom / previous)
+	pan = pan.clamp(custom_minimum_size * (1.0 - zoom), Vector2.ZERO)
+	queue_redraw()
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -60,15 +69,15 @@ func fit(board_dimensions: Vector2i, available: Vector2) -> void:
 	_board_size = Vector2(board_dimensions) * CELL
 	_display_scale = minf(1.36, minf(available.x / _board_size.x, available.y / _board_size.y))
 	custom_minimum_size = _board_size * _display_scale
-	queue_redraw()
+	navigate(Vector2.ZERO, 1.0, Vector2.ZERO)
 
 func cell_at(point: Vector2) -> Vector2i:
 	if not Rect2(Vector2.ZERO, _board_size * _display_scale).has_point(point):
 		return Vector2i(-1, -1)
-	return Vector2i((point / (_display_scale * CELL)).floor())
+	return Vector2i(((point - pan) / (_display_scale * zoom * CELL)).floor())
 
 func cell_center(cell: Vector2) -> Vector2:
-	return _center(cell) * _display_scale
+	return pan + _center(cell) * _display_scale * zoom
 
 func _center(cell: Vector2) -> Vector2:
 	return (cell + Vector2(0.5, 0.5)) * CELL
@@ -76,7 +85,7 @@ func _center(cell: Vector2) -> Vector2:
 func _draw() -> void:
 	if _session == null:
 		return
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _display_scale)
+	draw_set_transform(pan, 0.0, Vector2.ONE * _display_scale * zoom)
 	_draw_grid()
 	if tutorial_lesson == 0:
 		for y in _session.level.size.y:

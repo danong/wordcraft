@@ -326,7 +326,7 @@ async function main() {
       const portrait = height > width;
       const unit = portrait ? width / 560 : height / 630;
       const center = (offset) => tap(width / 2, height / 2 + offset * unit);
-      await center(-112);
+      await center(-90);
       await capture('setup.png');
       await center(110);
       await waitForLog('WORDCRAFT_READY', 0);
@@ -365,8 +365,37 @@ async function main() {
         const step = Math.min((portrait ? 508 : width / unit - 556) / cols,
           (portrait ? height / unit - 605 : 498) / rows, 68) * unit;
         const from = gameLogs.length;
-        await tap(boardX + (x + 0.5 - cols / 2) * step, boardY + (y + 0.5 - rows / 2) * step);
+        const point = ([col, row]) => ({
+          x: boardX + (col + 0.5 - cols / 2) * step,
+          y: boardY + (row + 0.5 - rows / 2) * step,
+        });
+        const touch = async (type, ...touchPoints) => {
+          await send('Input.dispatchTouchEvent', { type, touchPoints });
+          await nextFrame();
+        };
+        const destination = point([x, y]);
+        if (wave === 0) {
+          const pair = radius => [-1, 1].map((sign, id) => ({ id, x: boardX + sign * radius, y: boardY }));
+          await touch('touchStart', ...pair(35));
+          await touch('touchMove', ...pair(70));
+          await capture('zoom.png');
+          await touch('touchEnd');
+          await delay(180);
+          await touch('touchStart', ...pair(90));
+          await touch('touchMove', ...pair(20));
+          await delay(180);
+          await touch('touchEnd');
+          const start = point(cells.find(cell => !occupied.has(String(cell)) && String(cell) !== String([x, y])));
+          await tap(start.x, start.y);
+          await touch('touchStart', start);
+          await touch('touchMove', destination);
+          await delay(150);
+          await touch('touchEnd');
+        } else {
+          await tap(destination.x, destination.y);
+        }
         await capture('preview.png');
+        if (gameLogs.slice(from).some(line => line.includes('WORDCRAFT_PLACED'))) throw new Error('Premature placement');
         await tap(width - 185 * unit, portrait ? height - 463 * unit : 105 * unit);
         await capture('built.png');
         await waitForLog('WORDCRAFT_PLACED', from, 1500);
@@ -391,7 +420,7 @@ async function main() {
       const outcome = gameLogs.find(line => line.includes('WORDCRAFT_COMPLETION'));
       await reload();
       await delay(1100);
-      await center(86);
+      await center(110);
       await waitForLog('WORDCRAFT_DICTIONARY', completion, 3000);
       await capture('collection.png');
       if (errors.length) throw new Error(errors.join('\n'));

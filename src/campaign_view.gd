@@ -74,6 +74,13 @@ var _slide: Tween
 var _confirm: Button
 var _card_open := false
 var _slide_progress := 1.0
+var _fit: Button
+var _fingers: Dictionary[int, Vector2] = {}
+var _pinching := false
+var _drag_preview := false
+var _dragging := false
+var _panning := false
+var _origin := Vector2.ZERO
 var _last_touch_ms := -1000
 
 func _draw() -> void:
@@ -210,6 +217,10 @@ func _ready() -> void:
 	board.feedback.bind(combat)
 	session.reaction_discovered.connect(func(event: Combat.Reaction) -> void: _queue.append(event))
 	body.add_child(board)
+	_fit = UI.button(header, "Fit", func() -> void: _navigate(Vector2.ZERO, 0.0))
+	header.move_child(_fit, 1)
+	_fit.hide()
+	board.resized.connect(_cancel_gesture)
 
 	var tray := BoxContainer.new()
 	tray.add_theme_constant_override("separation", TRAY_GAP)
@@ -381,6 +392,7 @@ func _ready() -> void:
 		print("WORDCRAFT_READY ", session.level.seed_word)
 
 func set_interactive(enabled: bool) -> void:
+	_cancel_gesture()
 	accepting_input = enabled
 	process_mode = Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
 	if enabled:
@@ -787,7 +799,19 @@ func _input(event: InputEvent) -> void:
 			return
 		if not event.is_action("pause"):
 			rack_view.compose(event)
+	elif event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
+		var point := board.get_local_mouse_position()
+		var inside := Rect2(Vector2.ZERO, board.size).has_point(point)
+		if event.button_index == MOUSE_BUTTON_MIDDLE:
+			_panning = event.pressed and inside
+		elif inside and event.pressed and event.button_index in [
+				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_navigate(point, 1.2 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2)
 	elif event is InputEventMouseMotion:
+		if _panning:
+			_navigate(Vector2.ZERO, 1.0, event.relative)
+		if UI.phone:
+			return
 		var next_cell := board.cell_at(board.get_local_mouse_position())
 		if next_cell != hovered:
 			hovered = next_cell
@@ -803,32 +827,73 @@ func _dismiss() -> void:
 	upgrade_slot = -1
 	_refresh()
 
+func _navigate(anchor: Vector2, factor: float, shift := Vector2.ZERO) -> void:
+	board.navigate(anchor, factor, shift)
+	_fit.visible = board.zoom > 1.0
+	if not UI.phone:
+		hovered = board.cell_at(board.get_local_mouse_position())
+		_update_hover()
+
+func _cancel_gesture() -> void:
+	_fingers.clear()
+	_pinching = false
+	_panning = false
+	_dragging = false
+
+func _target(point: Vector2, dragging := false) -> void:
+	hovered = board.cell_at(point)
+	selected = null if dragging else session.tower_at(hovered)
+	upgrade_slot = -1
+	_refresh()
+
 func _touch_board(event: InputEvent) -> void:
 	if not accepting_input or shop.popup != null:
 		return
-	var point: Vector2
-	if event is InputEventScreenTouch:
-		if event.pressed or event.canceled or event.index != 0:
-			return
-		point = event.position
-	elif event is InputEventMouseButton:
-		if not UI.phone or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
-			return
-		if Time.get_ticks_msec() - _last_touch_ms < 500:
-			return
-		point = board.get_local_mouse_position()
+	if event is InputEventMouseButton:
+		if (event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+				and Time.get_ticks_msec() - _last_touch_ms >= 500):
+			_target(event.position)
+		return
+	if event is InputEventScreenDrag:
+		_drag(event.index, event.position)
+		return
+	if not event is InputEventScreenTouch:
+		return
+	_last_touch_ms = Time.get_ticks_msec()
+	if event.canceled:
+		_cancel_gesture()
+	elif event.pressed:
+		if _fingers.is_empty():
+			_origin = event.position
+			_drag_preview = _confirm.visible and selected == null and board.cell_at(_origin) == hovered
+		else:
+			_pinching = true
+		_fingers[event.index] = event.position
+	elif _fingers.erase(event.index):
+		if not _pinching and (not _dragging or _drag_preview):
+			_target(event.position, _dragging)
+		if _fingers.is_empty():
+			_cancel_gesture()
+
+func _drag(index: int, point: Vector2) -> void:
+	if not _fingers.has(index):
+		return
+	var previous := _fingers[index]
+	_fingers[index] = point
+	if _pinching:
+		if _fingers.size() == 2:
+			var indices := _fingers.keys()
+			var other := _fingers[indices[1] if indices[0] == index else indices[0]]
+			var factor := point.distance_to(other) / maxf(previous.distance_to(other), 1.0)
+			_navigate((previous + other) / 2, factor, (point - previous) / 2)
+		return
+	if not _dragging and _origin.distance_to(point) < 8:
+		return
+	_dragging = true
+	if _drag_preview:
+		_target(point, true)
 	else:
-		return
-	if not Rect2(Vector2.ZERO, board.size).has_point(point):
-		return
-	if event is InputEventScreenTouch:
-		_last_touch_ms = Time.get_ticks_msec()
-	hovered = board.cell_at(point)
-	if hovered.x < 0:
-		return
-	selected = session.tower_at(hovered)
-	upgrade_slot = -1
-	_board_click(hovered)
+		_navigate(Vector2.ZERO, 1.0, point - previous)
 
 func _choose_slot(slot: int) -> void:
 	_preview_slot(slot)

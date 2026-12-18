@@ -220,8 +220,20 @@ func _phone_layout(level: LevelDefinition, corpus: PlayableCorpus) -> void:
 	for i in 12:
 		view.rack_view._return_tile(4)
 	assert(view.publish_button.text == "Sell · +7 Ink")
-	view.hovered = Vector2i(1,1)
-	view._commit()
+	var point := view.board.cell_center(Vector2(1, 1))
+	view._navigate(point, 2.0)
+	assert(view.board.cell_at(point) == Vector2i(1, 1))
+	view._fit.pressed.emit()
+	var tap := InputEventScreenTouch.new()
+	tap.position = point
+	for down in [true, false]:
+		tap.pressed = down
+		view._touch_board(tap)
+	assert(view.session.towers.is_empty() and view._confirm.visible)
+	view._dismiss()
+	assert(view.rack_view.candidate == "FIRE")
+	view._target(point)
+	view._confirm.pressed.emit()
 	assert(view.selected != null and view._card.visible)
 	view._dismiss()
 	for i in 5:
