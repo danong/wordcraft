@@ -8,7 +8,7 @@ const UI := preload("res://src/ui_theme.gd")
 var speed: OptionButton
 var motion: CheckButton
 
-func setup(settings: ApplicationSettings, reset := Callable()) -> void:
+func setup(settings: ApplicationSettings, reset := Callable(), replay := Callable()) -> void:
 	var content := UI.menu_panel(self, "Settings")
 	var speed_label := UI.label("Default gameplay speed", 14, UI.MUTED)
 	content.add_child(speed_label)
@@ -29,6 +29,8 @@ func setup(settings: ApplicationSettings, reset := Callable()) -> void:
 		changed.emit()
 	)
 	content.add_child(motion)
+	if replay.is_valid():
+		UI.button(content, "Replay tutorial", replay)
 	if reset.is_valid():
 		UI.button(content, "Reset profile", reset)
 	UI.button(content, "Back", back_requested.emit)

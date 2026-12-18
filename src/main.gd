@@ -31,7 +31,6 @@ var settings_screen: SettingsScreen
 var continue_button: Button
 var dialog: ConfirmationDialog
 
-var _tutorial_setup := false
 var _daily_date := ""
 var _official_start_failed := false
 var _confirming_official := false
@@ -222,7 +221,6 @@ func _mount(content: CenterContainer, dim := false) -> void:
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func _show_menu() -> void:
-	_tutorial_setup = false
 	_transition(Screen.MENU)
 	if session != null and not _resumable():
 		_discard_campaign()
@@ -257,9 +255,11 @@ func _show_menu() -> void:
 			points.modulate.a = 0
 			_intro.tween_property(glyph, "modulate:a", 1.0, 0.035)
 			_intro.tween_property(points, "modulate:a", 1.0, 0.055)
-	var wordmark_gap := UI.label("Alpha", 14, UI.MUTED)
-	wordmark_gap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	wordmark_gap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var version := UI.label(
+		"v" + str(ProjectSettings.get_setting("application/config/version")), 14, UI.MUTED)
+	_overlay.add_child(version)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	var wordmark_gap := Control.new()
 	var rule := Control.new()
 	rule.draw.connect(func() -> void:
 		var end := Vector2(rule.size.x, 0)
@@ -288,7 +288,6 @@ func _show_menu() -> void:
 	UI.command_button(menu, "Collection", _show_dictionary)
 	UI.command_button(menu, "Statistics", _show_statistics)
 	UI.command_button(menu, "Settings", _show_settings)
-	UI.command_button(menu, "Play tutorial", _play_tutorial)
 	var chapters := menu.find_children("*", "Button", false, false)
 	for i in chapters.size():
 		UI.chapter(chapters[i], UI.ROMAN[i + 1])
@@ -322,7 +321,10 @@ func _show_menu() -> void:
 			"If you fancy a challenge, there's a new word for everyone to play each day.",
 		]
 		var paper := PaperNote.new(copies[profile.tutorial_menu - 1], 340)
-		layout.add_child(paper)
+		var target := chapters[[3, 0, 2][profile.tutorial_menu - 1]] as Button
+		menu.add_child(paper)
+		menu.move_child(paper, target.get_index() + 1)
+		PaperNote.mark(target, func() -> bool: return true)
 		paper.action("Dismiss", func() -> void:
 			profile.tutorial_menu += 1
 			_save_tutorial_choice(profile.tutorial_choice)
@@ -336,30 +338,29 @@ func _save_tutorial_choice(choice: String) -> void:
 
 func _play_tutorial() -> void:
 	_save_tutorial_choice("play")
-	_tutorial_setup = true
-	_show_seed(Tutorial.SEED)
+	_show_seed(Tutorial.SEED, true)
 
 func _new_run() -> void:
 	_show_seed()
 
-func _show_seed(previous := "") -> void:
+func _show_seed(previous := "", tutorial := false) -> void:
 	_transition(Screen.SEED)
 	seed_selection = SeedSelection.new()
 	_mount(seed_selection)
-	seed_selection.seed_chosen.connect(_choose_seed)
+	seed_selection.seed_chosen.connect(_choose_seed.bind(tutorial))
 	seed_selection.back_requested.connect(_show_menu)
 	var active := _active_attempt()
 	var warning := ""
 	if active != null:
 		warning = _replacement_message() if active.is_official() else "Starting replaces your run."
 	seed_selection.setup(corpus, profile, previous, warning,
-		_balance if _developer else null, _tutorial_setup)
+		_balance if _developer else null, tutorial)
 	print("WORDCRAFT_SEED_SELECTION")
 
-func _choose_seed(raw: String) -> void:
+func _choose_seed(raw: String, tutorial := false) -> void:
 	if screen != Screen.SEED:
 		return
-	if _tutorial_setup:
+	if tutorial:
 		_start(CampaignConfig.create(corpus, Tutorial.SEED, Tutorial.SEED, CampaignConfig.STANDARD,
 			CampaignBalance.new(), "tutorial"))
 		return
@@ -494,7 +495,8 @@ func _show_settings() -> void:
 		settings_screen.changed.connect(persistence.save_settings.bind(settings))
 	settings_screen.changed.connect(func() -> void: UI.still = settings.reduced_motion)
 	var reset := _confirm_profile_reset.bind(true) if persistence != null else Callable()
-	settings_screen.setup(settings, reset)
+	settings_screen.setup(settings, reset,
+		_play_tutorial if _settings_parent == Screen.MENU else Callable())
 	UI.still = settings.reduced_motion
 	print("WORDCRAFT_SETTINGS ", settings.speed, " MOTION ", settings.reduced_motion)
 

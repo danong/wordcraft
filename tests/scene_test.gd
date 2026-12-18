@@ -196,7 +196,8 @@ func _check_tutorial() -> void:
 	var restored_profile := PlayerProfile.new()
 	store.load_profile(restored_profile)
 	_check(restored_profile.tutorial_choice == "skip", "Skipping survives reload")
-	_press(app, "Play tutorial")
+	_press(app, "Settings")
+	_press(app, "Replay tutorial")
 	_check(app.seed_selection._entry.text == "HEY", "Replay preselects HEY")
 	_press(app, "Start")
 	var game := app.campaign
@@ -235,11 +236,17 @@ func _check_tutorial() -> void:
 	_check(app.screen == Main.Screen.COMPLETION and run.combat.outcome == "won"
 		and "HEY" in Progression.new(app.profile, app.corpus).mastered,
 		"Tutorial victory reaches the normal completion and mastery record")
+	_press(app, "Next Challenge")
+	app.seed_selection._entry.text = "ART"
+	app.seed_selection._validate("ART")
+	_press(app, "Start")
+	_check(not app.session.is_tutorial and app.session.level.seed_word == "ART", "Next Challenge uses chosen seed")
 	app._show_menu()
 	for index in 3:
 		_press(app, "Dismiss")
 	_check(app.profile.tutorial_menu == 4, "Menu notes each dismiss")
-	_press(app, "Play tutorial")
+	_press(app, "Settings")
+	_press(app, "Replay tutorial")
 	_press(app, "Start")
 	game = app.campaign
 	run = app.session

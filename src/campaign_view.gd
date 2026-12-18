@@ -594,7 +594,10 @@ func _refresh_tutorial() -> void:
 		var paper := PaperNote.new(TUTORIAL_COPY[lesson], 380)
 		_tutorial_note = paper
 		page.add_child(paper)
-		page.move_child(paper, 2)
+		paper.size_flags_horizontal = [
+			SIZE_SHRINK_CENTER, SIZE_SHRINK_END, SIZE_SHRINK_BEGIN, SIZE_SHRINK_CENTER][lesson]
+		page.move_child(paper, 3 if lesson == 0 or (lesson == 1 and UI.phone) else 2)
+		paper.reveal()
 		if lesson == 3:
 			paper.action("Dismiss", func() -> void:
 				session.dismiss_tutorial()

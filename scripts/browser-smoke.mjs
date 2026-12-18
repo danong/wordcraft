@@ -305,7 +305,7 @@ async function main() {
       await reload();
       await delay(1100);
       await capture('advanced-menu.png');
-      for (let tab = 0; tab < 6; tab++) await pressKey('Tab', 9);
+      for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
     };
     if (scenario === 'tutorial') {
       await pressKey('Enter', 13);
@@ -552,7 +552,7 @@ async function main() {
       await reload();
       const replacementIndex = gameLogs.length;
       // Continue is focused on startup. Move backward to New Run.
-      for (let tab = 0; tab < 6; tab++) await pressKey('Tab', 9);
+      for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
       await editWord(replacementIndex);
       const replacementSeed = scenario === 'upgrades' ? 'AFTERIMAGE' : 'STONE';

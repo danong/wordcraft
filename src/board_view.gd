@@ -23,7 +23,6 @@ var _changes := {}
 
 
 var feedback := Feedback.new()
-var _tutorial_wash: StyleBox
 var _session: Session
 var _hovered := Vector2i(-1, -1)
 var _selected: TowerInstance
@@ -78,15 +77,13 @@ func _draw() -> void:
 	if _session == null:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * _display_scale)
-	if tutorial_lesson in [0, 3] and _tutorial_wash == null:
-		_tutorial_wash = Palette.wash(0.19)
 	_draw_grid()
 	if tutorial_lesson == 0:
 		for y in _session.level.size.y:
 			for x in _session.level.size.x:
 				var cell := Vector2i(x, y)
 				if _session.buildable(cell):
-					draw_style_box(_tutorial_wash, Rect2(_center(Vector2(cell)) - Vector2(9, 3), Vector2(18, 6)))
+					draw_circle(_center(Vector2(cell)), 4, Color("#ab514a"), false, 1.5, true)
 	_draw_coverage()
 	_draw_terrain()
 	_draw_fields(_session.combat)
@@ -386,7 +383,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 		initial.y -= sin(strength * PI) * 2
 		Palette.bleed(self, spot, 16 + 10 * (1 - strength), Color(tint, strength * 0.28))
 	if tutorial_lesson == 3:
-		draw_style_box(_tutorial_wash, tile.grow(-2))
+		draw_arc(initial, 17, -0.3, TAU, 36, Color("#ab514a"), 2, true)
 	_glyph(initial + Vector2(0.6, 0.8), definition.entry.word.left(1), 27, Color(tint, 0.22))
 	_glyph(initial, definition.entry.word.left(1), 27, tint)
 	if definition.elemental_rules:
