@@ -79,15 +79,17 @@ var _fingers: Dictionary[int, Vector2] = {}
 var _pinching := false
 var _drag_preview := false
 var _dragging := false
-var _panning := false
+var _mouse_button := MOUSE_BUTTON_NONE
 var _origin := Vector2.ZERO
-var _last_touch_ms := -1000
+var _pinch_span := 0.0
+var _pinch_zoom := 1.0
 
 func _draw() -> void:
 	if not board or not board.is_inside_tree():
 		return
-	var bounds := Rect2(board.global_position - global_position, board.size)
-	var step := board.custom_minimum_size.x / session.level.size.x
+	var bounds := board.map_rect
+	bounds.position += board.global_position - global_position
+	var step := bounds.size.x / session.level.size.x
 	if step <= 0:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#faf7ed"))
@@ -100,6 +102,8 @@ func _draw() -> void:
 				draw_rect(Rect2(x, y, 2, 2), Color(UI.GRID, 0.25))
 			x += step
 		y += step
+	if board.zoom > 1.0:
+		return
 	for corner: Vector2 in [bounds.position, bounds.end, Vector2(bounds.end.x, bounds.position.y), Vector2(bounds.position.x, bounds.end.y)]:
 		var direction := (bounds.get_center() - corner).sign()
 		draw_line(corner, corner + Vector2(direction.x * 16, 0), UI.TRACK, 2)
@@ -154,7 +158,7 @@ func _set_slide(progress: float) -> void:
 	_card.visible = progress < 1.0
 	if UI.phone:
 		return
-	_card.position.x = lerpf(page.size.x - _column_width, size.x + 12, progress)
+	_card.position.x = lerpf(size.x - page.position.x - 28 - _column_width, size.x + 12, progress)
 
 func _ready() -> void:
 	page = VBoxContainer.new()
@@ -217,6 +221,7 @@ func _ready() -> void:
 	board.feedback.bind(combat)
 	session.reaction_discovered.connect(func(event: Combat.Reaction) -> void: _queue.append(event))
 	body.add_child(board)
+	board.mouse_filter = MOUSE_FILTER_STOP
 	_fit = UI.button(header, "Fit", func() -> void: _navigate(Vector2.ZERO, 0.0))
 	header.move_child(_fit, 1)
 	_fit.hide()
@@ -262,7 +267,6 @@ func _ready() -> void:
 			_card.size = tray.size
 		tray.item_rect_changed.connect(align)
 		workspace.item_rect_changed.connect(align)
-		board.mouse_filter = MOUSE_FILTER_STOP
 		board.gui_input.connect(_touch_board)
 	else:
 		body.add_child(_card)
@@ -338,7 +342,7 @@ func _ready() -> void:
 			return
 		_card.size = Vector2(_column_width, minf(inspector.content_height(), minf(body.size.y - 32, 410)))
 		_card.position.y = clampf(board.position.y, 16, maxf(16, body.size.y - _card.size.y - 72))
-		_stamp_area.position = Vector2(page.size.x - 122, _card.position.y + _card.size.y + 26)
+		_stamp_area.position = Vector2(size.x - page.position.x - 150, _card.position.y + _card.size.y + 26)
 	if not UI.phone:
 		inspector.content_changed.connect(fit_card)
 	var fit_board := func() -> void:
@@ -347,15 +351,15 @@ func _ready() -> void:
 		if not UI.phone:
 			_column_width = maxf(roundf(page.size.x * 0.30), actions.get_combined_minimum_size().x)
 			sidebar.custom_minimum_size.x = _column_width
-		var available := Vector2(page.size.x - _column_width - 2 * TRAY_GAP - 4, body.size.y - 32)
+		var extra := maxf(0, page.position.x - 28)
+		var available := Vector2(page.size.x + 2 * extra - _column_width - 2 * TRAY_GAP - 4,
+			body.size.y - 32)
+		board.position = Vector2(-extra, 16)
 		if UI.phone:
 			available = body.size - Vector2(16, 24)
+			board.position = Vector2(8, 12)
 		board.fit(session.level.size, available)
-		board.size = board.custom_minimum_size
-		# Reserve the card edge even while hidden so a hover never moves its target.
-		board.position = ((Vector2(available.x, body.size.y) - board.size) / 2).round()
 		if UI.phone:
-			board.position.x += 8
 			queue_redraw()
 			return
 		fit_card.call()
@@ -799,18 +803,38 @@ func _input(event: InputEvent) -> void:
 			return
 		if not event.is_action("pause"):
 			rack_view.compose(event)
-	elif event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT:
+	elif event is InputEventMouseButton and not UI.phone:
 		var point := board.get_local_mouse_position()
 		var inside := Rect2(Vector2.ZERO, board.size).has_point(point)
-		if event.button_index == MOUSE_BUTTON_MIDDLE:
-			_panning = event.pressed and inside
+		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
+			if event.pressed and inside and _mouse_button == MOUSE_BUTTON_NONE:
+				_mouse_button = event.button_index
+				_origin = point
+			elif not event.pressed and event.button_index == _mouse_button:
+				var click := not _dragging and _origin.distance_to(point) < 5
+				_cancel_gesture()
+				hovered = board.cell_at(point)
+				_update_hover()
+				if click and not event.canceled and event.button_index == MOUSE_BUTTON_LEFT:
+					_board_click(board.cell_at(point))
 		elif inside and event.pressed and event.button_index in [
 				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			_navigate(point, 1.2 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2)
-	elif event is InputEventMouseMotion:
-		if _panning:
-			_navigate(Vector2.ZERO, 1.0, event.relative)
-		if UI.phone:
+			var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+			# Web wheel events can report pixel deltas instead of notch fractions.
+			var steps := minf(absf(event.factor), 1.0) if event.factor else 1.0
+			_navigate(point, pow(1.2, direction * steps))
+	elif event is InputEventMouseMotion and not UI.phone:
+		if _mouse_button != MOUSE_BUTTON_NONE:
+			var delta := board.get_local_mouse_position() - _origin
+			if not _dragging and delta.length() < 5:
+				return
+			var shift: Vector2 = event.relative if _dragging else delta
+			if not _dragging:
+				_dragging = true
+				hovered = Vector2i(-1, -1)
+				_update_hover()
+				board.mouse_default_cursor_shape = CURSOR_DRAG
+			_navigate(Vector2.ZERO, 1.0, shift)
 			return
 		var next_cell := board.cell_at(board.get_local_mouse_position())
 		if next_cell != hovered:
@@ -818,8 +842,9 @@ func _input(event: InputEvent) -> void:
 			upgrade_slot = -1
 			_update_hover()
 
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not UI.phone:
-		_board_click(board.cell_at(board.get_local_mouse_position()))
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_cancel_gesture()
 
 func _dismiss() -> void:
 	hovered = Vector2i(-1, -1)
@@ -830,14 +855,17 @@ func _dismiss() -> void:
 func _navigate(anchor: Vector2, factor: float, shift := Vector2.ZERO) -> void:
 	board.navigate(anchor, factor, shift)
 	_fit.visible = board.zoom > 1.0
-	if not UI.phone:
+	queue_redraw()
+	if not UI.phone and not _dragging:
 		hovered = board.cell_at(board.get_local_mouse_position())
 		_update_hover()
 
 func _cancel_gesture() -> void:
 	_fingers.clear()
 	_pinching = false
-	_panning = false
+	_mouse_button = MOUSE_BUTTON_NONE
+	if _dragging:
+		board.mouse_default_cursor_shape = CURSOR_ARROW
 	_dragging = false
 
 func _target(point: Vector2, dragging := false) -> void:
@@ -850,8 +878,9 @@ func _touch_board(event: InputEvent) -> void:
 	if not accepting_input or shop.popup != null:
 		return
 	if event is InputEventMouseButton:
-		if (event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-				and Time.get_ticks_msec() - _last_touch_ms >= 500):
+		if (event.device != InputEvent.DEVICE_ID_EMULATION and _fingers.is_empty()
+				and not event.pressed and not event.canceled and event.button_index == MOUSE_BUTTON_LEFT
+				and Rect2(Vector2.ZERO, board.size).has_point(event.position)):
 			_target(event.position)
 		return
 	if event is InputEventScreenDrag:
@@ -859,7 +888,6 @@ func _touch_board(event: InputEvent) -> void:
 		return
 	if not event is InputEventScreenTouch:
 		return
-	_last_touch_ms = Time.get_ticks_msec()
 	if event.canceled:
 		_cancel_gesture()
 	elif event.pressed:
@@ -869,11 +897,20 @@ func _touch_board(event: InputEvent) -> void:
 		else:
 			_pinching = true
 		_fingers[event.index] = event.position
+		_begin_pinch()
 	elif _fingers.erase(event.index):
 		if not _pinching and (not _dragging or _drag_preview):
 			_target(event.position, _dragging)
 		if _fingers.is_empty():
 			_cancel_gesture()
+		else:
+			_begin_pinch()
+
+func _begin_pinch() -> void:
+	if _fingers.size() == 2:
+		var points := _fingers.values()
+		_pinch_span = maxf(points[0].distance_to(points[1]), 1.0)
+		_pinch_zoom = board.zoom
 
 func _drag(index: int, point: Vector2) -> void:
 	if not _fingers.has(index):
@@ -884,7 +921,7 @@ func _drag(index: int, point: Vector2) -> void:
 		if _fingers.size() == 2:
 			var indices := _fingers.keys()
 			var other := _fingers[indices[1] if indices[0] == index else indices[0]]
-			var factor := point.distance_to(other) / maxf(previous.distance_to(other), 1.0)
+			var factor := _pinch_zoom * point.distance_to(other) / (_pinch_span * board.zoom)
 			_navigate((previous + other) / 2, factor, (point - previous) / 2)
 		return
 	if not _dragging and _origin.distance_to(point) < 8:

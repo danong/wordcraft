@@ -15,7 +15,7 @@ const Feedback := preload("res://src/combat_feedback.gd")
 const CoverageLayer := preload("res://src/coverage_layer.gd")
 var tutorial_lesson := -1
 var zoom := 1.0
-var pan := Vector2.ZERO
+var map_rect := Rect2()
 var _coverage: Dictionary[Color, CoverageLayer] = {}
 var _track_level: Level
 var _tracks: Array[PackedVector2Array] = []
@@ -37,12 +37,23 @@ var _core_flash := 0.0
 var reduced_motion := false
 var _board_size := Vector2.ZERO
 var _display_scale := 1.0
+var _text_density := 1.0
 
 func navigate(anchor: Vector2, factor: float, shift: Vector2) -> void:
 	var previous := zoom
 	zoom = clampf(previous * factor, 1.0, 2.5)
-	pan = anchor + shift - (anchor - pan) * (zoom / previous)
-	pan = pan.clamp(custom_minimum_size * (1.0 - zoom), Vector2.ZERO)
+	if zoom < 1.01:
+		zoom = 1.0
+	elif zoom > 2.48:
+		zoom = 2.5
+	_frame(anchor + shift - (anchor - map_rect.position) * (zoom / previous))
+
+func _frame(origin: Vector2) -> void:
+	var extent := _board_size * _display_scale * zoom
+	var slack := size - extent
+	# Keep the anchor stable up to the original paper margins on each axis.
+	var margin := ((size - _board_size * _display_scale) / 2).max(Vector2.ZERO)
+	map_rect = Rect2(origin.clamp(slack - margin, margin), extent)
 	queue_redraw()
 
 func _init() -> void:
@@ -66,18 +77,19 @@ func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 	queue_redraw()
 
 func fit(board_dimensions: Vector2i, available: Vector2) -> void:
+	var focus := (size / 2 - map_rect.position) / (_display_scale * zoom)
 	_board_size = Vector2(board_dimensions) * CELL
-	_display_scale = minf(1.36, minf(available.x / _board_size.x, available.y / _board_size.y))
-	custom_minimum_size = _board_size * _display_scale
-	navigate(Vector2.ZERO, 1.0, Vector2.ZERO)
+	size = available.max(Vector2.ONE)
+	_display_scale = minf(1.36, minf(size.x / _board_size.x, size.y / _board_size.y))
+	_frame(size / 2 - focus * _display_scale * zoom)
 
 func cell_at(point: Vector2) -> Vector2i:
-	if not Rect2(Vector2.ZERO, _board_size * _display_scale).has_point(point):
+	if not Rect2(Vector2.ZERO, size).has_point(point) or not map_rect.has_point(point):
 		return Vector2i(-1, -1)
-	return Vector2i(((point - pan) / (_display_scale * zoom * CELL)).floor())
+	return Vector2i(((point - map_rect.position) / (_display_scale * zoom * CELL)).floor())
 
 func cell_center(cell: Vector2) -> Vector2:
-	return pan + _center(cell) * _display_scale * zoom
+	return map_rect.position + _center(cell) * _display_scale * zoom
 
 func _center(cell: Vector2) -> Vector2:
 	return (cell + Vector2(0.5, 0.5)) * CELL
@@ -85,7 +97,11 @@ func _center(cell: Vector2) -> Vector2:
 func _draw() -> void:
 	if _session == null:
 		return
-	draw_set_transform(pan, 0.0, Vector2.ONE * _display_scale * zoom)
+	var scale_factor := _display_scale * zoom
+	# Bound font atlas variants during continuous pinch gestures.
+	var pixels := get_screen_transform().get_scale().x * scale_factor
+	_text_density = maxf(1.0, ceilf(pixels * 2) / 2)
+	draw_set_transform(map_rect.position, 0.0, Vector2.ONE * scale_factor)
 	if tutorial_lesson == 0:
 		for y in _session.level.size.y:
 			for x in _session.level.size.x:
@@ -136,9 +152,9 @@ func _print_tile(progress: float) -> void:
 func _draw_grid() -> void:
 	var ruling := Color(Palette.RULE, 0.19 if _session.can_build() else 0.11)
 	for x in _session.level.size.x + 1:
-		draw_line(Vector2(x * CELL, 0), Vector2(x * CELL, _board_size.y), ruling)
+		draw_line(Vector2(x * CELL, 0), Vector2(x * CELL, _board_size.y), ruling, -1.0)
 	for y in _session.level.size.y + 1:
-		draw_line(Vector2(0, y * CELL), Vector2(_board_size.x, y * CELL), ruling)
+		draw_line(Vector2(0, y * CELL), Vector2(_board_size.x, y * CELL), ruling, -1.0)
 	for y: int in range(1, _session.level.size.y):
 		for x: int in range(1, _session.level.size.x):
 			draw_rect(Rect2(Vector2(x, y) * CELL - Vector2.ONE, Vector2(2, 2)), Color(Palette.TRACK, 0.35))
@@ -198,8 +214,13 @@ func _draw_tracks() -> void:
 		Color(Palette.BURN, 0.13) if active else Color(Palette.WORD, 0.09))
 	var ink := Palette.INK if active else Palette.MUTED
 	ink = ink.lerp(Palette.ACCENT, feedback.clear_time * 2 if not reduced_motion else 0.0)
+	# Draw the pen stroke in viewport units so its antialias fringe stays narrow.
+	var magnification := _display_scale * zoom
+	draw_set_transform(map_rect.position)
+	var transform := Transform2D.IDENTITY.scaled(Vector2.ONE * magnification)
 	for track in _tracks:
-		draw_polyline(track, ink, 1.8, true)
+		draw_polyline(transform * track, ink, 1.8 * magnification, true)
+	draw_set_transform(map_rect.position, 0.0, Vector2.ONE * magnification)
 	var visited_edges: Dictionary = {}
 	var incoming: Dictionary[Vector2, int] = {}
 	var outgoing: Dictionary[Vector2, int] = {}
@@ -370,8 +391,10 @@ func _draw_tower(tower: TowerInstance) -> void:
 	draw_rect(Rect2(tile.position + Vector2(1, 2), tile.size).grow(1), Color(Palette.INK, 0.15))
 	draw_rect(tile.grow_individual(0, 0, 0, 2), Palette.LINE.darkened(0.19))
 	draw_rect(tile, Palette.SURFACE.lerp(tint, 0.065))
-	draw_rect(tile, Color(tint, 0.78), false)
-	draw_rect(tile.grow(-2), Color(tint, 0.19), false)
+	var pixel := 1.0 / (get_screen_transform().get_scale().x * _display_scale * zoom)
+	var stroke := maxf(pixel, snappedf(1.0, pixel))
+	draw_rect(tile, Color(tint, 0.78), false, stroke)
+	draw_rect(tile.grow(-2), Color(tint, 0.19), false, stroke)
 	draw_line(tile.position + Vector2.ONE, tile.position + Vector2(33, 1), Color.WHITE)
 	draw_line(tile.position, tile.position + Vector2(0, tile.size.y), Color(tint, 0.34), 1.5)
 	if tower.cell == _stamp_cell and _spread < 1 and not reduced_motion:
@@ -394,7 +417,8 @@ func _draw_tower(tower: TowerInstance) -> void:
 		Palette.bleed(self, spot, 16 + 10 * (1 - strength), Color(tint, strength * 0.28))
 	if tutorial_lesson == 3:
 		draw_rect(Rect2(initial - Vector2(13, 9), Vector2(26, 18)), Color(Palette.GOLD, 0.4))
-	_glyph(initial + Vector2(0.6, 0.8), definition.entry.word.left(1), 27, Color(tint, 0.22))
+	_glyph(initial + Vector2(0.6, 0.8) * minf(pixel, 1.0),
+		definition.entry.word.left(1), 27, Color(tint, 0.22))
 	_glyph(initial, definition.entry.word.left(1), 27, tint)
 	if definition.elemental_rules:
 		var behavior := tower.effective_configuration.behaviors[0].behavior
@@ -410,7 +434,8 @@ func _draw_tower(tower: TowerInstance) -> void:
 		label_size -= 1
 	var width := FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
 	var label_tint := Palette.INK
-	draw_string(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 24), tower_word, HORIZONTAL_ALIGNMENT_LEFT, CELL - 4.0, label_size, label_tint)
+	_text(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 24),
+		tower_word, label_size, label_tint, CELL - 4.0)
 	if tower.upgrades.count(null) < tower.upgrades.size():
 		for index in tower.upgrades.size():
 			var tab := Rect2(spot + Vector2(index * 10 - 13, 11), Vector2(6, 3))
@@ -554,8 +579,13 @@ func _glyph(spot: Vector2, symbol: String, font_size: int, tint: Color) -> void:
 	var face := Palette.DISPLAY if font_size == 27 else FONT
 	var baseline := (face.get_ascent(font_size) - face.get_descent(font_size)) * 0.5
 	var width := face.get_string_size(symbol, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	draw_string(face, spot + Vector2(-width * 0.5, baseline), symbol,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, tint)
+	_text(face, spot + Vector2(-width * 0.5, baseline), symbol, font_size, tint)
+
+func _text(face: Font, point: Vector2, value: String, font_size: int, tint: Color,
+		width := -1.0) -> void:
+	draw_string(face, point, value, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, tint,
+		TextServer.JUSTIFICATION_WORD_BOUND | TextServer.JUSTIFICATION_KASHIDA,
+		TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, _text_density)
 
 func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:
 	draw_arc(spot, radius, 0, TAU, 144, Color(tint, 0.46), 1.2, true)

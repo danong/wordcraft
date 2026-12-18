@@ -11,7 +11,7 @@ A fresh profile offers the three-wave HEY tutorial after the logo. Replay from S
 
 ## Map controls
 
-Use the touch browser scenario in portrait and landscape to check preview and confirmation. Zoom and pan are local to the board. The elemental phone fixture checks cancellation and Fit.
+Use the touch browser scenario in portrait and landscape to check preview and confirmation. Zoom and pan are local to the board. Desktop click commits on release, and left or middle drag pans. The scene fixture checks camera bounds, anchor retention and Fit. The elemental phone fixture checks cancellation and Fit.
 
 ## Illustration review
 

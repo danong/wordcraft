@@ -446,6 +446,18 @@ func _check_alternate_level() -> void:
 	_check(game.board.position.y >= 0 and game.board.position.y + game.board.size.y <= game.board.get_parent().size.y,
 		"The tall alternate board fits between the header and rack")
 	var center := game.board.cell_center(Vector2(2, 5))
+	var fitted := game.board.map_rect
+	_check(fitted.size.x < game.board.size.x and game.board.cell_at(Vector2.ONE).x < 0,
+		"Paper margins are available for zoom but are not playable cells")
+	game._navigate(center, 1.5)
+	_check(game.board.cell_center(Vector2(2, 5)).is_equal_approx(center)
+		and game.board.map_rect.position.x < fitted.position.x, "Wheel zoom uses the margin around its anchor")
+	game._navigate(center, 10, Vector2(9000, -9000))
+	_check(game.board.zoom == 2.5 and game.board.map_rect.encloses(fitted.grow(-1)),
+		"Pan and zoom stay bounded")
+	game._fit.pressed.emit()
+	_check(game.board.map_rect.is_equal_approx(fitted) and not game._fit.visible,
+		"Fit restores the original framing")
 	_check(game.board.cell_at(center) == Vector2i(2, 5), "Scaled board cell centers convert back to their coordinates")
 	_check(game.board.cell_at(Vector2(-1, 20)) == Vector2i(-1, -1)
 		and game.board.cell_at(game.board.size + Vector2.ONE) == Vector2i(-1, -1), "Board conversion rejects points outside scaled bounds")
