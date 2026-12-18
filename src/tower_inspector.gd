@@ -9,6 +9,7 @@ const BoardWords := preload("res://src/board_words.gd")
 const Palette := preload("res://src/ui_theme.gd")
 
 var mastered := false
+var highlight_score := false
 var _italic := FontVariation.new()
 var _scroll: ScrollContainer
 var _tower: VBoxContainer
@@ -140,7 +141,10 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 	var tint := Palette.tower_color(_definition) if configuration != null else Palette.INK
 	var title := _label(header, _definition.entry.word, 27, tint)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(header, "%d pts" % _definition.entry.score, 14, Palette.MUTED)
+	var score := _label(header, "%d pts" % _definition.entry.score, 14, Palette.MUTED)
+	if highlight_score:
+		score.add_theme_color_override("font_color", Palette.INK)
+		score.add_theme_stylebox_override("normal", Palette.wash(0.4))
 	if _definition.elemental_rules != null:
 		var gloss: String = GameSession.ElementRules.definitions.get(_definition.entry.word, "")
 		if not gloss.is_empty():

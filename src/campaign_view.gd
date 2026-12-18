@@ -379,10 +379,9 @@ func _ready() -> void:
 	resized.connect(fit_board)
 	center_page.call()
 	if session.is_tutorial:
-		PaperNote.mark(rack_view.rack_title, func() -> bool: return _tutorial_lesson == 0)
-		PaperNote.mark(inspector, func() -> bool: return _tutorial_lesson == 1)
-		for target in [rack_view.sell_slot, coin_label, wave_button]:
-			PaperNote.mark(target, func() -> bool: return _tutorial_lesson == 2)
+		PaperNote.underline(rack_view.rack_title, func() -> bool: return _tutorial_lesson == 0, "Rack")
+		PaperNote.pointer(publish_button, func() -> bool: return _tutorial_lesson == 2)
+		PaperNote.underline(coin_label, func() -> bool: return _tutorial_lesson == 2)
 	_refresh()
 	if not session.corpus_ready:
 		note.text = "The playable corpus failed to load."
@@ -596,7 +595,8 @@ func _refresh_tutorial() -> void:
 		return
 	_tutorial_lesson = lesson
 	board.tutorial_lesson = lesson
-	for target in [rack_view.rack_title, inspector, rack_view.sell_slot, coin_label, wave_button]:
+	inspector.highlight_score = lesson == 1
+	for target in [rack_view.rack_title, publish_button, coin_label]:
 		target.queue_redraw()
 	if _tutorial_note != null:
 		page.remove_child(_tutorial_note)
@@ -607,7 +607,7 @@ func _refresh_tutorial() -> void:
 		_tutorial_note = paper
 		page.add_child(paper)
 		paper.size_flags_horizontal = [
-			SIZE_SHRINK_CENTER, SIZE_SHRINK_END, SIZE_SHRINK_BEGIN, SIZE_SHRINK_CENTER][lesson]
+			SIZE_SHRINK_BEGIN, SIZE_SHRINK_END, SIZE_SHRINK_END, SIZE_SHRINK_CENTER][lesson]
 		page.move_child(paper, 3 if lesson == 0 or (lesson == 1 and UI.phone) else 2)
 		paper.reveal()
 		if lesson == 3:

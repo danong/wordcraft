@@ -324,7 +324,7 @@ func _show_menu() -> void:
 		var target := chapters[[3, 0, 2][profile.tutorial_menu - 1]] as Button
 		menu.add_child(paper)
 		menu.move_child(paper, target.get_index() + 1)
-		PaperNote.mark(target, func() -> bool: return true)
+		PaperNote.pointer(target, func() -> bool: return true)
 		paper.action("Dismiss", func() -> void:
 			profile.tutorial_menu += 1
 			_save_tutorial_choice(profile.tutorial_choice)

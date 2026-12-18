@@ -104,7 +104,7 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	_validate(_entry.text)
 	if tutorial:
 		_options(opening, [previous], previous)
-		PaperNote.mark(_begin, func() -> bool: return true)
+		_begin.add_theme_font_size_override("font_size", 20)
 	_begin.grab_focus()
 
 func popup_visible() -> bool:
