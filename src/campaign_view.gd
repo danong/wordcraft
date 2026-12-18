@@ -64,7 +64,8 @@ const TRAY_GAP := 24
 
 var _tutorial_note: PanelContainer
 var _tutorial_lesson := -1
-var _column_width: float
+var _card_left := false
+var _draft_hidden := false
 
 var _card := VBoxContainer.new()
 var _stamp_area := Control.new()
@@ -85,29 +86,8 @@ var _pinch_span := 0.0
 var _pinch_zoom := 1.0
 
 func _draw() -> void:
-	if not board or not board.is_inside_tree():
-		return
-	var bounds := board.map_rect
-	bounds.position += board.global_position - global_position
-	var step := bounds.size.x / session.level.size.x
-	if step <= 0:
-		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#faf7ed"))
-	var interior := bounds.grow(1)
-	var y := fposmod(bounds.position.y, step)
-	while y < size.y:
-		var x := fposmod(bounds.position.x, step)
-		while x < size.x:
-			if not interior.has_point(Vector2(x, y)):
-				draw_rect(Rect2(x, y, 2, 2), Color(UI.GRID, 0.25))
-			x += step
-		y += step
-	if board.zoom > 1.0:
-		return
-	for corner: Vector2 in [bounds.position, bounds.end, Vector2(bounds.end.x, bounds.position.y), Vector2(bounds.position.x, bounds.end.y)]:
-		var direction := (bounds.get_center() - corner).sign()
-		draw_line(corner, corner + Vector2(direction.x * 16, 0), UI.TRACK, 2)
-		draw_line(corner, corner + Vector2(0, direction.y * 16), UI.TRACK, 2)
+	if board and board.is_inside_tree():
+		board.draw_paper(self)
 
 func _discovered(word: String) -> void:
 	if is_instance_valid(_discovery):
@@ -143,6 +123,9 @@ func _next_stamp() -> void:
 func _show_card(active: bool) -> void:
 	if _card_open == active:
 		return
+	if active and not UI.phone:
+		_card_left = false
+		_choose_card_side(selected.cell if selected != null else hovered)
 	_card_open = active
 	if _slide:
 		_slide.kill()
@@ -153,12 +136,27 @@ func _show_card(active: bool) -> void:
 	_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_slide.tween_method(_set_slide, _slide_progress, target, 0.22)
 
+func _choose_card_side(cell: Vector2i) -> void:
+	if cell.x < 0:
+		return
+	var x := board.cell_center(cell).x
+	var half_cell := board.map_rect.size.x / session.level.size.x / 2
+	var clearance := TowerInspector.CARD_WIDTH + 10 + half_cell
+	if (_card_left and x < clearance) or (not _card_left and board.size.x - x < clearance):
+		_card_left = not _card_left
+	_set_slide(_slide_progress)
+
 func _set_slide(progress: float) -> void:
 	_slide_progress = progress
 	_card.visible = progress < 1.0
 	if UI.phone:
 		return
-	_card.position.x = lerpf(size.x - page.position.x - 28 - _column_width, size.x + 12, progress)
+	var edge := board.position.x
+	if not _card_left:
+		edge += board.size.x - _card.size.x
+	var travel := _card.size.x + 44
+	_card.position.x = edge + progress * (-travel if _card_left else travel)
+	_stamp_area.position.x = edge if _card_left else edge + _card.size.x - _stamp_area.size.x
 
 func _ready() -> void:
 	page = VBoxContainer.new()
@@ -251,9 +249,9 @@ func _ready() -> void:
 	rack_view.unavailable_letter.connect(_unavailable_letter)
 	rack_view.expansion_requested.connect(_expand_rack)
 	rack_view.wildcard_requested.connect(shop.letters.bind(false))
+	_card.mouse_filter = MOUSE_FILTER_STOP
 	if UI.phone:
 		add_child(_card)
-		_card.mouse_filter = MOUSE_FILTER_STOP
 		var bar := HBoxContainer.new()
 		_card.add_child(bar)
 		UI.button(bar, "Close", _dismiss)
@@ -270,10 +268,12 @@ func _ready() -> void:
 		board.gui_input.connect(_touch_board)
 	else:
 		body.add_child(_card)
+		board.pan_clearance = TowerInspector.CARD_WIDTH + 20
 	_card.visible = false
 	_card.draw.connect(_draw_card.bind(_card))
 	UI.head_rule(_card, 10, UI.ACCENT)
 	inspector = TowerInspector.new()
+	inspector.close_requested.connect(_dismiss)
 	inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card.add_child(inspector)
 	_stamp_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -340,30 +340,28 @@ func _ready() -> void:
 	var fit_card := func() -> void:
 		if body.size.y < 40:
 			return
-		_card.size = Vector2(_column_width, minf(inspector.content_height(), minf(body.size.y - 32, 410)))
-		_card.position.y = clampf(board.position.y, 16, maxf(16, body.size.y - _card.size.y - 72))
-		_stamp_area.position = Vector2(size.x - page.position.x - 150, _card.position.y + _card.size.y + 26)
+		_card.size = Vector2(TowerInspector.CARD_WIDTH,
+			minf(inspector.content_height(), minf(body.size.y - 32, 410)))
+		_card.position.y = 16
+		_stamp_area.position.y = minf(body.size.y - 56, _card.position.y + _card.size.y + 26)
+		_set_slide(_slide_progress)
 	if not UI.phone:
 		inspector.content_changed.connect(fit_card)
 	var fit_board := func() -> void:
 		if body.size.y < 40:
 			return
 		if not UI.phone:
-			_column_width = maxf(roundf(page.size.x * 0.30), actions.get_combined_minimum_size().x)
-			sidebar.custom_minimum_size.x = _column_width
+			sidebar.custom_minimum_size.x = maxf(roundf(page.size.x * 0.30),
+				actions.get_combined_minimum_size().x)
 		var extra := maxf(0, page.position.x - 28)
-		var available := Vector2(page.size.x + 2 * extra - _column_width - 2 * TRAY_GAP - 4,
-			body.size.y - 32)
+		var available := Vector2(size.x - 56, body.size.y - 32)
 		board.position = Vector2(-extra, 16)
 		if UI.phone:
 			available = body.size - Vector2(16, 24)
 			board.position = Vector2(8, 12)
 		board.fit(session.level.size, available)
-		if UI.phone:
-			queue_redraw()
-			return
-		fit_card.call()
-		_set_slide(_slide_progress)
+		if not UI.phone:
+			fit_card.call()
 		queue_redraw()
 	body.resized.connect(fit_board)
 	board.fit(session.level.size, Vector2(700, 575))
@@ -488,7 +486,7 @@ func _start_wave() -> void:
 	board.feedback.reset()
 	print("WORDCRAFT_WAVE ", combat.wave)
 	note.text = ""
-	_refresh()
+	_dismiss()
 
 func _toggle_speed() -> void:
 	if not accepting_input:
@@ -552,6 +550,7 @@ func _expand_rack() -> void:
 	_refresh()
 
 func _composition_changed() -> void:
+	_draft_hidden = false
 	upgrade_slot = -1
 	note.text = ""
 	_refresh()
@@ -679,7 +678,8 @@ func _update_hover() -> void:
 	var upgrade_word := candidate if showing != null and session.can_build() else ""
 	var slot_actions := showing != null and showing == selected
 	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""
-	_show_card(definition != null and (not UI.phone or selected != null or placement != null))
+	var show_draft := placement != null if UI.phone else not candidate.is_empty() and not _draft_hidden
+	_show_card(definition != null and (selected != null or show_draft))
 	if UI.phone:
 		_confirm.visible = placement != null
 		_stamp_area.visible = not _confirm.visible
@@ -790,6 +790,9 @@ func _update_board() -> void:
 	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words,
 			preview_upgrade, core_flash, preview_ink)
 
+func _over_card() -> bool:
+	return _card.visible and _card.get_global_rect().grow(10).has_point(get_global_mouse_position())
+
 func _input(event: InputEvent) -> void:
 	if shop.popup != null and accepting_input and event is InputEventKey:
 		shop.select_key(event)
@@ -805,15 +808,15 @@ func _input(event: InputEvent) -> void:
 			rack_view.compose(event)
 	elif event is InputEventMouseButton and not UI.phone:
 		var point := board.get_local_mouse_position()
-		var inside := Rect2(Vector2.ZERO, board.size).has_point(point)
+		var inside := Rect2(Vector2.ZERO, board.size).has_point(point) and not _over_card()
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
 			if event.pressed and inside and _mouse_button == MOUSE_BUTTON_NONE:
 				_mouse_button = event.button_index
 				_origin = point
 			elif not event.pressed and event.button_index == _mouse_button:
-				var click := not _dragging and _origin.distance_to(point) < 5
+				var click := inside and not _dragging and _origin.distance_to(point) < 5
 				_cancel_gesture()
-				hovered = board.cell_at(point)
+				hovered = board.cell_at(point) if inside else Vector2i(-1, -1)
 				_update_hover()
 				if click and not event.canceled and event.button_index == MOUSE_BUTTON_LEFT:
 					_board_click(board.cell_at(point))
@@ -836,7 +839,7 @@ func _input(event: InputEvent) -> void:
 				board.mouse_default_cursor_shape = CURSOR_DRAG
 			_navigate(Vector2.ZERO, 1.0, shift)
 			return
-		var next_cell := board.cell_at(board.get_local_mouse_position())
+		var next_cell := Vector2i(-1, -1) if _over_card() else board.cell_at(board.get_local_mouse_position())
 		if next_cell != hovered:
 			hovered = next_cell
 			upgrade_slot = -1
@@ -847,6 +850,7 @@ func _notification(what: int) -> void:
 		_cancel_gesture()
 
 func _dismiss() -> void:
+	_draft_hidden = not rack_view.candidate.is_empty()
 	hovered = Vector2i(-1, -1)
 	selected = null
 	upgrade_slot = -1
@@ -857,7 +861,7 @@ func _navigate(anchor: Vector2, factor: float, shift := Vector2.ZERO) -> void:
 	_fit.visible = board.zoom > 1.0
 	queue_redraw()
 	if not UI.phone and not _dragging:
-		hovered = board.cell_at(board.get_local_mouse_position())
+		hovered = Vector2i(-1, -1) if _over_card() else board.cell_at(board.get_local_mouse_position())
 		_update_hover()
 
 func _cancel_gesture() -> void:
@@ -956,6 +960,7 @@ func _board_click(cell: Vector2i) -> void:
 		return
 	var tower := session.tower_at(cell)
 	if tower != null:
+		_draft_hidden = false
 		selected = tower
 		upgrade_slot = -1
 		note.text = ""
@@ -989,4 +994,6 @@ func _board_click(cell: Vector2i) -> void:
 		selected = null
 		upgrade_slot = -1
 		note.text = ""
+	if _card_open and selected != null and not UI.phone:
+		_choose_card_side(selected.cell)
 	_refresh()

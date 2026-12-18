@@ -453,8 +453,8 @@ func _check_alternate_level() -> void:
 	_check(game.board.cell_center(Vector2(2, 5)).is_equal_approx(center)
 		and game.board.map_rect.position.x < fitted.position.x, "Wheel zoom uses the margin around its anchor")
 	game._navigate(center, 10, Vector2(9000, -9000))
-	_check(game.board.zoom == 2.5 and game.board.map_rect.encloses(fitted.grow(-1)),
-		"Pan and zoom stay bounded")
+	_check(game.board.zoom == 2.5 and is_equal_approx(game.board.map_rect.position.x,
+		maxf(fitted.position.x, game.board.pan_clearance)), "Pan can clear the card at maximum zoom")
 	game._fit.pressed.emit()
 	_check(game.board.map_rect.is_equal_approx(fitted) and not game._fit.visible,
 		"Fit restores the original framing")
@@ -468,6 +468,9 @@ func _check_alternate_level() -> void:
 	await process_frame
 	_check(game._card.size.y == game.inspector.content_height() and game._card.size.y < 410,
 		"A short draft fits its reference card without reserving the maximum height")
+	(game.inspector._heading.get_child(-1) as Button).pressed.emit()
+	game._update_hover()
+	_check(not game._card_open and game.board.map_rect == fitted, "Dismissal preserves framing")
 	game._board_click(Vector2i(8, 0))
 	_check(game.session.towers.is_empty() and game.rack_view.candidate == "TEA",
 		"Clicks outside alternate board bounds cannot place towers or spend the draft")
@@ -830,7 +833,7 @@ func _slot_button(game: CampaignView, index: int) -> Button:
 
 func _inspector_text(game: CampaignView) -> String:
 	var lines := PackedStringArray()
-	for label: Label in game.inspector._tower.find_children("*", "Label", true, false):
+	for label: Label in game.inspector.find_children("*", "Label", true, false):
 		if label.visible:
 			lines.append(label.text)
 	return "\n".join(lines)
@@ -843,7 +846,7 @@ func _label_color(game: CampaignView, caption: String) -> Color:
 	return label.get_theme_color("font_color") if label != null else Color.TRANSPARENT
 
 func _stat_label(game: CampaignView, caption: String) -> Label:
-	for child: Node in game.inspector._tower.find_children("*", "Label", true, false):
+	for child: Node in game.inspector.find_children("*", "Label", true, false):
 		if child is Label and child.text.strip_edges() == caption:
 			return child
 	return null

@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+signal close_requested
 signal content_changed
 signal slot_previewed(slot: int)
 signal slot_exited(slot: int)
@@ -7,10 +8,12 @@ signal slot_chosen(slot: int)
 
 const BoardWords := preload("res://src/board_words.gd")
 const Palette := preload("res://src/ui_theme.gd")
+const CARD_WIDTH := 320.0
 
 var mastered := false
 var highlight_score := false
 var _italic := FontVariation.new()
+var _heading := HBoxContainer.new()
 var _scroll: ScrollContainer
 var _tower: VBoxContainer
 var _slots: HBoxContainer
@@ -32,6 +35,7 @@ func _ready() -> void:
 	_italic.base_font = Palette.BOOK
 	_italic.variation_transform = Transform2D(Vector2.RIGHT, Vector2(-0.2, 1), Vector2.ZERO)
 	add_theme_constant_override("separation", 8)
+	add_child(_heading)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -128,6 +132,10 @@ func highlight_upgrade(without: TowerConfiguration) -> void:
 		_render(_current, without, true)
 
 func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, attribution: bool) -> void:
+	for child in _heading.get_children():
+		_heading.remove_child(child)
+		child.queue_free()
+	_heading.visible = _definition != null and not Palette.phone
 	for child in _tower.get_children():
 		_tower.remove_child(child)
 		child.queue_free()
@@ -136,8 +144,10 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 	if _definition == null:
 		_label(_tower, "Select a tower or compose a word.", 15, Palette.MUTED)
 		return
-	var header := HBoxContainer.new()
-	_tower.add_child(header)
+	var header := _heading
+	if Palette.phone:
+		header = HBoxContainer.new()
+		_tower.add_child(header)
 	var tint := Palette.tower_color(_definition) if configuration != null else Palette.INK
 	var title := _label(header, _definition.entry.word, 27, tint)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -145,6 +155,15 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 	if highlight_score:
 		score.add_theme_color_override("font_color", Palette.INK)
 		score.add_theme_stylebox_override("normal", Palette.wash(0.4))
+	if not Palette.phone:
+		var close := Palette.button(header, "×", close_requested.emit)
+		close.tooltip_text = "Close"
+		close.custom_minimum_size.x = 32
+		close.add_theme_font_size_override("font_size", 20)
+		var available := CARD_WIDTH - score.get_combined_minimum_size().x - 48
+		var width := title.get_combined_minimum_size().x
+		if width > available:
+			title.add_theme_font_size_override("font_size", floori(27 * available / width))
 	if _definition.elemental_rules != null:
 		var gloss: String = GameSession.ElementRules.definitions.get(_definition.entry.word, "")
 		if not gloss.is_empty():

@@ -16,6 +16,7 @@ const CoverageLayer := preload("res://src/coverage_layer.gd")
 var tutorial_lesson := -1
 var zoom := 1.0
 var map_rect := Rect2()
+var pan_clearance := 0.0
 var _coverage: Dictionary[Color, CoverageLayer] = {}
 var _track_level: Level
 var _tracks: Array[PackedVector2Array] = []
@@ -51,8 +52,9 @@ func navigate(anchor: Vector2, factor: float, shift: Vector2) -> void:
 func _frame(origin: Vector2) -> void:
 	var extent := _board_size * _display_scale * zoom
 	var slack := size - extent
-	# Keep the anchor stable up to the original paper margins on each axis.
+	# At Fit the margins center the grid. Zooming lets either edge clear the card.
 	var margin := ((size - _board_size * _display_scale) / 2).max(Vector2.ZERO)
+	margin.x = maxf(margin.x, pan_clearance * smoothstep(1.0, 1.5, zoom))
 	map_rect = Rect2(origin.clamp(slack - margin, margin), extent)
 	queue_redraw()
 
@@ -80,7 +82,7 @@ func fit(board_dimensions: Vector2i, available: Vector2) -> void:
 	var focus := (size / 2 - map_rect.position) / (_display_scale * zoom)
 	_board_size = Vector2(board_dimensions) * CELL
 	size = available.max(Vector2.ONE)
-	_display_scale = minf(1.36, minf(size.x / _board_size.x, size.y / _board_size.y))
+	_display_scale = minf(size.x / _board_size.x, size.y / _board_size.y)
 	_frame(size / 2 - focus * _display_scale * zoom)
 
 func cell_at(point: Vector2) -> Vector2i:
@@ -93,6 +95,29 @@ func cell_center(cell: Vector2) -> Vector2:
 
 func _center(cell: Vector2) -> Vector2:
 	return (cell + Vector2(0.5, 0.5)) * CELL
+
+func draw_paper(canvas: Control) -> void:
+	var bounds := map_rect
+	bounds.position += global_position - canvas.global_position
+	var step := _display_scale * zoom * CELL
+	if step <= 0:
+		return
+	canvas.draw_rect(Rect2(Vector2.ZERO, canvas.size), Color("#faf7ed"))
+	var interior := bounds.grow(1)
+	var y := fposmod(bounds.position.y, step)
+	while y < canvas.size.y:
+		var x := fposmod(bounds.position.x, step)
+		while x < canvas.size.x:
+			if not interior.has_point(Vector2(x, y)):
+				canvas.draw_rect(Rect2(x, y, 2, 2), Color(Palette.GRID, 0.25))
+			x += step
+		y += step
+	if zoom > 1.0:
+		return
+	for corner: Vector2 in [bounds.position, bounds.end, Vector2(bounds.end.x, bounds.position.y), Vector2(bounds.position.x, bounds.end.y)]:
+		var direction := (bounds.get_center() - corner).sign()
+		canvas.draw_line(corner, corner + Vector2(direction.x * 16, 0), Palette.TRACK, 2)
+		canvas.draw_line(corner, corner + Vector2(0, direction.y * 16), Palette.TRACK, 2)
 
 func _draw() -> void:
 	if _session == null:
