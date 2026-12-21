@@ -39,7 +39,9 @@ void fragment() {
 		float phase = smoothstep(0.0, 1.0, spread + (pigment.a - 0.5 + a * 0.35) * spread * (1.0 - spread) * 3.0);
 		pigment = mix(old, pigment, phase);
 	}
-	float density = pigment.a;
-	float pooling = 0.55 + a * 0.31 + b * 0.29 + fiber * 0.17 + 0.12 * sin(12.0*b + 2.0*a);
-	COLOR = vec4(pigment.rgb, density * clamp(pooling, 0.14, 0.84) * 0.83);
+	// The CPU plate contains mixed color and pooled edges for each source.
+	// Displace it in world coordinates so the paper stays still while panning.
+	float eddy = cloud(p * 0.39 + warp * 0.34);
+	float granulation = 0.94 + a * 0.39 + eddy * 0.49 + fiber * 0.16;
+	COLOR = vec4(pigment.rgb, clamp(pigment.a * granulation, 0.0, 0.81));
 }

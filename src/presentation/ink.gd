@@ -43,8 +43,7 @@ const EFFECTS := [
 	"pull"
 ]
 const REACTIONS := preload("res://assets/ink/reactions.svg")
-const BODIES := preload("res://assets/ink/bodies.svg")
-const FACES := preload("res://assets/ink/faces.svg")
+const DROPS := preload("res://assets/drops.png")
 const EMBLEMS := preload("res://assets/ink/emblems.svg")
 const ELEMENTS := ["fire", "water", "ice", "nature", "earth", "lightning", "wind", "physical"]
 static var ids := PLATES.keys()
@@ -78,21 +77,33 @@ static func mark(c: CanvasItem, p: Vector2, r: float, key: String) -> void:
 		plate(c, EMBLEMS, i, p, r * 1.32)
 
 
-static func creature(
-	c: CanvasItem, p: Vector2, enemy: Combat.Enemy, moving: bool, pose := -1
-) -> void:
-	if pose < 0:
-		pose = int(enemy.progress * 5 + enemy.get_instance_id() % 2) % 2 if moving else 0
-	var idx := (2 if enemy.kind == "tank" else (1 if enemy.kind == "runner" else 0)) + pose * 3
+static func body_radius(kind: String) -> float:
+	match kind:
+		"runner": return 12.0
+		"tank": return 18.5
+		_: return 15.0
+
+
+static func creature(c: CanvasItem, p: Vector2, enemy: Combat.Enemy, angle: float) -> void:
+	# The plate supplies view-dependent highlights. Rotate the remaining fraction
+	# of a turn continuously so the nose follows the tangent between plates.
+	var frame := roundi(angle * 32.0 / TAU)
+	var turn := angle - frame * TAU / 32.0
+	var index := posmod(frame, 32)
+	var origin := Vector2(index % 8, floori(index / 8.0))
+	var radius := body_radius(enemy.kind)
+	var points := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]:
+		points.append(p + (corner - Vector2.ONE * 0.5).rotated(turn) * radius * 5.1)
+		uv.append((origin + corner) / Vector2(8, 4))
+	c.draw_colored_polygon(points, Color.WHITE, uv, DROPS)
 	var state := enemy.status.elemental
-	var tint := color("physical")
 	if state and state.element != "":
-		tint = tint.lerp(color(state.element), clampf(state.gauge * 0.65, 0.25, 0.92))
-	p.y += pose
-	plate(c, BODIES, idx, p, 16, tint)
-	plate(c, FACES, idx, p, 16)
-	if state and state.element != "":
-		mark(c, p + Vector2(14, 6), 5, state.element)
+		var center := p + Vector2(radius, 6)
+		var tint := color(state.element)
+		c.draw_arc(center, 6, -PI / 2, TAU * clampf(state.gauge, 0, 1) - PI / 2, 24, tint, 1.6)
+		mark(c, center, 5, state.element)
 	if enemy.status.freeze > 0:
 		reaction(c, p + Vector2(0, 4), 17, "freeze", 0.7)
 	if enemy.status.stun > 0:

@@ -5,6 +5,8 @@ Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local t
 
 ## Battlefield print
 
+The live battlefield uses a tilt-only view, rounded channels and one directional ink body in three sizes. Regenerate the paper and 32 headings with a graphical renderer using `godot --script scripts/bake_ink.gd`. Check a crowded wave at Fit and maximum zoom, especially one-cell bends, junctions and crossing words.
+
 Colored tower initials use two baked plates for ink and debossed relief. Regenerate with `godot --script scripts/bake_initials.gd` after changing the display face. Board words share a raised surface at crossings. Neutral scorch marks blocked terrain. Watercolor shows elemental affinity and friendly influence. Aura attacks send a transient ink ripple.
 
 ## Influence playtest

@@ -7,10 +7,34 @@ const TILE := LevelDefinition.Terrain
 var failures := 0
 
 func _initialize() -> void:
+	_check_lane_projection()
 	_check_tile_parameters()
 	_check_status_execution()
 	_check_prospective_resolution()
 	quit(1 if failures > 0 else 0)
+
+func _check_lane_projection() -> void:
+	const Lanes := preload("res://src/presentation/lanes.gd")
+	const Board := preload("res://src/board_view.gd")
+	var board := Board.new()
+	var level := Fixture.alternate_level()
+	board.fit(level.size, Vector2(800, 600))
+	var pitch := board.cell_center(Vector2.ONE) - board.cell_center(Vector2.ZERO)
+	_check(is_equal_approx(pitch.y, pitch.x * 0.8), "Fit projects the page without rotation")
+	for y in level.size.y:
+		for x in level.size.x:
+			var center := board.cell_center(Vector2(x, y))
+			_check(board.cell_at(center) == Vector2i(x, y), "Tilt preserves cell picking")
+	board.free()
+	var path := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2(2, 1)])
+	for step in [0.5, 1.5, 2.5]:
+		var a := Lanes.pose(path, step - 0.0001)
+		var b := Lanes.pose(path, step + 0.0001)
+		_check(a.origin.distance_to(b.origin) < 0.001 and a.x.dot(b.x) > 0.999,
+			"Adjacent turns meet at a common position and tangent")
+	var bend := Lanes.pose(path, 1.0)
+	_check(is_equal_approx(bend.origin.distance_to(Vector2(0.5, 0.5)), 0.5)
+		and bend.x.is_equal_approx(Vector2.ONE.normalized()), "The nose follows the lane arc")
 
 func _check_tile_parameters() -> void:
 	var definition := Fixture.attack_definition({

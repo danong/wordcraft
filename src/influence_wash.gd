@@ -7,7 +7,12 @@ const PIGMENTS := {
 	"wind": Color("17b8a5"), "earth": Color("b97539"), "nature": Color("49b93e"),
 	"lightning": Color("ffac00"),
 }
-const RESOLUTION := 12
+const EDGES := {
+	"fire": Color("ff970e"), "water": Color("1943bd"), "ice": Color("447dd6"),
+	"wind": Color("2e8abb"), "earth": Color("dca332"), "nature": Color("008975"),
+	"lightning": Color("f16323"),
+}
+const RESOLUTION := 18
 const MARGIN := 4
 var _sources: Dictionary[Vector2i, ElementalInfluence] = {}
 var _dimensions := Vector2i.ZERO
@@ -23,10 +28,9 @@ func _init() -> void:
 	material = _paint
 	hide()
 
-func frame(bounds: Rect2, pitch: float) -> void:
-	var padded := bounds.grow(MARGIN * pitch)
-	position = padded.position
-	size = padded.size
+func frame(bounds: Rect2, pitch: Vector2) -> void:
+	position = bounds.position - MARGIN * pitch
+	size = bounds.size + 2 * MARGIN * pitch
 
 func spread(progress: float) -> void:
 	if progress == _progress:
@@ -63,7 +67,7 @@ func update(towers: Array[TowerInstance], dimensions: Vector2i, progress: float)
 	for i in mixture.size():
 		var pigment := mixture[i]
 		if pigment.a > 0:
-			var density := 1.0 - exp(-pigment.a)
+			var density := 0.91 * (1.0 - exp(-pigment.a))
 			mix_map.set_pixel(i % extent.x, floori(i / float(extent.x)),
 				Color(pigment / pigment.a, density))
 	mix_map.fix_alpha_edges()
@@ -75,12 +79,16 @@ static func _deposit(mixture: PackedColorArray, width: int,
 	var reach := ink.radius if ink.radius > 0 else 0.25 + ink.affinity * 0.065
 	var radius := reach * RESOLUTION
 	var tint: Color = PIGMENTS[ink.element]
-	var amount := 0.12 + 0.105 * ink.affinity
+	var amount := 0.28 + 0.117 * ink.affinity
 	for y in range(floori(center.y - radius), ceili(center.y + radius)):
 		for x in range(floori(center.x - radius), ceili(center.x + radius)):
-			var d := Vector2(x + 0.5, y + 0.5).distance_to(center) / radius
+			var offset := (Vector2(x + 0.5, y + 0.5) - center) / radius
+			var d := offset.length()
 			if d >= 1.0:
 				continue
-			# Favor the nearest source so mixed washes retain their distinct centers.
-			var weight: float = 0.48 + 7.0 * pow(1.0 - d, 5) if ink.radius > 0 else 1.1
-			mixture[x + y * width] += tint * amount * weight * (1.0 - smoothstep(0.94, 1.0, d))
+			var pigment := tint.lerp(EDGES[ink.element], smoothstep(-0.7, 0.7, offset.x - offset.y * 0.5))
+			# A saturated center, translucent wash and two drying fronts.
+			var weight := 0.43 + 2.0 * pow(1.0 - d, 5)
+			weight += 0.48 * exp(-pow((d - 0.93) * 24.0, 2))
+			weight += 0.31 * exp(-pow((d - 0.71) * 19.0, 2))
+			mixture[x + y * width] += pigment * amount * weight * (1.0 - smoothstep(0.95, 1.0, d))

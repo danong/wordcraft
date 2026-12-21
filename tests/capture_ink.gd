@@ -22,7 +22,7 @@ func run() -> void:
 				enemy.kind = ["ordinary", "runner", "tank"][i % 3]
 				enemy.progress = i % 2
 				page.draw_set_transform(Vector2(110 + i * 180, 105), 0, Vector2.ONE * 5)
-				Ink.creature(page, Vector2.ZERO, enemy, true, i / 3)
+				Ink.creature(page, Vector2.ZERO, enemy, PI * floorf(i / 3.0))
 			page.draw_set_transform(Vector2.ZERO, 0)
 			for i in 12:
 				var key = Ink.PLATES.keys()[i]
@@ -78,5 +78,5 @@ func _samples(page: Control, t: float) -> void:
 		var enemy := Combat.Enemy.new()
 		enemy.kind = ["ordinary", "runner", "tank"][i % 3]
 		page.draw_set_transform(Vector2(110 + i * 112, 747), 0, Vector2.ONE * (1 + i / 3))
-		Ink.creature(page, Vector2.ZERO, enemy, true, int(t * 6) % 2)
+		Ink.creature(page, Vector2.ZERO, enemy, t * TAU)
 	page.draw_set_transform(Vector2.ZERO, 0)

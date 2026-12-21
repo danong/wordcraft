@@ -363,11 +363,11 @@ async function main() {
         const boardX = portrait ? width / 2 - 8 * unit : (width - 536 * unit) / 2;
         const boardY = portrait ? height / 2 - 203 * unit : height / 2 + 35 * unit;
         const step = Math.min((portrait ? 508 : width / unit - 556) / cols,
-          (portrait ? height / unit - 605 : 498) / rows) * unit;
+          (portrait ? height / unit - 605 : 498) / (rows * 0.8)) * unit;
         const from = gameLogs.length;
         const point = ([col, row]) => ({
           x: boardX + (col + 0.5 - cols / 2) * step,
-          y: boardY + (row + 0.5 - rows / 2) * step,
+          y: boardY + (row + 0.5 - rows / 2) * step * 0.8,
         });
         const touch = async (type, ...touchPoints) => {
           await send('Input.dispatchTouchEvent', { type, touchPoints });
@@ -471,9 +471,9 @@ async function main() {
 
       // Fit the map across the battlefield independently of the floating card.
       const mapWidth = width / scale - 56;
-      const cell = Math.min(mapWidth / 16, (540 + 2 * extraHeight) / 12);
+      const cell = Math.min(mapWidth / 16, (540 + 2 * extraHeight) / (12 * 0.8));
       const firstX = 560 - 8 * cell;
-      const mapCell = (x, y) => [firstX + (x + 0.5) * cell, 350 + (y - 5.5) * cell];
+      const mapCell = (x, y) => [firstX + (x + 0.5) * cell, 350 + (y - 5.5) * cell * 0.8];
       const enhanced = mapCell(11, 1); // FIRESTORMS places a reach tile at (11, 1).
       const placeIndex = gameLogs.length;
       await move(200, 100);
@@ -674,7 +674,7 @@ async function main() {
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;
         await typeText('stone');
-        await click(560 - 4.5 * (540 + 2 * extraHeight) / 12, 96 - extraHeight); // STONE cell (0, 0).
+        await click(560 - 4.5 * cell, 96 - extraHeight); // STONE cell (0, 0).
         await waitForLog('WORDCRAFT_PLACED STONE', stoneIndex);
         const completionIndex = gameLogs.length;
         for (let wave = 1; wave <= 5; wave++) {

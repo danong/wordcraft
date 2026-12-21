@@ -9,6 +9,10 @@ const Palette := preload("res://src/ui_theme.gd")
 const Level := preload("res://src/level_definition.gd")
 const FONT := Palette.FONT
 const CELL := 50.0
+# Orthographic projection, 37 degrees from overhead, no rotation.
+const TILT := Vector2(1.0, 0.8)
+const STOCK := preload("res://assets/stock.png")
+const Lanes := preload("res://src/presentation/lanes.gd")
 const INITIALS := preload("res://assets/initials.png")
 const Scorch := preload("res://src/scorched_paper.gd")
 const Press := preload("res://src/word_press.gd")
@@ -21,9 +25,7 @@ var zoom := 1.0
 var map_rect := Rect2()
 var pan_clearance := 0.0
 var _coverage: Dictionary[Color, CoverageLayer] = {}
-var _track_level: Level
-var _tracks: Array[PackedVector2Array] = []
-var _band: ImageTexture
+var _lanes := Lanes.new()
 var _fields: Dictionary[Color, CoverageLayer] = {}
 var _changes := {}
 var _wash := preload("res://src/influence_wash.gd").new()
@@ -56,16 +58,19 @@ func navigate(anchor: Vector2, factor: float, shift: Vector2) -> void:
 	_frame(anchor + shift - (anchor - map_rect.position) * (zoom / previous))
 
 func _frame(origin: Vector2) -> void:
-	var extent := _board_size * _display_scale * zoom
+	var extent := _board_size * TILT * _display_scale * zoom
 	var slack := size - extent
 	# At Fit the margins center the grid. Zooming lets either edge clear the card.
-	var margin := ((size - _board_size * _display_scale) / 2).max(Vector2.ZERO)
+	var margin := ((size - _board_size * TILT * _display_scale) / 2).max(Vector2.ZERO)
 	margin.x = maxf(margin.x, pan_clearance * smoothstep(1.0, 1.5, zoom))
 	map_rect = Rect2(origin.clamp(slack - margin, margin), extent)
-	_wash.frame(map_rect, CELL * _display_scale * zoom)
+	var pitch := TILT * CELL * _display_scale * zoom
+	_wash.frame(map_rect, pitch)
+	_lanes.position = map_rect.position
+	_lanes.size = extent
 	_press.position = map_rect.position
 	_press.size = extent
-	var padded := map_rect.grow(CELL * _display_scale * zoom)
+	var padded := Rect2(map_rect.position - pitch, extent + 2 * pitch)
 	_scorch.position = padded.position
 	_scorch.size = padded.size
 	queue_redraw()
@@ -73,8 +78,10 @@ func _frame(origin: Vector2) -> void:
 func _init() -> void:
 	add_child(_wash)
 	add_child(_scorch)
+	add_child(_lanes)
 	add_child(_press)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	size_flags_horizontal = SIZE_SHRINK_BEGIN
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -85,6 +92,7 @@ func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 	_session = session
 	_wash.update(session.towers, session.level.size, 1.0 if reduced_motion else _spread)
 	_scorch.set_level(session.level)
+	_lanes.set_level(session.level)
 	_press.set_words(session.board_words, session.level.size)
 	_hovered = hovered
 	_selected = selected
@@ -100,16 +108,16 @@ func fit(board_dimensions: Vector2i, available: Vector2) -> void:
 	var focus := (size / 2 - map_rect.position) / (_display_scale * zoom)
 	_board_size = Vector2(board_dimensions) * CELL
 	size = available.max(Vector2.ONE)
-	_display_scale = minf(size.x / _board_size.x, size.y / _board_size.y)
+	_display_scale = minf(size.x / _board_size.x, size.y / (_board_size.y * TILT.y))
 	_frame(size / 2 - focus * _display_scale * zoom)
 
 func cell_at(point: Vector2) -> Vector2i:
 	if not Rect2(Vector2.ZERO, size).has_point(point) or not map_rect.has_point(point):
 		return Vector2i(-1, -1)
-	return Vector2i(((point - map_rect.position) / (_display_scale * zoom * CELL)).floor())
+	return Vector2i(((point - map_rect.position) / (TILT * _display_scale * zoom * CELL)).floor())
 
 func cell_center(cell: Vector2) -> Vector2:
-	return map_rect.position + _center(cell) * _display_scale * zoom
+	return map_rect.position + _center(cell) * TILT * _display_scale * zoom
 
 func _center(cell: Vector2) -> Vector2:
 	return (cell + Vector2(0.5, 0.5)) * CELL
@@ -120,16 +128,22 @@ func draw_paper(canvas: Control) -> void:
 	var step := _display_scale * zoom * CELL
 	if step <= 0:
 		return
-	canvas.draw_rect(Rect2(Vector2.ZERO, canvas.size), Color("#faf7ed"))
+	canvas.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
+	canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var pitch := TILT * step
+	canvas.draw_rect(Rect2(Vector2.ZERO, canvas.size), Color("fbf4e6"))
+	var density := Vector2.ONE * 142 / pitch
+	canvas.draw_texture_rect_region(STOCK, Rect2(Vector2.ZERO, canvas.size),
+		Rect2(-bounds.position * density, canvas.size * density), Color(Color.WHITE, 0.63))
 	var interior := bounds.grow(1)
-	var y := fposmod(bounds.position.y, step)
+	var y := fposmod(bounds.position.y, pitch.y)
 	while y < canvas.size.y:
 		var x := fposmod(bounds.position.x, step)
 		while x < canvas.size.x:
 			if not interior.has_point(Vector2(x, y)):
 				canvas.draw_rect(Rect2(x, y, 2, 2), Color(Palette.GRID, 0.25))
 			x += step
-		y += step
+		y += pitch.y
 	if zoom > 1.0:
 		return
 	for corner: Vector2 in [bounds.position, bounds.end, Vector2(bounds.end.x, bounds.position.y), Vector2(bounds.position.x, bounds.end.y)]:
@@ -144,7 +158,7 @@ func _draw() -> void:
 	# Bound font atlas variants during continuous pinch gestures.
 	var pixels := get_screen_transform().get_scale().x * scale_factor
 	_text_density = maxf(1.0, ceilf(pixels * 2) / 2)
-	draw_set_transform(map_rect.position, 0.0, Vector2.ONE * scale_factor)
+	draw_set_transform(map_rect.position, 0.0, TILT * scale_factor)
 	if tutorial_lesson == 0:
 		for y in _session.level.size.y:
 			for x in _session.level.size.x:
@@ -225,45 +239,8 @@ func _draw_terrain() -> void:
 					Level.Terrain.RNG, Level.Terrain.SPD: pigment = Palette.ACCENT
 				_glyph(center + Vector2(0, -20), Level.terrain_label(tile), 10, pigment)
 
-# Stamp round caps and axis-aligned spans into one opaque plate, including
-# shared branches. Phase changes only retint the finished impression.
-func _prepare_tracks() -> void:
-	_track_level = _session.level
-	_tracks.clear()
-	var caps := []
-	var spans: Array[Rect2i] = []
-	const HALF := 7
-	for index in _track_level.route_count:
-		var points := _track_level.route_at(index)
-		for i in points.size():
-			var point := _center(points[i])
-			points[i] = point
-			caps.append(Vector3(point.x, point.y, HALF))
-			if i > 0:
-				var span := Rect2i(Vector2i(points[i - 1]), Vector2i(point - points[i - 1])).abs()
-				spans.append(span.grow_individual(HALF, 0, HALF, 0)
-					if span.size.x == 0 else span.grow_individual(0, HALF, 0, HALF))
-		_tracks.append(points)
-	var mask := CoverageLayer._mask(Vector2i(_board_size), caps)
-	for span in spans:
-		mask.fill_rect(span, Color.WHITE)
-	_band = ImageTexture.create_from_image(mask)
-
 func _draw_tracks() -> void:
-	if _track_level != _session.level:
-		_prepare_tracks()
 	var active := _session.combat.active
-	draw_texture(_band, Vector2.ZERO,
-		Color(Palette.BURN, 0.13) if active else Color(Palette.WORD, 0.09))
-	var ink := Palette.INK if active else Palette.MUTED
-	ink = ink.lerp(Palette.ACCENT, feedback.clear_time * 2 if not reduced_motion else 0.0)
-	# Draw the pen stroke in viewport units so its antialias fringe stays narrow.
-	var magnification := _display_scale * zoom
-	draw_set_transform(map_rect.position)
-	var transform := Transform2D.IDENTITY.scaled(Vector2.ONE * magnification)
-	for track in _tracks:
-		draw_polyline(transform * track, ink, 1.8 * magnification, true)
-	draw_set_transform(map_rect.position, 0.0, Vector2.ONE * magnification)
 	var visited_edges: Dictionary = {}
 	var incoming: Dictionary[Vector2, int] = {}
 	var outgoing: Dictionary[Vector2, int] = {}
@@ -449,16 +426,16 @@ func _draw_tower(tower: TowerInstance) -> void:
 			var radius := 30 if behavior.special else 21
 			Palette.bleed(self, spot, radius * _spread, Color(tint, 0.42 * (1 - _spread)))
 	var tower_word := definition.entry.word
-	var label_size := 10
+	var label_size := 9
 	while label_size > 6 and FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > CELL - 4.0:
 		label_size -= 1
 	var width := FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
 	var label_tint := Palette.INK
-	_text(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 24),
+	_text(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 19),
 		tower_word, label_size, label_tint, CELL - 4.0)
 	if tower.upgrades.count(null) < tower.upgrades.size():
 		for index in tower.upgrades.size():
-			var tab := Rect2(spot + Vector2(index * 10 - 13, 13), Vector2(6, 3))
+			var tab := Rect2(spot + Vector2(index * 10 - 13, 21), Vector2(6, 3))
 			var installed := tower.upgrades[index] != null
 			draw_rect(tab, Palette.ACCENT if installed else Palette.GRID, installed)
 
@@ -466,10 +443,10 @@ func _draw_initial(spot: Vector2, word: String, tint: Color, enhanced: bool) -> 
 	# Upper plate carries tintable ink, lower plate adds the paper relief.
 	var index := word.unicode_at(0) - 65
 	var source := Rect2(Vector2(index % 8, floori(index / 8.0)) * 224, Vector2.ONE * 224)
-	var side := 41.0 if enhanced else 50.0
+	var side := 38.0 if enhanced else 48.0
 	var center := spot + Vector2(0, 2 if enhanced else 0)
 	var target := Rect2(center - Vector2(0.5, 0.54) * side, Vector2.ONE * side)
-	draw_texture_rect_region(INITIALS, target, source, tint.darkened(0.12))
+	draw_texture_rect_region(INITIALS, target, source, tint.darkened(0.23))
 	source.position.y += INITIALS.get_height() * 0.5
 	draw_texture_rect_region(INITIALS, target, source)
 
@@ -573,9 +550,10 @@ func _draw_combat(combat: CombatRuntime) -> void:
 		_draw_enemy(enemy)
 
 func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
-	var spot := _center(enemy.position)
+	var pose := Lanes.pose(enemy.route, enemy.progress)
+	var spot := _center(pose.origin)
 	var status := enemy.status
-	Ink.creature(self, spot, enemy, not reduced_motion and status.freeze <= 0 and status.stun <= 0)
+	Ink.creature(self, spot, enemy, pose.get_rotation())
 	if _session.level.balance.elemental:
 		_health(enemy, spot, Palette.INK)
 		return
@@ -624,7 +602,7 @@ func _draw_ring(spot: Vector2, radius: float, tint: Color) -> void:
 func _health(enemy: CombatRuntime.Enemy, spot: Vector2, tint: Color) -> void:
 	var hit := feedback.hits.get(enemy) as Feedback.Hit
 	var health := clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)
-	var bar := spot + Vector2(-9, -16)
+	var bar := spot + Vector2(-9, -Ink.body_radius(enemy.kind) * 1.27 - 5)
 	draw_line(bar, bar + Vector2(18, 0), Palette.LINE, 3)
 	if hit != null and not reduced_motion:
 		var trail := minf(1, health + hit.fraction * (1 - hit.age / 0.26))
