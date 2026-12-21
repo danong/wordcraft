@@ -34,7 +34,7 @@ Wind preserves fractional attack periods while targets are available. Every full
 
 Triggering a reaction records its first occurrence in the shared Dictionary. Only resolved reactions count, including those caused directly by special towers. Reaction discoveries persist independently of campaign outcome and grant no gameplay bonuses.
 
-Each enemy carries one decaying elemental gauge. Reapplication keeps the greater strength. An incompatible hit replaces the state. A reaction consumes the incoming application and subtracts its strength from the original gauge. Physical hits normally preserve the gauge. Physical attacks shatter frozen targets and fracture Earth. Wind spreads other elements or creates Dust with Earth.
+Each enemy carries one decaying elemental gauge. Reapplication, including repeated spread, keeps the greater strength and reapplies the associated status with its normal stacking rules. Spread replaces a different element without chaining reactions. An incompatible hit replaces the state. A reaction consumes the incoming application and subtracts its strength from the original gauge. Physical hits normally preserve the gauge. Physical attacks shatter frozen targets and fracture Earth. Wind spreads other elements or creates Dust with Earth.
 
 Fire burns, Water slows, Ice chills then freezes, Nature stacks poison, Earth weakens armor, Lightning stuns and Wind pushes back. Water reacts with Fire, Ice, Lightning, Nature and Earth to produce Steam, Freeze, Conduct, Growth and Mud respectively. Fire also reacts with Ice, Lightning and Nature for Melt, Overload and Wildfire.
 

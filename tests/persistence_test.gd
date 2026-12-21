@@ -595,8 +595,16 @@ func _check_checkpoint_migration() -> void:
 	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
 	run.towers[0].cooldowns[0] = 0.125
 	var base := run.build_snapshot()
-	_check(DailyChallenge.RULESET == 11 and CampaignBalance.DEFAULT == "tiers-v11",
+	_check(DailyChallenge.RULESET == 12 and CampaignBalance.DEFAULT == "tiers-v11",
 		"Daily and ordinary games use the released balance")
+	var v11 := Generator.generate("FIRE", CampaignBalance.parse("tiers-v11")).level
+	var setup11 := CampaignConfig.restore(run.corpus, "FIRE", "FIRE", CampaignConfig.STANDARD,
+		v11.balance, "campaign")
+	var current := GameSession.new(v11, run.corpus, true, setup11).build_snapshot()
+	records.write_record("campaign", 4, {
+		"attempt": id.id, "daily": {}, "ruleset": 11, "build": current})
+	var migrated11 := store.load_campaign(run.corpus)
+	_check(migrated11 != null, "Ordinary v11 resume " + store.campaign_feedback)
 	var v10 := Generator.generate("FIRE", CampaignBalance.parse("tiers-v10")).level
 	var old_setup := CampaignConfig.restore(run.corpus, "FIRE", "FIRE", CampaignConfig.STANDARD,
 		v10.balance, "campaign")

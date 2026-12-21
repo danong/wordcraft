@@ -5,7 +5,7 @@ signal reaction_discovered(event: Combat.Reaction)
 
 const Tutorial := preload("res://src/tutorial_campaign.gd")
 const ElementRules := preload("res://src/elemental_rules.gd")
-const RULESET := 11
+const RULESET := 12
 const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested

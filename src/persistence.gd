@@ -208,6 +208,8 @@ func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> Gam
 	var incompatible: bool = ruleset != GameSession.RULESET or daily.get("ruleset", ruleset) != ruleset
 	incompatible = incompatible or run.level.balance.spec != CampaignBalance.DEFAULT
 	var previous: bool = ruleset == 7 and daily.is_empty() and run.level.balance.spec == CampaignBalance.DEVELOPMENT
+	previous = previous or (ruleset == 11 and daily.is_empty()
+		and run.level.balance.spec == CampaignBalance.INFLUENCE)
 	previous = previous or (ruleset == 10 and daily.is_empty()
 		and run.level.balance.spec == CampaignBalance.RANDOM_RACKS)
 	previous = previous or (ruleset == 9 and daily.is_empty()

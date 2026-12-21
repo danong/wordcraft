@@ -96,3 +96,14 @@ func _combat() -> void:
 	assert(enemy.status.elemental.element == "fire")
 	enemy.status.tick_control(2.0)
 	assert(enemy.status.elemental.element == "")
+
+	var status := enemy.status
+	EffectResolution._mark(enemy, "fire", 1, 10, source, true)
+	status.tick_damage(1.5)
+	status.tick_control(1.5)
+	EffectResolution._mark(enemy, "fire", 1, 20, source, true)
+	assert(is_equal_approx(status.elemental.gauge, 1.25))
+	assert(is_equal_approx(status.burn, 1.25 * 1.5))
+	status.tick_damage(0.5)
+	status.tick_control(0.5)
+	assert(is_equal_approx(status.tick_damage(0.25).amount, 20 * 0.22 * 1.4 * 0.25))

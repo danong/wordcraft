@@ -120,10 +120,7 @@ static func _mark(enemy: Combat.Enemy, element: String, affinity: float, damage:
 	affinity *= 1.0 + float(source.support_bonuses.get("water", 0.0))
 	var previous := state.element
 	var reaction := ""
-	if spread:
-		if state.element == element:
-			state.gauge = maxf(state.gauge, affinity)
-			return ""
+	if spread and previous != element:
 		state.element = element
 		state.gauge = affinity
 	else:
