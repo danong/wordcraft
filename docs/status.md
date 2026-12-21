@@ -3,6 +3,9 @@
 Production uses **tiers-v10**. Ordinary v9 checkpoints retain their original draws. Daily attempts use the new ruleset. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
+## Battlefield print
+
+Colored tower initials use two baked plates for ink and debossed relief. Regenerate with `godot --script scripts/bake_initials.gd` after changing the display face. Board words share a raised surface at crossings. Neutral scorch marks blocked terrain. These are presentation changes only. Watercolor and elemental influence remain undecided.
 
 ## First-time tutorial
 

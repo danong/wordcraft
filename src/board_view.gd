@@ -9,7 +9,9 @@ const Palette := preload("res://src/ui_theme.gd")
 const Level := preload("res://src/level_definition.gd")
 const FONT := Palette.FONT
 const CELL := 50.0
-const WORD_OFFSET := 14.0
+const INITIALS := preload("res://assets/initials.png")
+const Scorch := preload("res://src/scorched_paper.gd")
+const Press := preload("res://src/word_press.gd")
 
 const Feedback := preload("res://src/combat_feedback.gd")
 const CoverageLayer := preload("res://src/coverage_layer.gd")
@@ -23,6 +25,8 @@ var _tracks: Array[PackedVector2Array] = []
 var _band: ImageTexture
 var _fields: Dictionary[Color, CoverageLayer] = {}
 var _changes := {}
+var _scorch := Scorch.new()
+var _press := Press.new()
 
 
 var feedback := Feedback.new()
@@ -56,9 +60,16 @@ func _frame(origin: Vector2) -> void:
 	var margin := ((size - _board_size * _display_scale) / 2).max(Vector2.ZERO)
 	margin.x = maxf(margin.x, pan_clearance * smoothstep(1.0, 1.5, zoom))
 	map_rect = Rect2(origin.clamp(slack - margin, margin), extent)
+	_press.position = map_rect.position
+	_press.size = extent
+	var padded := map_rect.grow(CELL * _display_scale * zoom)
+	_scorch.position = padded.position
+	_scorch.size = padded.size
 	queue_redraw()
 
 func _init() -> void:
+	add_child(_scorch)
+	add_child(_press)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	size_flags_horizontal = SIZE_SHRINK_BEGIN
 	clip_contents = true
@@ -68,6 +79,8 @@ func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 		preview_letter: String, preview_range: float, preview_words: Array[Dictionary],
 		preview_upgrade: bool, core_flash: float, preview_ink := Palette.ACCENT) -> void:
 	_session = session
+	_scorch.set_level(session.level)
+	_press.set_words(session.board_words, session.level.size)
 	_hovered = hovered
 	_selected = selected
 	_preview_letter = preview_letter
@@ -194,12 +207,7 @@ func _draw_terrain() -> void:
 		for x: int in _session.level.size.x:
 			var tile := _session.level.terrain_at(Vector2i(x, y))
 			var center := _center(Vector2(x, y))
-			if tile == Level.Terrain.BLOCKED:
-				for offset in range(-32, 33, 7):
-					var a := Vector2(maxi(-18, offset - 18), mini(18, offset + 18))
-					draw_line(center + a, center + Vector2(a.y, a.x + sin(offset)), Color(Palette.TRACK, 0.42), 1.1, true)
-				_glyph(center, "×", 16, Palette.TRACK)
-			elif tile in Level.ENHANCEMENTS:
+			if tile in Level.ENHANCEMENTS:
 				var pigment := Palette.WORD
 				match tile:
 					Level.Terrain.BURN: pigment = Palette.BURN
@@ -315,34 +323,19 @@ func _arrow(spot: Vector2, direction: Vector2, tint: Color) -> void:
 	draw_polyline(PackedVector2Array([back + side, spot + direction * 2.0, back - side]), tint, 1.5, true)
 
 func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
-	var tint := Palette.WORD
-	if prospective:
-		tint.a *= 0.8
-	else:
-		tint.a *= 0.25
-	for word: Dictionary in words:
+	for word in words:
 		var cells: Array[Vector2i] = word["members"]
-		var line_tint := tint
-		if not prospective and ((_selected != null and cells.has(_selected.cell)) or cells.has(_hovered)):
-			line_tint.a = 0.75
-		var axis := Vector2(word["axis"])
-		var offset := Vector2(0, 16) if axis == Vector2.RIGHT else Vector2(19, 0)
-		var start := _center(Vector2(cells.front())) + offset - axis * 18.0
-		var finish := _center(Vector2(cells.back())) + offset + axis * 18.0
 		if prospective:
-			draw_dashed_line(start, finish, line_tint, 1.5, 4.0, true, true)
-		else:
-			if not reduced_motion and cells.has(_stamp_cell) and _spread < 1:
-				for i in cells.size():
-					var phase := absf(_spread * cells.size() - i - 0.5)
-					if phase < 0.7:
-						Palette.bleed(self, _center(cells[i]), 22, Color(tint, 0.36 * (1 - phase)))
-				finish = start.lerp(finish, _spread)
-				line_tint.a = 0.9
-			draw_line(start, finish, line_tint, 2, true)
-		for endpoint: Vector2 in [start, finish]:
-			var cap := axis.orthogonal() * 3.0
-			draw_line(endpoint - cap, endpoint + cap, line_tint, 1.5, true)
+			var axis := Vector2(word["axis"])
+			var offset := Vector2(0, 15) if axis == Vector2.RIGHT else Vector2(20, 0)
+			var start := _center(cells.front()) + offset - axis * 18.0
+			var finish := _center(cells.back()) + offset + axis * 18.0
+			draw_dashed_line(start, finish, Color(Palette.WORD, 0.8), 1.5, 4.0, true, true)
+		elif not reduced_motion and cells.has(_stamp_cell) and _spread < 1:
+			for i in cells.size():
+				var phase := absf(_spread * cells.size() - i - 0.5)
+				if phase < 0.7:
+					Palette.bleed(self, _center(cells[i]), 22, Color(Palette.WORD, 0.36 * (1 - phase)))
 
 func _draw_coverage() -> void:
 	if _board_size == Vector2.ZERO:
@@ -412,19 +405,8 @@ func _draw_tower(tower: TowerInstance) -> void:
 		tint = Palette.behavior_color(tower.effective_configuration.behaviors[0].behavior)
 	if tower.cell == _stamp_cell and not reduced_motion and _spread < 0.45:
 		spot.y += sin(PI * _spread / 0.45) * 2.0
-	var tile := Rect2(spot - Vector2(17, 13), Vector2(34, 27))
-	draw_rect(Rect2(tile.position + Vector2(1, 2), tile.size).grow(1), Color(Palette.INK, 0.15))
-	draw_rect(tile.grow_individual(0, 0, 0, 2), Palette.LINE.darkened(0.19))
-	draw_rect(tile, Palette.SURFACE.lerp(tint, 0.065))
-	var pixel := 1.0 / (get_screen_transform().get_scale().x * _display_scale * zoom)
-	var stroke := maxf(pixel, snappedf(1.0, pixel))
-	draw_rect(tile, Color(tint, 0.78), false, stroke)
-	draw_rect(tile.grow(-2), Color(tint, 0.19), false, stroke)
-	draw_line(tile.position + Vector2.ONE, tile.position + Vector2(33, 1), Color.WHITE)
-	draw_line(tile.position, tile.position + Vector2(0, tile.size.y), Color(tint, 0.34), 1.5)
 	if tower.cell == _stamp_cell and _spread < 1 and not reduced_motion:
 		Palette.bleed(self, spot, 12 + 17 * _spread, Color(tint, 0.32 * (1 - _spread)))
-		draw_line(tile.end - Vector2(34, 0), tile.end - Vector2(34 * (1 - _spread), 0), tint, 3)
 	if tower == _selected or (_preview_upgrade and tower.cell == _hovered):
 		var frame := Palette.ACCENT
 		frame.a = 0.8
@@ -433,7 +415,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 			draw_line(Vector2(x, spot.y - 11), Vector2(x, spot.y + 11), frame, 1.5, true)
 			draw_line(Vector2(x, spot.y - 11), Vector2(x - side * 4, spot.y - 11), frame, 1.5, true)
 			draw_line(Vector2(x, spot.y + 11), Vector2(x - side * 4, spot.y + 11), frame, 1.5, true)
-	var initial := spot - Vector2(0, 1)
+	var initial := spot - Vector2(0, 2)
 	if feedback.flashes.has(tower.cell) and not reduced_motion:
 		var flash := feedback.flashes[tower.cell]
 		var strength := 1.0 - flash.age / 0.12
@@ -441,15 +423,11 @@ func _draw_tower(tower: TowerInstance) -> void:
 		initial.y -= sin(strength * PI) * 2
 		Palette.bleed(self, spot, 16 + 10 * (1 - strength), Color(tint, strength * 0.28))
 	if tutorial_lesson == 3:
-		draw_rect(Rect2(initial - Vector2(13, 9), Vector2(26, 18)), Color(Palette.GOLD, 0.4))
-	_glyph(initial + Vector2(0.6, 0.8) * minf(pixel, 1.0),
-		definition.entry.word.left(1), 27, Color(tint, 0.22))
-	_glyph(initial, definition.entry.word.left(1), 27, tint)
+		draw_rect(Rect2(initial - Vector2(19, 14), Vector2(38, 28)), Color(Palette.GOLD, 0.4))
+	var enhanced := _session.level.terrain_at(tower.cell) in Level.ENHANCEMENTS
+	_draw_initial(initial, definition.entry.word, tint, enhanced)
 	if definition.elemental_rules:
 		var behavior := tower.effective_configuration.behaviors[0].behavior
-		if behavior.element != "physical":
-			var badge := spot + Vector2(12,-7)
-			Ink.mark(self, badge, 5.5, behavior.element)
 		if not reduced_motion and _spread < 1 and _changes.get(tower.cell) != [behavior.element,behavior.special]:
 			var radius := 30 if behavior.special else 21
 			Palette.bleed(self, spot, radius * _spread, Color(tint, 0.42 * (1 - _spread)))
@@ -463,15 +441,20 @@ func _draw_tower(tower: TowerInstance) -> void:
 		tower_word, label_size, label_tint, CELL - 4.0)
 	if tower.upgrades.count(null) < tower.upgrades.size():
 		for index in tower.upgrades.size():
-			var tab := Rect2(spot + Vector2(index * 10 - 13, 11), Vector2(6, 3))
+			var tab := Rect2(spot + Vector2(index * 10 - 13, 13), Vector2(6, 3))
 			var installed := tower.upgrades[index] != null
 			draw_rect(tab, Palette.ACCENT if installed else Palette.GRID, installed)
-	var enchantment_count := 0
-	for word: Dictionary in _session.board_words:
-		if word["members"].has(tower.cell):
-			enchantment_count += 1
-	if enchantment_count > 1:
-		draw_circle(spot + Vector2(WORD_OFFSET, WORD_OFFSET), 3.0, Palette.WORD, true, -1.0, true)
+
+func _draw_initial(spot: Vector2, word: String, tint: Color, enhanced: bool) -> void:
+	# Upper plate carries tintable ink, lower plate adds the paper relief.
+	var index := word.unicode_at(0) - 65
+	var source := Rect2(Vector2(index % 8, floori(index / 8.0)) * 224, Vector2.ONE * 224)
+	var side := 41.0 if enhanced else 50.0
+	var center := spot + Vector2(0, 2 if enhanced else 0)
+	var target := Rect2(center - Vector2(0.5, 0.54) * side, Vector2.ONE * side)
+	draw_texture_rect_region(INITIALS, target, source, tint.darkened(0.12))
+	source.position.y += INITIALS.get_height() * 0.5
+	draw_texture_rect_region(INITIALS, target, source)
 
 func _draw_fields(combat: CombatRuntime) -> void:
 	var groups := {}

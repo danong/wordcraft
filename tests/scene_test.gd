@@ -8,7 +8,6 @@ const CampaignView := preload("res://src/campaign_view.gd")
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 
 var failures := 0
-
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -556,20 +555,21 @@ func _check_board_enchantments() -> void:
 	_type_word(game, "TEA")
 	var preview := run.preview_placement("TEA", cell)
 	_check(preview.words.size() == 1 and not preview.support.is_empty()
-		and game.board._preview_words.size() == 1 and game.board._preview_range == 0.0
+		and game.board._preview_words.size() == 1 and not game.board._press.visible
+		and game.board._preview_range == 0.0
 		and game.inspector._preview.text == "FORMS\n→ ART\nConstruct to discover the enchantment."
 		and not _has_label(game, "Incoming support") and not _has_label(game, "Range")
 		and not _has_label(game, "Build to reveal."),
 		"Unknown board role withholds supported placement configuration even when both other roles are known")
 	game._board_click(cell)
 	var summary := preload("res://src/board_words.gd").describe(run.board_words[0])
-	_check(app.profile.discoveries.ART.size() == 3 and _has_label(game, "Word · " + summary)
+	_check(game.board._press.visible and app.profile.discoveries.ART.size() == 3
+		and _has_label(game, "Word · " + summary)
 		and _has_label(game, "Incoming support") and game.board._preview_range > 0.0,
 		"Placement immediately reveals and discovers the board bonus and effective tower")
 	game.hovered = Vector2i(4, 0)
 	game._board_click(Vector2i(4, 0))
 	_check(not _has_label(game, "Word · " + summary), "Deselecting clears the tower's enchantment details")
-
 	var next := Session.new(level, Fixture.local_corpus())
 	app._open_campaign(next)
 	game = app.campaign

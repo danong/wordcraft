@@ -49,7 +49,7 @@ Pause freezes simulation and gameplay commands in build and defense. Escape dism
 | 7–8 | 14×12 |
 | 9–10 | 16×12 |
 
-Some seeds transpose the board. Enemies follow complete assigned routes through independent lanes, merges, or a branch. Shaded × tiles block placement. Gold labels mark buildable enhancements. A cell's bonus applies to compatible tower behaviors, including upgraded and attached effects. It multiplies the applicable board-word, upgrade and incoming support bonuses.
+Some seeds transpose the board. Enemies follow complete assigned routes through independent lanes, merges, or a branch. Scorched tiles block placement. Gold labels mark buildable enhancements. A cell's bonus applies to compatible tower behaviors, including upgraded and attached effects. It multiplies the applicable board-word, upgrade and incoming support bonuses.
 
 | Enhancement | Effect |
 | --- | --- |
