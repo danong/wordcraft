@@ -39,12 +39,12 @@ static func restore(corpus: PlayableCorpus, word: String, letters: String, id: S
 	if kind == "campaign" and rules.spec == CampaignBalance.DEVELOPMENT:
 		if letters != word:
 			return null
-	elif kind != "developer" and rules.spec not in [CampaignBalance.DEFAULT, CampaignBalance.ELEMENTAL,
-			CampaignBalance.TIERS]:
+	elif kind != "developer" and rules.spec not in [CampaignBalance.DEFAULT,
+			CampaignBalance.RANDOM_RACKS, CampaignBalance.ELEMENTAL, CampaignBalance.TIERS]:
 		return null
 	if rules.wordplay and not Passives.BUFFS.has(id) or not rules.wordplay and id != "":
 		return null
-	if kind == "tutorial" and (word != Tutorial.SEED or rules.spec != CampaignBalance.DEFAULT):
+	if kind == "tutorial" and (word != Tutorial.SEED or not rules.random_racks):
 		return null
 	if kind in ["official", "practice", "tutorial"] and (letters != word or id != STANDARD):
 		return null

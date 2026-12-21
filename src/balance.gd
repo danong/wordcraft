@@ -9,13 +9,17 @@ const DEVELOPMENT := "development-v7"
 const TIERS := "tiers-v8"
 const ELEMENTAL := "tiers-v9"
 const RANDOM_RACKS := "tiers-v10"
-const DEFAULT := RANDOM_RACKS
+const INFLUENCE := "tiers-v11"
+const DEFAULT := INFLUENCE
+
+var influence: bool:
+	get: return spec.get_slice(":", 0) == INFLUENCE
 
 var random_racks: bool:
-	get: return spec.get_slice(":", 0) == RANDOM_RACKS
+	get: return spec.get_slice(":", 0) in [RANDOM_RACKS, INFLUENCE]
 
 var elemental: bool:
-	get: return spec.get_slice(":", 0) in [ELEMENTAL, RANDOM_RACKS]
+	get: return spec.get_slice(":", 0) in [ELEMENTAL, RANDOM_RACKS, INFLUENCE]
 
 var initial: int:
 	get: return _initial
@@ -39,7 +43,8 @@ var _late := 0.0
 
 
 var draft: bool:
-	get: return spec.get_slice(":", 0) in [OPPORTUNITY, DEVELOPMENT, TIERS, ELEMENTAL, RANDOM_RACKS]
+	get: return spec.get_slice(":", 0) in [OPPORTUNITY, DEVELOPMENT, TIERS,
+		ELEMENTAL, RANDOM_RACKS, INFLUENCE]
 var opening: int:
 	get: return _opening
 var _opening := 2
@@ -52,7 +57,7 @@ var _pool := 4
 
 var wordplay: bool:
 	get: return spec.get_slice(":", 0) in [WORDPLAY, OPPORTUNITY, DEVELOPMENT, TIERS,
-		ELEMENTAL, RANDOM_RACKS]
+		ELEMENTAL, RANDOM_RACKS, INFLUENCE]
 var wildcard: int:
 	get: return _wildcard
 var _wildcard := 3
@@ -96,7 +101,7 @@ static func parse(value: Variant) -> CampaignBalance:
 		return null
 	var parts: PackedStringArray = value.split(":")
 	var rules := CampaignBalance.new(value)
-	if parts[0] not in [DEVELOPMENT, TIERS, ELEMENTAL, RANDOM_RACKS]:
+	if parts[0] not in [DEVELOPMENT, TIERS, ELEMENTAL, RANDOM_RACKS, INFLUENCE]:
 		rules._fee = 0
 		rules._slot_power = 0.0
 	if not rules.draft:
@@ -112,7 +117,7 @@ static func parse(value: Variant) -> CampaignBalance:
 			rules._core = 20
 			rules._first = 0
 			rules._reward = 0
-		ESCALATION, WORDPLAY, OPPORTUNITY, DEVELOPMENT, TIERS, ELEMENTAL, RANDOM_RACKS:
+		ESCALATION, WORDPLAY, OPPORTUNITY, DEVELOPMENT, TIERS, ELEMENTAL, RANDOM_RACKS, INFLUENCE:
 			pass
 		_:
 			return null

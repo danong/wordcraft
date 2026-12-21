@@ -38,9 +38,12 @@ class Resolution:
 	var special := ""
 
 
+
 static var entries: Dictionary
 static var definitions: Dictionary
 static var reasons: Dictionary
+
+var influence := false
 
 
 func _init() -> void:

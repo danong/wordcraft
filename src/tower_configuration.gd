@@ -15,6 +15,7 @@ const TUNING := {
 }
 
 var behaviors: Array[ResolvedBehavior] = []
+var influence: ElementalInfluence
 var terrain_applied := false
 var support_bonuses: Dictionary[String, float] = {}
 
@@ -186,6 +187,7 @@ func with_support(bonuses: Dictionary[String, float]) -> TowerConfiguration:
 	var configuration := TowerConfiguration.new()
 	configuration.terrain_applied = terrain_applied
 	configuration.support_bonuses = bonuses
+	configuration.influence = influence
 	for resolved in behaviors:
 		var behavior := resolved.behavior
 		if behavior.trigger != GameplayBehavior.Trigger.PERIODIC:
@@ -199,11 +201,17 @@ func with_support(bonuses: Dictionary[String, float]) -> TowerConfiguration:
 			rate += bonuses.get("attack_rate", 0.0)
 			damage += bonuses.get("damage_boost", 0.0)
 			reach += bonuses.get("range_boost", 0.0)
-		if rate == 1.0 and damage == 1.0 and reach == 1.0:
+		if influence and attacks:
+			rate += bonuses.get("wind", 0.0)
+			damage += bonuses.get("fire", 0.0)
+			reach += bonuses.get("earth", 0.0)
+		if not influence and rate == 1.0 and damage == 1.0 and reach == 1.0:
 			configuration.behaviors.append(resolved)
 			continue
 		var supported := resolved.with_damage_multiplier(damage)
-		supported.cooldown_rate = minf(rate, resolved.parameters.interval / MIN_INTERVAL)
+		supported.cooldown_rate = rate if influence else minf(rate, resolved.parameters.interval / MIN_INTERVAL)
+		if influence:
+			supported.parameters.critical += bonuses.get("lightning", 0.0)
 		supported.parameters.interval /= supported.cooldown_rate
 		supported.parameters.reach *= reach
 		configuration.behaviors.append(supported)
@@ -254,9 +262,11 @@ static func incoming_support(cell: Vector2i, towers: Array[TowerInstance],
 		prospective: Dictionary[Vector2i, TowerConfiguration] = {}) -> Dictionary[String, float]:
 	var bonuses: Dictionary[String, float] = {}
 	for source in towers:
+		var configuration: TowerConfiguration = prospective.get(source.cell, source.configuration)
+		if configuration.influence:
+			configuration.influence.contribute(source.cell.distance_squared_to(cell), bonuses)
 		if source.cell == cell:
 			continue
-		var configuration: TowerConfiguration = prospective.get(source.cell, source.configuration)
 		for resolved in configuration.behaviors:
 			if is_support(resolved):
 				_add_support(resolved, source.cell.distance_squared_to(cell), bonuses)
@@ -264,15 +274,7 @@ static func incoming_support(cell: Vector2i, towers: Array[TowerInstance],
 
 static func refresh_support(towers: Array[TowerInstance]) -> void:
 	for tower in towers:
-		tower.support_bonuses = {}
-	for source in towers:
-		for resolved in source.configuration.behaviors:
-			if not is_support(resolved):
-				continue
-			for recipient in towers:
-				if source != recipient:
-					_add_support(resolved, source.cell.distance_squared_to(recipient.cell), recipient.support_bonuses)
-	for tower in towers:
+		tower.support_bonuses = incoming_support(tower.cell, towers)
 		tower.effective_configuration = tower.configuration.with_support(tower.support_bonuses)
 
 static func is_support(resolved: ResolvedBehavior) -> bool:
@@ -386,4 +388,7 @@ static func _elemental(definition: TowerDefinition, bonuses: Dictionary,
 	var budget := base.score + (result.power - base.score) * board_strength(passives) * 4.0
 	attack.overrides.damage = (2.3 + 0.84 * budget) * float(TUNING[attack.delivery][0])
 	local.behaviors = [attack]
-	return resolve(local, {}, [], terrain, passives)
+	var configuration := resolve(local, {}, [], terrain, passives)
+	if rules.influence:
+		configuration.influence = ElementalInfluence.new(result.element, result.affinity)
+	return configuration

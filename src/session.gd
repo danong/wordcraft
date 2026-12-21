@@ -5,7 +5,7 @@ signal reaction_discovered(event: Combat.Reaction)
 
 const Tutorial := preload("res://src/tutorial_campaign.gd")
 const ElementRules := preload("res://src/elemental_rules.gd")
-const RULESET := 10
+const RULESET := 11
 const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested
@@ -133,6 +133,7 @@ func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = n
 	assert(level.is_valid, "GameSession requires a valid level.")
 	if level.balance.elemental:
 		elemental_rules = ElementRules.new()
+		elemental_rules.influence = level.balance.influence
 	coins = level.balance.opening
 	_apply_passives()
 	rng.seed = level.rack_seed
@@ -523,8 +524,11 @@ func preview_placement(word: String, cell: Vector2i) -> PlacementPreview:
 	var preview := PlacementPreview.new()
 	preview.definition = tower.definition
 	preview.words = words.filter(func(item: Dictionary) -> bool: return item["members"].has(cell))
+	var proposed_tower := tower.configuration_for(bonuses.get(cell, {}), tower.upgrades)
 	preview.support = TowerConfiguration.incoming_support(cell, towers, changed)
-	preview.configuration = tower.configuration_for(bonuses.get(cell, {}), tower.upgrades).with_support(preview.support)
+	if proposed_tower.influence:
+		proposed_tower.influence.contribute(0, preview.support)
+	preview.configuration = proposed_tower.with_support(preview.support)
 	return preview
 
 func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:

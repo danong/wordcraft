@@ -675,6 +675,7 @@ func _update_hover() -> void:
 		if definition != null and knowledge.knows(candidate, WordKnowledge.Role.TOWER):
 			prospective = session.preview_base(definition)
 
+	board.preview_influence = prospective.influence if placement and prospective else null
 	var upgrade_word := candidate if showing != null and session.can_build() else ""
 	var slot_actions := showing != null and showing == selected
 	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""

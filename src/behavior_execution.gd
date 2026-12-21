@@ -14,6 +14,16 @@ static func tick(combat: Combat, tower: TowerInstance, dt: float, rng: RandomNum
 		var attacks := resolved.behavior.targeting == GameplayBehavior.Targeting.NEAREST_ENEMY
 		var interval := tower.configuration.behaviors[index].parameters.interval
 		var elapsed := dt * resolved.cooldown_rate
+		if attacks and tower.support_bonuses.has("wind"):
+			# Carry partial periods across fixed ticks, but never bank idle shots.
+			var left := tower.cooldowns[index] - elapsed
+			while left <= 0.0:
+				if not _execute_attack(combat, tower, resolved, rng):
+					left = 0.0
+					break
+				left += interval
+			tower.cooldowns[index] = left
+			continue
 		tower.cooldowns[index] = maxf(0.0, tower.cooldowns[index] - elapsed)
 		if tower.cooldowns[index] > 0.0:
 			continue
@@ -60,9 +70,13 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 			EffectResolution.apply_untargeted(combat, tower, listener)
 	var damage := parameters.damage
 	combat.fired.emit(tower.cell, behavior.pigment)
-	var critical := behavior.effects.has("physical") and parameters.critical > 0.0 and rng.randf() < parameters.critical
-	if critical:
-		damage *= CRITICAL_FACTOR
+	var critical := false
+	if behavior.effects.has("physical") and parameters.critical > 0.0:
+		var levels := floori(parameters.critical)
+		if rng.randf() < parameters.critical - levels:
+			levels += 1
+		critical = levels > 0
+		damage *= 1.0 + levels * (CRITICAL_FACTOR - 1.0)
 	var was_poisoned := hit.target.status.poison > 0.0
 	var impact := hit.target.position
 	if behavior.delivery == "field":

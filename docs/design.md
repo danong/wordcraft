@@ -1,6 +1,6 @@
 # Rules
 
-## Elemental campaigns · v10
+## Elemental campaigns · v11
 
 Draw letters independently with replacement using the 98 nonblank Scrabble tiles. A fresh rack after a clear or reroll must supply at least five tiles across one or more of the 1,000 most frequent ranked playable words. Each tile counts once. The threshold stays at five after expansion. Fixed opening words keep their letters and receive unrestricted draws for the remaining slots. Individual expansion draws are unrestricted too.
 
@@ -9,6 +9,28 @@ Words build towers or pay Ink. The rack starts at ten tiles. The inspector shows
 Meaning supplies a single element with weak, medium or strong affinity (1–3). Physical is the fallback with zero affinity. Scrabble points supply power. Check spelling in order. Matching ends give Aura, any repeat gives Blast, five or more letters give Beam, and remaining words give Projectile.
 
 Each maximal horizontal or vertical dictionary word of three or more tower initials adds a quarter of its own points to every member before perk adjustments. Add the affinities of the tower and both lines. The highest individual affinity supplies the active element. The base wins ties, followed by the higher scoring line and then horizontal. Changes to a line recalculate its contribution immediately. Two strong lines can transform their intersection. FIRE crossing WIND creates Firestorm. Authored legends take priority.
+
+### Elemental influence
+
+Affinity 1–3 strengthens an attack's elemental application and stains the cell. At affinity 4, the tower also supports itself and other towers within 1.5 cells. Each additional point adds half a cell of reach, up to 4 cells at affinity 9. Measure straight-line distance between cell centers, including the boundary. Roads and scorched cells do not block influence. Attack reach and terrain do not change its radius.
+
+Each source grants the following bonus multiplied by its affinity minus three. Bonuses of the same kind add without a ceiling. Different stats apply independently. Influence cannot generate additional affinity or enlarge another source.
+
+| Active element | Bonus per step |
+| --- | --- |
+| Fire | +5% attack damage |
+| Wind | +5% attack frequency |
+| Water | +5% elemental gauge applied or consumed |
+| Ice | +5% status duration |
+| Nature | +10% burn and poison damage per second |
+| Earth | +3% attack reach |
+| Lightning | +2 percentage points of critical chance |
+
+For example, FIRE 3 placed at the start of a FIRE board word gains 3 affinity from the row. Its Fire 6 influence grants +15% damage within 2.5 cells, including to itself. A second Fire 6 in reach brings the total to +30%. Breaking the row immediately removes its contribution.
+
+Wind preserves fractional attack periods while targets are available. Every full 100% of critical chance grants another 80% of base hit damage. Roll the remainder once per attack. Water changes the applied gauge, while Ice slows gauge decay and extends timed controls. Aura delivery remains a tower-centered attack governed by spelling.
+
+### Reactions
 
 Triggering a reaction records its first occurrence in the shared Dictionary. Only resolved reactions count, including those caused directly by special towers. Reaction discoveries persist independently of campaign outcome and grant no gameplay bonuses.
 
@@ -20,7 +42,7 @@ Each build permits one word sale for the full word score and one ten-Ink reroll.
 
 ## Earlier rules · through v8
 
-The following reference describes older presets. The v10 rules above supersede its upgrades, combat, income, rack retention and discovery behavior.
+The following reference describes older presets. The v11 rules above supersede its upgrades, combat, income, rack retention and discovery behavior.
 
 A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** starts with ten tiles and spends matching copies on construction and upgrades. A **lexical entry** holds the spelling, score and available senses. A **base tower definition** supplies the word's gameplay behaviors. The semantic catalog supplies custom definitions, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a cell and contributes its base word's first letter. Its **resolved configuration** combines its base definition, installed upgrades, campaign passives, current board enchantments and the cell’s permanent terrain modifier. Incoming support produces the effective configuration.
 

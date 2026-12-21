@@ -29,7 +29,7 @@ static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavio
 		center: Vector2 = Vector2.ZERO, critical := false) -> void:
 	var effects := resolved.behavior.effects
 	if resolved.behavior.element != "":
-		_elemental(combat, enemy, resolved.behavior, damage, source)
+		_elemental(combat, enemy, resolved.behavior, damage, source, critical)
 		return
 	var status := enemy.status
 	for effect in effects:
@@ -109,12 +109,15 @@ static func _displace(combat: Combat, enemy: Combat.Enemy, progress: float, effe
 	enemy.sync_position()
 	combat.add_visual(origin, enemy.position, effect, effect)
 
-static func _mark(enemy: Combat.Enemy, element: String, affinity: int, damage: float,
+static func _mark(enemy: Combat.Enemy, element: String, affinity: float, damage: float,
 		source: TowerInstance, spread := false) -> String:
 	var status := enemy.status
 	if status.elemental == null:
 		status.elemental = EnemyStatus.State.new()
 	var state := status.elemental
+	var duration_scale := 1.0 + float(source.support_bonuses.get("ice", 0.0))
+	var dot_scale := 1.0 + float(source.support_bonuses.get("nature", 0.0))
+	affinity *= 1.0 + float(source.support_bonuses.get("water", 0.0))
 	var previous := state.element
 	var reaction := ""
 	if spread:
@@ -128,12 +131,17 @@ static func _mark(enemy: Combat.Enemy, element: String, affinity: int, damage: f
 	if previous != state.element:
 		status.clear_element()
 	if reaction == "freeze":
+		state.freeze_left *= duration_scale
 		status.freeze = state.freeze_left
 	elif reaction == "shatter":
 		status.freeze = 0
 	if state.element != element:
 		return reaction
-	var duration := state.gauge * float(EnemyStatus.State.PERSISTENCE.get(element, 1.0))
+	if previous == element:
+		duration_scale = maxf(state.duration_scale, duration_scale)
+	state.duration_scale = duration_scale
+	var persistence := float(EnemyStatus.State.PERSISTENCE.get(element, 1.0))
+	var duration := state.gauge * duration_scale * persistence
 	match element:
 		"water":
 			status.wet = duration
@@ -141,18 +149,18 @@ static func _mark(enemy: Combat.Enemy, element: String, affinity: int, damage: f
 		"earth":
 			status.sunder = duration
 		"fire":
-			status.apply_burn(duration, damage * 0.22, source)
+			status.apply_burn(duration, damage * 0.22 * dot_scale, source)
 		"ice":
-			status.apply_chill(duration)
+			status.apply_chill(duration, duration_scale)
 			state.freeze_left = status.freeze
 		"lightning":
-			status.stun = minf(0.18, duration)
+			status.stun = minf(0.18 * duration_scale, duration)
 		"nature":
-			status.apply_poison(duration, damage * 0.12, source)
+			status.apply_poison(duration, damage * 0.12 * dot_scale, source)
 	return reaction
 
 static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBehavior,
-		damage: float, source: TowerInstance) -> void:
+		damage: float, source: TowerInstance, critical := false) -> void:
 	var previous := enemy.status.elemental.element if enemy.status.elemental else ""
 	var element := attack.element
 	var reaction := _mark(enemy, element, attack.affinity, damage, source)
@@ -188,7 +196,7 @@ static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBeha
 		field.behavior.effects.append("slow" if reaction == "mud" else "physical")
 		field.parameters = BehaviorParameters.new()
 		field.parameters.radius = 1.3
-		field.parameters.duration = 0.75
+		field.parameters.duration = 0.75 * (1.0 + float(source.support_bonuses.get("ice", 0.0)))
 		combat.add_field(enemy.position, field, source, damage * 0.24)
 		event.field = combat.fields.back()
 		event.field.reaction = reaction
@@ -210,8 +218,8 @@ static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBeha
 				"overload": combat.damage_enemy(other, damage * 0.7, source, "burn")
 				"freeze":
 					_mark(other, "ice", 1, damage, source, true)
-					other.status.freeze = 0.6
-					other.status.elemental.freeze_left = 0.6
+					other.status.freeze = 0.6 * (1.0 + float(source.support_bonuses.get("ice", 0.0)))
+					other.status.elemental.freeze_left = other.status.freeze
 				_:
 					var carried := element if previous == "wind" else previous
 					var spread: String = {"growth": "nature", "wildfire": "fire", "dust": "earth"}.get(
@@ -220,4 +228,4 @@ static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBeha
 	if event:
 		combat.reacted.emit(event)
 	combat.damage_enemy(enemy, damage if element == "physical" else damage * 0.78,
-		source, "physical", true)
+		source, "physical", true, critical)

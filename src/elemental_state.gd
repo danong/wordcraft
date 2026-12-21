@@ -10,11 +10,12 @@ const PERSISTENCE := {"water": 1.5, "earth": 1.5, "nature": 1.5, "wind": 0.5, "l
 
 var element := ""
 var gauge := 0.0
+var duration_scale := 1.0
 var freeze_left := 0.0
 
 func tick(delta: float) -> void:
 	freeze_left = maxf(0.0, freeze_left - delta)
-	_consume(delta / float(PERSISTENCE.get(element, 1.0)))
+	_consume(delta / (duration_scale * float(PERSISTENCE.get(element, 1.0))))
 
 func _consume(units: float) -> void:
 	gauge = maxf(0.0, gauge - units)
@@ -22,7 +23,7 @@ func _consume(units: float) -> void:
 		element = ""
 		gauge = 0.0
 
-func apply(incoming: String, affinity: int) -> String:
+func apply(incoming: String, affinity: float) -> String:
 	if incoming == "physical":
 		if freeze_left > 0.0:
 			freeze_left = 0.0
@@ -39,7 +40,7 @@ func apply(incoming: String, affinity: int) -> String:
 		if reaction == "" and "wind" in pair:
 			reaction = "swirl"
 		if reaction != "":
-			_consume(maxi(1, affinity))
+			_consume(maxf(1.0, affinity))
 			if reaction == "freeze":
 				freeze_left = 0.85
 			return reaction

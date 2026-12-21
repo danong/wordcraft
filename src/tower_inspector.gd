@@ -208,7 +208,15 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 			LevelDefinition.Terrain.SPD: "Doubles attack frequency, up to the interval cap.",
 			LevelDefinition.Terrain.GOLD: "Doubles coins per payout.",
 		}[_terrain])
-	if not configuration.support_bonuses.is_empty():
+	var influence := configuration.influence
+	if influence and influence.radius > 0:
+		var bonus := ElementalInfluence.describe(influence.element, influence.strength)
+		_label(_tower, "Influence · %.1f range · %s" % [influence.radius, bonus], 13, Palette.ACCENT)
+	if influence:
+		for key in configuration.support_bonuses:
+			var bonus := ElementalInfluence.describe(key, configuration.support_bonuses[key])
+			_label(_tower, "%s · %s" % [key.capitalize(), bonus], 13, Palette.MUTED)
+	elif not configuration.support_bonuses.is_empty():
 		var support := _label(_tower, "Incoming support", 13, Palette.ACCENT)
 		var details := PackedStringArray()
 		for effect in configuration.support_bonuses:

@@ -15,6 +15,7 @@ const Press := preload("res://src/word_press.gd")
 
 const Feedback := preload("res://src/combat_feedback.gd")
 const CoverageLayer := preload("res://src/coverage_layer.gd")
+var preview_influence: ElementalInfluence
 var tutorial_lesson := -1
 var zoom := 1.0
 var map_rect := Rect2()
@@ -25,6 +26,7 @@ var _tracks: Array[PackedVector2Array] = []
 var _band: ImageTexture
 var _fields: Dictionary[Color, CoverageLayer] = {}
 var _changes := {}
+var _wash := preload("res://src/influence_wash.gd").new()
 var _scorch := Scorch.new()
 var _press := Press.new()
 
@@ -60,6 +62,7 @@ func _frame(origin: Vector2) -> void:
 	var margin := ((size - _board_size * _display_scale) / 2).max(Vector2.ZERO)
 	margin.x = maxf(margin.x, pan_clearance * smoothstep(1.0, 1.5, zoom))
 	map_rect = Rect2(origin.clamp(slack - margin, margin), extent)
+	_wash.frame(map_rect, CELL * _display_scale * zoom)
 	_press.position = map_rect.position
 	_press.size = extent
 	var padded := map_rect.grow(CELL * _display_scale * zoom)
@@ -68,6 +71,7 @@ func _frame(origin: Vector2) -> void:
 	queue_redraw()
 
 func _init() -> void:
+	add_child(_wash)
 	add_child(_scorch)
 	add_child(_press)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -79,6 +83,7 @@ func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 		preview_letter: String, preview_range: float, preview_words: Array[Dictionary],
 		preview_upgrade: bool, core_flash: float, preview_ink := Palette.ACCENT) -> void:
 	_session = session
+	_wash.update(session.towers, session.level.size, 1.0 if reduced_motion else _spread)
 	_scorch.set_level(session.level)
 	_press.set_words(session.board_words, session.level.size)
 	_hovered = hovered
@@ -157,6 +162,9 @@ func _draw() -> void:
 		_draw_ring(_center(Vector2(_hovered)), CELL * _preview_range, _preview_ink)
 	_draw_words(_session.board_words, false)
 	_draw_words(_preview_words, true)
+	if preview_influence and preview_influence.radius > 0:
+		_draw_source(_center(_hovered), CELL * preview_influence.radius,
+			Ink.color(preview_influence.element), true)
 	if not _preview_letter.is_empty():
 		_glyph(_center(Vector2(_hovered)), _preview_letter, 27, _preview_ink)
 	for tower: TowerInstance in _session.towers:
@@ -180,11 +188,13 @@ func impress(cell: Vector2i) -> void:
 	if _stamp:
 		_stamp.kill()
 	_stamp_cell = cell
+	_spread = 0.0
 	_stamp = create_tween()
 	_stamp.tween_method(_print_tile, 0.0, 1.0, Motion.IMPRESSION)
 
 func _print_tile(progress: float) -> void:
 	_spread = progress
+	_wash.spread(1.0 if reduced_motion else progress)
 	queue_redraw()
 
 func _draw_grid() -> void:
@@ -343,8 +353,15 @@ func _draw_coverage() -> void:
 	var groups := {}
 	for tower in _session.towers:
 		var spot := _center(Vector2(tower.cell))
+		var ink := tower.configuration.influence
+		if ink and (tower == _selected or tower.cell == _hovered):
+			if ink.radius > 0:
+				_draw_source(spot, CELL * ink.radius, Ink.color(ink.element), true)
+			if tower == _selected and _hovered != tower.cell and _preview_range == 0.0:
+				var attack := tower.effective_configuration.behaviors[0]
+				_draw_ring(spot, CELL * attack.parameters.reach, Ink.color(ink.element))
 		for resolved in tower.effective_configuration.behaviors:
-			if resolved.behavior.delivery == "aura":
+			if not ink and resolved.behavior.delivery == "aura":
 				var tint := Palette.behavior_color(resolved.behavior)
 				_add_circle(groups, tint, spot, CELL * resolved.parameters.reach)
 		for resolved in tower.configuration.behaviors:
@@ -509,7 +526,13 @@ func _draw_combat(combat: CombatRuntime) -> void:
 		tint.a = clampf(ttl * 9.0, 0.0, 1.0)
 		var start := _center(attack.start)
 		var finish := _center(attack.end)
-		if attack.radius > 0.0:
+		if attack.delivery == "aura" and _session.level.balance.influence:
+			var reach := CELL * attack.radius
+			var ripple: float = reach if reduced_motion else reach * (1.0 - pow(1.0 - progress, 3.0))
+			draw_arc(start, ripple, 0, TAU, 96, Color(tint, tint.a * 0.63), 1.6, true)
+			if not reduced_motion:
+				draw_arc(start, ripple * 0.94, 0, TAU, 96, Color(tint, tint.a * 0.19), 4, true)
+		elif attack.radius > 0.0:
 			var radius := CELL * attack.radius
 			var spread: float = 1.0 if reduced_motion else 1.0 - pow(1.0 - progress, 3)
 			var density := 0.24 if attack.delivery == "splash" else 0.17

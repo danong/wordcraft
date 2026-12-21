@@ -1,11 +1,15 @@
 # Current handoff
 
-Production uses **tiers-v10**. Ordinary v9 checkpoints retain their original draws. Daily attempts use the new ruleset. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
+Production uses **tiers-v11** and Daily ruleset 11. Ordinary v10 checkpoints retain the previous combat rules. Ordinary v9 checkpoints retain their original draws. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
 ## Battlefield print
 
-Colored tower initials use two baked plates for ink and debossed relief. Regenerate with `godot --script scripts/bake_initials.gd` after changing the display face. Board words share a raised surface at crossings. Neutral scorch marks blocked terrain. These are presentation changes only. Watercolor and elemental influence remain undecided.
+Colored tower initials use two baked plates for ink and debossed relief. Regenerate with `godot --script scripts/bake_initials.gd` after changing the display face. Board words share a raised surface at crossings. Neutral scorch marks blocked terrain. Watercolor shows elemental affinity and friendly influence. Aura attacks send a transient ink ripple.
+
+## Influence playtest
+
+Check how often players reach affinity 4 and 9, whether they can distinguish attack reach from influence, and how stacked bonuses affect late waves. Stacking is intentionally uncapped. The first tuning pass is pending. See [rules](design.md#elemental-influence) and [implementation](architecture.md#elemental-influence).
 
 ## First-time tutorial
 

@@ -67,11 +67,11 @@ func apply_burn(duration: float, intensity: float, source: TowerInstance) -> voi
 		burn_damage = intensity
 		burn_source = source
 
-func apply_chill(duration: float) -> void:
+func apply_chill(duration: float, duration_scale := 1.0) -> void:
 	if freeze > 0.0:
 		return
 	if chill > 0.0:
-		freeze = freeze_duration(duration)
+		freeze = freeze_duration(duration / duration_scale) * duration_scale
 		chill = 0.0
 	else:
 		chill = duration
