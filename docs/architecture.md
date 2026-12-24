@@ -93,7 +93,7 @@ Each completed attempt writes a separate `completion-<attempt>.json` recovery re
 Browser storage sync is asynchronous across these files. Closing or reloading before either the receipt or the profile result reaches IndexedDB can restore the earlier build checkpoint, and recent discoveries can likewise be lost before sync. Once either the result or its receipt is durable, startup can recover the completion and deduplicate it. Invalid profiles remain on disk with progression writes disabled until the player confirms Reset profile in Statistics. The reset changes only the profile. Unresolved campaign completion receipts can still be recovered. Reset profile in Settings also clears the current checkpoint and completion receipts, and returns to the first-time welcome. Application settings are preserved.
 ## First-time tutorial
 
-The profile records the welcome decision and menu note progress. The tutorial uses a validated HEY loadout and its own authored level and scheduled racks. Its build checkpoints carry the current lesson and follow the usual pre-wave rewind on reload. Tutorial results use the ordinary completion record and qualify for mastery. Replay starts a new attempt through the usual setup and replacement path.
+The profile records the library’s tutorial offer decision. Older profiles may still contain legacy menu note progress. The tutorial uses a validated HEY loadout and its own authored level and scheduled racks. Its build checkpoints carry the current lesson and follow the usual pre-wave rewind on reload. Tutorial results use the ordinary completion record and qualify for mastery. Replay starts a new attempt through the usual setup and replacement path.
 
 ## Daily challenge and result sharing
 

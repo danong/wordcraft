@@ -51,7 +51,7 @@ func save_settings(settings: ApplicationSettings) -> void:
 func load_profile(profile: PlayerProfile) -> void:
 	var read := _records.read_record("profile", PROFILE_VERSION)
 	profile_locked = read.has("error") or (read.has("data") and not profile.restore(read.data))
-	profile_feedback = "Player profile could not be loaded. Reset it in Statistics to enable saving." if profile_locked else ""
+	profile_feedback = "Player profile could not be loaded. Reset it in Profile to enable saving." if profile_locked else ""
 	for name: String in _records.names_with_prefix(COMPLETION_PREFIX):
 		var id := name.trim_prefix(COMPLETION_PREFIX)
 		var pending := _records.read_record(name, COMPLETION_VERSION)
@@ -102,7 +102,7 @@ func retry_profile(profile: PlayerProfile, changed := false) -> void:
 	if profile_locked or not _profile_dirty:
 		return
 	if _records.write_record("profile", PROFILE_VERSION, profile.snapshot()) != OK:
-		profile_feedback = "Player profile could not be saved. Recent discoveries and results are pending."
+		profile_feedback = "Player profile could not be saved. Recent changes are pending."
 	else:
 		_profile_dirty = false
 		profile_feedback = ""

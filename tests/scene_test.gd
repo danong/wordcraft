@@ -45,6 +45,7 @@ func _run() -> void:
 	await _check_application()
 	_check_tutorial()
 	_check_progression()
+	_check_library()
 	var app := _application(Session.new(null, Fixture.local_corpus(Fixture.WORDS + ["SNIPER", "CART"])))
 	var game := app.campaign
 	Fixture.configure(game.session, "SNIPERCART")
@@ -91,7 +92,7 @@ func _press(app: Main, caption: String) -> void:
 		return
 	for child: Node in app._overlay.find_children("*", "Button", true, false):
 		var button := child as Button
-		if button.text.nocasecmp_to(caption) == 0 and not button.disabled:
+		if button.text.get_slice("\n", 0).nocasecmp_to(caption) == 0 and not button.disabled:
 			button.pressed.emit()
 			return
 	_check(false, "Enabled button exists for " + caption)
@@ -163,9 +164,6 @@ func _check_tutorial() -> void:
 	_press(app, "Start")
 	_check(not app.session.is_tutorial and app.session.level.seed_word == "ART", "Next Challenge uses chosen seed")
 	app._show_menu()
-	for index in 3:
-		_press(app, "Dismiss")
-	_check(app.profile.tutorial_menu == 4, "Menu notes each dismiss")
 	_press(app, "Settings")
 	_press(app, "Replay tutorial")
 	_press(app, "Start")
@@ -212,12 +210,14 @@ func _check_application() -> void:
 	_press(app, "Daily")
 	_press(app, "Back")
 	_check(app.screen == Main.Screen.MENU, "Back closes Daily Challenge")
+	_press(app, "Archives")
 	_press(app, "Collection")
 	_check(app.screen == Main.Screen.DICTIONARY and app.dictionary_screen._rows.item_count == 0
 		and app.dictionary_screen._details.text == "No discoveries", "Dictionary opens with an empty collection")
 	_escape(app)
-	_check(app.screen == Main.Screen.MENU, "Escape closes Dictionary")
-	_press(app, "Statistics")
+	_check(app.screen == Main.Screen.ROOM, "Escape returns to Archives")
+	_escape(app)
+	_press(app, "Profile")
 	_check(app.screen == Main.Screen.STATISTICS, "Statistics opens from the menu")
 	_press(app, "Back")
 	_check(app.screen == Main.Screen.MENU, "Back closes Statistics")
@@ -525,6 +525,7 @@ func _check_progression() -> void:
 	_check(app.session.rack == original and app.session.config == run.config, "Replay freezes loadout after advancement")
 	_escape(app)
 	_press(app, "Main menu")
+	_press(app, "Archives")
 	_press(app, "Collection")
 	var mastery := app.dictionary_screen.tabs.get_node("Mastery")
 	var entries := PackedStringArray()
@@ -533,7 +534,8 @@ func _check_progression() -> void:
 	_check(entries.count("TEA") == 1 and "3" in entries and "10/10" in entries,
 		"Mastery stamps the winning word with score and surviving core")
 	_escape(app)
-	_press(app, "Statistics")
+	_escape(app)
+	_press(app, "Profile")
 	_check(app._overlay.find_children("*", "Label", true, false).any(
 		func(label: Label) -> bool: return label.text == "Victory"), "Statistics stamps completed wins")
 	_press(app, "Back")
@@ -593,3 +595,59 @@ func _check_completion_sheet() -> void:
 			_check(not list.visible, "Disclosure closes")
 		sheet.free()
 		rewards = Progression.Changes.new()
+
+
+func _check_library() -> void:
+	var app := MAIN_SCENE.instantiate() as Main
+	app.corpus = Fixture.local_corpus(Fixture.WORDS)
+	root.add_child(app)
+	_press(app, "Archives")
+	var rack_choice := app._overlay.find_children("*", "Button", true, false).filter(
+		func(button: Button) -> bool: return button.text == "+1 rack capacity")[0] as Button
+	rack_choice.button_pressed = true
+	rack_choice.pressed.emit()
+	_check(app.profile.library == {"0": "rack"}, "Archives equips the chosen upgrade")
+	rack_choice.button_pressed = false
+	rack_choice.pressed.emit()
+	_check(app.profile.library.is_empty(), "Clicking an equipped choice clears it")
+	app.profile.library = {"0": "rack", "3": "damage", "5": "relocate", "8": "conduct"}
+	_escape(app)
+	_press(app, "New Run")
+	_enter_seed(app, "RAT")
+	var run := app.session
+	_check(run != null and run.rack.length() == 11 and run.has_upgrade("conduct"),
+		"New Run applies the rack upgrade and freezes the Library choices")
+	var positions: Array[Vector2i] = []
+	for y in run.level.size.y:
+		for x in run.level.size.x:
+			var cell := Vector2i(x, y)
+			if run.buildable(cell):
+				positions.append(cell)
+	_check(run.place("RAT", positions[0]).is_empty(), "The starting word places a tower")
+	var tower := run.tower_at(positions[0])
+	_check(run.relocate(tower, positions[1]) and run.tower_at(positions[0]) == null
+		and run.tower_at(positions[1]) == tower and not run.relocate(tower, positions[2]),
+		"Relocation moves a tower and spends the one campaign use")
+	var baseline := Session.new(run.level, app.corpus, false,
+		CampaignConfig.restore(app.corpus, "RAT", "RAT", run.buff, run.level.balance, "campaign"))
+	var original := baseline.preview_base(baseline.definition_for("RAT")).behaviors[0].parameters.damage
+	var upgraded := run.preview_base(run.definition_for("RAT")).behaviors[0].parameters.damage
+	_check(is_equal_approx(upgraded, original * 1.1), "Workshop damage reaches the tower configuration")
+	var route := run.level.route_at(0)
+	var wet := Fixture.spawn_enemy(run.combat, route, 0.1)
+	var dry := Fixture.spawn_enemy(run.combat, route, 0.2)
+	var lightning := GameplayBehavior.new()
+	lightning.element = "lightning"
+	lightning.affinity = 1
+	EffectResolution._mark(wet, "water", 1, 10, tower)
+	EffectResolution._elemental(run.combat, wet, lightning, 10, tower)
+	_check(dry.hp < dry.max_hp, "Laboratory Conduct reaches a nearby dry enemy")
+	app.profile.library.clear()
+	var restored := Session.from_build_snapshot(run.build_snapshot(), app.corpus)
+	_check(restored != null and restored.has_upgrade("damage") and not restored.can_relocate()
+		and restored.tower_at(positions[1]) != null and restored.restart().can_relocate(),
+		"Checkpoint freezes the loadout and spent relocation, while restart refreshes the use")
+	var daily := CampaignConfig.restore(app.corpus, "RAT", "RAT", CampaignConfig.STANDARD,
+		CampaignBalance.new(), "practice", {"0": "rack"})
+	_check(daily == null, "Daily practice rejects a Library loadout")
+	app.free()

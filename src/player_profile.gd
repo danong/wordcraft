@@ -15,6 +15,7 @@ var openings := {}
 var passive := ""
 var tutorial_choice := ""
 var tutorial_menu := 0
+var library: Dictionary = {}
 # One official registration per UTC date. Results live in campaigns.
 var official: Dictionary = {}
 
@@ -158,6 +159,10 @@ func restore(data: Dictionary) -> bool:
 	var menu: Variant = data.get("tutorial_menu")
 	if choice not in ["", "skip", "play"] or not Values.integer(menu, 0, 4):
 		return false
+	var choices: Variant = data.get("library", {})
+	if not LibraryUpgrades.valid(choices):
+		return false
+	library = choices.duplicate()
 	tutorial_choice = choice
 	tutorial_menu = int(menu)
 	reactions = records
@@ -167,6 +172,6 @@ func restore(data: Dictionary) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"tutorial_choice": tutorial_choice, "tutorial_menu": tutorial_menu,
+	return {"library": library.duplicate(), "tutorial_choice": tutorial_choice, "tutorial_menu": tutorial_menu,
 		"reactions": reactions, "placements": placements, "secrets": secrets,
 		"openings": openings, "passive": passive, "words": discoveries, "campaigns": campaigns, "official": official}

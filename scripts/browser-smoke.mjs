@@ -39,11 +39,11 @@ async function main() {
     },
   });
   const { scenario, viewport, screenshot: screenshotPath } = values;
-  if (!['boot', 'play', 'upgrades', 'touch', 'tutorial'].includes(scenario)) {
-    throw new Error('choose --scenario=boot, play, upgrades, touch, or tutorial');
+  if (!['boot', 'play', 'upgrades', 'touch', 'tutorial', 'library'].includes(scenario)) {
+    throw new Error('choose --scenario=boot, play, upgrades, touch, tutorial, or library');
   }
   if (!/^[1-9]\d*x[1-9]\d*$/.test(viewport) || positionals.length > 1) {
-    throw new Error('usage: browser-smoke.mjs [url] [--scenario=boot|play|upgrades|touch|tutorial] [--viewport=WIDTHxHEIGHT] [--screenshot=path.png]');
+    throw new Error('usage: browser-smoke.mjs [url] [--scenario=boot|play|upgrades|touch|tutorial|library] [--viewport=WIDTHxHEIGHT] [--screenshot=path.png]');
   }
   const [width, height] = viewport.split('x').map(Number);
   const [url = 'http://127.0.0.1:8060/web/'] = positionals;
@@ -217,7 +217,7 @@ async function main() {
     };
     await send('Page.enable');
     await send('Runtime.enable');
-    const phone = scenario === 'touch' || (scenario === 'tutorial' && width < 600);
+    const phone = scenario === 'touch' || (['tutorial', 'library'].includes(scenario) && Math.min(width, height) < 600);
     await send('Emulation.setDeviceMetricsOverride', {
       width, height, deviceScaleFactor: 1, mobile: phone,
     });
@@ -249,10 +249,21 @@ async function main() {
       await capture('chapter-hover.png');
       await move(20, 20);
     }
-    const reviewProfile = async (words, campaigns, label) => {
-      for (let tab = 0; tab < 2; tab++) await pressKey('Tab', 9);
-      const dictionary = gameLogs.length;
+    const tab = async count => {
+      for (let index = 0; index < count; index++) await pressKey('Tab', 9);
+    };
+    const openArchives = async () => {
+      await tab(4);
       await pressKey('Enter', 13);
+    };
+    const openCollection = async () => {
+      await pressKey('Tab', 9, 8); // Collection precedes Back in the focus cycle.
+      await pressKey('Enter', 13);
+    };
+    const reviewProfile = async (words, campaigns, label) => {
+      await openArchives();
+      const dictionary = gameLogs.length;
+      await openCollection();
       await waitForLog(`WORDCRAFT_DICTIONARY ${words}`, dictionary);
       await capture(`dictionary-${label}.png`);
       await click(560, 134 - Math.min(extraHeight, 45));
@@ -260,8 +271,9 @@ async function main() {
       await click(676, 134 - Math.min(extraHeight, 45));
       await capture(`passives-${label}.png`);
       await pressKey('Escape', 27);
+      await pressKey('Escape', 27);
       const statistics = gameLogs.length;
-      for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
+      await pressKey('Tab', 9, 8);
       await nextFrame();
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_STATISTICS ${campaigns}`, statistics);
@@ -305,8 +317,54 @@ async function main() {
       await reload();
       await delay(1100);
       await capture('advanced-menu.png');
-      for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
+      await pressKey('Tab', 9, 8);
     };
+    if (scenario === 'library') {
+      for (let room = 0; room < 3; room++) {
+        if (phone) {
+          const roomCenters = height > width ? [0.18, 0.5, 0.82] : [0.28, 0.5, 0.72];
+          const point = { x: width * roomCenters[room], y: height * 0.5 };
+          await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+          await nextFrame();
+          await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } else {
+          await click([175, 560, 943][room], 400);
+        }
+        await nextFrame();
+        await tab(1);
+        await pressKey('Enter', 13);
+        const expected = ['rack', 'damage', 'burn'][room];
+        await durableRecord('profile', data => data.library?.[String(room * 3)] === expected);
+        await capture(`library-room-${room}.png`);
+        await pressKey('Escape', 27);
+      }
+      await reload();
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_SEED_SELECTION', 0);
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_READY', 0);
+      const started = await durableRecord('campaign', data => data.build.capacity === 11 && data.build.library?.['6'] === 'burn');
+      if (started.build.library?.['3'] !== 'damage') throw new Error('Workshop upgrade was not frozen');
+      await capture('library-campaign.png');
+      const restart = gameLogs.length;
+      await reload();
+      await pressKey('Enter', 13);
+      await waitForLog('WORDCRAFT_RESTORED', restart);
+      if (phone) {
+        const unit = height > width ? width / 560 : height / 630;
+        const point = { x: width - 130 * unit, y: 44 * unit };
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+        await nextFrame();
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } else {
+        await click(984, 31 - extraHeight);
+      }
+      await waitForLog('WORDCRAFT_WAVE 1', restart);
+      await capture('library-wave.png');
+      if (errors.length) throw new Error(errors.join('\n'));
+      console.log('Library campaign passed', viewport);
+      return;
+    }
     if (scenario === 'tutorial') {
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SEED_SELECTION', 0);
@@ -326,7 +384,7 @@ async function main() {
       const portrait = height > width;
       const unit = portrait ? width / 560 : height / 630;
       const center = (offset) => tap(width / 2, height / 2 + offset * unit);
-      await center(-90);
+      await tap(width / 2 - 115 * unit, height - 32 * unit);
       await capture('setup.png');
       await center(110);
       await waitForLog('WORDCRAFT_READY', 0);
@@ -420,7 +478,8 @@ async function main() {
       const outcome = gameLogs.find(line => line.includes('WORDCRAFT_COMPLETION'));
       await reload();
       await delay(1100);
-      await center(110);
+      await openArchives();
+      await openCollection();
       await waitForLog('WORDCRAFT_DICTIONARY', completion, 3000);
       await capture('collection.png');
       if (errors.length) throw new Error(errors.join('\n'));
@@ -532,7 +591,7 @@ async function main() {
       const restoredMarker = `WORDCRAFT_RESTORED WAVE 0 TOWERS 1 RACK ${checkpoint.build.rack} INK ${checkpoint.build.ink}`;
       await reload();
       const settingsIndex = gameLogs.length;
-      for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
+      await tab(2);
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_SETTINGS 1', settingsIndex);
       await pressKey('Escape', 27);
@@ -579,7 +638,7 @@ async function main() {
       await reload();
       const replacementIndex = gameLogs.length;
       // Continue is focused on startup. Move backward to New Run.
-      for (let tab = 0; tab < 5; tab++) await pressKey('Tab', 9);
+      await pressKey('Tab', 9, 8);
       await pressKey('Enter', 13);
       await editWord(replacementIndex);
       const replacementSeed = scenario === 'upgrades' ? 'AFTERIMAGE' : 'STONE';

@@ -57,6 +57,8 @@ var preview_words: Array[Dictionary] = []
 
 const TRAY_GAP := 24
 
+var _moving: TowerInstance
+var _move_button: Button
 var _tutorial_note: PanelContainer
 var _tutorial_lesson := -1
 var _card_left := false
@@ -268,6 +270,8 @@ func _ready() -> void:
 	inspector.close_requested.connect(_dismiss)
 	inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card.add_child(inspector)
+	_move_button = UI.button(_card, "Relocate", _toggle_move)
+	_move_button.hide()
 	_stamp_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not UI.phone:
 		_stamp_area.size = Vector2(122, 40)
@@ -365,6 +369,8 @@ func _ready() -> void:
 		print("WORDCRAFT_READY ", session.level.seed_word)
 
 func set_interactive(enabled: bool) -> void:
+	if not enabled:
+		_moving = null
 	_cancel_gesture()
 	accepting_input = enabled
 	process_mode = Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
@@ -383,7 +389,18 @@ func _show_message() -> void:
 	note.visible = not note.text.is_empty()
 	shop.strip.visible = not note.visible and not session.buff.is_empty()
 
+func _toggle_move() -> void:
+	if _moving != null:
+		_moving = null
+	elif selected != null and session.can_relocate():
+		_moving = selected
+		rack_view.clear_draft()
+	_refresh()
+
 func clear_escape_context() -> bool:
+	if _moving != null:
+		_toggle_move()
+		return true
 	if shop.popup != null:
 		shop.close()
 		return true
@@ -514,7 +531,7 @@ func _publish() -> void:
 	var word := rack_view.candidate
 	var points := rack_view.ink_sources(true)
 	if session.publish(word):
-		_transfer(points, Session.score(word))
+		_transfer(points, session.sale_value(word))
 		print("WORDCRAFT_PUBLISHED ", word)
 		rack_view.clear_draft()
 		_refresh()
@@ -580,7 +597,7 @@ func _update_hover() -> void:
 		publish_button.disabled = session.published or not valid or not session.can_build()
 		publish_button.text = "Sold" if session.published else "Sell"
 		if not publish_button.disabled:
-			publish_button.text = "Sell · +%d Ink" % Session.score(candidate)
+			publish_button.text = "Sell · +%d Ink" % session.sale_value(candidate)
 		publish_button.queue_redraw()
 		reroll_button.tooltip_text = ""
 	var definition: TowerDefinition
@@ -608,6 +625,8 @@ func _update_hover() -> void:
 	board.preview_influence = prospective.influence if placement and prospective else null
 	var show_draft := placement != null if UI.phone else not candidate.is_empty() and not _draft_hidden
 	_show_card(definition != null and (selected != null or show_draft))
+	_move_button.visible = selected != null and session.can_relocate()
+	_move_button.text = "Cancel move" if _moving != null else "Relocate"
 	if UI.phone:
 		_confirm.visible = placement != null
 		_stamp_area.visible = not _confirm.visible
@@ -654,7 +673,7 @@ func _input(event: InputEvent) -> void:
 			_publish()
 			get_viewport().set_input_as_handled()
 			return
-		if not event.is_action("pause"):
+		if _moving == null and not event.is_action("pause"):
 			rack_view.compose(event)
 	elif event is InputEventMouseButton and not UI.phone:
 		var point := board.get_local_mouse_position()
@@ -699,6 +718,7 @@ func _notification(what: int) -> void:
 		_cancel_gesture()
 
 func _dismiss() -> void:
+	_moving = null
 	_draft_hidden = not rack_view.candidate.is_empty()
 	hovered = Vector2i(-1, -1)
 	selected = null
@@ -721,6 +741,9 @@ func _cancel_gesture() -> void:
 	_dragging = false
 
 func _target(point: Vector2, dragging := false) -> void:
+	if _moving != null and not dragging:
+		_board_click(board.cell_at(point))
+		return
 	hovered = board.cell_at(point)
 	selected = null if dragging else session.tower_at(hovered)
 	_refresh()
@@ -793,6 +816,13 @@ func _board_click(cell: Vector2i) -> void:
 	if not accepting_input:
 		return
 	if not session.level.contains(cell):
+		return
+	if _moving != null:
+		if session.relocate(_moving, cell):
+			selected = _moving
+			_moving = null
+			board.impress(cell)
+		_refresh()
 		return
 	var tower := session.tower_at(cell)
 	if tower != null:

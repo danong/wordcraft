@@ -30,8 +30,8 @@ func setup(run: Session, body: Control, rack: RackView, sidebar: VBoxContainer, 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER if UI.phone else BoxContainer.ALIGNMENT_END
 	sidebar.add_child(row)
-	wildcard = UI.button(row, "Wildcard −%d" % session.level.balance.wildcard, _buy_wildcard)
-	swap_tile = UI.button(row, "Swap −%d" % session.level.balance.swap, _swap)
+	wildcard = UI.button(row, "Wildcard −%d" % session.wildcard_cost(), _buy_wildcard)
+	swap_tile = UI.button(row, "Swap −%d" % session.swap_cost(), _swap)
 	perk = UI.button(row, "Buy perk", open)
 	refresh_items()
 
@@ -43,9 +43,9 @@ func refresh_items() -> void:
 	if wildcard == null:
 		return
 	var locked := not session.can_build()
-	wildcard.disabled = (locked or session.ink < session.level.balance.wildcard
+	wildcard.disabled = (locked or session.ink < session.wildcard_cost()
 		or session.rack.length() >= session.rack_capacity)
-	swap_tile.disabled = locked or session.ink < session.level.balance.swap or session.rack.is_empty()
+	swap_tile.disabled = locked or session.ink < session.swap_cost() or session.rack.is_empty()
 	var cost := session.perk_cost()
 	perk.text = "Buy perk −%d" % cost if cost >= 0 else "Perks full"
 	perk.disabled = locked or session.buff.is_empty() or cost < 0 or session.ink < cost
@@ -165,7 +165,7 @@ func _swap() -> void:
 	_finish_tray(panel, close)
 
 func letters(index: int, swap: bool) -> void:
-	var panel := _panel("Swap   ·   " + _ink_price(session.level.balance.swap) if swap else "Wildcard")
+	var panel := _panel("Swap   ·   " + _ink_price(session.swap_cost()) if swap else "Wildcard")
 	if swap:
 		var outgoing := UI.label(session.rack[index], 26, UI.WORD)
 		outgoing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

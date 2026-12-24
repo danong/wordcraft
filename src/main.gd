@@ -7,12 +7,12 @@ const LevelGenerator := preload("res://src/level_generator.gd")
 const SettingsScreen := preload("res://src/settings_screen.gd")
 const SeedSelection := preload("res://src/seed_selection.gd")
 const UI := preload("res://src/ui_theme.gd")
-const WordRules := preload("res://src/word_rules.gd")
+const LibraryHub := preload("res://src/library_hub.gd")
 
 const Tutorial := preload("res://src/tutorial_campaign.gd")
 const PaperNote := preload("res://src/tutorial_note.gd")
 
-enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY }
+enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY, ROOM }
 
 var corpus: PlayableCorpus
 var persistence: WordcraftPersistence
@@ -43,6 +43,9 @@ var _storage_failure_callback: JavaScriptObject
 var lifecycle: CampaignLifecycle
 var _confirmation_focus: Control
 
+var _room := 0
+var _room_narrow := false
+
 var _stock: Texture2D
 
 func _draw() -> void:
@@ -71,6 +74,7 @@ func _ready() -> void:
 			grain.set_pixel(x, y, UI.BG.lerp(UI.INK, noise.randf_range(-0.025, 0.025)))
 	_stock = ImageTexture.create_from_image(grain)
 	theme = UI.create()
+	resized.connect(_resize_room)
 	if corpus == null:
 		corpus = session.corpus if session != null else PlayableCorpus.new()
 	if session != null:
@@ -152,12 +156,8 @@ func _exit_tree() -> void:
 	if is_instance_valid(campaign) and campaign.get_parent() == null:
 		campaign.free()
 
-var _introduced := false
-var _intro: Tween
 
 func _input(event: InputEvent) -> void:
-	if _intro and _intro.is_valid() and event.is_pressed():
-		_intro.custom_step(2.0)
 	if _confirming_official or not event.is_action_pressed("pause"):
 		return
 	if is_instance_valid(dialog) and dialog.visible:
@@ -173,7 +173,11 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	match screen:
-		Screen.SEED, Screen.COMPLETION, Screen.DICTIONARY, Screen.STATISTICS, Screen.DAILY:
+		Screen.DICTIONARY:
+			_show_room(0, true)
+		Screen.ROOM:
+			_show_menu(_room)
+		Screen.SEED, Screen.COMPLETION, Screen.STATISTICS, Screen.DAILY:
 			_show_menu()
 		Screen.SETTINGS:
 			_close_settings()
@@ -220,115 +224,99 @@ func _mount(content: CenterContainer, dim := false) -> void:
 	_overlay.add_child(content)
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-func _show_menu() -> void:
+func _show_menu(focus_room := -1) -> void:
 	_transition(Screen.MENU)
 	if session != null and not _resumable():
 		_discard_campaign()
-	var content := CenterContainer.new()
-	_mount(content)
-	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 0)
-	var sheet := PanelContainer.new()
-	var stock := StyleBoxEmpty.new()
-	stock.set_content_margin_all(30)
-	sheet.add_theme_stylebox_override("panel", stock)
-	content.add_child(sheet)
-	sheet.add_child(layout)
-	if not _introduced:
-		_intro = sheet.create_tween()
-	_introduced = true
-	var wordmark := HBoxContainer.new()
-	wordmark.alignment = BoxContainer.ALIGNMENT_CENTER
-	wordmark.add_theme_constant_override("separation", 5)
-	layout.add_child(wordmark)
-	for letter: String in "wordcraft":
-		var glyph := HBoxContainer.new()
-		glyph.add_theme_constant_override("separation", 0)
-		wordmark.add_child(glyph)
-		glyph.add_child(UI.label(letter, 72))
-		var points := UI.label(str(WordRules.POINTS[letter.to_upper()]), 18, UI.WORD)
-		points.size_flags_vertical = Control.SIZE_SHRINK_END
-		glyph.add_child(points)
-		if _intro and _intro.is_valid():
-			glyph.modulate.a = 0
-			points.modulate.a = 0
-			_intro.tween_property(glyph, "modulate:a", 1.0, 0.035)
-			_intro.tween_property(points, "modulate:a", 1.0, 0.055)
-	var version := UI.label(
-		"v" + str(ProjectSettings.get_setting("application/config/version")), 14, UI.MUTED)
-	_overlay.add_child(version)
-	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
-	var wordmark_gap := Control.new()
-	var rule := Control.new()
-	rule.draw.connect(func() -> void:
-		var end := Vector2(rule.size.x, 0)
-		rule.draw_line(Vector2(0, 9), end + Vector2(0, 9), UI.ACCENT, 2)
-		rule.draw_line(Vector2(0, 14), end + Vector2(0, 14), UI.ACCENT))
-	rule.custom_minimum_size.y = 21
-	layout.add_child(rule)
-	wordmark_gap.custom_minimum_size.y = 26
-	layout.add_child(wordmark_gap)
+	var hub := LibraryHub.new()
+	_overlay = hub
+	add_child(hub)
+	hub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var layout := hub.setup(profile, _show_room)
+	var header := layout.get_child(0) as HBoxContainer
+	UI.command_button(header, "Settings", _show_settings)
+	UI.command_button(header, "Profile", _show_statistics)
+	if not OS.has_feature("web"):
+		UI.command_button(header, "Quit", get_tree().quit)
 
-	var menu := VBoxContainer.new()
-	menu.custom_minimum_size.x = 270
-	menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	menu.add_theme_constant_override("separation", 5)
-	layout.add_child(menu)
-	var new_run := UI.command_button(menu, "New Run", _new_run, true)
-	continue_button = UI.command_button(menu, "Continue", _resume)
-	continue_button.disabled = not _resumable() and _saved_run == null
-	continue_button.focus_mode = Control.FOCUS_NONE if continue_button.disabled else Control.FOCUS_ALL
-	if continue_button.disabled:
-		continue_button.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	UI.command_button(menu, "Daily", _show_daily)
-	var divider := HSeparator.new()
-	divider.custom_minimum_size.y = 34
-	menu.add_child(divider)
-	UI.command_button(menu, "Collection", _show_dictionary)
-	UI.command_button(menu, "Statistics", _show_statistics)
-	UI.command_button(menu, "Settings", _show_settings)
-	var chapters := menu.find_children("*", "Button", false, false)
-	for i in chapters.size():
-		UI.chapter(chapters[i], UI.ROMAN[i + 1])
-	if _intro and _intro.is_valid():
-		menu.modulate.a = 0
-		_intro.tween_property(menu, "modulate:a", 1.0, 0.2)
-	if continue_button.disabled:
-		new_run.grab_focus()
-	else:
-		continue_button.grab_focus()
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	layout.add_child(actions)
+	var resumable := _resumable() or _saved_run != null
+	var new_run := UI.command_button(actions, "New Run", _new_run, not resumable)
+	continue_button = UI.command_button(actions, "Continue", _resume, resumable)
+	continue_button.disabled = not resumable
+	continue_button.focus_mode = Control.FOCUS_ALL if resumable else Control.FOCUS_NONE
+	UI.command_button(actions, "Daily", _show_daily)
+
 	if profile.tutorial_choice.is_empty() and persistence != null:
-		menu.hide()
 		var welcome := PaperNote.new("New to Wordcraft? I can show you the ropes.", 300)
+		welcome.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		layout.add_child(welcome)
 		var play := welcome.action("Play tutorial", _play_tutorial)
 		welcome.action("Skip", func() -> void:
 			_save_tutorial_choice("skip")
 			_show_menu())
-		if _intro and _intro.is_valid():
-			welcome.hide()
-			_intro.tween_callback(func() -> void:
-				welcome.show()
-				play.grab_focus())
-		else:
-			play.grab_focus()
-	elif profile.tutorial_menu in [1, 2, 3]:
-		var copies := [
-			"You'll find all your discoveries in the Collection.",
-			"As you master words, you'll unlock longer campaigns, " +
-				"new passives and a greater choice of opening letters.",
-			"If you fancy a challenge, there's a new word for everyone to play each day.",
-		]
-		var paper := PaperNote.new(copies[profile.tutorial_menu - 1], 340)
-		var target := chapters[[3, 0, 2][profile.tutorial_menu - 1]] as Button
-		menu.add_child(paper)
-		menu.move_child(paper, target.get_index() + 1)
-		PaperNote.pointer(target, func() -> bool: return true)
-		paper.action("Dismiss", func() -> void:
-			profile.tutorial_menu += 1
-			_save_tutorial_choice(profile.tutorial_choice)
-			_show_menu()).grab_focus()
+		play.grab_focus()
+	elif focus_room >= 0:
+		hub.rooms[focus_room].grab_focus()
+	elif resumable:
+		continue_button.grab_focus()
+	else:
+		new_run.grab_focus()
 	print("WORDCRAFT_MENU")
+
+func _resize_room() -> void:
+	if screen == Screen.ROOM and _room_narrow != (size.x < 800):
+		_show_room(_room)
+
+func _show_room(index: int, collection_focus := false) -> void:
+	_transition(Screen.ROOM)
+	_room = index
+	var center := CenterContainer.new()
+	_mount(center)
+	var sheet := PanelContainer.new()
+	center.add_child(sheet)
+	var paper := UI.style(UI.SURFACE, UI.LINE)
+	paper.set_content_margin_all(18)
+	sheet.add_theme_stylebox_override("panel", paper)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	sheet.add_child(content)
+	var back := UI.command_button(content, "‹ Library", _show_menu.bind(index))
+	content.add_child(UI.label(LibraryUpgrades.ROOMS[index], 30))
+	_room_narrow = size.x < 800
+	for tier in 3:
+		content.add_child(UI.label("Tier " + UI.ROMAN[tier + 1], 16))
+		var row: BoxContainer = VBoxContainer.new() if _room_narrow else HBoxContainer.new()
+		content.add_child(row)
+		var slot := str(index * 3 + tier)
+		var group := ButtonGroup.new()
+		group.allow_unpress = true
+		var choices: Dictionary = LibraryUpgrades.TIERS[index][tier]
+		for id: String in choices:
+			var choice := UI.button(row, choices[id], Callable())
+			choice.toggle_mode = true
+			choice.button_group = group
+			choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			choice.custom_minimum_size.y = 45 if _room_narrow else 42
+			choice.add_theme_stylebox_override("normal", UI.style(Color.TRANSPARENT, UI.LINE))
+			choice.add_theme_stylebox_override("pressed", UI.style(UI.WASH, UI.ACCENT))
+			choice.set_pressed_no_signal(profile.library.get(slot) == id)
+			choice.pressed.connect(_choose_upgrade.bind(choice, slot, id))
+	back.grab_focus()
+	if index == 0:
+		var collection := UI.command_button(content, "Collection", _show_dictionary)
+		if collection_focus:
+			collection.grab_focus()
+
+func _choose_upgrade(choice: Button, slot: String, id: String) -> void:
+	if choice.button_pressed:
+		profile.library[slot] = id
+	else:
+		profile.library.erase(slot)
+	if persistence != null:
+		persistence.retry_profile(profile, true)
 
 func _save_tutorial_choice(choice: String) -> void:
 	profile.tutorial_choice = choice
@@ -365,7 +353,7 @@ func _choose_seed(raw: String, tutorial := false) -> void:
 		return
 	var word := corpus.seed_word(raw)
 	var config := CampaignConfig.create(corpus, word, seed_selection.opening.text,
-		seed_selection.passive.text, _balance, "developer" if _developer else "campaign", Progression.new(profile, corpus))
+		seed_selection.passive.text, _balance, "developer" if _developer else "campaign", Progression.new(profile, corpus), {} if _developer else profile.library)
 	if config == null:
 		seed_selection.show_error("Choose an unlocked challenge and loadout.")
 		return
@@ -507,9 +495,6 @@ func _close_settings() -> void:
 		_show_menu()
 
 func _show_completion() -> void:
-	if session.is_tutorial and profile.tutorial_menu == 0:
-		profile.tutorial_menu = 1
-		_save_tutorial_choice(profile.tutorial_choice)
 	_transition(Screen.COMPLETION)
 	print("WORDCRAFT_COMPLETION ", session.combat.outcome)
 	var content := CenterContainer.new()
@@ -569,7 +554,7 @@ func _show_dictionary() -> void:
 	_transition(Screen.DICTIONARY)
 	dictionary_screen = DictionaryScreen.new()
 	_mount(dictionary_screen)
-	dictionary_screen.populate(profile, corpus, _show_menu)
+	dictionary_screen.populate(profile, corpus, _show_room.bind(0, true))
 	print("WORDCRAFT_DICTIONARY ", profile.discoveries.size())
 
 func _show_statistics() -> void:

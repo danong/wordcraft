@@ -17,22 +17,33 @@ var balance: CampaignBalance:
 var mode: String:
 	get: return _mode
 
+var _library: Dictionary = {}
+
 var _challenge: String
 var _opening: String
 var _passive: String
 var _balance: CampaignBalance
 var _mode: String
 
+func library_snapshot() -> Dictionary:
+	return _library.duplicate()
+
+func has_upgrade(id: String) -> bool:
+	return id in _library.values()
+
 static func create(corpus: PlayableCorpus, word: String, letters: String, id: String,
-		rules: CampaignBalance, kind: String, progress: Progression = null) -> CampaignConfig:
+		rules: CampaignBalance, kind: String, progress: Progression = null,
+		library: Dictionary = {}) -> CampaignConfig:
 	if kind == "campaign" and (rules == null or rules.spec != CampaignBalance.DEFAULT or progress == null or word.length() > progress.limit \
 			or letters not in progress.openings(word) or id not in progress.unlocked):
 		return null
-	return restore(corpus, word, letters, id, rules, kind)
+	return restore(corpus, word, letters, id, rules, kind, library)
 
 # A checkpoint freezes eligibility even if the profile has since changed.
 static func restore(corpus: PlayableCorpus, word: String, letters: String, id: String,
-		rules: CampaignBalance, kind: String) -> CampaignConfig:
+		rules: CampaignBalance, kind: String, library: Variant = {}) -> CampaignConfig:
+	if not LibraryUpgrades.valid(library) or (kind != "campaign" and not library.is_empty()):
+		return null
 	if rules == null or kind not in MODES or word.is_empty() or corpus.seed_word(word) != word \
 			or letters.length() != word.length() or corpus.seed_word(letters) != letters:
 		return null
@@ -42,7 +53,9 @@ static func restore(corpus: PlayableCorpus, word: String, letters: String, id: S
 		return null
 	if kind in ["official", "practice", "tutorial"] and (letters != word or id != STANDARD):
 		return null
-	return _make(word, letters, id, rules, kind)
+	var config := _make(word, letters, id, rules, kind)
+	config._library = library.duplicate()
+	return config
 
 static func from_snapshot(corpus: PlayableCorpus, level: LevelDefinition, data: Dictionary) -> CampaignConfig:
 	var id: Variant = data.get("buff")
@@ -53,8 +66,8 @@ static func from_snapshot(corpus: PlayableCorpus, level: LevelDefinition, data: 
 	if not data.get("mode") is String or not data.get("opening") is String:
 		return null
 	if data.mode == "developer" and word.is_empty() and data.opening == level.opening_letters:
-		return authored(level, id)
-	return restore(corpus, word, data.opening, id, rules, data.mode)
+		return authored(level, id) if data.get("library", {}) == {} else null
+	return restore(corpus, word, data.opening, id, rules, data.mode, data.get("library", {}))
 
 static func authored(level: LevelDefinition, id: String) -> CampaignConfig:
 	if not level.seed_word.is_empty() or not Passives.BUFFS.has(id):

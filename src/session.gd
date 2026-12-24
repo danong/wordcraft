@@ -35,10 +35,11 @@ var rack := ""
 var rack_capacity := BASE_RACK_CAPACITY
 var elemental_rules: ElementRules
 var published := false
+var relocated := false
 var ink := 0
 var hints_used := 0
 var hint_cost: int:
-	get: return hints_used * 2
+	get: return maxi(0, hints_used * 2 - int(has_upgrade("hint")))
 
 var tutorial_step := 0
 var is_tutorial: bool:
@@ -62,6 +63,15 @@ var buff: String:
 var perks: Array[String] = []
 var _effects := {}
 
+func has_upgrade(id: String) -> bool:
+	return config != null and config.has_upgrade(id)
+
+func wildcard_cost() -> int:
+	return maxi(0, level.balance.wildcard - int(has_upgrade("wildcard")))
+
+func swap_cost() -> int:
+	return maxi(0, level.balance.swap - int(has_upgrade("swap")))
+
 func buff_description(id: String) -> String:
 	return Passives.BUFFS[id][0]
 
@@ -81,6 +91,9 @@ func perk_offers() -> Array[String]:
 
 func _apply_passives() -> void:
 	_effects = Passives.effects(buff, perks)
+	for id: String in LibraryUpgrades.TOWER:
+		if has_upgrade(id):
+			_effects[id] = _effects.get(id, 0.0) + LibraryUpgrades.TOWER[id]
 
 func perk_cost() -> int:
 	return Passives.COSTS[perks.size()] if perks.size() < Passives.COSTS.size() else -1
@@ -99,19 +112,19 @@ func buy_perk(id: String) -> bool:
 	return true
 
 func buy_wildcard() -> bool:
-	if not can_build() or ink < level.balance.wildcard or rack.length() >= rack_capacity:
+	if not can_build() or ink < wildcard_cost() or rack.length() >= rack_capacity:
 		return false
-	ink -= level.balance.wildcard
+	ink -= wildcard_cost()
 	rack += "?"
 	checkpoint_requested.emit()
 	return true
 
 func swap_letter(index: int, letter: String) -> bool:
-	if not can_build() or ink < level.balance.swap or index < 0 or index >= rack.length():
+	if not can_build() or ink < swap_cost() or index < 0 or index >= rack.length():
 		return false
 	if letter.length() != 1 or letter < "A" or letter > "Z" or rack[index] == letter:
 		return false
-	ink -= level.balance.swap
+	ink -= swap_cost()
 	rack = rack.erase(index, 1).insert(index, letter)
 	checkpoint_requested.emit()
 	return true
@@ -134,11 +147,15 @@ func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = n
 	combat.setup(routes, level.combat_seed, waves, level.initial_core)
 	corpus = shared_corpus if shared_corpus != null else PlayableCorpus.new()
 	if corpus_ready and initialize_rack:
+		rack_capacity += int(has_upgrade("rack"))
+		ink = 3 if has_upgrade("ink") else 0
 		rack = config.opening if config != null else level.opening_letters
 		if is_tutorial:
 			rack = Tutorial.RACKS[0]
 		else:
 			refill()
+			if has_upgrade("blank"):
+				rack = rack.left(-1) + "?"
 
 func restart() -> GameSession:
 	var setup := config
@@ -216,12 +233,15 @@ func _insert_word(word: String) -> void:
 func can_build() -> bool:
 	return corpus_ready and not combat.active and combat.outcome.is_empty()
 
+func sale_value(word: String) -> int:
+	return score(word) + int(has_upgrade("sale"))
+
 func publish(raw: String) -> bool:
 	if published or not can_build() or not word_error(raw).is_empty():
 		return false
 	var word := normalize(raw)
 	rack = remainder(rack, word)
-	ink += score(word)
+	ink += sale_value(word)
 	published = true
 	checkpoint_requested.emit()
 	return true
@@ -259,7 +279,7 @@ func step() -> bool:
 	return true
 
 func reroll_cost() -> int:
-	return level.balance.first
+	return maxi(0, level.balance.first - 2 * int(has_upgrade("reroll")))
 
 func can_reroll() -> bool:
 	return can_build() and ink >= reroll_cost() and exchanges > 0
@@ -275,7 +295,7 @@ func exchange() -> bool:
 	return true
 
 func expansion_cost() -> int:
-	return EXPANSION_INK_COST
+	return EXPANSION_INK_COST - 2 * int(has_upgrade("expand"))
 
 func rack_at_capacity_limit() -> bool:
 	return rack_capacity >= MAX_RACK_CAPACITY
@@ -373,6 +393,22 @@ func word_error(raw: String) -> String:
 func buildable(cell: Vector2i) -> bool:
 	return level.is_buildable(cell) and not occupancy.has(cell)
 
+func can_relocate() -> bool:
+	return can_build() and has_upgrade("relocate") and not relocated
+
+func relocate(tower: TowerInstance, destination: Vector2i) -> bool:
+	if not can_relocate() or tower == null or tower_at(tower.cell) != tower or not buildable(destination):
+		return false
+	occupancy.erase(tower.cell)
+	tower.cell = destination
+	tower.terrain = level.terrain_at(destination)
+	occupancy[destination] = tower
+	tower.resolve()
+	_refresh_words()
+	relocated = true
+	checkpoint_requested.emit()
+	return true
+
 func place(raw: String, cell: Vector2i) -> String:
 	if not can_build():
 		return "Build between waves."
@@ -469,6 +505,9 @@ func build_snapshot() -> Dictionary:
 		"published": published, "hints_used": hints_used,
 		"ink": ink, "exchanges": exchanges, "rng": str(rng.state),
 		"towers": placed, "combat": combat.build_snapshot()}
+	if config != null and not config.library_snapshot().is_empty():
+		snapshot["library"] = config.library_snapshot()
+		snapshot["relocated"] = relocated
 	if is_tutorial:
 		snapshot["tutorial_step"] = tutorial_step
 	return snapshot
@@ -505,6 +544,12 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus) ->
 		if setup == null:
 			return null
 	var run := GameSession.new(definition, shared_corpus, false, setup)
+	var moved: Variant = data.get("relocated", false)
+	if not moved is bool or (moved and not run.has_upgrade("relocate")):
+		return null
+	if setup == null and data.get("library", {}) != {}:
+		return null
+	run.relocated = moved
 	if run.is_tutorial:
 		if definition.wave_count != Tutorial.RACKS.size() \
 				or not Values.integer(data.get("tutorial_step"), 0, 4):

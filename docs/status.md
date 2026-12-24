@@ -7,6 +7,14 @@ Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local t
 
 Speed cycles through ×1, ×2 and ×4. Speed is the only saved preference.
 
+## Library prototype
+
+The library opens on the three illustrated rooms. Each room has three tiers with one optional choice per tier. All choices are available from the start. Archives contains Collection. The profile stores selections and each new ordinary campaign copies them into its checkpoint. Continue and Replay Seed retain those choices. Daily and the HEY tutorial use their own loadouts.
+
+Workshop can relocate one tower during Build when equipped. Laboratory can let a triggered Conduct reaction jump to nearby dry enemies. The usual Conduct trigger, radius and jump cap still apply. Check nine-choice stacking against the tier panel before tuning. Record whether relocation and Conduct feel worth giving up their competing upgrades.
+
+Use `make browser-local SCENARIO=library VIEWPORT=1120x810` or `VIEWPORT=390x844` to exercise the hub and saved loadout.
+
 ## Battlefield print
 
 The live battlefield uses a tilt-only view, rounded channels and one directional ink body in three sizes. Regenerate the paper and 32 headings with a graphical renderer using `godot --script scripts/bake_ink.gd`. Check a crowded wave at Fit and maximum zoom, especially one-cell bends, junctions and crossing words.
@@ -20,7 +28,7 @@ Check how often players reach affinity 4 and 9, whether they can distinguish att
 ## First-time tutorial
 
 Settings → Reset profile clears the profile and current run, then returns to the welcome offer. It preserves the saved speed preference.
-A fresh profile offers the three-wave HEY tutorial after the logo. Replay from Settings on the main menu. Next Challenge opens ordinary setup. The title reads the SemVer prerelease from application/config/version in project.godot (initially 0.1.0-alpha). Tutorial cues use a light map tint, score and initial highlights, and small marks beside controls. The guided portion ends in the second build phase, and wins count toward mastery. Check lifecycle and progression with `make test-game TEST=scene_test`. Capture the desktop and phone setup and opening build with `make browser-local SCENARIO=tutorial VIEWPORT=390x844 SCREENSHOT=build/tutorial-phone/result.png` after Web export. Use `1120x810` for desktop.
+The library offers the three-wave HEY tutorial on a fresh profile. Replay from Settings. Next Challenge opens ordinary setup. The title reads the SemVer prerelease from application/config/version in project.godot (initially 0.1.0-alpha). Tutorial cues use a light map tint, score and initial highlights, and small marks beside controls. The guided portion ends in the second build phase, and wins count toward mastery. Check lifecycle and progression with `make test-game TEST=scene_test`. Capture the desktop and phone setup and opening build with `make browser-local SCENARIO=tutorial VIEWPORT=390x844 SCREENSHOT=build/tutorial-phone/result.png` after Web export. Use `1120x810` for desktop.
 
 ## Map controls
 

@@ -54,14 +54,17 @@ static func _resolve_spec(behavior: GameplayBehavior, score: int,
 	resolved.control_impact = _has_only_control_effects(behavior.effects)
 	var stats := _attack_parameters(score, behavior)
 	resolved.parameters = stats
-	stats.damage *= power * (1.0 + modifiers.get("damage", 0.0))
+	stats.damage *= power * (1.0 + modifiers.get("damage", 0.0) + modifiers.get(behavior.delivery, 0.0))
 	stats.intensity *= power
 	stats.interval = maxf(MIN_INTERVAL, stats.interval / rate)
 	stats.reach *= 1.0 + modifiers.get("reach", 0.0)
 	if behavior.delivery in ["pulse", "field", "chain"]:
 		stats.radius *= area
 	if behavior.effects.has("physical"):
-		stats.critical = clampf(stats.critical + modifiers.get("critical", 0.0), 0.0, 1.0)
+		var critical: float = modifiers.get("critical", 0.0)
+		if behavior.element in ["", "physical"]:
+			critical += modifiers.get("physical_critical", 0.0)
+		stats.critical = clampf(stats.critical + critical, 0.0, 1.0)
 	return resolved
 
 func with_support(bonuses: Dictionary[String, float]) -> TowerConfiguration:

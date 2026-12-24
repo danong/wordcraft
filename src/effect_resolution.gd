@@ -113,6 +113,8 @@ static func _mark(enemy: Combat.Enemy, element: String, affinity: float, damage:
 	var duration_scale := 1.0 + float(source.support_bonuses.get("ice", 0.0))
 	var dot_scale := 1.0 + float(source.support_bonuses.get("nature", 0.0))
 	affinity *= 1.0 + float(source.support_bonuses.get("water", 0.0))
+	if element in ["water", "lightning"]:
+		affinity *= 1.0 + float(source.passives.get(element, 0.0))
 	var previous := state.element
 	var reaction := ""
 	if spread and previous != element:
@@ -137,18 +139,21 @@ static func _mark(enemy: Combat.Enemy, element: String, affinity: float, damage:
 	match element:
 		"water":
 			status.wet = duration
-			status.slow = duration
+			status.slow = duration * (1.0 + float(source.passives.get("slow", 0.0)))
 		"earth":
-			status.sunder = duration
+			status.sunder = duration * (1.0 + float(source.passives.get("sunder", 0.0)))
 		"fire":
-			status.apply_burn(duration, damage * 0.22 * dot_scale, source)
+			var potency := 1.0 + float(source.passives.get("burn", 0.0))
+			status.apply_burn(duration, damage * 0.22 * dot_scale * potency, source)
 		"ice":
-			status.apply_chill(duration, duration_scale)
+			var chill_scale := 1.0 + float(source.passives.get("chill", 0.0)) if status.chill <= 0.0 else 1.0
+			status.apply_chill(duration * chill_scale, duration_scale)
 			state.freeze_left = status.freeze
 		"lightning":
 			status.stun = minf(0.18 * duration_scale, duration)
 		"nature":
-			status.apply_poison(duration, damage * 0.12 * dot_scale, source)
+			var potency := 1.0 + float(source.passives.get("poison", 0.0))
+			status.apply_poison(duration, damage * 0.12 * dot_scale * potency, source)
 	return reaction
 
 static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBehavior,
@@ -157,7 +162,9 @@ static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBeha
 	var element := attack.element
 	var reaction := _mark(enemy, element, attack.affinity, damage, source)
 	if element == "wind":
-		_displace(combat, enemy, maxf(0, enemy.progress - knockback_distance(damage)), "knockback")
+		var scale := 1.0 + float(source.passives.get("knockback", 0.0))
+		var distance := minf(1.15, knockback_distance(damage) * scale)
+		_displace(combat, enemy, maxf(0, enemy.progress - distance), "knockback")
 	match attack.special:
 		"Firestorm": reaction = "wildfire"
 		"Tempest": reaction = "conduct"
@@ -202,7 +209,8 @@ static func _elemental(combat: Combat, enemy: Combat.Enemy, attack: GameplayBeha
 				event.targets.append(other.position)
 			match reaction:
 				"conduct":
-					if jumps < 3 and (other.status.wet > 0 or attack.special in ["Tempest", "EUREKA"]):
+					if jumps < 3 and (other.status.wet > 0 or source.passives.has("conduct")
+						or attack.special in ["Tempest", "EUREKA"]):
 						combat.add_visual(enemy.position, other.position, "chain", "lightning")
 						combat.damage_enemy(other, damage * 0.65, source, "lightning")
 						event.targets.append(other.position)
