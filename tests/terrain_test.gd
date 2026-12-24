@@ -41,12 +41,9 @@ func _check_tile_parameters() -> void:
 		"duration": 4.0, "delivery": "pulse",
 		"effects": ["physical", "lightning", "burn", "bleed", "poison", "oil", "volatile", "knockback"],
 	})
-	var support := GameplayBehavior.support("damage_boost", 2.5, 0.25)
-	support.effects.append("range_boost")
-	definition.behaviors.append(support)
 	var ordinary := TowerConfiguration.resolve(definition, {}).behaviors
 	for tile in LevelDefinition.ENHANCEMENTS:
-		var configuration := TowerConfiguration.resolve(definition, {}, [], tile)
+		var configuration := TowerConfiguration.resolve(definition, {}, tile)
 		var attack := configuration.behaviors[0]
 		var damage_multiplier := 2.0 if tile == TILE.DMG else 1.0
 		_close(attack.parameters.damage, ordinary[0].parameters.damage * damage_multiplier, "Physical impact")
@@ -59,40 +56,16 @@ func _check_tile_parameters() -> void:
 			var factor := 2.0 if (tile == TILE.DMG and effect != "oil") or (tile == TILE.PSN and effect == "poison") or (tile == TILE.BURN and effect == "burn") else 1.0
 			_close(attack.parameters_for(effect).intensity, ordinary[0].parameters.intensity * factor, effect + " intensity")
 			_close(attack.parameters_for(effect).duration, ordinary[0].parameters.duration, effect + " duration")
-		_close(configuration.behaviors[1].parameters.radius, 2.5, "Support radius")
-		_close(configuration.behaviors[1].parameters.intensity, 0.25, "Support strength")
 		_check(configuration.terrain_applied, "Every tile affects its compatible behavior")
-		var passive := TowerDefinition.new()
-		passive.entry = definition.entry
-		passive.behaviors = [support]
-		_check(not TowerConfiguration.resolve(passive, {}, [], tile).terrain_applied, "Support-only towers receive no terrain benefit")
 	_close(definition.behaviors[0].overrides.damage, 5.0, "Repeated resolution leaves catalog parameters intact")
-	var venom := Fixture.authored_upgrade("VENOMOUS")
-	var projectile := Fixture.attack_definition({})
-	var installed: Array[UpgradeDefinition] = [venom]
-	var base := TowerConfiguration.resolve(projectile, {}, installed)
-	var poisoned := TowerConfiguration.resolve(projectile, {}, installed, TILE.PSN)
-	_close(poisoned.behaviors[0].parameters_for("poison").intensity,
-		base.behaviors[0].parameters_for("poison").intensity * 2, "Poison terrain doubles upgrade-added poison")
 	var spread := Fixture.attack_definition({"effects": ["poison"], "modifier": "spread"})
 	var ordinary_spread := TowerConfiguration.resolve(spread, {}).behaviors[0]
-	var enhanced_spread := TowerConfiguration.resolve(spread, {}, [], TILE.PSN).behaviors[0]
+	var enhanced_spread := TowerConfiguration.resolve(spread, {}, TILE.PSN).behaviors[0]
 	_close(enhanced_spread.secondaries[0].parameters_for("poison").intensity,
 		ordinary_spread.secondaries[0].parameters_for("poison").intensity * 2, "Spread rate scales once")
 	var fast := Fixture.attack_definition({"interval": 0.5})
-	var tempo := TowerConfiguration.resolve(fast, {}, [], TILE.SPD)
+	var tempo := TowerConfiguration.resolve(fast, {}, TILE.SPD)
 	_close(tempo.behaviors[0].parameters.interval, 0.25, "Speed doubles uncapped frequency")
-	var amplified := tempo.with_support({"behavior_rate": 0.5, "attack_rate": 0.5})
-	_close(amplified.behaviors[0].parameters.interval, 0.125, "Speed multiplies incoming tempo")
-	var capped := tempo.with_support({"behavior_rate": 2.0})
-	_close(capped.behaviors[0].parameters.interval, TowerConfiguration.MIN_INTERVAL, "Support respects the enhanced speed cap")
-	var rows := MechanicPresentation.rows(ordinary[1])
-	_check(rows.has("damage_boost") and rows.has("range_boost") and rows.size() == 3,
-		"Both support effects retain their own comparison rows")
-	rows = MechanicPresentation.rows(ordinary[0])
-	_check(rows.has("physical") and rows.has("lightning") and rows.has("burn") and rows.has("poison"),
-		"Attack effects have distinct comparison identifiers")
-
 func _check_status_execution() -> void:
 	var defense := Fixture.attack_definition({"effects": ["poison", "burn", "stun", "root", "oil"], "duration": 8.0})
 	var tower := TowerInstance.new(Vector2i.ZERO, defense, TILE.DMG)

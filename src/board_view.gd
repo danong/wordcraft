@@ -330,13 +330,6 @@ func _draw_coverage() -> void:
 			if tower == _selected and _hovered != tower.cell and _preview_range == 0.0:
 				var attack := tower.effective_configuration.behaviors[0]
 				_draw_ring(spot, CELL * attack.parameters.reach, Ink.color(ink.element))
-		for resolved in tower.effective_configuration.behaviors:
-			if not ink and resolved.behavior.delivery == "aura":
-				var tint := Palette.behavior_color(resolved.behavior)
-				_add_circle(groups, tint, spot, CELL * resolved.parameters.reach)
-		for resolved in tower.configuration.behaviors:
-			if TowerConfiguration.is_support(resolved):
-				_add_circle(groups, Palette.ACCENT, spot, CELL * resolved.parameters.radius)
 	# Include the preview in the fill union, but keep its exact boundary independent.
 	var preview := Vector3.ZERO
 	if _preview_range > 0.0:
@@ -412,13 +405,13 @@ func _draw_tower(tower: TowerInstance) -> void:
 	if tutorial_lesson == 3:
 		draw_rect(Rect2(initial - Vector2(19, 14), Vector2(38, 28)), Color(Palette.GOLD, 0.4))
 	var enhanced := _session.level.terrain_at(tower.cell) in Level.ENHANCEMENTS
-	_draw_initial(initial, definition.entry.word, tint, enhanced)
+	_draw_initial(initial, definition.word, tint, enhanced)
 	if definition.elemental_rules:
 		var behavior := tower.effective_configuration.behaviors[0].behavior
 		if _spread < 1 and _changes.get(tower.cell) != [behavior.element,behavior.special]:
 			var radius := 30 if behavior.special else 21
 			Palette.bleed(self, spot, radius * _spread, Color(tint, 0.42 * (1 - _spread)))
-	var tower_word := definition.entry.word
+	var tower_word := definition.word
 	var label_size := 9
 	while label_size > 6 and FONT.get_string_size(tower_word, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x > CELL - 4.0:
 		label_size -= 1

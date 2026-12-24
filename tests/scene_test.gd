@@ -45,8 +45,7 @@ func _run() -> void:
 	await _check_application()
 	_check_tutorial()
 	_check_progression()
-	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
-		"res://tests/fixtures/dictionary_v2.txt"))
+	var app := _application(Session.new(null, Fixture.local_corpus(Fixture.WORDS + ["SNIPER", "CART"])))
 	var game := app.campaign
 	Fixture.configure(game.session, "SNIPERCART")
 	game._refresh()

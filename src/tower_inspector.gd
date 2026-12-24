@@ -53,7 +53,7 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 		return selected != null and item["members"].has(selected.cell))
 	_terrain = selected.terrain if selected != null else tile
 	_current = selected.effective_configuration if selected != null else prospective
-	_render(_current, null, false)
+	_render(_current)
 
 func set_preview(captions: PackedStringArray, undiscovered: bool) -> void:
 	_preview.visible = not captions.is_empty()
@@ -62,7 +62,7 @@ func set_preview(captions: PackedStringArray, undiscovered: bool) -> void:
 		var prompt := "Construct to discover the enchantment." if _definition_known else "Undiscovered enchantment"
 		_preview.text += "\n" + prompt
 
-func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, attribution: bool) -> void:
+func _render(configuration: TowerConfiguration) -> void:
 	for child in _heading.get_children():
 		_heading.remove_child(child)
 		child.queue_free()
@@ -80,9 +80,9 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		header = HBoxContainer.new()
 		_tower.add_child(header)
 	var tint := Palette.tower_color(_definition) if configuration != null else Palette.INK
-	var title := _label(header, _definition.entry.word, 27, tint)
+	var title := _label(header, _definition.word, 27, tint)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var score := _label(header, "%d pts" % _definition.entry.score, 14, Palette.MUTED)
+	var score := _label(header, "%d pts" % _definition.score, 14, Palette.MUTED)
 	if highlight_score:
 		score.add_theme_color_override("font_color", Palette.INK)
 		score.add_theme_stylebox_override("normal", Palette.wash(0.4))
@@ -95,29 +95,25 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		var width := title.get_combined_minimum_size().x
 		if width > available:
 			title.add_theme_font_size_override("font_size", floori(27 * available / width))
-	if _definition.elemental_rules != null:
-		var gloss: String = GameSession.ElementRules.definitions.get(_definition.entry.word, "")
-		if not gloss.is_empty():
-			var meaning := _label(_tower, gloss, 14, Palette.MUTED)
-			meaning.add_theme_font_override("font", _italic)
-			meaning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			meaning.max_lines_visible = 3
-			meaning.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		if _definition_known or _current != null:
-			var reason: String = GameSession.ElementRules.reasons.get(_definition.entry.word, "")
-			if not reason.is_empty():
-				var chain := _label(_tower, reason, 14, Palette.WORD)
-				chain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	elif configuration != null and not _definition.entry.senses.is_empty():
-		title.mouse_filter = Control.MOUSE_FILTER_PASS
-		title.tooltip_text = _definition.entry.senses[_definition.entry.selected_sense]
+	var gloss: String = GameSession.ElementRules.definitions.get(_definition.word, "")
+	if not gloss.is_empty():
+		var meaning := _label(_tower, gloss, 14, Palette.MUTED)
+		meaning.add_theme_font_override("font", _italic)
+		meaning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		meaning.max_lines_visible = 3
+		meaning.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if _definition_known or _current != null:
+		var reason: String = GameSession.ElementRules.reasons.get(_definition.word, "")
+		if not reason.is_empty():
+			var chain := _label(_tower, reason, 14, Palette.WORD)
+			chain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tower.add_child(HSeparator.new())
 	_tower.move_child(_preview, -1)
 	if configuration == null:
 		if _terrain in LevelDefinition.ENHANCEMENTS:
 			_label(_tower, "Terrain · " + LevelDefinition.terrain_label(_terrain), 13, Palette.MUTED)
 		if mastered:
-			var shape := GameSession.ElementRules.delivery_for(_definition.entry.word)
+			var shape := GameSession.ElementRules.delivery_for(_definition.word)
 			var rule: String = GameSession.ElementRules.SPELLING[shape]
 			_label(_tower, shape.capitalize() + " · " + rule, 14, Palette.WORD)
 		if not _definition_known:
@@ -143,125 +139,28 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		for key in configuration.support_bonuses:
 			var bonus := ElementalInfluence.describe(key, configuration.support_bonuses[key])
 			_label(_tower, "%s · %s" % [key.capitalize(), bonus], 13, Palette.MUTED)
-	elif not configuration.support_bonuses.is_empty():
-		var support := _label(_tower, "Incoming support", 13, Palette.ACCENT)
-		var details := PackedStringArray()
-		for effect in configuration.support_bonuses:
-			details.append("+%.0f%% %s" % [100.0 * configuration.support_bonuses[effect], MechanicPresentation.support_capability(effect)])
-		Palette.stat_tooltip(support, "\n".join(details))
-	var previous: Array[ResolvedBehavior] = []
-	if baseline != null:
-		previous = baseline.behaviors
-	_show_behaviors(configuration.behaviors, previous, baseline != null, attribution)
+	for resolved in configuration.behaviors:
+		_show_behavior(resolved)
 	if not _enchantments.is_empty():
 		_tower.add_child(HSeparator.new())
 		for word: Dictionary in _enchantments:
-			var label := _label(_tower, "Word · " + BoardWords.describe(word), 13, Palette.WORD)
-			if word.has("upgrade") and word.get("identity") == null:
-				Palette.stat_tooltip(label, "Full contribution\n" + "\n".join(MechanicPresentation.upgrade_lines(word.upgrade)))
+			_label(_tower, "Word · " + BoardWords.describe(word), 13, Palette.WORD)
 
-func _show_behaviors(current: Array[ResolvedBehavior], previous: Array[ResolvedBehavior],
-		comparing: bool, attribution: bool) -> void:
-	var retained: Array[int] = []
-	var number := 0
-	for resolved in current:
-		number += 1
-		var index := resolved.retained_from(previous)
-		if index >= 0:
-			retained.append(index)
-		_show_behavior(resolved, previous[index] if index >= 0 else null, comparing, attribution, number)
-	if comparing and not attribution:
-		for index in previous.size():
-			if index not in retained:
-				_label(_tower, "− " + MechanicPresentation.behavior_title(previous[index]), 13, Palette.DANGER)
-
-func _show_behavior(resolved: ResolvedBehavior, prior: ResolvedBehavior, comparing: bool, attribution: bool, number: int) -> void:
-	var effect := MechanicPresentation.behavior_effect(resolved.behavior)
-	if not resolved.behavior.element.is_empty():
-		var attack := resolved.behavior
-		var shape := "Blast" if attack.delivery == "pulse" else attack.delivery.capitalize()
-		var stats := resolved.parameters
-		var base := _definition.behaviors[0]
-		if base.element != attack.element or base.affinity != attack.affinity:
-			var original := GameSession.ElementRules.affinity_label(base.element, base.affinity)
-			_label(_tower, "Base · " + original, 13, Palette.MUTED)
-		if not attack.special.is_empty():
-			_label(_tower, attack.special, 18, Palette.ACCENT)
-		var current := GameSession.ElementRules.affinity_label(attack.element, attack.affinity)
-		_label(_tower, current + " · " + shape, 16, Palette.INK)
-		_label(_tower, "%.1f dmg · %.2fs · %.1f range" % [
-			stats.damage if attack.element == "physical" else stats.damage * 0.78,
-			stats.interval, stats.reach], 14, Palette.WORD)
-		return
-	var added_behavior := comparing and prior == null
-	var title := ("+ " if added_behavior else "") + MechanicPresentation.behavior_title(resolved)
-	var heading := _label(_tower, title if added_behavior else "%d.  %s" % [number, title], 16, _addition_color(effect) if added_behavior else Palette.INK)
-	heading.add_theme_font_override("font", Palette.DISPLAY)
-	if added_behavior:
-		Palette.highlight(heading, Palette.behavior_color(resolved.behavior))
-	else:
-		heading.add_theme_color_override("font_color", Palette.behavior_color(resolved.behavior))
-	var delivery_tip := MechanicPresentation.delivery_description(resolved.behavior.delivery)
-	Palette.stat_tooltip(heading, delivery_tip)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 1)
-	_tower.add_child(grid)
-	var rows := MechanicPresentation.rows(resolved)
-	var old := MechanicPresentation.rows(prior) if prior != null else {}
-	for id: String in rows:
-		var item: Array = rows[id]
-		var color := Palette.INK
-		var display: String = item[0]
-		var added_row := comparing and not old.has(id)
-		if added_row:
-			color = _addition_color(item[2] if not item[2].is_empty() else effect)
-		elif comparing:
-			var current_values: Array = item[1]
-			var old_values: Array = old[id][1]
-			for index in mini(current_values.size(), old_values.size()):
-				if not is_equal_approx(current_values[index], old_values[index]):
-					color = Palette.ACCENT if attribution or current_values[index] > old_values[index] else Palette.DANGER
-					if not attribution and old[id][0] != display:
-						display = "%s → %s" % [old[id][0], display]
-					break
-		var prefix := "  + " if added_row and not added_behavior else "  "
-		var label := _label(grid, prefix + item[3], 14, color if added_row else Palette.MUTED)
-		var value := _label(grid, display, 13 if display.contains(" → ") else 14, color)
-		value.add_theme_font_override("font", Palette.FONT)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if color != Palette.INK and not added_behavior:
-			Palette.highlight(value, Palette.effect_color(item[2] if not item[2].is_empty() else effect))
-		value.draw.connect(func() -> void:
-			var span := value.get_theme_font("font").get_string_size(value.text, HORIZONTAL_ALIGNMENT_LEFT, -1, value.get_theme_font_size("font_size"))
-			var width := Palette.FONT.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			var start := label.position.x + width + 6 - value.position.x
-			for x in range(roundi(start), int(value.size.x - span.x - 6), 6):
-				value.draw_rect(Rect2(x, floorf(value.size.y * 0.68), 2, 1), Palette.LINE))
-		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var description := MechanicPresentation.stat_description(resolved, id, item[2])
-		Palette.stat_tooltip(label, description)
-		if not description.is_empty():
-			value.mouse_filter = Control.MOUSE_FILTER_PASS
-			value.tooltip_text = description
-			if Palette.phone:
-				value.gui_input.connect(Palette.show_explanation.bind(value))
-	if comparing and prior != null and not attribution:
-		for id: String in old:
-			if not rows.has(id):
-				_label(grid, "  − " + old[id][3], 13, Palette.DANGER)
-				_label(grid, "Removed", 13, Palette.DANGER)
-	var old_secondaries: Array[ResolvedBehavior] = []
-	if prior != null:
-		old_secondaries = prior.secondaries
-	_show_behaviors(resolved.secondaries, old_secondaries, comparing, attribution)
-
-
-func _addition_color(effect: String) -> Color:
-	var tint := Palette.effect_color(effect)
-	return Palette.ACCENT if tint == Palette.INK else tint
+func _show_behavior(resolved: ResolvedBehavior) -> void:
+	var attack := resolved.behavior
+	var shape := "Blast" if attack.delivery == "pulse" else attack.delivery.capitalize()
+	var stats := resolved.parameters
+	var base := _definition.behaviors[0]
+	if base.element != attack.element or base.affinity != attack.affinity:
+		var original := GameSession.ElementRules.affinity_label(base.element, base.affinity)
+		_label(_tower, "Base · " + original, 13, Palette.MUTED)
+	if not attack.special.is_empty():
+		_label(_tower, attack.special, 18, Palette.ACCENT)
+	var current := GameSession.ElementRules.affinity_label(attack.element, attack.affinity)
+	_label(_tower, current + " · " + shape, 16, Palette.INK)
+	_label(_tower, "%.1f dmg · %.2fs · %.1f range" % [
+		stats.damage if attack.element == "physical" else stats.damage * 0.78,
+		stats.interval, stats.reach], 14, Palette.WORD)
 
 func _label(parent: Container, value: String, font_size: int, tint: Color) -> Label:
 	var label := Palette.label(value, font_size, tint)

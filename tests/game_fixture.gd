@@ -3,8 +3,6 @@ extends RefCounted
 const Session := preload("res://src/session.gd")
 const CombatRuntime := preload("res://src/combat.gd")
 const Level := preload("res://src/level_definition.gd")
-const MECHANICS_CATALOG := "res://tests/fixtures/mechanics.json"
-const MECHANICS_DICTIONARY := "res://tests/fixtures/mechanics_dictionary.txt"
 
 const WORDS := [
 	"FIRE", "STONE", "FIST", "RAT", "RAFT", "AIM", "TEA", "EAT", "OAR", "ART",
@@ -75,27 +73,11 @@ static func advance(session: Session, ticks := 1) -> bool:
 			return true
 	return false
 
-static var _mechanics: PlayableCorpus
-
-static func mechanics_corpus() -> PlayableCorpus:
-	if _mechanics == null:
-		_mechanics = PlayableCorpus.new({}, MECHANICS_CATALOG, MECHANICS_DICTIONARY)
-	return _mechanics
-
 static func local_corpus(words: Array = WORDS) -> PlayableCorpus:
-	var definitions: Dictionary[String, TowerDefinition] = {}
+	var ranks: Dictionary[String, float] = {}
 	for word: String in words:
-		var definition := mechanics_corpus().definition_for(word)
-		if definition == null or word == "FIRE":
-			definition = PlayableCorpus.SemanticCatalog.standard(word, Session.score(word), generic_power(Session.score(word)))
-		definitions[word] = definition
-	return PlayableCorpus.new(definitions)
-
-static func generic_power(score: int) -> float:
-	return 0.08 + 0.006 * score
-
-static func authored_upgrade(word: String) -> UpgradeDefinition:
-	return mechanics_corpus().upgrade_for(word)
+		ranks[word] = 0.0
+	return PlayableCorpus.new(ranks)
 
 static func generated_session(level: Level) -> Session:
 	var words := WORDS.duplicate()
@@ -105,14 +87,8 @@ static func generated_session(level: Level) -> Session:
 
 static func attack_definition(row: Dictionary) -> TowerDefinition:
 	var definition := TowerDefinition.new()
-	var entry_data := LexicalEntry.new()
-	entry_data.word = row.get("word", "")
-	entry_data.score = int(row.get("score", 5))
-	entry_data.senses.assign(row.get("definitions", []))
-	entry_data.selected_sense = int(row.get("selected_sense", 0))
-	entry_data.standard = row.get("standard", false)
-	entry_data.zipf = float(row.get("zipf", 0.0))
-	definition.entry = entry_data
+	definition.word = row.get("word", "")
+	definition.score = int(row.get("score", 5))
 	var behavior := GameplayBehavior.new()
 	behavior.targeting = GameplayBehavior.Targeting.NEAREST_ENEMY
 	behavior.delivery = row.get("delivery", "projectile")
@@ -130,7 +106,7 @@ static func attack_definition(row: Dictionary) -> TowerDefinition:
 		if is_nan(overrides.critical):
 			overrides.critical = 0.30
 		if is_nan(overrides.reach):
-			overrides.reach = 3.42 + minf(0.65, entry_data.score * 0.032)
+			overrides.reach = 3.42 + minf(0.65, definition.score * 0.032)
 	if modifier == "spread":
 		behavior.secondary = GameplayBehavior.new()
 		behavior.secondary.trigger = GameplayBehavior.Trigger.ON_HIT
@@ -142,9 +118,6 @@ static func attack_definition(row: Dictionary) -> TowerDefinition:
 	definition.behaviors.append(behavior)
 	return definition
 
-
-static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
-	return Session.new(authored_level(), PlayableCorpus.new({}, catalog_path, dictionary_path))
 
 static func win(profile: PlayerProfile, word: String, daily := {}) -> void:
 	profile.campaigns[CampaignAttempt.new().id] = {"seed": word, "score": Session.score(word),

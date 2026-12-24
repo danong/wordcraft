@@ -79,33 +79,9 @@ Use the tower initial to mark a launch and the path shape to distinguish deliver
 
 ## Inspector and previews
 
-On desktop pin the word, score and close control above the scrolling card contents. Keep map input out of the entire card including its paper margins. Keep empty tile positions unmarked. Cap the card at 410 units with scrolling text above stationary slots. Use warm stock, a red margin and monospaced values. Fill actionable slips in teal for installation and ochre for replacement. Keep board fitting independent of inspection and draft contents.
+On desktop pin the word, score and close control above the scrolling card. Keep map input out of the entire card, including its paper margins. Cap the card at 410 units and keep board fitting independent of inspection and draft contents.
 
-Lead with the tower name and score, followed by compact behavior groups with mechanical names and aligned statistics. Keep essential effect values visible. A dotted underline marks stat labels with contextual tooltips for mechanics, stacking, or targeting. Keep three equal upgrade slots anchored below the scrolling behavior content, showing installed words or `+` with long words truncated and available in tooltips.
-
-Use the same layout for current and fully discovered prospective configurations. Show changed values as current → prospective. Color numerical increases green and decreases vermilion, and leave unchanged values neutral. Show reinforcement as changed values in the existing behavior group. Prefix independent behavior headings and new rows of existing behaviors with `+`. Tint new stat labels and values by effect. Use a vermilion minus for removals. Hovering an installed upgrade highlights its contributions; an active draft takes precedence with an installation or replacement preview.
-
-```text
-BAR                             5 pts
-─────────────────────────────────────
-Burning projectile
-  Damage               4.0/s × 1.6s
-  Range                         3.5
-  Interval                     0.9s
-
-Physical aura
-  Damage                        2.4
-  Radius                        2.6
-  Interval                     2.7s
-
-[   OVER   ] [    +    ] [    +    ]
-```
-
-Selected towers use teal side brackets that leave labels and occupancy marks clear. Highlight connected board words on selection or hover, and list each selected tower’s active word and bonus in the inspector.
-
-Keep enhancement identities visible in the top band of buildable cells. Use the middle for the tower initial and selection brackets, and the bottom for slot marks and the tower name. Placement preview draws newly formed board words. For a discovered tower with discovered enchantments, show the supported prospective configuration and indicate when terrain provides no stat change. List board-word enchantments and incoming support separately, with support amounts and mechanic descriptions in tooltips. Compare effect rows by semantic identifiers and group them under headings that reflect delivery and triggers.
-
-An undiscovered tower shows neutral spelling, score, and a short construction prompt. Keep legal placement markers and terrain identities visible. A placement forming an undiscovered board word shows its spelling and a construction prompt. Withhold all proposed stats, terrain compatibility, incoming support and coverage until the required roles are discovered.
+Show the active element, affinity and delivery, followed by damage, interval and reach. Include terrain and influence when applicable. Use the same layout for current towers and known placement previews.
 
 Construction reveals the word’s tower mechanics. Drafts show available definitions and display resolved mechanics after discovery.
 

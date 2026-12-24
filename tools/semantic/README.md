@@ -277,10 +277,10 @@ The prototype and threshold sweep used BLIZZARD, FART, POISON, SNIPER, TRAMPOLIN
 See [data notices](../../assets/DATA-NOTICES.txt) for attribution and terms.
 
 
-## Compiled strength and runtime composition
+## Offline mechanical profiles
 
 `interpret` chooses one sense and a shared capability list. `adapt_tower` and `adapt_upgrade` map that list into their respective profiles. The `strength` section of `config_v2.json` supplies the numbers for both adaptations, including score-affine coefficients. Evidence gathering, thresholds, capability mappings, and the dictionary are independent of those strength values.
 
 Use `make corpus CORPUS_FLAGS=--cached-embeddings-only` for a strength-only rebuild with the existing SQLite vectors. This recomputes evidence and adaptation with the same inputs and fails if any embedding is missing. It never instantiates the encoder. For a comparison before replacing the shipped file, use the same flag with the production generator and an alternate output path.
 
-The catalog compiles triggers, coverage, conditions, effects, explicit parameter overrides, modifiers, attachment factors and fallback power. Godot evaluates the score-affine numbers on load, supplies score and delivery defaults, and resolves installed contributions, terrain, enchantments and incoming support per tower. The offline validator and runtime loader both check applicable parameters, required behavior geometry, finite evaluated values, probabilities and duplicate contributions. The production catalog has no intrinsic or upgrade on-hit behaviors in the current generation. Canonical authored catalogs exercise that format and execution path.
+The offline candidate retains triggers, coverage, conditions, effects, parameter overrides, modifiers, attachment factors and fallback power for classifier evaluation. Production combat uses the elemental index and the shipped rank map.

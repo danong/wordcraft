@@ -3,7 +3,6 @@ extends SceneTree
 const DefaultLevel := preload("res://src/default_level.gd")
 
 const CombatRuntime = preload("../src/combat.gd")
-const SemanticCatalog = preload("../src/semantic_catalog.gd")
 const Fixture := preload("res://tests/game_fixture.gd")
 const FIXED_STEP := 1.0 / 60.0
 var failures: Array[String] = []
@@ -16,10 +15,8 @@ func _initialize() -> void:
 	_test_status_and_loss()
 	_test_composable_tower_effects()
 	_test_spread_and_attribution()
-	_test_upgrade_resolution()
 	_test_status_interactions()
 	_test_anchors_and_rewind()
-	_test_friendly_support()
 	_test_ten_wave_victory()
 	if failures.is_empty():
 		print("combat_test: all checks passed")
@@ -43,15 +40,16 @@ func _test_multi_effect_budget() -> void:
 		"adding a third effect does not bypass the shared attack budget")
 
 func _test_stats() -> void:
+	var effects := GameSession.Passives.effects("Ballistics", ["Edge", "Echo", "Fortune"])
 	var result := TowerConfiguration.resolve(Fixture.attack_definition(
 		{"damage": 10.0, "interval": 2.0, "range": 4.0, "duration": 3.0, "critical": 0.1}),
-		{"damage": 0.25, "range": 0.5, "duration": 1.0, "critical": 0.2}
+		{}, LevelDefinition.Terrain.ORDINARY, effects
 	).behaviors[0].parameters
-	_check(is_equal_approx(result.damage, 12.5), "damage bonus should be additive percentage")
-	_check(is_equal_approx(result.reach, 6.0), "range bonus should be additive percentage")
-	_check(is_equal_approx(result.duration, 6.0), "duration bonus should be additive percentage")
-	_check(is_equal_approx(result.critical, 0.3), "critical bonus should add points")
-	_check(is_equal_approx(result.interval, 2.0), "interval should remain unchanged")
+	_check(is_equal_approx(result.damage, 12.0), "Edge increases impact damage")
+	_check(is_equal_approx(result.reach, 5.4), "Ballistics increases attack reach")
+	_check(is_equal_approx(result.duration, 3.0), "Equipped modifiers preserve effect duration")
+	_check(is_equal_approx(result.critical, 0.25), "Fortune adds critical chance")
+	_check(is_equal_approx(result.interval, 2.0 / 1.12), "Echo increases attack frequency")
 
 func _straight_path(length: int) -> PackedVector2Array:
 	var path := PackedVector2Array()
@@ -59,26 +57,6 @@ func _straight_path(length: int) -> PackedVector2Array:
 		path.append(Vector2(x, 0))
 	return path
 
-func _test_friendly_support() -> void:
-	var path := _straight_path(30)
-	var combat := _combat_fixture(path)
-	var shooter := TowerInstance.new(Vector2i.ZERO, Fixture.attack_definition(
-		{"damage": 10.0, "range": 2.0, "interval": 1.0}))
-	var lookout := TowerInstance.new(Vector2i(0, 1), Fixture.mechanics_corpus().definition_for("LOOKOUT"))
-	var metronome := TowerInstance.new(Vector2i(0, 2), Fixture.mechanics_corpus().definition_for("METRONOME"))
-	var coach := TowerInstance.new(Vector2i(1, 2), Fixture.mechanics_corpus().definition_for("COACH"))
-	coach.cooldowns[0] = 10.0
-	var enemy := Fixture.spawn_enemy(combat, path, 2.3)
-	var towers: Array[TowerInstance] = [shooter, lookout, metronome, coach]
-	TowerConfiguration.refresh_support(towers)
-	var effective := shooter.effective_configuration
-	combat.step(FIXED_STEP, towers)
-	_check(combat.events.size() == 1 and combat.events[0].source == shooter and is_equal_approx(enemy.hp, 88.0),
-		"nearby range and damage support lets a shot land with bonus damage")
-	combat.step(FIXED_STEP, towers)
-	_check(shooter.effective_configuration == effective, "fixed ticks reuse the effective configuration")
-	_check(shooter.cooldowns[0] < 1.0 - FIXED_STEP, "METRONOME advances an ally's attack cooldown faster")
-	_check(not metronome.support_bonuses.has("attack_rate"), "a friendly aura excludes its own tower")
 func _test_wave_lifecycle() -> void:
 	var combat := CombatRuntime.new()
 	combat.setup([_straight_path(100)], 44, DefaultLevel.waves(), 20)
@@ -184,37 +162,6 @@ func _test_spread_and_attribution() -> void:
 		var event := combat.events[0]
 		_check(event.kind == GameplayEvent.Kind.KILL and event.source == tower and event.target == neighbor,
 			"spread poison credits the originating tower")
-
-func _test_upgrade_resolution() -> void:
-	var fire := Fixture.attack_definition({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
-	var rapid := Fixture.authored_upgrade("RAPID")
-	var chilling := Fixture.authored_upgrade("CHILLING")
-	var venomous := Fixture.authored_upgrade("VENOMOUS")
-	var bonuses := {"damage": 0.12, "duration": 0.12}
-	var base := TowerConfiguration.resolve(fire, bonuses).behaviors[0]
-	var upgraded := TowerConfiguration.resolve(fire, bonuses, [venomous, rapid, chilling]).behaviors[0]
-	var reordered := TowerConfiguration.resolve(fire, bonuses, [chilling, venomous, rapid]).behaviors[0]
-	_check(upgraded.behavior.effects.size() == 5 and upgraded.behavior.effects.has("chill") and fire.behaviors[0].effects == ["burn", "physical"],
-		"status upgrades add ordered effects without mutating the base")
-	_check(upgraded.behavior.effects == reordered.behavior.effects and upgraded.parameters.damage == reordered.parameters.damage
-		and upgraded.parameters.interval == reordered.parameters.interval
-		and upgraded.parameters_for("poison").duration == reordered.parameters_for("poison").duration,
-		"upgrade permutations yield identical mechanics and numerical parameters")
-	_check(is_equal_approx(upgraded.parameters.damage, base.parameters.damage * (1.0 + rapid.power_bonus + chilling.power_bonus + venomous.power_bonus)),
-		"additive upgrade power multiplies the enchanted damage")
-	_check(upgraded.parameters.interval < base.parameters.interval and upgraded.parameters_for("slow").duration > 0.0,
-		"RAPID and CHILLING change cadence and provide a slow")
-	var ordinary := TowerConfiguration.resolve(fire, bonuses, [UpgradeDefinition.with_power("CAT", 5, Fixture.generic_power(5))]).behaviors[0]
-	var stronger := TowerConfiguration.resolve(fire, bonuses, [UpgradeDefinition.with_power("QUIZ", 22, Fixture.generic_power(22))]).behaviors[0]
-	_check(base.parameters.damage < ordinary.parameters.damage and ordinary.parameters.damage < stronger.parameters.damage,
-		"generic upgrades boost power with Scrabble score")
-	var blizzard := Fixture.attack_definition({"delivery": "aura", "effects": ["slow", "physical"]})
-	var giant := Fixture.authored_upgrade("GIANT")
-	var enlarged := TowerConfiguration.resolve(blizzard, {}, [giant, chilling]).behaviors[0]
-	var normal := TowerConfiguration.resolve(blizzard, {}).behaviors[0]
-	_check(enlarged.parameters.reach > normal.parameters.reach and enlarged.behavior.effects.count("slow") == 1
-		and enlarged.parameters_for("slow").duration >= normal.parameters.duration,
-		"GIANT widens an aura and repeated slow merges without weakening it")
 
 func _stationary_enemy(path: PackedVector2Array, offset: float) -> CombatRuntime.Enemy:
 	return Fixture.stationary_enemy(path, offset)

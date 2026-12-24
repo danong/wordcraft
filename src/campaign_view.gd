@@ -591,7 +591,7 @@ func _update_hover() -> void:
 	if placement != null:
 		showing = null
 		definition = placement.definition
-		preview_letter = definition.entry.word.left(1)
+		preview_letter = definition.word.left(1)
 		preview_words = placement.words
 		prospective = knowledge.placement_configuration(candidate, placement.configuration, preview_words)
 		if prospective != null:
@@ -601,7 +601,7 @@ func _update_hover() -> void:
 	if showing != null:
 		definition = showing.definition
 	elif definition == null and session.can_build():
-		definition = session.definition_for(Session.normalize(candidate), false)
+		definition = session.definition_for(Session.normalize(candidate))
 		if definition != null and knowledge.knows(candidate, WordKnowledge.Role.TOWER):
 			prospective = session.preview_base(definition)
 
@@ -632,8 +632,6 @@ func _tower_reach(configuration: TowerConfiguration) -> float:
 		var prior := reach
 		if not resolved.behavior.delivery.is_empty():
 			reach = maxf(reach, resolved.parameters.reach)
-		elif resolved.behavior.targeting in [GameplayBehavior.Targeting.NEARBY_ALLIES, GameplayBehavior.Targeting.NEARBY_DEATH]:
-			reach = maxf(reach, resolved.parameters.radius)
 		if reach > prior:
 			preview_ink = UI.behavior_color(resolved.behavior)
 	return reach
@@ -813,8 +811,7 @@ func _board_click(cell: Vector2i) -> void:
 				_discovered(word)
 			rack_view.clear_draft()
 			selected = session.tower_at(cell)
-			var kind := "STANDARD" if selected.definition.entry.standard else "CATALOG"
-			print("WORDCRAFT_PLACED ", word, " ", kind)
+			print("WORDCRAFT_PLACED ", word)
 			note.text = ""
 	else:
 		selected = null

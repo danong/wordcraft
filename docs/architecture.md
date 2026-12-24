@@ -7,7 +7,8 @@ In v9, the offline generator scores up to four WordNet senses per dictionary wor
 GameSession projects each word into an elemental attack. TowerConfiguration resolves both board axes before applying terrain and passives. ElementalState resolves gauge changes and EffectResolution applies the result.
 
 ```text
-versioned catalog → SemanticCatalog → LexicalEntry + TowerDefinition + UpgradeDefinition
+playable dictionary + word ranks → PlayableCorpus
+elemental index + spelling → TowerDefinition
 spelling + elemental identity + passives + board words → attack parameters and terrain → source configuration
 source configurations → nonrecursive incoming support → effective configuration → combat
 effective configuration + PlayerProfile → WordKnowledge → inspector and board previews
@@ -15,19 +16,11 @@ fixed tick → spawn → BehaviorExecution → AttackDelivery → EffectResoluti
            → status damage and movement → core and wave outcome
 ```
 
-A `LexicalEntry` holds the spelling, score and senses. A `TowerDefinition` owns the base behavior specifications. Both are shared and read-only once loaded. `SemanticCatalog` loads V2 and supplies the standard projectile definition for dictionary-only words. V2 shares a lexical record between its tower and upgrade profiles and allows either profile to request generic behavior independently.
+`PlayableCorpus` loads a spelling-to-frequency map and a playable dictionary. The compact map preserves the ranked subset used for rack qualification and hint ordering. Elemental identity, glosses and association text come from `data/elements.json`. The offline semantic candidate is used to produce the rank map.
 
-Each placed `TowerInstance` tracks its cell, terrain, board bonuses, incoming influence and cooldowns. `LevelDefinition` supplies the terrain identity at construction. `TowerConfiguration` resolves the definition, upgrades and word bonuses, then applies terrain once to compatible parameters after effect merges and attachment derivation. It computes incoming support from resolved source configurations and applies it to the recipient. Support is nonrecursive. Combat and the inspector consume the same effective parameters. Re-resolution preserves remaining cooldowns by source identity. Base identity is the definition behavior index. Independent contribution identity combines origin (slot upgrade, row or column), word and behavior index. Reinforcement retains the recipient identity and tracks its contributors, so a group can inherit its cooldown from a surviving source if the leading contribution is removed. Slot indices and shared object identity play no role.
+A `TowerDefinition` supplies a spelling, Scrabble score and base attack. `TowerConfiguration` resolves the tower and both board words, applies passives and terrain, and computes the influence source. The effective configuration applies nearby influence once. `TowerInstance` retains cooldowns by behavior ID when board words change.
 
-Placement rescans the affected row and column. Preview uses the same scan and bonus accumulation with a shallow hypothetical occupancy. It resolves the candidate and any existing source configurations whose word bonuses would change, then uses the shared support calculation. Prospective lookups leave the shared fallback definition cache untouched.
-
-A `GameplayBehavior` specifies a trigger, targeting, optional delivery, ordered effects and parameter overrides. `TowerConfiguration` calculates typed parameters, including the Scrabble score budget and delivery tuning. Catalog Critical remains a damage roll and Pierce remains projectile geometry. Spread compiles to a delivery-free on-hit behavior with a pre-hit poison condition.
-
-The V2 loader evaluates score-affine catalog parameters and supplies the single runtime upgrade representation. Authored catalog tests use the same loader. Combat fixtures may supply explicit behavior specifications. The legacy classifier remains offline for historical evaluation.
-
-`TowerConfiguration.resolve` folds numeric modifiers across the installed set, resolves each base and candidate specification with those modifiers and board bonuses, and places or reinforces behavior candidates. It then derives recipient-relative direct and on-hit attachments and applies terrain once. Incoming support reads those source configurations, applies to the recipient once, and never feeds back into source bonuses. `TowerInstance` maintains source and effective configurations. Sessions use the same path for previews, committed commands, and restore.
-
-Board scans resolve a playable word identity for each axis. A member receives at most one contribution from each axis.
+Placement rescans the affected row and column. Each member receives at most one playable word per axis. The preview uses hypothetical occupancy, resolves the candidate and any affected influence sources, and reads the same effective parameters as combat.
 
 ## Execution order
 
@@ -69,11 +62,11 @@ After board-word reconciliation, `TowerConfiguration.incoming_support` sums sour
 
 `main.gd` owns the shared `PlayableCorpus`, typed `ApplicationSettings`, `PlayerProfile`, `WordcraftPersistence`, navigation, and the current campaign. A campaign holds an application-owned `CampaignAttempt`, an immutable `LevelDefinition`, and a mutable `GameSession`. The session and `Combat` run in headless tests independently of the application. The coordinator mounts menu screens for each visit and uses signals from the seed, settings, and campaign views to navigate.
 
-`campaign_view.gd` translates gameplay input into session commands, drives fixed ticks, and owns presentation state such as tower selection and the rack draft. `board_view.gd` draws the board and combat. `rack_view.gd` handles display order and reservations. `tower_inspector.gd` shows resolved attacks and known prospective configurations. It matches behaviors by a stable identifier derived from their original specification and matches stat rows by effect or parameter key.
+`campaign_view.gd` translates gameplay input into session commands, drives fixed ticks, and owns presentation state such as tower selection and the rack draft. `board_view.gd` draws the board and combat. `rack_view.gd` handles display order and reservations. `tower_inspector.gd` shows resolved attacks and known prospective configurations.
 
 The pause and completion overlays leave the board visible and disable gameplay processing. The main menu, seed screen, and settings detach the board. Continue reattaches the retained campaign view and session during the same launch. Startup validates the durable checkpoint with the shared corpus and holds the recovered session until Continue constructs its view. Ordinary campaign previews preserve Continue until Start commits a replacement. Restart and daily replacements use a confirmation dialog. Restart calls the session's restart operation to build fresh mutable state from the same configuration, definition and corpus. Completion disables Continue and offers a replay, seed selection, and the main menu. Window focus and browser visibility changes leave the campaign state unchanged.
 
-Settings are application-scoped and shared with the reusable settings screen. Default speed initializes each new run and updates a retained campaign when changed. The campaign header can override speed for that run. Dictionary and Statistics read the application profile. The Dictionary uses a bounded page of discovered entries and shares behavior and stat descriptors with the tower inspector through `MechanicPresentation`. The internal playable dictionary and semantic corpus supply validation and mechanics.
+Settings are application-scoped and shared with the reusable settings screen. Default speed initializes each new run and updates a retained campaign when changed. The campaign header can override speed for that run. Dictionary and Statistics read the application profile. The Dictionary uses a bounded page of discovered entries and reads the same elemental index as the tower inspector.
 
 ## Local persistence
 
@@ -152,7 +145,7 @@ The opening wave contains only standard enemies. Later waves fill the remaining 
 
 `PlayerProfile` records tower and board-word discoveries. The application writes these records on successful placement and then checkpoints the campaign. `WordKnowledge` reads the live profile for previews and Dictionary role details.
 
-The campaign view obtains the authoritative placement result from the session. If any formed board role is unknown, the view withholds the whole prospective configuration, including incoming support and coverage. An enchantment can affect an existing tower that supplies prospective support. Board preview lines use the word’s geometry, and the inspector shows its spelling. An unknown tower role also withholds that configuration. An unknown upgrade role leaves the current configuration visible and allows only slot, spelling, score and eligibility details for the proposed change. The shared mechanic descriptors explain direct mechanics, while combat feedback conveys interactions.
+The campaign view obtains the authoritative placement result from the session. If any formed board role is unknown, the view withholds the whole prospective configuration, including incoming support and coverage. An enchantment can affect an existing tower that supplies prospective support. Board preview lines use the word’s geometry, and the inspector shows its spelling. An unknown tower role also withholds that configuration.
 
 
 ## Reaction feedback
@@ -175,11 +168,11 @@ The campaign view obtains the authoritative placement result from the session. I
 | Application navigation and settings | `src/main.gd`, `src/application_settings.gd`, `src/settings_screen.gd`, `src/seed_selection.gd` |
 | Shared corpus and indexes | `src/playable_corpus.gd` |
 | Rack, word validation, purchases and placement | `src/session.gd`, `src/board_words.gd`, `src/passives.gd` |
-| Tower and upgrade parameters | `src/tower_configuration.gd`, `src/upgrade_definition.gd` |
+| Tower parameters | `src/tower_configuration.gd`, `src/elemental_rules.gd` |
 | Ticks, targeting, effects and statuses | `src/combat.gd`, `src/behavior_execution.gd`, `src/attack_delivery.gd`, `src/effect_resolution.gd`, `src/enemy_status.gd` |
 | Input, draft, board drawing and inspector | `src/campaign_view.gd`, `src/rack_view.gd`, `src/board_view.gd`, `src/tower_inspector.gd` |
 | Discovery policy and shared mechanic text | `src/word_knowledge.gd`, `src/player_profile.gd`, `src/mechanic_presentation.gd` |
-| Catalog loading and generation | `src/semantic_catalog.gd`, `tools/semantic/` |
+| Rank loading and generation | `data/word_ranks.json`, `src/playable_corpus.gd`, `tools/semantic/` |
 
 ## Testing
 

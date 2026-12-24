@@ -40,7 +40,7 @@ The Godot Compatibility renderer uses WebGL 2. The single-thread export loads wi
 
 ## Catalog development
 
-The generated word list and semantic JSON ship with the game. Run `make corpus` with the existing CPU environment to regenerate the production V2 catalog. See [offline generation](tools/semantic/README.md) for uv setup, model and data versions, regeneration and inspection. See the [rules](docs/design.md), [architecture](docs/architecture.md), and [current status](docs/status.md) for development context.
+The game ships the playable dictionary, a compact frequency map and the elemental index. Run `make corpus` with the existing CPU environment to rebuild the rank map and elemental index. See [offline generation](tools/semantic/README.md) for uv setup, model and data versions, regeneration and inspection. See the [rules](docs/design.md), [architecture](docs/architecture.md), and [current status](docs/status.md) for development context.
 
 Run `uv tool install gdtoolkit==4.5.0` once to install the pinned GDScript linter. Locally, `make test-game`, `make test`, and `make verify` run the `make lint` gate automatically. It uses gdlint defaults and checks `src/` and `tests/` against `.gdlint-baseline.json`; findings may decrease, but must not increase for any file and rule. `scripts/build-cloudflare.sh` explicitly clears `TEST_GAME_LINT_DEP` to skip lint while retaining catalog tests, game tests and Web export.
 

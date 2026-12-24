@@ -1,6 +1,8 @@
 # Current handoff
 
 Production uses **tiers-v12** and Daily ruleset 13. New towers cost letters only. Hints cost 0, 2, 4, … Ink per campaign. 0.3.0-alpha uses current-format checkpoints and the production balance only. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
+The runtime catalog ships word frequencies. Elemental attacks and board words use the elemental index. Results record tower counts.
+
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
 Speed cycles through ×1, ×2 and ×4. Speed is the only saved preference.

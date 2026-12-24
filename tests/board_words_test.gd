@@ -13,13 +13,13 @@ func _initialize() -> void:
 	var left := cells[Vector2i(0, 1)]
 	var base_damage := center.configuration.behaviors[0].parameters.damage
 	var base_left_damage := left.configuration.behaviors[0].parameters.damage
-	var words := Words.scan(cells, session.definition_for, Vector2i(-1, -1))
+	var words := Words.scan(cells, session.board_identity, Vector2i(-1, -1))
 	Words.reconcile(cells, words)
 	Words.reconcile(cells, words)
 	assert(words.size() == 2 and center.bonuses.size() == 2
 		and center.configuration.behaviors[0].parameters.damage > base_damage)
 	cells[Vector2i(3, 1)] = TowerInstance.new(Vector2i(3, 1), session.definition_for("EAT"))
-	words = Words.scan(cells, session.definition_for, Vector2i(-1, -1))
+	words = Words.scan(cells, session.board_identity, Vector2i(-1, -1))
 	Words.reconcile(cells, words)
 	if words.size() != 1 or not is_equal_approx(left.configuration.behaviors[0].parameters.damage, \
 		base_left_damage):

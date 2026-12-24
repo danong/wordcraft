@@ -27,18 +27,17 @@ func _initialize() -> void:
 	check(session.place("fire", Vector2i(0, 0)) == "" and session.rack.length() == 6, "Valid placement spends letters")
 	original = session.rack
 	check(session.place("STONE", Vector2i(0, 0)) != "" and session.rack == original, "Occupied cell is rejected")
-	var spelling := Fixture.catalog_session(Fixture.MECHANICS_CATALOG, Fixture.MECHANICS_DICTIONARY)
+	var spelling := Fixture.opening_session()
 	Fixture.configure(spelling, "RAFTAIMTEA")
 	check(spelling.place("RAFT", Vector2i(0, 0)) == "", "First board-word member")
 	check(spelling.place("AIM", Vector2i(1, 0)) == "", "Second board-word member")
 	var previews := spelling.preview_words("TEA", Vector2i(2, 0))
 	check(previews.size() == 1 and previews[0]["text"] == "RAT", "Hover previews RAT")
-	check(spelling.board_words.is_empty() and spelling.rack == "TEA"
-		and not spelling.corpus._standard_definitions.has("RAT") and not spelling.corpus._standard_definitions.has("TEA"),
-		"Preview leaves run state and the shared definition cache untouched")
+	check(spelling.board_words.is_empty() and spelling.rack == "TEA",
+		"Preview leaves run state untouched")
 	check(spelling.place("TEA", Vector2i(2, 0)) == "", "Third board-word member")
 	check(spelling.board_words.size() == 1, "Placement recognizes the previewed word")
-	check(spelling.towers[0].bonuses[Vector2i.RIGHT].word == "RAT", "Enchantments reach combat data")
+	check(spelling.towers[0].bonuses[Vector2i.RIGHT] == "RAT", "Enchantments reach combat data")
 	check(spelling.start_wave() and not spelling.start_wave(), "Cannot start a wave twice")
 	spelling.rack = "FIRE"
 	check(spelling.place("FIRE", Vector2i(3, 0)) != "" and spelling.rack == "FIRE", "Combat blocks construction")

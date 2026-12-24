@@ -142,7 +142,7 @@ func _check_trace() -> void:
 		and tower.cooldowns[0] == run.towers[2].cooldowns[0]
 		and restored.board_words[0].text == "ART"
 		and tower.support_bonuses == run.towers[2].support_bonuses
-		and tower.bonuses[Vector2i.RIGHT].word == "ART",
+		and tower.bonuses[Vector2i.RIGHT] == "ART",
 		"Restore derives terrain, board-word enchantments and incoming support")
 	_check(run.exchange() and restored.exchange() and run.rack == restored.rack, "Subsequent reroll draws identical letters")
 	for wave: int in range(1, level.wave_count):
@@ -254,7 +254,7 @@ func _check_lifecycle() -> void:
 	app.continue_button.pressed.emit()
 	run = app.session
 	_check(run.can_build() and run.combat.wave == 0 and run.published
-		and run.tower_at(site).definition.entry.word == "FIRE"
+		and run.tower_at(site).definition.word == "FIRE"
 		and _contents("campaign") == pre_wave, "Reload restores the exact pre-wave build")
 	run.start_wave()
 	run.combat.core = 0
@@ -551,6 +551,7 @@ func _check_daily() -> void:
 	store.load_profile(profile)
 	_check(profile.statistics().completed == 1, "Reload deduplicates the official completion")
 	var share := ResultShare.format(result)
+	_check(not result.has("slots") and not share.contains("Upgrades"), "Results and sharing omit upgrade counts")
 	_check(share.begins_with("WORDCRAFT DAILY · 2024-03-01 / v%d · Official\n" % DailyChallenge.RULESET)
 		and share.contains("Defeat · 0/") and share.contains("Core: 0/") and not share.contains(official.id),
 		"Share text identifies challenge, result and designation without attempt ID")

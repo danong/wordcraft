@@ -292,18 +292,18 @@ func expand_rack() -> bool:
 	checkpoint_requested.emit()
 	return true
 
-func definition_for(word: String, remember := true) -> TowerDefinition:
-	var original := corpus.definition_for(word, remember)
-	if original == null and elemental_rules and word in ElementRules.LEGENDS:
-		original = preload("res://src/semantic_catalog.gd").standard(word, score(word))
-	if original == null or elemental_rules == null:
-		return original
+func definition_for(word: String) -> TowerDefinition:
+	if not dictionary.has(word) and word not in ElementRules.LEGENDS:
+		return null
 	var result := TowerDefinition.new()
-	result.entry = original.entry
-	result.upgrade = UpgradeDefinition.with_power(word, original.entry.score, 0.0)
+	result.word = word
+	result.score = score(word)
 	result.elemental_rules = elemental_rules
 	result.behaviors = [ElementRules.attack(ElementRules.resolve(elemental_rules.identity(word)))]
 	return result
+
+func board_identity(word: String) -> ElementRules.Identity:
+	return elemental_rules.identity(word) if dictionary.has(word) or word in ElementRules.LEGENDS else null
 
 func tower_at(cell: Vector2i) -> TowerInstance:
 	return occupancy.get(cell)
@@ -405,47 +405,47 @@ class PlacementPreview:
 	var words: Array[Dictionary]
 	var support: Dictionary[String, float]
 
-func _placement_tower(raw: String, cell: Vector2i, remember := true) -> TowerInstance:
-	var tower := TowerInstance.new(cell, definition_for(normalize(raw), remember), level.terrain_at(cell))
+func _placement_tower(raw: String, cell: Vector2i) -> TowerInstance:
+	var tower := TowerInstance.new(cell, definition_for(normalize(raw)), level.terrain_at(cell))
 	tower.passives = _effects
 	return tower
 
 func _refresh_words() -> void:
-	board_words = BoardWords.scan(occupancy, definition_for.bind(false), Vector2i(-1, -1),
+	board_words = BoardWords.scan(occupancy, board_identity, Vector2i(-1, -1),
 		TowerConfiguration.board_strength(_effects))
 	BoardWords.reconcile(occupancy, board_words)
 	TowerConfiguration.refresh_support(towers)
 
-func _words_after_placement(cells: Dictionary[Vector2i, TowerInstance], cell: Vector2i, remember := true) -> Array[Dictionary]:
+func _words_after_placement(cells: Dictionary[Vector2i, TowerInstance], cell: Vector2i) -> Array[Dictionary]:
 	var words := board_words.filter(func(existing: Dictionary) -> bool:
 		var anchor: Vector2i = existing["members"][0]
 		var axis: Vector2i = existing["axis"]
 		return Vector2(anchor - cell).cross(Vector2(axis)) != 0
 	)
-	words.append_array(BoardWords.scan(cells, definition_for.bind(remember), cell,
+	words.append_array(BoardWords.scan(cells, board_identity, cell,
 		TowerConfiguration.board_strength(_effects)))
 	return words
 
 func preview_base(definition: TowerDefinition) -> TowerConfiguration:
-	return TowerConfiguration.resolve(definition, {}, [], LevelDefinition.Terrain.ORDINARY, _effects)
+	return TowerConfiguration.resolve(definition, {}, LevelDefinition.Terrain.ORDINARY, _effects)
 
 func preview_placement(word: String, cell: Vector2i) -> PlacementPreview:
 	if not can_build() or not buildable(cell) or not word_error(word).is_empty():
 		return null
 	var hypothetical := occupancy.duplicate()
-	var tower := _placement_tower(word, cell, false)
+	var tower := _placement_tower(word, cell)
 	hypothetical[cell] = tower
-	var words := _words_after_placement(hypothetical, cell, false)
+	var words := _words_after_placement(hypothetical, cell)
 	var bonuses := BoardWords.bonuses_by_cell(words)
 	var changed: Dictionary[Vector2i, TowerConfiguration] = {}
 	for source in towers:
 		var proposed: Dictionary = bonuses.get(source.cell, {})
 		if proposed != source.bonuses:
-			changed[source.cell] = source.configuration_for(proposed, source.upgrades)
+			changed[source.cell] = source.configuration_for(proposed)
 	var preview := PlacementPreview.new()
 	preview.definition = tower.definition
 	preview.words = words.filter(func(item: Dictionary) -> bool: return item["members"].has(cell))
-	var proposed_tower := tower.configuration_for(bonuses.get(cell, {}), tower.upgrades)
+	var proposed_tower := tower.configuration_for(bonuses.get(cell, {}))
 	preview.support = TowerConfiguration.incoming_support(cell, towers, changed)
 	if proposed_tower.influence:
 		proposed_tower.influence.contribute(0, preview.support)
@@ -461,7 +461,7 @@ func build_snapshot() -> Dictionary:
 		return {}
 	var placed: Array[Dictionary] = []
 	for tower: TowerInstance in towers:
-		placed.append({"cell": [tower.cell.x, tower.cell.y], "word": tower.definition.entry.word,
+		placed.append({"cell": [tower.cell.x, tower.cell.y], "word": tower.definition.word,
 			"cooldowns": tower.cooldown_snapshot()})
 	var snapshot := {"mode": config.mode if config != null else "", "opening": config.opening if config != null else "",
 		"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
@@ -543,7 +543,7 @@ func _restore_tower(data: Variant) -> bool:
 	var word: Variant = data.get("word")
 	if not buildable(cell) or not _valid_saved_word(word):
 		return false
-	var tower := _placement_tower(word, cell, false)
+	var tower := _placement_tower(word, cell)
 	towers.append(tower)
 	occupancy[cell] = tower
 	return true

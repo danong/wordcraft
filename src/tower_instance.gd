@@ -1,13 +1,11 @@
 class_name TowerInstance
 extends RefCounted
 
-const UPGRADE_SLOTS := 3
 const Values := preload("res://src/snapshot_values.gd")
 
 var cell: Vector2i
 var terrain: LevelDefinition.Terrain
 var definition: TowerDefinition
-var upgrades: Array[UpgradeDefinition] = [null, null, null]
 var passives: Dictionary = {}
 var bonuses: Dictionary = {}
 var configuration: TowerConfiguration
@@ -26,7 +24,7 @@ func resolve() -> void:
 	if configuration != null:
 		previous = configuration.behaviors
 	var remaining := cooldowns.duplicate()
-	configuration = configuration_for(bonuses, upgrades)
+	configuration = configuration_for(bonuses)
 	effective_configuration = configuration.with_support(support_bonuses)
 	cooldowns.clear()
 	for resolved in configuration.behaviors:
@@ -34,8 +32,8 @@ func resolve() -> void:
 		cooldowns.append(remaining[index] if index >= 0 else 0.0)
 
 
-func configuration_for(word_bonuses: Dictionary, installed: Array[UpgradeDefinition]) -> TowerConfiguration:
-	return TowerConfiguration.resolve(definition, word_bonuses, installed, terrain, passives)
+func configuration_for(word_bonuses: Dictionary) -> TowerConfiguration:
+	return TowerConfiguration.resolve(definition, word_bonuses, terrain, passives)
 
 func cooldown_snapshot() -> Dictionary:
 	var saved := {}
@@ -52,7 +50,3 @@ func restore_cooldowns(saved: Variant) -> bool:
 			return false
 		cooldowns[index] = value
 	return true
-
-
-func has_upgrades() -> bool:
-	return upgrades.any(func(upgrade: UpgradeDefinition) -> bool: return upgrade != null)

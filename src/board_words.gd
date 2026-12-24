@@ -14,16 +14,14 @@ static func scan(occupancy: Dictionary[Vector2i, TowerInstance], lookup: Callabl
 			var text := ""
 			var members: Array[Vector2i] = []
 			while occupancy.has(cell):
-				text += occupancy[cell].definition.entry.word.left(1)
+				text += occupancy[cell].definition.word.left(1)
 				members.append(cell)
 				cell += axis
 			if members.size() >= 3:
-				var definition: TowerDefinition = lookup.call(text)
-				if definition == null:
-					continue
-				var identity := definition.elemental_rules.identity(text)
-				words.append({"text": text, "members": members, "axis": axis, "identity": identity,
-					"upgrade": definition.upgrade, "strength": strength})
+				var identity: GameSession.ElementRules.Identity = lookup.call(text)
+				if identity != null:
+					words.append({"text": text, "members": members, "axis": axis,
+						"identity": identity, "strength": strength})
 	return words
 
 static func bonuses_by_cell(words: Array[Dictionary]) -> Dictionary[Vector2i, Dictionary]:
@@ -32,7 +30,7 @@ static func bonuses_by_cell(words: Array[Dictionary]) -> Dictionary[Vector2i, Di
 		for cell: Vector2i in word["members"]:
 			if not bonuses.has(cell):
 				bonuses[cell] = {}
-			bonuses[cell][word.axis] = word.upgrade
+			bonuses[cell][word.axis] = word.text
 	return bonuses
 
 static func reconcile(occupancy: Dictionary[Vector2i, TowerInstance], words: Array[Dictionary]) -> void:
