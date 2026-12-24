@@ -19,7 +19,6 @@ class Contribution:
 	var damage := 0.0
 	var hits := 0
 	var kills := 0
-	var coins := 0
 
 class WaveReport:
 	var towers: Dictionary[TowerInstance, Contribution] = {}
@@ -100,13 +99,6 @@ var attacks: Array[Attack] = []
 var fields: Array[GroundField] = []
 var _death_blasts: Array[DeathBlast] = []
 var events: Array[GameplayEvent] = []
-var producer_limit := -1
-var pool_limit := -1
-var limited := false
-var _paid: Dictionary[TowerInstance, int] = {}
-var _distributed := 0
-var coins_earned: int = 0
-var _coin_remainders: Dictionary[TowerInstance, float] = {}
 var wave: int = 0
 var core: int = 0
 var active: bool = false
@@ -130,8 +122,6 @@ func setup(new_routes: Array[PackedVector2Array], seed_value: int,
 	fields.clear()
 	_death_blasts.clear()
 	events.clear()
-	coins_earned = 0
-	_coin_remainders.clear()
 	report = null
 	wave = 0
 	core = initial_core
@@ -148,9 +138,6 @@ func start_wave(towers: Array[TowerInstance] = []) -> void:
 	for route in _routes:
 		report.progress.append(0.0)
 		report.leaks.append(0)
-	_paid.clear()
-	_distributed = 0
-	limited = false
 	_current_wave = _waves[wave]
 	wave += 1
 	_spawn_remaining = _current_wave.count
@@ -198,35 +185,8 @@ func step(dt: float, towers: Array[TowerInstance]) -> void:
 				report.towers[event.source].hits += 1
 			elif event.kind == GameplayEvent.Kind.KILL:
 				report.towers[event.source].kills += 1
-		BehaviorExecution.dispatch_event(self, event, towers)
 	if report != null and not active:
 		report.finish()
-
-func award_coins(source: TowerInstance, amount: float) -> void:
-	if amount <= 0.0:
-		return
-	var accrued: float = _coin_remainders.get(source, 0.0) + amount
-	var payout := floori(accrued + 0.000001)
-	_coin_remainders[source] = maxf(0.0, accrued - payout)
-	if payout == 0:
-		return
-	var requested := payout
-	var paid: int = _paid.get(source, 0)
-	if producer_limit >= 0:
-		payout = mini(payout, producer_limit - paid)
-	if pool_limit >= 0:
-		payout = mini(payout, pool_limit - _distributed)
-	limited = limited or payout < requested
-	if payout <= 0:
-		return
-	_paid[source] = paid + payout
-	_distributed += payout
-	if report != null and report.towers.has(source):
-		report.towers[source].coins += payout
-	coins_earned += payout
-	var origin := Vector2(source.cell)
-	add_visual(origin, origin, "coins", "+%d" % payout)
-	attacks.back().ttl = 0.85
 
 func _spawn_enemy() -> void:
 	var route := _routes[_spawn_index % _routes.size()]
@@ -367,31 +327,15 @@ func _tick_enemy(enemy: Enemy, dt: float) -> void:
 	else:
 		enemy.sync_position()
 
-func build_snapshot(towers: Array[TowerInstance]) -> Dictionary:
-	var remainders: Array[String] = []
-	for tower: TowerInstance in towers:
-		remainders.append(Values.encode_float(_coin_remainders.get(tower, 0.0)))
-	return {"wave": wave, "core": core, "earned": coins_earned,
-		"rng": str(_rng.state), "remainders": remainders}
+func build_snapshot() -> Dictionary:
+	return {"wave": wave, "core": core, "rng": str(_rng.state)}
 
-func restore_build(data: Variant, towers: Array[TowerInstance]) -> bool:
+func restore_build(data: Variant) -> bool:
 	if not data is Dictionary or not Values.integer(data.get("wave"), 0, _waves.size() - 1) \
 			or not Values.integer(data.get("core"), 1, core) \
-			or not Values.integer(data.get("earned"), 0, 9007199254740991) \
 			or not Values.int64_string(data.get("rng")):
 		return false
-	var remainders: Variant = data.get("remainders")
-	if not remainders is Array or remainders.size() != towers.size():
-		return false
-	var decoded: Array = remainders.map(Values.decode_float)
-	for remainder: float in decoded:
-		if not Values.number(remainder, 0.0, 1.0) or remainder >= 1.0:
-			return false
-	for index: int in towers.size():
-		if decoded[index] > 0.0:
-			_coin_remainders[towers[index]] = decoded[index]
 	wave = int(data.wave)
 	core = int(data.core)
-	coins_earned = int(data.earned)
 	_rng.state = data.rng.to_int()
 	return true

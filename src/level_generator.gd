@@ -41,10 +41,6 @@ static func generate(raw: String, rules: CampaignBalance = CampaignBalance.new()
 			push_error("Invalid generated-level fallback.")
 			return null
 	var tiles := Terrain.create(size, network, result.score, _stream(word, "terrain"))
-	for cell: Vector2i in tiles:
-		if tiles[cell] in [LevelDefinition.Terrain.GOLD,
-				LevelDefinition.Terrain.BURN, LevelDefinition.Terrain.PSN]:
-			tiles[cell] = LevelDefinition.Terrain.DMG
 	result.level = LevelDefinition.create(size, network.routes, _waves(wave_count(word), result.score,
 		_stream(word, "waves"), rules), rules.core, word, seed_value, tiles, spelling_seed(word + ":rack"),
 		spelling_seed(word + ":combat"), word, rules)

@@ -134,7 +134,6 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 			LevelDefinition.Terrain.PSN: "Doubles poison damage per second.",
 			LevelDefinition.Terrain.RNG: "Doubles attack reach.",
 			LevelDefinition.Terrain.SPD: "Doubles attack frequency, up to the interval cap.",
-			LevelDefinition.Terrain.GOLD: "Doubles coins per payout.",
 		}[_terrain])
 	var influence := configuration.influence
 	if influence and influence.radius > 0:

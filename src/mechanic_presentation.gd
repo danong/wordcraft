@@ -4,8 +4,6 @@ extends RefCounted
 static func behavior_title(resolved: ResolvedBehavior) -> String:
 	var behavior := resolved.behavior
 	var effect := behavior_effect(behavior)
-	if effect == "coins":
-		return "Nearby death income" if behavior.targeting == GameplayBehavior.Targeting.NEARBY_DEATH else "Income"
 	var names := {"physical": "Physical", "burn": "Burning", "poison": "Poison", "lightning": "Lightning", "damage_boost": "Damage", "attack_rate": "Attack rate", "range_boost": "Range", "behavior_rate": "Tempo"}
 	var name: String = names.get(effect, effect.capitalize())
 	if not behavior.delivery.is_empty():
@@ -46,15 +44,6 @@ static func rows(resolved: ResolvedBehavior) -> Dictionary:
 				caption = "Lightning"
 				value = "%.1f" % s.damage
 				numbers = [s.damage]
-			"coins":
-				caption = "Coins"
-				var timing := ""
-				match behavior.trigger:
-					GameplayBehavior.Trigger.ON_ATTACK: timing = "/attack"
-					GameplayBehavior.Trigger.ON_KILL: timing = "/death" if behavior.targeting == GameplayBehavior.Targeting.NEARBY_DEATH else "/kill"
-					GameplayBehavior.Trigger.ON_WAVE_CLEAR: timing = "/wave"
-				value = "%s%s" % [String.num(s.coin_amount, 2), timing]
-				numbers = [s.coin_amount]
 			"damage_boost", "attack_rate", "range_boost", "behavior_rate":
 				caption = support_capability(effect).capitalize()
 				value = "+%.0f%%" % (s.intensity * 100.0)
@@ -76,8 +65,9 @@ static func rows(resolved: ResolvedBehavior) -> Dictionary:
 				value = "%.1fs" % EffectResolution.REWIND_SECONDS
 				numbers = [EffectResolution.REWIND_SECONDS]
 			_:
-				var duration: float = s.duration
-				if effect == "slow": duration *= EffectResolution.SLOW_DURATION_FACTOR
+				var duration := s.duration
+				if not is_finite(duration):
+					continue
 				if effect == "stun": duration = EffectResolution.stun_duration(duration)
 				if effect == "root": duration = minf(duration, EffectResolution.ROOT_DURATION_LIMIT)
 				value = "%.1fs" % duration
@@ -118,29 +108,13 @@ static func stat_description(resolved: ResolvedBehavior, id: String, effect: Str
 				parameters.critical * 100.0, BehaviorExecution.CRITICAL_FACTOR]
 		"pierce":
 			return "The projectile can hit up to two additional enemies behind its target."
-	if effect == "coins" or not support_capability(effect).is_empty():
+	if not support_capability(effect).is_empty():
 		return utility_description(resolved, effect)
 	return effect_description(effect, resolved.parameters_for(effect),
 		parameters.damage * resolved.displacement_damage_scale)
 
 static func utility_description(resolved: ResolvedBehavior, effect: String) -> String:
 	var stats := resolved.parameters_for(effect)
-	var behavior := resolved.behavior
-	if effect == "coins":
-		var timing := ""
-		match behavior.trigger:
-			GameplayBehavior.Trigger.PERIODIC:
-				timing = "every %.2f s during combat" % stats.interval
-			GameplayBehavior.Trigger.ON_ATTACK:
-				timing = "per attack"
-			GameplayBehavior.Trigger.ON_KILL:
-				if behavior.targeting == GameplayBehavior.Targeting.NEARBY_DEATH:
-					timing = "per enemy death within %.1f cells" % stats.radius
-				else:
-					timing = "per credited kill"
-			GameplayBehavior.Trigger.ON_WAVE_CLEAR:
-				timing = "per cleared wave"
-		return "+%s coins %s." % [String.num(stats.coin_amount, 2), timing]
 	var capability := support_capability(effect)
 	if not capability.is_empty():
 		return "Nearby towers gain +%s%% %s within %.1f cells." % [String.num(stats.intensity * 100.0, 1), capability, stats.radius]
@@ -236,7 +210,7 @@ static func upgrade_lines(upgrade: UpgradeDefinition) -> PackedStringArray:
 		else:
 			described.parameters = behavior.overrides
 			lines.append(title + "  ·  reinforces a match or activates separately")
-			if behavior.effects.has("coins") or behavior.trigger == GameplayBehavior.Trigger.PASSIVE:
+			if behavior.trigger == GameplayBehavior.Trigger.PASSIVE:
 				for row: Array in rows(described).values():
 					details.append("%s %s" % [row[3], row[0]])
 			else:

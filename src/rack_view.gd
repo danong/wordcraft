@@ -204,8 +204,8 @@ func _update_expansion(build: bool) -> void:
 		_expand_button.tooltip_text = "Rack full"
 	elif not build:
 		_expand_button.tooltip_text = "Between waves only"
-	elif _session.coins < cost:
-		_expand_button.tooltip_text = "Need %d more coins" % (cost - _session.coins)
+	elif _session.ink < cost:
+		_expand_button.tooltip_text = "Need %d more Ink" % (cost - _session.ink)
 
 func _tile_row() -> HFlowContainer:
 	var row := HFlowContainer.new()

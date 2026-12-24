@@ -121,7 +121,7 @@ func restore(data: Dictionary) -> bool:
 	for id: Variant in data.campaigns:
 		if not valid_id(id) or not valid_result(data.campaigns[id]):
 			return false
-	var participation: Variant = data.get("official", {})
+	var participation: Variant = data.get("official")
 	if not participation is Dictionary:
 		return false
 	for date: Variant in participation:
@@ -137,15 +137,15 @@ func restore(data: Dictionary) -> bool:
 				openings[key] = saved[key]
 	passive = data.passive if data.get("passive") is String else ""
 	for key in ["placements", "secrets"]:
-		if not data.get(key, {}) is Dictionary:
+		if not data.get(key) is Dictionary:
 			return false
-	for key: Variant in data.get("placements", {}):
+	for key: Variant in data.get("placements"):
 		if key not in ["aura", "blast", "projectile", "beam"] \
 				or not Values.integer(data.placements[key], 0, 9007199254740991):
 			return false
-	placements = data.get("placements", {})
-	secrets = data.get("secrets", {})
-	var records: Variant = data.get("reactions", {})
+	placements = data.get("placements")
+	secrets = data.get("secrets")
+	var records: Variant = data.get("reactions")
 	if not records is Dictionary:
 		return false
 	for key: Variant in records:
@@ -154,8 +154,8 @@ func restore(data: Dictionary) -> bool:
 			return false
 		if not record.has("at") or (record.at != null and not Values.integer(record.at, 0, 253402300799)):
 			return false
-	var choice: Variant = data.get("tutorial_choice", "skip")
-	var menu: Variant = data.get("tutorial_menu", 0)
+	var choice: Variant = data.get("tutorial_choice")
+	var menu: Variant = data.get("tutorial_menu")
 	if choice not in ["", "skip", "play"] or not Values.integer(menu, 0, 4):
 		return false
 	tutorial_choice = choice

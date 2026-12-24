@@ -460,7 +460,7 @@ func _resume(restoring := true) -> void:
 		_saved_attempt = null
 		if restoring:
 			print("WORDCRAFT_RESTORED WAVE ", restored.combat.wave, " TOWERS ", restored.towers.size(),
-				" RACK ", restored.rack, " COINS ", restored.coins)
+				" RACK ", restored.rack, " INK ", restored.ink)
 	elif _resumable():
 		_transition(Screen.CAMPAIGN)
 		print("WORDCRAFT_RESUMED")
@@ -569,7 +569,6 @@ func _show_dictionary() -> void:
 	_transition(Screen.DICTIONARY)
 	dictionary_screen = DictionaryScreen.new()
 	_mount(dictionary_screen)
-	dictionary_screen.elemental = Session.ElementRules.new()
 	dictionary_screen.populate(profile, corpus, _show_menu)
 	print("WORDCRAFT_DICTIONARY ", profile.discoveries.size())
 

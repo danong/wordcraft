@@ -50,7 +50,7 @@ static func resolve(definition: TowerDefinition, bonuses: Dictionary,
 	var modifiers: Dictionary[String, float] = {}
 	for key: String in passives:
 		modifiers[key] = passives[key]
-	var power := 1.0 + (upgrades.size() - upgrades.count(null)) * float(passives.get("slot_power", 0.0))
+	var power := 1.0
 	var length := definition.entry.word.length()
 	if length == 3:
 		power += float(passives.get("short", 0.0))
@@ -103,7 +103,6 @@ static func board_strength(passives: Dictionary) -> float:
 static func _scale(stats: BehaviorParameters, effects: Array[String], weight: float) -> void:
 	stats.damage *= weight
 	stats.intensity *= weight
-	stats.coin_amount *= weight
 	if not effects.any(_uses_intensity):
 		stats.duration *= weight
 
@@ -132,7 +131,6 @@ static func _resolve_spec(behavior: GameplayBehavior, score: int, bonuses: Dicti
 			stats.critical = clampf(stats.critical + modifiers.get("critical", 0.0), 0.0, 1.0)
 	else:
 		resolved.parameters = _utility_parameters(behavior, power, rate, area)
-		resolved.parameters.coin_amount *= 1.0 + modifiers.get("coin_amount", 0.0)
 		resolved.parameters.intensity *= 1.0 + modifiers.get("intensity", 0.0)
 	return resolved
 
@@ -168,8 +166,6 @@ static func _reinforce(recipients: Array[ResolvedBehavior], added: ResolvedBehav
 			stats.duration = maxf(stats.duration, extra.duration)
 		stats.intensity += extra.intensity
 		recipient.sources.append_array(added.sources)
-		if not is_nan(stats.coin_amount):
-			stats.coin_amount += extra.coin_amount
 		return true
 	return false
 
@@ -229,10 +225,6 @@ static func _apply_terrain(resolved: ResolvedBehavior, terrain: LevelDefinition.
 			if attacks and stats.reach > 0.0:
 				stats.reach *= 2.0
 				applied = true
-		LevelDefinition.Terrain.GOLD:
-			if behavior.effects.has("coins") and stats.coin_amount > 0.0:
-				stats.coin_amount *= 2.0
-				applied = true
 		LevelDefinition.Terrain.SPD:
 			if attacks and stats.interval > MIN_INTERVAL:
 				stats.interval = maxf(MIN_INTERVAL, stats.interval / 2.0)
@@ -291,7 +283,6 @@ static func _utility_parameters(behavior: GameplayBehavior, power: float, rate: 
 		area: float) -> BehaviorParameters:
 	var overrides := behavior.overrides
 	var result := BehaviorParameters.new()
-	result.coin_amount = BehaviorParameters.base_value(overrides.coin_amount, 0.0) * power
 	result.intensity = BehaviorParameters.base_value(overrides.intensity, 0.0) * power
 	result.radius = BehaviorParameters.base_value(overrides.radius, 0.0) * area
 	if behavior.trigger == GameplayBehavior.Trigger.PERIODIC:

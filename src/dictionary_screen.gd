@@ -6,12 +6,11 @@ const Ink := preload("res://src/presentation/ink.gd")
 const UI := preload("res://src/ui_theme.gd")
 const PAGE_SIZE := 24
 
-var elemental: GameSession.ElementRules
+var elemental := GameSession.ElementRules.new()
 var _progress: Progression
 var tabs := TabContainer.new()
 var _profile: PlayerProfile
 var _knowledge: WordKnowledge
-var _corpus: PlayableCorpus
 var _search := LineEdit.new()
 var _role := OptionButton.new()
 var _effect := OptionButton.new()
@@ -29,7 +28,6 @@ var _tags: Dictionary = {}
 func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) -> void:
 	_profile = profile
 	_knowledge = WordKnowledge.new(profile)
-	_corpus = corpus
 	_progress = Progression.new(profile, corpus)
 	var panel := VBoxContainer.new()
 	add_child(panel)
@@ -84,13 +82,12 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	var filters := HBoxContainer.new()
 	index.add_child(filters)
 	var all_effects := {}
-	if elemental:
-		for shape: String in GameSession.ElementRules.SPELLING:
-			var count := int(profile.placements.get(shape, 0))
-			var detail := str(count) + "/50"
-			if count >= 50:
-				detail = GameSession.ElementRules.SPELLING[shape]
-			index.add_child(UI.label(shape.capitalize() + " · " + detail, 13, UI.MUTED))
+	for shape: String in GameSession.ElementRules.SPELLING:
+		var count := int(profile.placements.get(shape, 0))
+		var detail := str(count) + "/50"
+		if count >= 50:
+			detail = GameSession.ElementRules.SPELLING[shape]
+		index.add_child(UI.label(shape.capitalize() + " · " + detail, 13, UI.MUTED))
 	for word: String in profile.discoveries:
 		_tags[word] = _effect_tags(word)
 		for role: String in _tags[word]:
@@ -99,8 +96,7 @@ func populate(profile: PlayerProfile, corpus: PlayableCorpus, back: Callable) ->
 	_role.add_item("All roles")
 	for label: String in PlayerProfile.ROLES.values():
 		_role.add_item(label)
-	if elemental:
-		_role.set_item_disabled(2, true)
+	_role.set_item_disabled(2, true)
 	_effect.add_item("All effects")
 	var effects := all_effects.keys()
 	effects.sort()
@@ -182,48 +178,11 @@ func popup_visible() -> bool:
 
 func _effect_tags(word: String) -> Dictionary:
 	var tags := {}
-	if elemental:
-		var identity := elemental.identity(word)
-		for role: String in ["tower", "board"]:
-			if _profile.discoveries[word].has(role):
-				tags[role] = [identity.element, identity.delivery]
-		return tags
-	var definition := _corpus.definition_for(word, false)
-	if definition == null:
-		return tags
-	if _knowledge.knows(word, WordKnowledge.Role.TOWER):
-		var tower := PackedStringArray()
-		for behavior: GameplayBehavior in definition.behaviors:
-			_add_tags(tower, behavior)
-		tags.tower = tower
-	if _knowledge.knows(word, WordKnowledge.Role.UPGRADE) or _knowledge.knows(word, WordKnowledge.Role.BOARD):
-		var upgrade := _corpus.upgrade_for(word, false)
-		var effects := PackedStringArray()
-		for effect: String in upgrade.effect_factors:
-			effects.append(effect)
-		for behavior: GameplayBehavior in upgrade.added_behaviors:
-			_add_tags(effects, behavior)
-		for key: String in upgrade.modifiers:
-			effects.append(key)
-		if upgrade.power_bonus != 0: effects.append("power")
-		if upgrade.piercing: effects.append("pierce")
-		if _knowledge.knows(word, WordKnowledge.Role.UPGRADE):
-			tags.upgrade = effects
-		if _knowledge.knows(word, WordKnowledge.Role.BOARD):
-			tags.board = effects
+	var identity := elemental.identity(word)
+	for role: String in ["tower", "board"]:
+		if _profile.discoveries[word].has(role):
+			tags[role] = [identity.element, identity.delivery]
 	return tags
-
-func _add_tags(tags: PackedStringArray, behavior: GameplayBehavior) -> void:
-	if behavior == null:
-		return
-	tags.append_array(PackedStringArray(behavior.effects))
-	if behavior.piercing:
-		tags.append("pierce")
-	if behavior.overrides.critical > 0.0:
-		tags.append("critical")
-	if behavior.overrides.critical > 0.0:
-		tags.append("critical")
-	_add_tags(tags, behavior.secondary)
 
 func _refresh() -> void:
 	_page = 0
@@ -269,72 +228,31 @@ func _show_page() -> void:
 
 func _select(index: int) -> void:
 	var word := _matches[_page * PAGE_SIZE + index]
-	var definition := _corpus.definition_for(word, false)
 	_headword.text = word.capitalize()
 	_headword.show()
-	var pigments: Dictionary[int, Color] = {}
 	var lines := PackedStringArray()
 	var labels := PackedStringArray()
 	for role: WordKnowledge.Role in WordKnowledge.Role.values():
-		if _knowledge.knows(word, role) and (not elemental or role != WordKnowledge.Role.UPGRADE):
+		if _knowledge.knows(word, role) and role != WordKnowledge.Role.UPGRADE:
 			labels.append(PlayerProfile.ROLES[WordKnowledge.ROLE_KEYS[role]])
 	if word in _progress.mastered:
 		labels.append("Mastered")
 	lines.append("%d pts   ·   " % GameSession.score(word) + " · ".join(labels))
-	if elemental:
-		var identity := elemental.identity(word)
-		if _knowledge.knows(word, WordKnowledge.Role.TOWER):
-			var element := GameSession.ElementRules.affinity_label(identity.element, identity.affinity)
-			lines.append(element + " · " + identity.delivery.capitalize())
-		if _knowledge.knows(word, WordKnowledge.Role.BOARD):
-			lines.append("Board · %s · +%.2f" % [
-				GameSession.ElementRules.affinity_label(identity.element, identity.affinity),
-				identity.score * 0.25])
-		if GameSession.ElementRules.definitions.has(word):
-			lines.append(GameSession.ElementRules.definitions[word])
-		if _knowledge.knows(word, WordKnowledge.Role.TOWER) and GameSession.ElementRules.reasons.has(word):
-			lines.append(GameSession.ElementRules.reasons[word])
-	elif definition != null:
-		lines.append_array(_knowledge.lexical_definitions(definition.entry))
-		if _knowledge.knows(word, WordKnowledge.Role.TOWER):
-			lines.append("\nTower")
-			var configuration := TowerConfiguration.resolve(definition, {})
-			for behavior: ResolvedBehavior in configuration.behaviors:
-				_append_behavior(lines, behavior, pigments)
-		if _knowledge.knows(word, WordKnowledge.Role.UPGRADE):
-			lines.append("\nUpgrade")
-			lines.append_array(MechanicPresentation.upgrade_lines(_corpus.upgrade_for(word, false)))
-		if _knowledge.knows(word, WordKnowledge.Role.BOARD):
-			lines.append("\nBoard word")
-			lines.append("25% of this contribution per member")
-			lines.append_array(MechanicPresentation.upgrade_lines(_corpus.upgrade_for(word, false)))
+	var identity := elemental.identity(word)
+	if _knowledge.knows(word, WordKnowledge.Role.TOWER):
+		var element := GameSession.ElementRules.affinity_label(identity.element, identity.affinity)
+		lines.append(element + " · " + identity.delivery.capitalize())
+	if _knowledge.knows(word, WordKnowledge.Role.BOARD):
+		lines.append("Board · %s · +%.2f" % [
+			GameSession.ElementRules.affinity_label(identity.element, identity.affinity),
+			identity.score * 0.25])
+	if GameSession.ElementRules.definitions.has(word):
+		lines.append(GameSession.ElementRules.definitions[word])
+	if _knowledge.knows(word, WordKnowledge.Role.TOWER) and GameSession.ElementRules.reasons.has(word):
+		lines.append(GameSession.ElementRules.reasons[word])
 	_details.clear()
-	for i in lines.size():
-		var line := lines[i]
-		if pigments.has(i):
-			_details.push_bgcolor(Color(pigments[i], 0.22))
-		if line.begins_with("\n"):
-			_details.push_font(UI.DISPLAY)
-			_details.push_color(UI.ACCENT)
-		_details.add_text(line)
-		if pigments.has(i):
-			_details.pop()
-		_details.add_text("\n")
-		if line.begins_with("\n"):
-			_details.pop()
-			_details.pop()
+	_details.add_text("\n".join(lines))
 	_details.scroll_to_line(0)
-
-func _append_behavior(lines: PackedStringArray, behavior: ResolvedBehavior,
-		pigments: Dictionary[int, Color]) -> void:
-	pigments[lines.size()] = UI.behavior_color(behavior.behavior)
-	lines.append(MechanicPresentation.behavior_title(behavior))
-	var rows := MechanicPresentation.rows(behavior)
-	for id: String in rows:
-		var row: Array = rows[id]
-		lines.append("  %s  %s" % [row[3], row[0]])
-	for secondary: ResolvedBehavior in behavior.secondaries:
-		_append_behavior(lines, secondary, pigments)
 
 func _tab(title: String) -> VBoxContainer:
 	var body := VBoxContainer.new()

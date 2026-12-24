@@ -27,33 +27,8 @@ static func tick(combat: Combat, tower: TowerInstance, dt: float, rng: RandomNum
 		tower.cooldowns[index] = maxf(0.0, tower.cooldowns[index] - elapsed)
 		if tower.cooldowns[index] > 0.0:
 			continue
-		if attacks:
-			if not _execute_attack(combat, tower, resolved, rng):
-				continue
-		elif resolved.behavior.targeting == GameplayBehavior.Targeting.NONE:
-			EffectResolution.apply_untargeted(combat, tower, resolved)
-		else:
-			continue
-		tower.cooldowns[index] = interval
-
-static func dispatch_event(combat: Combat, event: GameplayEvent, towers: Array[TowerInstance]) -> void:
-	if event.kind != GameplayEvent.Kind.KILL and event.kind != GameplayEvent.Kind.WAVE_CLEAR:
-		return
-	for tower in towers:
-		for resolved in tower.configuration.behaviors:
-			var behavior := resolved.behavior
-			if event.kind == GameplayEvent.Kind.WAVE_CLEAR:
-				if behavior.trigger != GameplayBehavior.Trigger.ON_WAVE_CLEAR:
-					continue
-			else:
-				if behavior.trigger != GameplayBehavior.Trigger.ON_KILL:
-					continue
-				if behavior.targeting == GameplayBehavior.Targeting.NEARBY_DEATH:
-					if Vector2(tower.cell).distance_squared_to(event.target.position) > resolved.parameters.radius ** 2:
-						continue
-				elif behavior.targeting != GameplayBehavior.Targeting.NONE or event.source != tower:
-					continue
-			EffectResolution.apply_untargeted(combat, tower, resolved)
+		if attacks and _execute_attack(combat, tower, resolved, rng):
+			tower.cooldowns[index] = interval
 
 static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: ResolvedBehavior,
 		rng: RandomNumberGenerator) -> bool:
@@ -65,9 +40,6 @@ static func _execute_attack(combat: Combat, tower: TowerInstance, resolved: Reso
 		behavior.delivery, resolved.piercing, behavior.pigment, combat.enemies)
 	if hit == null:
 		return false
-	for listener in tower.configuration.behaviors:
-		if listener.behavior.trigger == GameplayBehavior.Trigger.ON_ATTACK:
-			EffectResolution.apply_untargeted(combat, tower, listener)
 	var damage := parameters.damage
 	combat.fired.emit(tower.cell, behavior.pigment)
 	var critical := false

@@ -29,8 +29,6 @@ func _initialize() -> void:
 			"AMPERSAND", "VALIANTLY", "FROSTIEST", "RECOUPING", "MOTORISED",
 			"SCARECROWS", "PARALYZING", "CONSUMMATE", "HUMORESQUE",
 		])
-	if OS.has_environment("OPPORTUNITY"):
-		seeds.append("AIRCRAFT")
 	for word: String in seeds:
 		if word.length() < OS.get_environment("MIN_LENGTH").to_int():
 			continue
@@ -86,10 +84,8 @@ func _rank(level: LevelDefinition, entrance: bool) -> void:
 func _play(s: GameSession, policy: String) -> String:
 	var damage := PackedStringArray()
 	var first_leak := 0
-	var stats := {"peak": 0.0, "share": 0.0,
-		"first": 0, "limited": 0, "income_built": false,
-		"boards": 0, "swaps": 0, "wild": 0, "letters": 0, "upgrades": 0, "rerolls": 0, "expanded": 0,
-		"unused": 0, "unused_slots": 0, "income": 0, "racks": 0, "visible": 0}
+	var stats := {"peak": 0.0, "share": 0.0, "boards": 0, "swaps": 0, "wild": 0,
+		"letters": 0, "rerolls": 0, "expanded": 0}
 	# Keep the winning continuation. Discard all costs and observations from other trials.
 	for phase in s.level.wave_count:
 		if not s.combat.outcome.is_empty():
@@ -105,12 +101,10 @@ func _play(s: GameSession, policy: String) -> String:
 			var best_pressure := 0
 			var prior := stats
 			var plans := PLANS.duplicate()
-			if OS.has_environment("DEVELOPMENT"):
-				plans[2] = "development"
-			if policy == "planner" and checkpoint.coins:
+			if policy == "planner" and checkpoint.ink:
 				plans.append_array(["shop", "wild", "perk"])
 			for plan: String in plans:
-				if plan == "expand" and (s.level.balance.first == 0 or checkpoint.coins < s.expansion_cost()):
+				if plan == "expand" and not s.can_expand_rack():
 					continue
 				var trial := GameSession.from_build_snapshot(checkpoint, corpus)
 				assert(trial != null)
@@ -136,7 +130,7 @@ func _play(s: GameSession, policy: String) -> String:
 	var lost := s.combat.outcome == "lost"
 	return ",".join([s.combat.outcome, s.combat.core, s.level.initial_core - s.combat.core,
 		first_leak, damage.size() if lost else 0, "|".join(damage), s.towers.size(), stats.letters,
-		s.coins, stats.rerolls, stats.expanded, s.buff, stats.boards, stats.swaps, stats.wild,
+		s.ink, stats.rerolls, stats.expanded, s.buff, stats.boards, stats.swaps, stats.wild,
 		s.perks.size(), "%.3f" % stats.peak, "%.3f" % stats.share])
 
 func _fight(s: GameSession) -> int:
@@ -151,19 +145,14 @@ func _fight(s: GameSession) -> int:
 	return -1
 
 func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
-	var fresh := true
 	if policy in ["perk", "shop"]:
 		for id in ["Tempo", "Focus", "Edge", "Fortune", "Orbit", "Embers", "Echo", "Script"]:
 			if s.buy_perk(id):
 				break
-	var rolls := 0
 	if policy == "expand" and s.expand_rack():
 		stats.expanded += 1
 	for action in 2 if policy == "minimal" else 12:
 		var hints := s.hints()
-		if fresh:
-			stats.racks += 1
-			fresh = false
 		if hints.is_empty():
 			if policy in ["shop", "wild"] and s.rack.length() >= 2:
 				if policy == "wild" or s.rack.length() == 2:
@@ -173,16 +162,14 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 				elif _swap(s):
 					stats.swaps += 1
 					continue
-			if policy in ["minimal", "save", "expand"] or rolls >= (2 if policy.ends_with("buy") else 1):
+			if policy in ["minimal", "save", "expand"]:
 				break
 			if not s.exchange():
 				break
-			rolls += 1
 			stats.rerolls += 1
-			fresh = true
 			continue
 		var word := hints[0]
-		if policy in ["long","short","short_buy", "expand"]:
+		if policy in ["long", "short", "expand"]:
 			for option in s.rack_words():
 				if (option.length() - word.length()) * (1 if policy == "long" else -1) > 0:
 					word = option
@@ -195,8 +182,6 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 			stats.boards += int(target in formed.members)
 		assert(s.rack.length() == before - word.length())
 		stats.letters += word.length()
-	stats.unused += int(s.can_reroll())
-	stats.unused_slots += int(s.can_expand_rack())
 
 func _site(s: GameSession, word: String, policy: String) -> Vector2i:
 	var first := Vector2i(-1, -1)
@@ -220,7 +205,7 @@ func _site(s: GameSession, word: String, policy: String) -> Vector2i:
 	return first
 
 func _swap(s: GameSession) -> bool:
-	if s.coins < s.level.balance.swap:
+	if s.ink < s.level.balance.swap:
 		return false
 	for index in s.rack.length():
 		for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":

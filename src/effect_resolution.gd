@@ -19,11 +19,6 @@ static func stun_duration(duration: float) -> float:
 static func knockback_distance(damage: float) -> float:
 	return minf(1.15, 0.20 + 0.13 * damage)
 
-static func apply_untargeted(combat: Combat, source: TowerInstance, resolved: ResolvedBehavior) -> void:
-	for effect in resolved.behavior.effects:
-		if effect == "coins":
-			combat.award_coins(source, resolved.parameters_for(effect).coin_amount)
-
 static func apply(combat: Combat, enemy: Combat.Enemy, resolved: ResolvedBehavior,
 		damage: float, source: TowerInstance, control_impact: bool = false,
 		center: Vector2 = Vector2.ZERO, critical := false) -> void:

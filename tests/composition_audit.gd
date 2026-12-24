@@ -35,7 +35,7 @@ func _initialize() -> void:
 	var fallback_only := {}
 	var on_hit := 0
 	var attached := {}
-	var contexts: Array[String] = ["AIR", "ICE", "POISON", "FIRE", "VOLCANO", "MINT", "COACH", "THIEF"]
+	var contexts: Array[String] = ["AIR", "ICE", "POISON", "FIRE", "VOLCANO", "COACH"]
 	for group: Array in groups.values():
 		group.sort_custom(func(a: String, b: String) -> bool:
 			var score_a := corpus.catalog[a].entry.score
@@ -98,7 +98,7 @@ func _initialize() -> void:
 				word + " shared input profiles are immutable")
 
 	var report := PackedStringArray([
-		"Composition audit: %d production entries, %d signatures, %d score samples, %d equivalent-word checks, %d configurations" %
+		"Composition audit: %d catalog entries, %d signatures, %d score samples, %d equivalent-word checks, %d configurations" %
 		[corpus.catalog.size(), groups.size(), sampled, synonyms, configurations],
 		"Attachment coverage: %d direct effect families, %d on-hit contributions in the sample" % \
 			[attached.size(), on_hit],

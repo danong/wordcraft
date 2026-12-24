@@ -478,14 +478,6 @@ func _draw_combat(combat: CombatRuntime) -> void:
 			continue
 		var progress := clampf(shot.age / shot.duration, 0, 1)
 		var ttl := shot.duration - shot.age
-		if attack.delivery == "coins":
-			if not combat.active:
-				continue
-			var coin_tint := Palette.WORD
-			coin_tint.a = clampf(ttl * 3.0, 0.0, 1.0)
-			var spot := _center(attack.start) + Vector2(0, -25.0 + 10.0 * minf(ttl, 1.0))
-			_glyph(spot, attack.effect, 15, coin_tint)
-			continue
 		var tint := Ink.color(attack.element) if attack.element else Palette.effect_color(attack.effect)
 		tint.a = clampf(ttl * 9.0, 0.0, 1.0)
 		var start := _center(attack.start)

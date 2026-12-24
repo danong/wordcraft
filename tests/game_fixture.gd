@@ -40,14 +40,14 @@ static func alternate_level() -> Level:
 static func alternate_session() -> Session:
 	return Session.new(alternate_level(), local_corpus())
 
-static func create_session(letters := "", coins := 0) -> Session:
+static func create_session(letters := "", ink := 0) -> Session:
 	var session := opening_session()
-	configure(session, letters, coins)
+	configure(session, letters, ink)
 	return session
 
-static func configure(session: Session, letters: String, coins := 0) -> void:
+static func configure(session: Session, letters: String, ink := 0) -> void:
 	session.rack = letters
-	session.coins = coins
+	session.ink = ink
 
 static func place(session: Session, word: String, cell: Vector2i) -> String:
 	session.rack = word

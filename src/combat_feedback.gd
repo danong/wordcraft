@@ -71,9 +71,7 @@ func _fire(cell: Vector2i, effect: String) -> void:
 func _launch(attack: Combat.Attack) -> void:
 	var shot := Shot.new()
 	shot.attack = attack
-	if attack.delivery == "coins":
-		shot.duration = 0.85
-	elif attack.effect == "volatile":
+	if attack.effect == "volatile":
 		shot.duration = 0.32
 	shot.age = -0.025 * attack.sequence
 	if shots.size() >= LIMIT:

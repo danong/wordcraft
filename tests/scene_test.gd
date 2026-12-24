@@ -70,10 +70,10 @@ func _run() -> void:
 	_press(app, "Restart run")
 	app.dialog.get_ok_button().pressed.emit()
 	game = app.campaign
-	_check(game.session.coins == 0 and game.session.towers.is_empty()
+	_check(game.session.ink == 0 and game.session.towers.is_empty()
 		and game.session.rack_capacity == Session.BASE_RACK_CAPACITY
 		and game.session.reroll_cost() == 10 and game.rack_view.candidate.is_empty()
-		and game.selected == null and game.coin_label.text == "Ink 0",
+		and game.selected == null and game.ink_label.text == "Ink 0",
 		"Restart resets the session, draft, selection and displayed balance")
 
 	app.free()
@@ -434,28 +434,17 @@ func _check_alternate_level() -> void:
 	_check(app.screen == Main.Screen.MENU and app.continue_button.disabled, "Completed campaigns cannot continue")
 	app.free()
 
-func _check_mechanic_text() -> void:
-	var interactions := {
-		"physical": ["frozen", "slowed"], "lightning": ["wet", "conduct"],
-		"burn": ["poison", "oil"], "wet": ["lightning"], "oil": ["burn"],
-		"root": ["pull", "knockback"], "rewind": ["root"], "contagion": ["poison"],
-	}
-	for effect: String in interactions:
-		var description := MechanicPresentation.effect_description(effect, BehaviorParameters.new()).to_lower()
-		for clue: String in interactions[effect]:
-			_check(not description.contains(clue), "%s tooltip does not document %s synergy" % [effect, clue])
-
 func _check_purchases(game: CampaignView) -> void:
 	var session := game.session
 	var expansion := game.rack_view._expand_button
 	_check(expansion.disabled and game.reroll_button.disabled,
-		"With zero coins both purchases are disabled")
+		"With zero ink both purchases are disabled")
 	Fixture.configure(session, "SNIPE", 3)
 	game._refresh()
 	_type_word(game, "SNIPE")
 	game.shop.wildcard.pressed.emit()
 	_type_word(game, "R")
-	_check(game.rack_view.candidate == "SNIPER" and session.rack == "SNIPE?" and session.coins == 0,
+	_check(game.rack_view.candidate == "SNIPER" and session.rack == "SNIPE?" and session.ink == 0,
 		"Shop preserves draft and typing fills its wildcard")
 	game.rack_view.clear_draft()
 	var capacity := session.rack_capacity
@@ -466,12 +455,12 @@ func _check_purchases(game: CampaignView) -> void:
 		"Funding the purchases enables both controls")
 	expansion.pressed.emit()
 	_check(session.rack_capacity == capacity + 1 and game.rack_view.candidate == "SNIPER"
-		and session.rack.length() == "SNIPER".length() + 1 and session.coins == session.reroll_cost(),
-		"Expansion charges coins, appends a tile and preserves the draft")
+		and session.rack.length() == "SNIPER".length() + 1 and session.ink == session.reroll_cost(),
+		"Expansion charges ink, appends a tile and preserves the draft")
 	game.reroll_button.pressed.emit()
-	_check(session.coins == 0 and game.rack_view.candidate.is_empty()
+	_check(session.ink == 0 and game.rack_view.candidate.is_empty()
 		and expansion.disabled and game.reroll_button.disabled
-		and game.coin_label.text == "Ink 0",
+		and game.ink_label.text == "Ink 0",
 		"Paid reroll clears the draft and updates affordability and balance")
 
 
@@ -505,26 +494,6 @@ func _type_word(game: CampaignView, word: String) -> void:
 		key.pressed = true
 		key.unicode = word.unicode_at(index)
 		game._input(key)
-
-func _inspector_text(game: CampaignView) -> String:
-	var lines := PackedStringArray()
-	for label: Label in game.inspector.find_children("*", "Label", true, false):
-		if label.visible:
-			lines.append(label.text)
-	return "\n".join(lines)
-
-func _has_label(game: CampaignView, caption: String) -> bool:
-	return _stat_label(game, caption) != null
-
-func _label_color(game: CampaignView, caption: String) -> Color:
-	var label := _stat_label(game, caption)
-	return label.get_theme_color("font_color") if label != null else Color.TRANSPARENT
-
-func _stat_label(game: CampaignView, caption: String) -> Label:
-	for child: Node in game.inspector.find_children("*", "Label", true, false):
-		if child is Label and child.text.strip_edges() == caption:
-			return child
-	return null
 
 func _check(condition: bool, description: String) -> void:
 	if not condition:
@@ -579,7 +548,7 @@ func _check_progression() -> void:
 	run = app.session
 	_check(run.rack.begins_with("TEA") and run.level.seed_word == "RAT" and run.buff == "Workshop",
 		"Challenge and opening are independent")
-	run.coins = 10
+	run.ink = 10
 	_check(run.swap_letter(0, "A") and run.buy_perk(run.perk_offers()[0]), "Shop works with persistent loadouts")
 	var copy := Session.from_build_snapshot(run.build_snapshot(), app.corpus)
 	_check(copy.config.opening == "TEA" and copy.buff == "Workshop" and copy.perks == run.perks

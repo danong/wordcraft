@@ -1,6 +1,6 @@
 # Wordplay v5 playtest (archive)
 
-See [Opportunity v6](opportunity.md) for the current economy and offers.
+This report records retired balance rules. Its commands require the historical code. For current runs, see [balance experiments](development.md#reproduce).
 
 Keep the escalation enemies for human testing. **The planner won 15/30, up from 12/30 on v4.** Most of the gain was already present with the first offered buff and semantic boards. Adding shop plans flipped three wins in and two out. Only one of the eleven 3–5 wave seeds survived under each of the three strongest v5 policies, and each policy won a different short seed.
 

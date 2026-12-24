@@ -41,7 +41,7 @@ var speed_button: Button
 var publish_button: Button
 var reroll_button: Button
 var pause_button: Button
-var coin_label: Label
+var ink_label: Label
 var shop := preload("res://src/shop_view.gd").new()
 var page: VBoxContainer
 var hint_button: Button
@@ -181,8 +181,8 @@ func _ready() -> void:
 			var width := face.get_string_size(phase_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 			var x := 0.0 if UI.phone else (phase_label.size.x - width) / 2
 			phase_label.draw_style_box(phase_mark, Rect2(x - 3, 0, 48 if UI.phone else 65, phase_label.size.y)))
-	coin_label = UI.label("", 15, UI.WORD)
-	header.add_child(coin_label)
+	ink_label = UI.label("", 15, UI.WORD)
+	header.add_child(ink_label)
 	header.add_child(VSeparator.new())
 	speed_button = UI.button(header, "Speed ×1", _toggle_speed)
 	if UI.phone:
@@ -355,7 +355,7 @@ func _ready() -> void:
 	if session.is_tutorial:
 		PaperNote.underline(rack_view.rack_title, func() -> bool: return _tutorial_lesson == 0, "Rack")
 		PaperNote.pointer(publish_button, func() -> bool: return _tutorial_lesson == 2)
-		PaperNote.underline(coin_label, func() -> bool: return _tutorial_lesson == 2)
+		PaperNote.underline(ink_label, func() -> bool: return _tutorial_lesson == 2)
 	_refresh()
 	if not session.corpus_ready:
 		note.text = "The playable corpus failed to load."
@@ -406,7 +406,7 @@ func _transfer(points: PackedVector2Array, value := 0) -> void:
 		return
 	var transfer := preload("res://src/presentation/ink_transfer.gd").new()
 	add_child(transfer)
-	transfer.play(points, coin_label, value)
+	transfer.play(points, ink_label, value)
 
 func _start_wave() -> void:
 	if not accepting_input:
@@ -497,7 +497,7 @@ func _update_phase() -> void:
 		phase = "Victory" if combat.outcome == "won" else "Defeat"
 	var ink := UI.BURN.darkened(0.22) if combat.active else UI.MUTED
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else ink)
-	coin_label.text = "Ink %d" % session.coins
+	ink_label.text = "Ink %d" % session.ink
 	if UI.phone:
 		phase_label.text = "Wave %d/%d   Core %d" % [combat.wave, session.level.wave_count, combat.core]
 	else:
@@ -531,7 +531,7 @@ func _refresh_tutorial() -> void:
 	_tutorial_lesson = lesson
 	board.tutorial_lesson = lesson
 	inspector.highlight_score = lesson == 1
-	for target in [rack_view.rack_title, publish_button, coin_label]:
+	for target in [rack_view.rack_title, publish_button, ink_label]:
 		target.queue_redraw()
 	if _tutorial_note != null:
 		page.remove_child(_tutorial_note)
@@ -565,7 +565,7 @@ func _refresh() -> void:
 	var cost := session.reroll_cost()
 	reroll_button.text = "Reroll %d" % cost if cost > 0 else "Reroll free"
 	reroll_button.disabled = not session.can_reroll()
-	reroll_button.tooltip_text = "Need %d more coins" % (cost - session.coins) if session.coins < cost else ""
+	reroll_button.tooltip_text = "Need %d more Ink" % (cost - session.ink) if session.ink < cost else ""
 	rack_view.refresh()
 	_update_hover()
 

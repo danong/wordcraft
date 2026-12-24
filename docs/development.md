@@ -6,7 +6,7 @@ Use the current production rules and vary one parameter at a time. Run the longe
 
 ```bash
 make import
-TIERS=1 bash scripts/godot-local.sh godot --headless --path . --script tests/balance.gd -- \
+TIERS=1 godot --headless --path . --script tests/balance.gd -- \
   development/tiers-v12 development/tiers-v12:late=0.25 > build/tiers.log
 ```
 

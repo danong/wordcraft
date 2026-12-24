@@ -34,11 +34,3 @@ func placement_configuration(word: String, configuration: TowerConfiguration,
 
 func board_word_caption(word: Dictionary) -> String:
 	return BoardWords.describe(word, knows(word["text"], Role.BOARD))
-
-func lexical_definitions(entry: LexicalEntry) -> Array[String]:
-	# The production catalog can retain just the classifier's chosen sense.
-	if entry.senses.size() == 1 and not (knows(entry.word, Role.TOWER) or knows(entry.word, Role.UPGRADE)):
-		return []
-	var definitions := entry.senses.duplicate()
-	definitions.sort()
-	return definitions

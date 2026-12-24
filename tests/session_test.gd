@@ -69,20 +69,20 @@ func check_rack_purchases() -> void:
 		and session.rack_capacity == Session.BASE_RACK_CAPACITY and session.rng.state == random_state,
 		"Unaffordable expansion keeps letters, capacity and random state")
 
-	session.coins = session.reroll_cost() - 1
+	session.ink = session.reroll_cost() - 1
 	check(not session.exchange() and session.rng.state == random_state, "Unaffordable reroll is atomic")
-	session.coins += 1
-	check(session.exchange() and session.coins == 0
+	session.ink += 1
+	check(session.exchange() and session.ink == 0
 		and Session.covers_five(session.rack, session.corpus.common_words()), "Paid reroll draws a qualifying rack")
 	Fixture.configure(session, session.rack, session.reroll_cost())
 	random_state = session.rng.state
 	check(not session.exchange() and session.rng.state == random_state, "Only one reroll is allowed per build")
 
 	session.rack = "FIRE"
-	session.coins = session.expansion_cost() * (Session.MAX_RACK_CAPACITY - session.rack_capacity + 1)
-	var expected_balance := session.coins - session.expansion_cost()
+	session.ink = session.expansion_cost() * (Session.MAX_RACK_CAPACITY - session.rack_capacity + 1)
+	var expected_balance := session.ink - session.expansion_cost()
 	check(session.expand_rack() and session.rack.begins_with("FIRE") and session.rack.length() == 5
-		and session.rack_capacity == Session.BASE_RACK_CAPACITY + 1 and session.coins == expected_balance,
+		and session.rack_capacity == Session.BASE_RACK_CAPACITY + 1 and session.ink == expected_balance,
 		"Expansion charges once and immediately appends one tile, preserving the old slots and letters")
 	session.rack = "TRAMPOLINES"
 	check("TRAMPOLINES" in session.rack_words(), "An expanded rack discovers words longer than ten letters")
@@ -96,11 +96,11 @@ func check_rack_purchases() -> void:
 			return
 	original = session.rack
 	random_state = session.rng.state
-	expected_balance = session.coins
-	check(not session.expand_rack() and session.coins == expected_balance and session.rack == original
+	expected_balance = session.ink
+	check(not session.expand_rack() and session.ink == expected_balance and session.rack == original
 		and session.rng.state == random_state, "An expansion at the limit does not transact")
 	session.start_wave()
-	check(not session.exchange() and not session.expand_rack() and session.coins == expected_balance + original.length()
+	check(not session.exchange() and not session.expand_rack() and session.ink == expected_balance + original.length()
 		and session.rack.is_empty(), "Combat blocks purchases before changing state")
 
 func _test_level_validation() -> void:
@@ -155,12 +155,12 @@ func _test_alternate_level() -> void:
 			"Placement rejects off-board cells and the whole route without spending tiles")
 	var first_trace := _alternate_campaign(session)
 	session.rack = "TEA"
-	session.coins = 15
+	session.ink = 15
 	var restarted := session.restart()
 	check(restarted.level == level and is_same(restarted.dictionary, session.dictionary)
 		and restarted.combat.core == 9 and restarted.combat.wave == 0
 		and restarted.combat.outcome.is_empty() and restarted.combat.enemies.is_empty()
-		and restarted.rack == opening and restarted.coins == 0 and restarted.towers.is_empty(),
+		and restarted.rack == opening and restarted.ink == 0 and restarted.towers.is_empty(),
 		"Restart reuses the level and corpus and resets mutable state")
 	check(first_trace == _alternate_campaign(restarted), "Restart reproduces draws, spawns and leaks")
 	var placement_run := restarted.restart()
@@ -171,7 +171,7 @@ func _alternate_campaign(session: GameSession) -> Array:
 	var mix_rng := RandomNumberGenerator.new()
 	mix_rng.seed = session.level.seed
 	for wave_index: int in session.level.wave_count:
-		session.coins = session.reroll_cost()
+		session.ink = session.reroll_cost()
 		check(session.exchange() and session.start_wave(), "Alternate wave starts through session commands")
 		trace.append(session.rack)
 		var seen: Dictionary[int, bool] = {}

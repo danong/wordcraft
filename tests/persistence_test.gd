@@ -129,6 +129,7 @@ func _check_trace() -> void:
 	_check(run.can_build() and run.combat.wave == 1, "Fixture reaches a real wave boundary")
 	run.towers[2].cooldowns[0] = 0.12345678901234567
 	run.rng.state = -9223372036854775808
+	run.ink = run.reroll_cost()
 	_store.save_campaign(run)
 	var restored := _store.load_campaign(_corpus)
 	_check(restored != null, "Restore validated checkpoint")
@@ -140,25 +141,24 @@ func _check_trace() -> void:
 	_check(tower.terrain == LevelDefinition.Terrain.DMG and not restored.level.is_buildable(Vector2i(4, 0))
 		and tower.cooldowns[0] == run.towers[2].cooldowns[0]
 		and restored.board_words[0].text == "ART"
-		and not tower.support_bonuses.is_empty() and tower.bonuses == run.towers[2].bonuses,
+		and tower.support_bonuses == run.towers[2].support_bonuses
+		and tower.bonuses[Vector2i.RIGHT].word == "ART",
 		"Restore derives terrain, board-word enchantments and incoming support")
-	run.coins = run.reroll_cost()
-	restored.coins = restored.reroll_cost()
 	_check(run.exchange() and restored.exchange() and run.rack == restored.rack, "Subsequent reroll draws identical letters")
 	for wave: int in range(1, level.wave_count):
-		_check(_trace(run) == _trace(restored), "Wave %d spawns, events, damage, core, payouts and rack agree per tick" % (wave + 1))
+		_check(_trace(run) == _trace(restored), "Wave %d spawns, events, damage, core, Ink and rack agree per tick" % (wave + 1))
 	_store.clear_campaign()
 
 	var valid := Fixture.opening_session()
 	Fixture.place(valid, "FIRE", Vector2i.ZERO)
-	for invalid: String in ["rack", "capacity", "rng", "wave", "coins", "word", "cell" , "cooldowns", "route"]:
+	for invalid: String in ["rack", "capacity", "rng", "wave", "ink", "word", "cell" , "cooldowns", "route"]:
 		var data := valid.build_snapshot()
 		match invalid:
 			"rack": data.rack = "BAD!"
 			"capacity": data.capacity = 9
 			"rng": data.rng = "99999999999999999999"
 			"wave": data.combat.wave = valid.level.wave_count
-			"coins": data.coins = -1
+			"ink": data.ink = -1
 			"word": data.towers[0].word = "ZZZZZZ"
 			"cell": data.towers[0].cell = data.level.routes[0][0]
 			"cooldowns": data.towers[0].cooldowns = []
@@ -177,10 +177,10 @@ func _trace(run: GameSession) -> Array:
 		for event: GameplayEvent in run.combat.events:
 			events.append([event.kind, event.source.cell if event.source != null else null,
 				event.target.kind if event.target != null else null])
-		trace.append([enemies, events, run.coins, run.combat.core])
+		trace.append([enemies, events, run.ink, run.combat.core])
 		if not run.combat.active:
 			break
-	trace.append([run.combat.outcome, run.rack, run.rng.state, run.combat.build_snapshot(run.towers)])
+	trace.append([run.combat.outcome, run.rack, run.rng.state, run.combat.build_snapshot()])
 	return trace
 
 func _contents(name: String) -> String:
@@ -229,7 +229,7 @@ func _check_lifecycle() -> void:
 	_check(run.expand_rack() and _contents("campaign") != previous, "Rack expansion checkpoints")
 	previous = _contents("campaign")
 	_check(run.exchange() and _contents("campaign") != previous, "Reroll checkpoints")
-	run.coins += 1
+	run.ink += 1
 	app.campaign.wave_button.pressed.emit()
 	var pre_wave := _contents("campaign")
 	_check(pre_wave != previous and run.combat.active, "Wave starts after its updated build checkpoint")
@@ -347,12 +347,6 @@ func _check_profile() -> void:
 		and details.contains(GameSession.ElementRules.reasons.ART)
 		and not details.contains("Board ·"),
 		"Construction reveals tower details while board discovery stays independent")
-	var entry := LexicalEntry.new()
-	entry.word = "ZEPHYR"
-	entry.senses = ["A selected interpretation"]
-	app.profile.discover(entry.word, "board", id, 1)
-	_check(app.dictionary_screen._knowledge.lexical_definitions(entry).is_empty(),
-		"Board discovery does not identify a sole classifier-selected definition")
 	app._restart()
 	app.dialog.confirmed.emit()
 	_check(app.attempt.id != id and app.profile.campaigns.size() == base_count, "Restart creates a new unfinished attempt")

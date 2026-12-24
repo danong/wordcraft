@@ -37,7 +37,7 @@ func _placement() -> void:
 	var words := ["FIRE", "ICE", "RAIN", "EARTH", "WIND", "NUT", "DOG", "ANT"]
 	var corpus := Fixture.local_corpus(words)
 	var run := GameSession.new(Map.create(), corpus, false)
-	run.coins = 20
+	run.ink = 20
 	for i in 3:
 		assert(Fixture.place(run, words[i], Vector2i(6 + i, 1)).is_empty())
 	var joint := run.towers[1]

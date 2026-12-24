@@ -274,7 +274,7 @@ async function main() {
       for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
       await nextFrame();
     };
-    // Migrate a historical win in the disposable browser profile. Leave Continue intact.
+    // Add a recorded win to unlock longer seeds in the disposable browser profile.
     const advanceProfile = async () => {
       await durableRecord('profile', (data) => data.passive === 'Shorthand');
       const written = await evaluate(`new Promise((resolve, reject) => {
@@ -291,10 +291,10 @@ async function main() {
             if (!cursor.key.endsWith('/records-v9/profile.json')) return cursor.continue();
             const entry = cursor.value;
             const record = JSON.parse(new TextDecoder().decode(entry.contents));
-            record.data = {words: {}, campaigns: {['a'.repeat(64)]: {
+            record.data.campaigns['a'.repeat(64)] = {
               seed: 'ADVENTURE', length: 9, score: 13, result: 'won', cleared: 9,
-              core: 5, initial: 10, towers: 8, slots: 1, at: 100
-            }}};
+              core: 5, initial: 10, towers: 8, slots: 0, at: 100, daily: {}
+            };
             entry.contents = new TextEncoder().encode(JSON.stringify(record));
             entry.timestamp = new Date();
             cursor.update(entry);
@@ -528,8 +528,8 @@ async function main() {
       await waitForLog('WORDCRAFT_RESUMED', continueIndex);
 
       const checkpoint = await durableRecord('campaign', (data) =>
-        data.build.level.seed_word === 'FIRESTORMS' && data.build.published && data.build.coins === 7 && data.build.rack === 'S');
-      const restoredMarker = `WORDCRAFT_RESTORED WAVE 0 TOWERS 1 RACK ${checkpoint.build.rack} COINS ${checkpoint.build.coins}`;
+        data.build.level.seed_word === 'FIRESTORMS' && data.build.published && data.build.ink === 7 && data.build.rack === 'S');
+      const restoredMarker = `WORDCRAFT_RESTORED WAVE 0 TOWERS 1 RACK ${checkpoint.build.rack} INK ${checkpoint.build.ink}`;
       await reload();
       const settingsIndex = gameLogs.length;
       for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
@@ -632,7 +632,7 @@ async function main() {
         await waitForLog('WORDCRAFT_CLEARED', index, 90000);
         // The formation spends all ten letters. Publish from the refill to fund a swap.
         const fresh = await durableRecord('campaign', data => data.build.combat.wave === 1);
-        if (fresh.build.coins !== 0) throw new Error('unexpected wave income');
+        if (fresh.build.ink !== 0) throw new Error('unexpected Ink balance');
         const dictionary = await readFile(new URL('../data/dictionary.txt', import.meta.url), 'utf8');
         const word = dictionary.split('\n').find(candidate => {
           if (candidate.length !== 3) return false;
@@ -646,7 +646,7 @@ async function main() {
         if (!word) throw new Error('no publishable short word in refill');
         await typeText(word.toLowerCase());
         await publishDraft();
-        const sale = await durableRecord('campaign', data => data.build.published && data.build.coins > 0);
+        const sale = await durableRecord('campaign', data => data.build.published && data.build.ink > 0);
         await capture('shop-ready.png');
         await click(920, 734 + extraHeight); // Inline Swap
         await nextFrame();
@@ -657,7 +657,7 @@ async function main() {
         await capture('shop-letters.png');
         await typeText('b');
         await pressKey('Enter', 13); // B
-        await durableRecord('campaign', (data) => data.build.combat.wave === 1 && data.build.coins === sale.build.coins - 1 && data.build.rack.startsWith('B'));
+        await durableRecord('campaign', (data) => data.build.combat.wave === 1 && data.build.ink === sale.build.ink - 1 && data.build.rack.startsWith('B'));
       }
       if (scenario === 'play') {
         const stoneIndex = gameLogs.length;

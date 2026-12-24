@@ -1,6 +1,6 @@
 # Opportunity v6 (archive)
 
-See [Development v7](development.md) for current production results.
+This report records retired balance rules. Its commands require the historical code. For current runs, see [balance experiments](development.md#reproduce).
 
 **Playtest the two-coin opening with a one-coin clear next.** The requested v6 default gives two for both. It eliminated early planner defeats and sharply reduced the impact of tower income, but even simple construction won 70%. Enemy schedules, core HP, reroll prices and other purchase prices are unchanged.
 

@@ -4,7 +4,7 @@ extends RefCounted
 const Records := preload("res://src/local_records.gd")
 const Values := preload("res://src/snapshot_values.gd")
 const SETTINGS_VERSION := 1
-const CAMPAIGN_VERSION := 5
+const CAMPAIGN_VERSION := 6
 const PROFILE_VERSION := 2
 const COMPLETION_VERSION := 1
 const COMPLETION_PREFIX := "completion-"
@@ -62,12 +62,7 @@ func load_profile(profile: PlayerProfile) -> void:
 			_records.clear_record(name)
 		else:
 			_pending[id] = pending.data
-	var expanded := false
-	for word: String in profile.discoveries:
-		var roles: Dictionary = profile.discoveries[word]
-		if roles.has("tower") and profile.placements.is_empty():
-			expanded = profile.discover(word, "upgrade", roles.tower.attempt, roles.tower.at) or expanded
-	retry_profile(profile, expanded)
+	retry_profile(profile)
 
 func reset_profile(profile: PlayerProfile, fresh_start := false) -> bool:
 	if fresh_start:

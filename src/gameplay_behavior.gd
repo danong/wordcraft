@@ -19,17 +19,6 @@ var piercing: bool
 var overrides := BehaviorParameters.new()
 var secondary: GameplayBehavior
 
-static func generate_coins(when: Trigger, amount: float, interval: float = 0.0,
-		death_radius: float = 0.0) -> GameplayBehavior:
-	var behavior := GameplayBehavior.new()
-	behavior.trigger = when
-	behavior.targeting = Targeting.NEARBY_DEATH if death_radius > 0.0 else Targeting.NONE
-	behavior.effects = ["coins"]
-	behavior.overrides.coin_amount = amount
-	behavior.overrides.interval = interval
-	behavior.overrides.radius = death_radius
-	return behavior
-
 static func support(effect: String, radius: float, bonus: float) -> GameplayBehavior:
 	var behavior := GameplayBehavior.new()
 	behavior.trigger = Trigger.PASSIVE

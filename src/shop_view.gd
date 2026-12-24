@@ -43,12 +43,12 @@ func refresh_items() -> void:
 	if wildcard == null:
 		return
 	var locked := not session.can_build()
-	wildcard.disabled = (locked or session.coins < session.level.balance.wildcard
+	wildcard.disabled = (locked or session.ink < session.level.balance.wildcard
 		or session.rack.length() >= session.rack_capacity)
-	swap_tile.disabled = locked or session.coins < session.level.balance.swap or session.rack.is_empty()
+	swap_tile.disabled = locked or session.ink < session.level.balance.swap or session.rack.is_empty()
 	var cost := session.perk_cost()
 	perk.text = "Buy perk −%d" % cost if cost >= 0 else "Perks full"
-	perk.disabled = locked or session.buff.is_empty() or cost < 0 or session.coins < cost
+	perk.disabled = locked or session.buff.is_empty() or cost < 0 or session.ink < cost
 
 func _update_strip() -> void:
 	for child in strip.get_children():
@@ -91,10 +91,10 @@ func _panel(title: String) -> VBoxContainer:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return UI.menu_panel(center, title, 480 if UI.phone else 510)
 
-func _coins(amount: int) -> String:
+func _ink_price(amount: int) -> String:
 	return "%d Ink" % amount
 func open() -> void:
-	var title := "Buy perk   ·   " + _coins(session.perk_cost())
+	var title := "Buy perk   ·   " + _ink_price(session.perk_cost())
 	var panel := _panel(title)
 	var cost := session.perk_cost()
 	var choices := session.perk_offers()
@@ -105,7 +105,7 @@ func open() -> void:
 	panel.add_child(offers)
 	for id: String in choices:
 		UI.printed_card(offers, id, Session.Passives.PERKS[id][0],
-			_purchase_perk.bind(id), session.coins < cost)
+			_purchase_perk.bind(id), session.ink < cost)
 	if not session.perks.is_empty():
 		var owned := UI.label("Owned   " + " · ".join(session.perks), 14, UI.ACCENT)
 		panel.add_child(owned)
@@ -165,7 +165,7 @@ func _swap() -> void:
 	_finish_tray(panel, close)
 
 func letters(index: int, swap: bool) -> void:
-	var panel := _panel("Swap   ·   " + _coins(session.level.balance.swap) if swap else "Wildcard")
+	var panel := _panel("Swap   ·   " + _ink_price(session.level.balance.swap) if swap else "Wildcard")
 	if swap:
 		var outgoing := UI.label(session.rack[index], 26, UI.WORD)
 		outgoing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

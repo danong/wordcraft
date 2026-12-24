@@ -10,7 +10,7 @@ const Passives := preload("res://src/passives.gd")
 
 signal checkpoint_requested
 signal finished
-signal words_committed(tower_word: String, upgrade_word: String, enchanted_words: PackedStringArray)
+signal words_committed(tower_word: String, enchanted_words: PackedStringArray)
 
 const Values := preload("res://src/snapshot_values.gd")
 const BoardWords := preload("res://src/board_words.gd")
@@ -21,7 +21,7 @@ const DefaultLevel := preload("res://src/default_level.gd")
 const BASE_RACK_CAPACITY := LevelDefinition.STARTING_RACK_CAPACITY
 const MAX_RACK_CAPACITY := PlayableCorpus.MAX_INDEX_LENGTH
 const FIRST_REROLLS_PER_BUILD := 1
-const EXPANSION_COIN_COST := 12
+const EXPANSION_INK_COST := 12
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 
 var corpus: PlayableCorpus
@@ -35,7 +35,7 @@ var rack := ""
 var rack_capacity := BASE_RACK_CAPACITY
 var elemental_rules: ElementRules
 var published := false
-var coins := 0
+var ink := 0
 var hints_used := 0
 var hint_cost: int:
 	get: return hints_used * 2
@@ -80,19 +80,16 @@ func perk_offers() -> Array[String]:
 	return choices
 
 func _apply_passives() -> void:
-	var rules := level.balance
 	_effects = Passives.effects(buff, perks)
-	_effects["slot_power"] = rules.slot_power
-	combat.pool_limit = 0
 
 func perk_cost() -> int:
 	return Passives.COSTS[perks.size()] if perks.size() < Passives.COSTS.size() else -1
 
 func buy_perk(id: String) -> bool:
 	var cost := perk_cost()
-	if not can_build() or buff.is_empty() or cost < 0 or coins < cost or id not in perk_offers():
+	if not can_build() or buff.is_empty() or cost < 0 or ink < cost or id not in perk_offers():
 		return false
-	coins -= cost
+	ink -= cost
 	perks.append(id)
 	_apply_passives()
 	for tower in towers:
@@ -102,19 +99,19 @@ func buy_perk(id: String) -> bool:
 	return true
 
 func buy_wildcard() -> bool:
-	if not can_build() or coins < level.balance.wildcard or rack.length() >= rack_capacity:
+	if not can_build() or ink < level.balance.wildcard or rack.length() >= rack_capacity:
 		return false
-	coins -= level.balance.wildcard
+	ink -= level.balance.wildcard
 	rack += "?"
 	checkpoint_requested.emit()
 	return true
 
 func swap_letter(index: int, letter: String) -> bool:
-	if not can_build() or coins < level.balance.swap or index < 0 or index >= rack.length():
+	if not can_build() or ink < level.balance.swap or index < 0 or index >= rack.length():
 		return false
 	if letter.length() != 1 or letter < "A" or letter > "Z" or rack[index] == letter:
 		return false
-	coins -= level.balance.swap
+	ink -= level.balance.swap
 	rack = rack.erase(index, 1).insert(index, letter)
 	checkpoint_requested.emit()
 	return true
@@ -224,7 +221,7 @@ func publish(raw: String) -> bool:
 		return false
 	var word := normalize(raw)
 	rack = remainder(rack, word)
-	coins += score(word)
+	ink += score(word)
 	published = true
 	checkpoint_requested.emit()
 	return true
@@ -235,7 +232,7 @@ func start_wave() -> bool:
 	if is_tutorial:
 		tutorial_step = 4 if combat.wave > 0 else 3
 	checkpoint_requested.emit()
-	coins += rack.length()
+	ink += rack.length()
 	rack = ""
 	combat.start_wave(towers)
 	return combat.active
@@ -243,9 +240,7 @@ func start_wave() -> bool:
 func step() -> bool:
 	if not combat.active:
 		return false
-	var previous_earnings := combat.coins_earned
 	combat.step(1.0 / 60.0, towers)
-	coins += combat.coins_earned - previous_earnings
 	if combat.active:
 		return false
 	combat.attacks.clear()
@@ -267,12 +262,12 @@ func reroll_cost() -> int:
 	return level.balance.first
 
 func can_reroll() -> bool:
-	return can_build() and coins >= reroll_cost() and exchanges > 0
+	return can_build() and ink >= reroll_cost() and exchanges > 0
 
 func exchange() -> bool:
 	if not can_reroll():
 		return false
-	coins -= reroll_cost()
+	ink -= reroll_cost()
 	exchanges -= 1
 	rack = ""
 	refill()
@@ -280,18 +275,18 @@ func exchange() -> bool:
 	return true
 
 func expansion_cost() -> int:
-	return EXPANSION_COIN_COST
+	return EXPANSION_INK_COST
 
 func rack_at_capacity_limit() -> bool:
 	return rack_capacity >= MAX_RACK_CAPACITY
 
 func can_expand_rack() -> bool:
-	return can_build() and not rack_at_capacity_limit() and coins >= expansion_cost()
+	return can_build() and not rack_at_capacity_limit() and ink >= expansion_cost()
 
 func expand_rack() -> bool:
 	if not can_expand_rack():
 		return false
-	coins -= expansion_cost()
+	ink -= expansion_cost()
 	rack_capacity += 1
 	_draw_letter()
 	checkpoint_requested.emit()
@@ -344,14 +339,14 @@ func _find_rack_words(letters: Array[String], start: int, prefix: String, matche
 		_find_rack_words(letters, index + 1, signature, matches)
 
 func can_hint() -> bool:
-	return can_build() and coins >= hint_cost
+	return can_build() and ink >= hint_cost
 
 func request_hint() -> Array[String]:
 	if not can_hint():
 		return []
 	var options := hints()
 	if not options.is_empty():
-		coins -= hint_cost
+		ink -= hint_cost
 		hints_used += 1
 	return options
 
@@ -400,7 +395,7 @@ func place(raw: String, cell: Vector2i) -> String:
 			enchanted.append(item.text)
 	if is_tutorial and tutorial_step < 2:
 		tutorial_step += 1
-	words_committed.emit(word, "", enchanted)
+	words_committed.emit(word, enchanted)
 	checkpoint_requested.emit()
 	return ""
 
@@ -472,8 +467,8 @@ func build_snapshot() -> Dictionary:
 		"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
 		"buff": buff, "perks": perks.duplicate(),
 		"published": published, "hints_used": hints_used,
-		"coins": coins, "exchanges": exchanges, "rng": str(rng.state),
-		"towers": placed, "combat": combat.build_snapshot(towers)}
+		"ink": ink, "exchanges": exchanges, "rng": str(rng.state),
+		"towers": placed, "combat": combat.build_snapshot()}
 	if is_tutorial:
 		snapshot["tutorial_step"] = tutorial_step
 	return snapshot
@@ -491,7 +486,7 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus) ->
 		return null
 	if not Values.integer(data.get("capacity"), BASE_RACK_CAPACITY, MAX_RACK_CAPACITY) \
 			or not Values.letters(data.get("rack"), int(data.capacity), true) \
-			or not Values.integer(data.get("coins"), 0, 9007199254740991) \
+			or not Values.integer(data.get("ink"), 0, 9007199254740991) \
 			or not Values.integer(data.get("hints_used"), 0, 2147483647) \
 			or not Values.integer(data.get("exchanges"), 0, FIRST_REROLLS_PER_BUILD) \
 			or not Values.int64_string(data.get("rng")):
@@ -528,14 +523,14 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus) ->
 		var tower := run.towers[index]
 		if not tower.restore_cooldowns(placed[index].get("cooldowns")):
 			return null
-	if not run.combat.restore_build(data.get("combat"), run.towers):
+	if not run.combat.restore_build(data.get("combat")):
 		return null
 	run.rack = data.rack
 	run.rack_capacity = int(data.capacity)
 	if not data.get("published") is bool:
 		return null
 	run.published = data.published
-	run.coins = int(data.coins)
+	run.ink = int(data.ink)
 	run.hints_used = int(data.get("hints_used"))
 	run.exchanges = int(data.exchanges)
 	run.rng.state = data.rng.to_int()

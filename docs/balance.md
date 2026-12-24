@@ -1,6 +1,6 @@
 # First balance patch (v4 archive)
 
-Production in this report refers to escalation-v4. See [Wordplay v5](wordplay.md) for current results.
+This report records retired balance rules. Its commands require the historical code. For current runs, see [balance experiments](development.md#reproduce).
 
 **Keep the two-coin patch as the playtest reference. Compare a one-coin first reroll before raising late difficulty again.** With the patch, half the naive runs died on wave two. Neither active policy won a 3–5 wave map. Letting the first clear fund a reroll raised strategic wins from 12 to 21 while naive wins rose from 8 to 10. Even then all three 3-wave maps beat lookahead.
 

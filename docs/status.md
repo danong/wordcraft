@@ -52,11 +52,11 @@ Run `make test-game TEST=elemental_test` for delivery, reactions, resonance, Fir
 
 ## Earlier presentation notes
 
-The static UI pass covers chapter focus, ruled registration fields, the shared battlefield and tray layout, and upgrade slips. Completion receives typed progression changes. Check a first mastery against a repeat win and a daily result. Discoveries expand from the count. Defeat uses a separate score record.
+The static UI pass covers chapter focus, ruled registration fields, the shared battlefield and tray layout, and inspector. Completion receives typed progression changes. Check a first mastery against a repeat win and a daily result. Discoveries expand from the count. Defeat uses a separate score record.
 
 The librarian’s desk pass shares printed head rules, warm stock, filed perk tabs and ruled records. Compare a saved victory in Statistics with its latest qualifying Mastery entry. On phones the discovery stamp shares the Close row, clear of the map. Check tile-edge upgrade marks against the board-word underline and compare the graph ruling in Build and Defend.
 
-Routes share a merged band. Hover and placement share coverage fills with matching auras while keeping a precise range outline. Check short drafts and scrolling upgrades on desktop and the tray-sized phone inspector.
+Routes share a merged band. Hover and placement share coverage fills with matching auras while keeping a precise range outline. Check short drafts and the inspector on desktop and the tray-sized phone inspector.
 
 Primary actions use type and a short rule. Compare the same effect across Dictionary, inspector and range previews. FIRE with STORM exercises multiple pigments. Check the warm Defend header and routes against the quieter rack, including the return to Build.
 
@@ -76,6 +76,6 @@ Start with Enter twice on a fresh profile. Check whether players understand the 
 
 Compare human difficulty with the automated results, especially the first three waves, the transition to larger boards and the value of alternate openings. Continue reviewing tower coverage and last-wave feedback at both speeds.
 
-## Checkpoints
+## Checkpoints and Ink
 
-Continue requires the current record version and gameplay ruleset. Completion receipts still reconcile results after interrupted writes. Browser persistence remains asynchronous.
+Continue requires campaign record version 6 and gameplay ruleset 13. Ink is earned by selling words and recycling unused letters. Completion receipts still reconcile results after interrupted writes. Browser persistence remains asynchronous.

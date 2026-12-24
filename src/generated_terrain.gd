@@ -3,6 +3,12 @@ extends RefCounted
 const Routes := preload("res://src/generated_routes.gd")
 const Level := preload("res://src/level_definition.gd")
 
+# Keep the production distribution and RNG draw range stable.
+const ENHANCEMENT_DRAW: Array[Level.Terrain] = [
+	Level.Terrain.DMG, Level.Terrain.DMG, Level.Terrain.DMG,
+	Level.Terrain.RNG, Level.Terrain.SPD, Level.Terrain.DMG,
+]
+
 static func blocked_count(non_road: int, score: int) -> int:
 	return roundi(non_road * lerpf(0.05, 0.15, clampf((score - 3) / 32.0, 0.0, 1.0)))
 
@@ -25,7 +31,7 @@ static func create(size: Vector2i, network: Routes.Network, score: int,
 	var tiles: Dictionary[Vector2i, Level.Terrain] = {}
 	for index: int in roundi(non_road * 0.05):
 		var cell: Vector2i = nearby.pop_at(rng.randi_range(0, nearby.size() - 1))
-		tiles[cell] = Level.ENHANCEMENTS[rng.randi_range(0, Level.ENHANCEMENTS.size() - 1)]
+		tiles[cell] = ENHANCEMENT_DRAW[rng.randi_range(0, ENHANCEMENT_DRAW.size() - 1)]
 		available.erase(cell)
 
 	var remaining := blocked_count(non_road, score)

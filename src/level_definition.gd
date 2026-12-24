@@ -6,10 +6,10 @@ const Values := preload("res://src/snapshot_values.gd")
 const STARTING_RACK_CAPACITY := 10
 const ENEMY_KINDS := ["standard", "runner", "tank"]
 
-enum Terrain { OUTSIDE, ROAD, ORDINARY, BLOCKED, DMG, BURN, PSN, RNG, SPD, GOLD }
+enum Terrain { OUTSIDE, ROAD, ORDINARY, BLOCKED, DMG, BURN, PSN, RNG, SPD }
 
 const ENHANCEMENTS: Array[Terrain] = [
-	Terrain.DMG, Terrain.BURN, Terrain.PSN, Terrain.RNG, Terrain.SPD, Terrain.GOLD,
+	Terrain.DMG, Terrain.BURN, Terrain.PSN, Terrain.RNG, Terrain.SPD,
 ]
 
 class Wave:
@@ -294,7 +294,7 @@ static func from_snapshot(data: Variant) -> LevelDefinition:
 	if not raw_terrain is Array or raw_terrain.size() > board_size.x * board_size.y:
 		return null
 	for tile: Variant in raw_terrain:
-		if not tile is Array or tile.size() != 2 or not Values.cell(tile[0], board_size) 				or not Values.integer(tile[1], Terrain.BLOCKED, Terrain.GOLD):
+		if not tile is Array or tile.size() != 2 or not Values.cell(tile[0], board_size) 				or not Values.integer(tile[1], Terrain.BLOCKED, Terrain.SPD):
 			return null
 		var cell := Vector2i(int(tile[0][0]), int(tile[0][1]))
 		if terrain.has(cell):

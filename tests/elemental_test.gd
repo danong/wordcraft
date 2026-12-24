@@ -73,7 +73,7 @@ func _run() -> void:
 	var level := preload("res://src/default_level.gd").create(CampaignBalance.new())
 	var words := ["FIRE", "WIND", "ITS", "RAT", "EAT", "NUT", "DOG", "ANT"]
 	var crossing := GameSession.new(level, Fixture.local_corpus(words), false)
-	crossing.coins = 10
+	crossing.ink = 10
 	var line := ["FIRE", "ITS", "RAT", "EAT"]
 	for i in line.size():
 		assert(Fixture.place(crossing, line[i], Vector2i(6 + i, 1)).is_empty())
@@ -90,16 +90,16 @@ func _run() -> void:
 	assert(run.towers[0].configuration.behaviors[0].behavior.element == "fire")
 	run.rack = "FIRETEA"
 	assert(run.publish("FIRE"))
-	assert(run.coins == 7 and run.rack == "TEA" and not run.publish("TEA"))
+	assert(run.ink == 7 and run.rack == "TEA" and not run.publish("TEA"))
 	var restored := GameSession.from_build_snapshot(run.build_snapshot(), run.corpus)
-	assert(restored and restored.published and restored.coins == 7)
-	assert(run.start_wave() and run.coins == 10 and run.rack == "")
+	assert(restored and restored.published and restored.ink == 7)
+	assert(run.start_wave() and run.ink == 10 and run.rack == "")
 	for tick in 4000:
 		if run.step():
 			break
-	assert(not run.combat.active and run.coins == 10 and not run.published)
-	assert(run.exchange() and run.coins == 0)
-	run.coins = 10
+	assert(not run.combat.active and run.ink == 10 and not run.published)
+	assert(run.exchange() and run.ink == 0)
+	run.ink = 10
 	assert(not run.exchange())
 	var app := preload("res://src/main.gd").new()
 	var config := CampaignConfig.authored(level, "Shorthand")
@@ -118,16 +118,16 @@ func _run() -> void:
 	assert(view.hint_button.text == "Hint free")
 	view.hint_button.pressed.emit()
 	assert(view.hint_button.disabled and view.hint_button.text == "Hint 2")
-	app.session.coins = 2
+	app.session.ink = 2
 	view._refresh()
 	view.hint_button.pressed.emit()
-	assert(app.session.coins == 0 and view.hint_button.text == "Hint 4")
+	assert(app.session.ink == 0 and view.hint_button.text == "Hint 4")
 	assert(app.session.request_hint().is_empty() and app.session.hint_cost == 4)
 	var hinted := GameSession.from_build_snapshot(app.session.build_snapshot(), run.corpus)
 	assert(hinted.hint_cost == 4 and hinted.restart().hint_cost == 0)
-	hinted.coins = 4
+	hinted.ink = 4
 	hinted.rack = ""
-	assert(hinted.request_hint().is_empty() and hinted.coins == 4 and hinted.hint_cost == 4)
+	assert(hinted.request_hint().is_empty() and hinted.ink == 4 and hinted.hint_cost == 4)
 	await process_frame
 	assert(view.note.visible and tray.get_global_rect() == bounds)
 	view._unavailable_letter("Z")
@@ -176,7 +176,7 @@ func _run() -> void:
 	var copy := PlayerProfile.new()
 	assert(copy.restore(saved) and copy.reactions.size() == 12)
 	saved.erase("reactions")
-	assert(copy.restore(saved) and copy.reactions.is_empty())
+	assert(not copy.restore(saved))
 	labels = view.inspector.find_children("*", "Label", true, false)
 	assert(labels.any(func(label: Label) -> bool: return label.text == Rules.reasons.FIRE))
 	assert(view.knowledge.mastered("TEA"))
@@ -187,21 +187,21 @@ func _run() -> void:
 		view.rack_view.compose(event)
 	assert(view.publish_button.visible and view.publish_button.text == "Sell · +3 Ink")
 	view.publish_button.pressed.emit()
-	assert(app.session.rack == "" and app.session.coins == 3)
+	assert(app.session.rack == "" and app.session.ink == 3)
 	assert(view.publish_button.text == "Sold" and not view.shop.wildcard.disabled)
 	view.shop.wildcard.pressed.emit()
-	assert(app.session.rack == "?" and app.session.coins == 0)
-	app.session.coins = 5
+	assert(app.session.rack == "?" and app.session.ink == 0)
+	app.session.ink = 5
 	view._refresh()
 	view.shop.perk.pressed.emit()
 	var options := view.shop.popup.find_children("*", "Button", true, false)
-	assert(options.size() == 4 and app.session.coins == 5)
+	assert(options.size() == 4 and app.session.ink == 5)
 	view.shop.close()
-	assert(app.session.coins == 5)
+	assert(app.session.ink == 5)
 	view.shop.perk.pressed.emit()
 	options = view.shop.popup.find_children("*", "Button", true, false)
 	options[0].pressed.emit()
-	assert(app.session.coins == 0 and app.session.perks.size() == 1 and view.shop.popup == null)
+	assert(app.session.ink == 0 and app.session.perks.size() == 1 and view.shop.popup == null)
 	app.queue_free()
 	await process_frame
 	await _phone_layout(level, run.corpus)
@@ -256,7 +256,7 @@ func _phone_layout(level: LevelDefinition, corpus: PlayableCorpus) -> void:
 	view.rack_view._pull(0)
 	assert(view.rack_view.ink_sources().size() == 7)
 	view.wave_button.pressed.emit()
-	assert(view.session.coins == 14)
+	assert(view.session.ink == 14)
 	view.queue_free()
 	await process_frame
 	UI.phone = false

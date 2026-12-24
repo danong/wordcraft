@@ -79,18 +79,6 @@ func _test_friendly_support() -> void:
 	_check(shooter.effective_configuration == effective, "fixed ticks reuse the effective configuration")
 	_check(shooter.cooldowns[0] < 1.0 - FIXED_STEP, "METRONOME advances an ally's attack cooldown faster")
 	_check(not metronome.support_bonuses.has("attack_rate"), "a friendly aura excludes its own tower")
-	var mint := TowerInstance.new(Vector2i(8, 0), Fixture.mechanics_corpus().definition_for("MINT"))
-	var rhythm := TowerInstance.new(Vector2i(8, 1), Fixture.mechanics_corpus().definition_for("RHYTHM"))
-	combat = _combat_fixture(path)
-	TowerConfiguration.refresh_support([mint, rhythm])
-	combat.step(FIXED_STEP, [mint, rhythm])
-	combat.step(FIXED_STEP, [mint, rhythm])
-	_check(mint.cooldowns[0] < 3.0 - FIXED_STEP, "behavior frequency support accelerates targetless production")
-	var mint_cooldown := mint.cooldowns[0]
-	mint.upgrades[0] = Fixture.authored_upgrade("GOLDEN")
-	mint.resolve()
-	_check(mint.cooldowns == [mint_cooldown], "attaching a new behavior preserves the active base cooldown")
-
 func _test_wave_lifecycle() -> void:
 	var combat := CombatRuntime.new()
 	combat.setup([_straight_path(100)], 44, DefaultLevel.waves(), 20)
@@ -231,148 +219,11 @@ func _test_upgrade_resolution() -> void:
 func _stationary_enemy(path: PackedVector2Array, offset: float) -> CombatRuntime.Enemy:
 	return Fixture.stationary_enemy(path, offset)
 
-func _fixture_path(tower: TowerInstance, offset: Vector2 = Vector2.ZERO) -> PackedVector2Array:
-	var path := _straight_path(15)
-	for index in path.size():
-		path[index] += Vector2(tower.cell) + Vector2(-3.0, 0.0) + offset
-	return path
-
 func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
 	var combat := CombatRuntime.new()
 	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	return combat
-
-func _test_magnetic_field(tower: TowerInstance) -> void:
-	var path := _fixture_path(tower)
-	var combat := _combat_fixture(path)
-	var center := _stationary_enemy(path, 3.0)
-	var ahead := _stationary_enemy(path, 4.0)
-	var behind := _stationary_enemy(path, 2.0)
-	combat.report.towers[tower] = Combat.Contribution.new()
-	combat.enemies.assign([center, ahead, behind])
-	combat.step(FIXED_STEP, [tower])
-	_check(combat.fields.size() == 1 and center.status.burn > 0.0,
-		"VOLCANO leaves a persistent damaging field after its first pulse")
-	_check(ahead.progress < 4.0 and behind.progress > 2.0,
-		"MAGNETIC pulls enemies on both sides toward the field center")
-	var after_first_pulse := center.hp
-	for _tick in 30:
-		combat.step(FIXED_STEP, [])
-	_check(center.hp < after_first_pulse - center.status.burn_damage * 0.5 and combat.fields.size() == 1,
-		"the established field persists and damages without another tower attack")
-	for _tick in 60:
-		combat.step(FIXED_STEP, [])
-	_check(is_equal_approx(combat.report.towers[tower].damage, 300.0 - (center.hp + ahead.hp + behind.hp)),
-		"Effective damage includes collateral and status effects")
-	_check(combat.fields.is_empty(), "a field expires after its limited pulses")
-
-func _test_contagion(tower: TowerInstance) -> void:
-	var path := _fixture_path(tower)
-	var combat := _combat_fixture(path)
-	var range_limit := tower.configuration.behaviors[0].parameters.reach
-	var carrier := _stationary_enemy(path, 3.0 + range_limit - 0.1)
-	var neighbor := _stationary_enemy(path, 3.0 + range_limit + 0.4)
-	combat.report.towers[tower] = Combat.Contribution.new()
-	combat.enemies.assign([carrier, neighbor])
-	combat.step(FIXED_STEP, [tower])
-	_check(carrier.status.poison > 0.0 and carrier.status.contagion > 0.0,
-		"CONTAGIOUS FART creates a poisoned carrier")
-	for _tick in 50:
-		combat.step(FIXED_STEP, [])
-		if neighbor.status.poison > 0.0:
-			break
-	_check(is_equal_approx(combat.report.towers[tower].damage, 200.0 - (carrier.hp + neighbor.hp)),
-		"Effective damage includes collateral and status effects")
-	_check(neighbor.status.poison > 0.0 and neighbor.status.contagion == 0.0,
-		"contagion reaches outside the original aura and does not copy its transmission marker")
-	if not neighbor.status.poison_stacks.is_empty():
-		_check(neighbor.status.poison_stacks[0].source == tower,
-			"transmitted poison retains tower attribution")
-
-func _test_piercing_conduction(tower: TowerInstance) -> void:
-	var path := _fixture_path(tower)
-	var side := _fixture_path(tower, Vector2(0.0, 0.75))
-	var combat := _combat_fixture(path)
-	var primary := _stationary_enemy(path, 4.0)
-	var pierced := _stationary_enemy(path, 5.0)
-	var conducted := _stationary_enemy(side, 4.0)
-	primary.status.wet = 2.0
-	conducted.status.wet = 2.0
-	combat.enemies.assign([primary, pierced, conducted])
-	combat.step(FIXED_STEP, [tower])
-	_check(primary.hp < 100.0 and pierced.hp < 100.0 and conducted.hp < 100.0,
-		"PIERCING ELECTRIC ARROW hits inline enemies and conducts off the projectile line")
-	_check(combat.events.size() == 2 and combat.events[0].target == primary and combat.events[1].target == pierced,
-		"conducted damage emits no extra direct-hit event")
-
-func _test_warp_blast(tower: TowerInstance) -> void:
-	var path := _fixture_path(tower)
-	var combat := _combat_fixture(path)
-	var primary := _stationary_enemy(path, 5.0)
-	primary.speed = 1.3
-	var nearby := _stationary_enemy(path, 6.15)
-	combat.report.towers[tower] = Combat.Contribution.new()
-	combat.enemies.assign([primary, nearby])
-	combat.step(FIXED_STEP, [tower])
-	_check(is_equal_approx(combat.report.towers[tower].damage, 200.0 - (primary.hp + nearby.hp)),
-		"Effective damage includes collateral and status effects")
-	_check(primary.progress < 5.0 and primary.status.burn > 0.0 and primary.status.chill > 0.0,
-		"CHILLING EXPLOSIVE WARP FIRE rewinds, burns and chills its projectile target")
-	_check(nearby.hp < 100.0 and nearby.status.chill == 0.0 and combat.events.size() == 1,
-		"EXPLOSIVE splashes the original impact point without copying the projectile payload")
-	tower.cooldowns[0] = 0.0
-	combat.step(FIXED_STEP, [tower])
-	_check(primary.status.freeze > 0.0, "two chilling hits freeze the same target")
-
-func _test_venomous_swarm(tower: TowerInstance) -> void:
-	var path := _fixture_path(tower)
-	var combat := _combat_fixture(path)
-	for progress: float in [5.0, 4.5, 4.0, 3.5]:
-		combat.enemies.append(_stationary_enemy(path, progress))
-	combat.step(FIXED_STEP, [tower])
-	_check(combat.events.size() == 3 and combat.enemies[0].status.poison == 0.0,
-		"SWARM chooses at most three nearest distinct targets")
-	for index in range(1, 4):
-		_check(combat.enemies[index].status.poison_stacks.size() == 1 and combat.enemies[index].hp < 100.0,
-			"VENOMOUS adds a poison application to each swarm hit")
-
-func _test_chain(tower: TowerInstance) -> void:
-	var path := _fixture_path(tower)
-	var combat := _combat_fixture(path)
-	var spacing := tower.configuration.behaviors[0].parameters.radius * 0.8
-	for index in 4:
-		combat.enemies.append(_stationary_enemy(path, 3.5 + index * spacing))
-	combat.step(FIXED_STEP, [tower])
-	_check(combat.events.size() == 3 and combat.enemies[3].hp == 100.0,
-		"STORM chains to two additional targets and stops before an otherwise reachable fourth")
-	for index in 3:
-		_check(combat.enemies[index].hp < 100.0, "each selected target in the chain takes damage")
-
-func _test_death_blast(tower: TowerInstance) -> void:
-	var path := _fixture_path(tower)
-	var combat := _combat_fixture(path)
-	var first := _stationary_enemy(path, 3.2)
-	var collateral := _stationary_enemy(path, 4.1)
-	var survivor := _stationary_enemy(path, 4.9)
-	combat.enemies.assign([first, collateral, survivor])
-	combat.step(FIXED_STEP, [tower])
-	_check(first.status.volatile_time > 0.0 and collateral.status.volatile_time > 0.0,
-		"BOMB can prime two enemies with the same pulse")
-	first.hp = 0.1
-	collateral.hp = 0.1
-	var finisher := TowerInstance.new(tower.cell, Fixture.attack_definition({"damage": 2.0}))
-	combat.report.towers[tower] = Combat.Contribution.new()
-	combat.report.towers[finisher] = Combat.Contribution.new()
-	combat.step(FIXED_STEP, [finisher])
-	_check(combat.report.towers[tower].kills == 1 and combat.report.towers[finisher].kills == 1,
-		"Credit secondary blast and direct kills separately")
-	var kills := combat.events.filter(func(event: GameplayEvent) -> bool: return event.kind == GameplayEvent.Kind.KILL)
-	_check(kills.size() == 2 and kills[0].target == first and kills[0].source == finisher
-		and kills[1].target == collateral and kills[1].source == tower,
-		"death records credit the finishing hit and the original volatile mark separately")
-	_check(combat.enemies == [survivor] and survivor.hp == 100.0,
-		"a collateral death cannot detonate its own volatile mark")
 
 func _test_status_interactions() -> void:
 	var path := _straight_path(15)

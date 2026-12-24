@@ -3,10 +3,6 @@ extends RefCounted
 
 const DEFAULT := "tiers-v12"
 
-var slot_power: float:
-	get: return _slot_power
-var _slot_power := 0.2
-
 var late: float:
 	get: return _late
 var _late := 0.0
@@ -37,6 +33,7 @@ var _core := 10
 var first: int:
 	get: return _first
 var _first := 10
+
 static func parse(value: Variant) -> CampaignBalance:
 	if not value is String:
 		return null
@@ -56,7 +53,7 @@ static func parse(value: Variant) -> CampaignBalance:
 		if not is_finite(number) or number < 0 or number > 100:
 			return null
 		match key:
-			"count", "health", "growth", "late", "slot_power":
+			"count", "health", "growth", "late":
 				if key in ["count", "health"] and number < 0.25:
 					return null
 				rules.set("_" + key, number)
