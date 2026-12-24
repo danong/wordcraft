@@ -463,15 +463,13 @@ func _test_opportunity() -> void:
 
 func _test_development() -> void:
 	var old := CampaignBalance.parse("opportunity-v6")
-	check(old.fee == 0 and old.slot_power == 0.0 and old.hp_multiplier(1.0) == 4.5, "Retain v6 baseline")
+	check(old.slot_power == 0.0 and old.hp_multiplier(1.0) == 4.5, "Retain v6 baseline")
 	var run := Fixture.opening_session()
 	for index in 4:
 		check(Fixture.place(run, "TEA", Vector2i(index, 0)).is_empty(), "Opening placement")
-	check(run.coins == 2 and run.free_constructions() == 0, "Opening allowance is four")
 	run.coins = 0
-	var cell := Vector2i(4, 0)
-	check(not Fixture.place(run, "TEA", cell).is_empty() and run.rack == "TEA"
-		and run.constructions == 4 and not run.occupancy.has(cell), "Reject unaffordable placement atomically")
+	check(Fixture.place(run, "TEA", Vector2i(4, 0)).is_empty() and run.coins == 0, "Fifth tower is free")
+	run.rack = "TEA"
 	var base := run.towers[0].configuration.behaviors[0].parameters.damage
 	var preview := run.preview_upgrade("TEA", Vector2i.ZERO)
 	check(run.upgrade("TEA", Vector2i.ZERO).is_empty() and is_equal_approx(preview.behaviors[0].parameters.damage,
@@ -482,16 +480,10 @@ func _test_development() -> void:
 		base * (1.0 + run.level.balance.slot_power + run.corpus.upgrade_for("RAT").power_bonus)), "Replacement keeps one bonus")
 	run.coins = 2
 	var copy := Session.from_build_snapshot(run.build_snapshot(), run.corpus)
-	var invalid := run.build_snapshot()
-	invalid.constructions = 5
-	check(Session.from_build_snapshot(invalid, run.corpus) == null, "Reject impossible build counts")
-	check(copy.construction_cost() == 1 and Fixture.place(copy, "TEA", cell).is_empty()
-		and copy.coins == 1 and copy.constructions == 5, "Restore paid builds")
 	check(copy.start_wave(), "Start report")
 	copy.combat._spawn_remaining = 0
 	var enemy := Fixture.spawn_enemy(copy.combat, copy.level.route_at(0), 0, 0.25)
-	check(copy.step() and enemy.hp <= 0 and copy.free_constructions() == copy.level.balance.free_builds,
-		"Clear resets construction allowance")
+	check(copy.step() and enemy.hp <= 0, "Clear wave")
 	var report := copy.combat.report
 	check(report.leader != null and report.towers[report.leader].kills == 1
 		and is_equal_approx(report.total, 0.25), "Attribute only effective damage")

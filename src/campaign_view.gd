@@ -685,9 +685,6 @@ func _update_hover() -> void:
 		_confirm.visible = placement != null
 		_stamp_area.visible = not _confirm.visible
 		_confirm.text = "Place " + candidate
-		if placement != null and session.construction_cost() > 0:
-			var unit := "Ink" if session.level.balance.elemental else "coin"
-			_confirm.text += "  ·  %d " % session.construction_cost() + unit
 	inspector.mastered = session.level.balance.elemental and knowledge.mastered(candidate)
 	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error,
 		prospective, session.level.terrain_at(hovered) if placement != null else LevelDefinition.Terrain.ORDINARY,

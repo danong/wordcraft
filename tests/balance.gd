@@ -102,7 +102,7 @@ func _income(s: GameSession, words: PackedStringArray) -> int:
 func _play(s: GameSession, policy: String) -> String:
 	var damage := PackedStringArray()
 	var first_leak := 0
-	var stats := {"fees": 0, "peak": 0.0, "share": 0.0,
+	var stats := {"peak": 0.0, "share": 0.0,
 		"first": 0, "limited": 0, "income_built": false,
 		"boards": 0, "swaps": 0, "wild": 0, "letters": 0, "upgrades": 0, "rerolls": 0, "expanded": 0,
 		"unused": 0, "unused_slots": 0, "income": 0, "racks": 0, "visible": 0}
@@ -167,7 +167,7 @@ func _play(s: GameSession, policy: String) -> String:
 		if s.level.balance.wordplay else ",,%d,0,0,0" % stats.boards) + (
 		",%d,%d,%s" % [stats.first, stats.limited, "|".join(s.perks)] if \
 			OS.has_environment("OPPORTUNITY") else "") + (
-		",%d,%.3f,%.3f" % [stats.fees, stats.peak, stats.share] if OS.has_environment("DEVELOPMENT") \
+		",%.3f,%.3f" % [stats.peak, stats.share] if OS.has_environment("DEVELOPMENT") \
 			else "")
 
 func _fight(s: GameSession) -> int:
@@ -226,9 +226,7 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 				if (option.length() - word.length()) * (1 if policy == "long" else -1) > 0:
 					word = option
 		var installed := false
-		var blocked := not s.can_afford_construction()
-		if (policy == "upgrade" and action % 2 == 1) or (policy == "development" and \
-			s.free_constructions() == 0) or (blocked and policy != "naive"):
+		if (policy == "upgrade" and action % 2 == 1) or (policy == "development" and action >= 2):
 			for cell in sites:
 				if s.upgrade_error(word, cell).is_empty():
 					var error := s.upgrade(word, cell)
@@ -237,9 +235,6 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 					installed = true
 					break
 		if not installed:
-			if blocked:
-				break
-			stats.fees += s.construction_cost()
 			var target := _site(s, word, policy)
 			if target.x < 0:
 				break

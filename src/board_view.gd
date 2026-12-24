@@ -223,8 +223,7 @@ func _draw_grid() -> void:
 	if _session.can_build() and _session.buildable(_hovered):
 		var cell := Rect2(Vector2(_hovered) * CELL + Vector2(2, 2), Vector2.ONE * (CELL - 4))
 		draw_rect(cell, Palette.WASH)
-		var blocked := not _session.can_afford_construction()
-		draw_rect(cell, Palette.DANGER if blocked else Palette.TRACK, false)
+		draw_rect(cell, Palette.TRACK, false)
 
 func _draw_terrain() -> void:
 	for y: int in _session.level.size.y:

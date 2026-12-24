@@ -9,7 +9,7 @@ const DEVELOPMENT := "development-v7"
 const TIERS := "tiers-v8"
 const ELEMENTAL := "tiers-v9"
 const RANDOM_RACKS := "tiers-v10"
-const INFLUENCE := "tiers-v11"
+const INFLUENCE := "tiers-v12"
 const DEFAULT := INFLUENCE
 
 var influence: bool:
@@ -20,18 +20,6 @@ var random_racks: bool:
 
 var elemental: bool:
 	get: return spec.get_slice(":", 0) in [ELEMENTAL, RANDOM_RACKS, INFLUENCE]
-
-var initial: int:
-	get: return _initial
-var _initial := 4
-
-var free_builds: int:
-	get: return _free_builds
-var _free_builds := 2
-
-var fee: int:
-	get: return _fee
-var _fee := 1
 
 var slot_power: float:
 	get: return _slot_power
@@ -102,7 +90,6 @@ static func parse(value: Variant) -> CampaignBalance:
 	var parts: PackedStringArray = value.split(":")
 	var rules := CampaignBalance.new(value)
 	if parts[0] not in [DEVELOPMENT, TIERS, ELEMENTAL, RANDOM_RACKS, INFLUENCE]:
-		rules._fee = 0
 		rules._slot_power = 0.0
 	if not rules.draft:
 		rules._opening = 0
@@ -136,7 +123,7 @@ static func parse(value: Variant) -> CampaignBalance:
 				if key in ["count", "health"] and number < 0.25:
 					return null
 				rules.set("_" + key, number)
-			"core", "first", "reward", "wildcard", "swap", "opening", "producer", "pool", "initial", "free_builds", "fee":
+			"core", "first", "reward", "wildcard", "swap", "opening", "producer", "pool":
 				if number != floorf(number) or (key == "core" and number == 0):
 					return null
 				rules.set("_" + key, int(number))

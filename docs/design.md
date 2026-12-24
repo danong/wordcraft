@@ -1,6 +1,6 @@
 # Rules
 
-## Elemental campaigns · v11
+## Elemental campaigns · v12
 
 Draw letters independently with replacement using the 98 nonblank Scrabble tiles. A fresh rack after a clear or reroll must supply at least five tiles across one or more of the 1,000 most frequent ranked playable words. Each tile counts once. The threshold stays at five after expansion. Fixed opening words keep their letters and receive unrestricted draws for the remaining slots. Individual expansion draws are unrestricted too.
 
@@ -42,7 +42,7 @@ Each build permits one word sale for the full word score and one ten-Ink reroll.
 
 ## Earlier rules · through v8
 
-The following reference describes older presets. The v11 rules above supersede its upgrades, combat, income, rack retention and discovery behavior.
+The following reference describes older presets. The v12 rules above supersede its upgrades, combat, income, rack retention and discovery behavior.
 
 A **word** is an ASCII English entry of at least three letters in the playable dictionary. The **letter rack** starts with ten tiles and spends matching copies on construction and upgrades. A **lexical entry** holds the spelling, score and available senses. A **base tower definition** supplies the word's gameplay behaviors. The semantic catalog supplies custom definitions, and other dictionary words use standard projectile mechanics. A **tower instance** occupies a cell and contributes its base word's first letter. Its **resolved configuration** combines its base definition, installed upgrades, campaign passives, current board enchantments and the cell’s permanent terrain modifier. Incoming support produces the effective configuration.
 
@@ -86,7 +86,7 @@ Area and jump radii, status durations, displacement, support strength and income
 
 ## Building and reviewing a wave
 
-The opening build allows four towers for letters alone. Every subsequent build allows two. Each additional placement costs one coin plus its letters. Unused placements expire at wave start. The rack dots show the allowance and turn into a price when it runs out. Rerolls and purchases leave it unchanged.
+Towers cost only their rack letters.
 
 After a clear, the result strip shows total core loss, the most exposed route and the leading damage dealer when available. The route is ranked by leaks, then furthest fractional progress, then route order. Hover or select a tower for effective damage, direct hits, kills and credited coins. Support and control benefits may show up in other towers’ damage. The previous wave is available until the next starts or the campaign reloads.
 

@@ -1,6 +1,6 @@
 # Current handoff
 
-Production uses **tiers-v11** and Daily ruleset 12. Ordinary v11 builds resume with corrected spread refreshes. Ordinary v10 checkpoints retain the previous combat rules. Ordinary v9 checkpoints retain their original draws. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
+Production uses **tiers-v12** and Daily ruleset 13. New towers cost letters only. 0.2.0-alpha retires earlier campaigns. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
 Speed cycles through ×1, ×2 and ×4. Settings sets the default.

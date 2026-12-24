@@ -595,42 +595,10 @@ func _check_checkpoint_migration() -> void:
 	Fixture.place(run, "ART", Vector2i.RIGHT * 2)
 	run.towers[0].cooldowns[0] = 0.125
 	var base := run.build_snapshot()
-	_check(DailyChallenge.RULESET == 12 and CampaignBalance.DEFAULT == "tiers-v11",
+	_check(DailyChallenge.RULESET == 13 and CampaignBalance.DEFAULT == "tiers-v12",
 		"Daily and ordinary games use the released balance")
-	var v11 := Generator.generate("FIRE", CampaignBalance.parse("tiers-v11")).level
-	var setup11 := CampaignConfig.restore(run.corpus, "FIRE", "FIRE", CampaignConfig.STANDARD,
-		v11.balance, "campaign")
-	var current := GameSession.new(v11, run.corpus, true, setup11).build_snapshot()
-	records.write_record("campaign", 4, {
-		"attempt": id.id, "daily": {}, "ruleset": 11, "build": current})
-	var migrated11 := store.load_campaign(run.corpus)
-	_check(migrated11 != null, "Ordinary v11 resume " + store.campaign_feedback)
-	var v10 := Generator.generate("FIRE", CampaignBalance.parse("tiers-v10")).level
-	var old_setup := CampaignConfig.restore(run.corpus, "FIRE", "FIRE", CampaignConfig.STANDARD,
-		v10.balance, "campaign")
-	var old_run := GameSession.new(v10, run.corpus, true, old_setup)
-	_check(store.save_campaign(old_run, id), "Save a campaign from before influence")
-	var before := store.load_campaign(run.corpus)
-	_check(before and before.level.balance.random_racks and not before.elemental_rules.influence,
-		"Restored v10 keeps its rack rules without influence")
-	var v9 := Generator.generate("FIRE", CampaignBalance.parse("tiers-v9")).level
-	var setup := CampaignConfig.restore(run.corpus, "FIRE", "FIRE", CampaignConfig.STANDARD,
-		v9.balance, "campaign")
-	var prior := GameSession.new(v9, run.corpus, true, setup)
-	_check(store.save_campaign(prior, id), "Save prior rack rules")
-	var restored := store.load_campaign(run.corpus)
-	_check(restored != null and restored.level.balance.spec == "tiers-v9"
-		and restored.rng.state == prior.rng.state, "Continue v9 with its original rack stream")
-	var old := Generator.generate("FIRE", CampaignBalance.parse("development-v7")).level
-	var historical := GameSession.new(old, run.corpus).build_snapshot()
-	historical.erase("mode")
-	historical.erase("opening")
-	historical.buff = "Workshop"
-	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 7, "build": historical})
-	var resumed := store.load_campaign(run.corpus)
-	_check(resumed != null and resumed.config.opening == "FIRE" and resumed.buff == "Workshop"
-		and store.save_campaign(resumed, id) and store.load_campaign(run.corpus).restart().buff == "Workshop",
-		"Continue retains a v7 campaign, its schedule and its passive")
+	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 12, "build": base})
+	_check(store.load_campaign(run.corpus) == null, "Retire prior campaign rules")
 	var previous := base.duplicate(true)
 	previous.level.erase("balance")
 	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 3, "build": previous})

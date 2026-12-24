@@ -163,19 +163,6 @@ func refresh() -> void:
 	var build := _session.can_build()
 	var available := _order.size() - _pulled.size()
 	rack_title.text = "Rack  %d/%d" % [available, _session.rack_capacity]
-	if build and _session.level.balance.fee:
-		var price := _session.construction_cost()
-		var remaining := _session.free_constructions()
-		var dots := "● ".repeat(remaining) if remaining <= 5 else str(remaining)
-		rack_title.text += "    Build  " + (dots if remaining else "%d coin" % price + ("" if price == 1 else "s"))
-		rack_title.tooltip_text = "Free builds remaining: %d. Extra towers cost %d. Upgrades use letters only." % [remaining, _session.level.balance.fee]
-		if _session.level.balance.elemental:
-			rack_title.tooltip_text = ""
-			rack_title.text = rack_title.text.replace("coins", "Ink").replace("coin", "Ink")
-		rack_title.add_theme_color_override("font_color", UI.DANGER if price > _session.coins else UI.WORD)
-	else:
-		rack_title.tooltip_text = ""
-		rack_title.add_theme_color_override("font_color", UI.MUTED)
 	_update_expansion(build)
 	_shuffle_button.disabled = not build or available < 2
 	_clear_row(_tiles)
