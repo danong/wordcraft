@@ -309,7 +309,7 @@ static func from_snapshot(data: Variant) -> LevelDefinition:
 		if wave == null:
 			return null
 		waves.append(wave)
-	var rules := CampaignBalance.parse(data.get("balance", CampaignBalance.ORIGINAL))
+	var rules := CampaignBalance.parse(data.get("balance"))
 	if rules == null:
 		return null
 	return create(board_size, routes, waves, int(data.core), data.opening_letters,

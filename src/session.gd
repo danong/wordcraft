@@ -605,7 +605,7 @@ func dismiss_tutorial() -> void:
 		tutorial_step = 4
 		checkpoint_requested.emit()
 
-static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, legacy_save := false) -> GameSession:
+static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus) -> GameSession:
 	if not data is Dictionary or not shared_corpus.corpus_ready:
 		return null
 	var definition := LevelDefinition.from_snapshot(data.get("level"))
@@ -614,19 +614,20 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 	if not Values.integer(data.get("capacity"), BASE_RACK_CAPACITY, MAX_RACK_CAPACITY) \
 			or not Values.letters(data.get("rack"), int(data.capacity), definition.balance.wordplay) \
 			or not Values.integer(data.get("coins"), 0, 9007199254740991) \
-			or not Values.integer(data.get("hints_used", 0), 0, 2147483647) \
+			or not Values.integer(data.get("hints_used"), 0, 2147483647) \
 			or not Values.integer(data.get("exchanges"), 0, FIRST_REROLLS_PER_BUILD) \
 			or not Values.int64_string(data.get("rng")):
 		return null
 	var placed: Variant = data.get("towers")
 	if not placed is Array or placed.size() > definition.size.x * definition.size.y:
 		return null
-	var bought: Variant = data.get("perks", [])
+	var bought: Variant = data.get("perks")
 	if not bought is Array or bought.size() > Passives.COSTS.size():
 		return null
 	var setup: CampaignConfig
-	if data.get("mode", "") != "" or data.get("buff", "") != "" or (
-			not data.has("mode") and definition.balance.spec == CampaignBalance.DEVELOPMENT and not definition.seed_word.is_empty()):
+	if not data.get("mode") is String or not data.get("opening") is String or not data.get("buff") is String:
+		return null
+	if data.mode != "" or data.buff != "":
 		setup = CampaignConfig.from_snapshot(shared_corpus, definition, data)
 		if setup == null:
 			return null
@@ -647,7 +648,7 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 	run._refresh_words()
 	for index: int in placed.size():
 		var tower := run.towers[index]
-		if not tower.restore_cooldowns(placed[index].get("cooldowns"), legacy_save):
+		if not tower.restore_cooldowns(placed[index].get("cooldowns")):
 			return null
 	if not run.combat.restore_build(data.get("combat"), run.towers):
 		return null
@@ -658,7 +659,7 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 			return null
 		run.published = data.published
 	run.coins = int(data.coins)
-	run.hints_used = int(data.get("hints_used", 0))
+	run.hints_used = int(data.get("hints_used"))
 	run.exchanges = int(data.exchanges)
 	run.rng.state = data.rng.to_int()
 	return run

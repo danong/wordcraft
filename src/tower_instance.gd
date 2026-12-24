@@ -43,18 +43,7 @@ func cooldown_snapshot() -> Dictionary:
 		saved[configuration.behaviors[index].semantic_id] = Values.encode_float(cooldowns[index])
 	return saved
 
-func restore_cooldowns(saved: Variant, legacy: bool) -> bool:
-	if legacy and saved is Array:
-		var base_only := not has_upgrades()
-		if base_only and saved.size() != cooldowns.size():
-			return false
-		for index in saved.size():
-			var value := Values.decode_float(saved[index])
-			if not Values.number(value, 0.0, INF):
-				return false
-			if base_only:
-				cooldowns[index] = value
-		return true
+func restore_cooldowns(saved: Variant) -> bool:
 	if not saved is Dictionary or saved.size() != cooldowns.size():
 		return false
 	for index in configuration.behaviors.size():

@@ -56,13 +56,6 @@ static func from_snapshot(corpus: PlayableCorpus, level: LevelDefinition, data: 
 		return null
 	var rules := level.balance
 	var word := level.seed_word
-	if not data.has("mode") and rules.spec != CampaignBalance.DEFAULT:
-		if word.is_empty():
-			return authored(level, id)
-		if rules.spec == CampaignBalance.DEVELOPMENT:
-			return restore(corpus, word, word, STANDARD if id == "" else id, rules, "campaign")
-		# Older schedules can still recover discoveries.
-		return restore(corpus, word, word, id, rules, "developer")
 	if not data.get("mode") is String or not data.get("opening") is String:
 		return null
 	if data.mode == "developer" and word.is_empty() and data.opening == level.opening_letters:

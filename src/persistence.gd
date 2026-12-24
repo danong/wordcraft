@@ -49,7 +49,7 @@ func save_settings(settings: ApplicationSettings) -> void:
 	feedback_changed.emit()
 
 func load_profile(profile: PlayerProfile) -> void:
-	var read := _records.read_record("profile", PROFILE_VERSION, [1])
+	var read := _records.read_record("profile", PROFILE_VERSION)
 	profile_locked = read.has("error") or (read.has("data") and not profile.restore(read.data))
 	profile_feedback = "Player profile could not be loaded. Reset it in Statistics to enable saving." if profile_locked else ""
 	for name: String in _records.names_with_prefix(COMPLETION_PREFIX):
@@ -126,12 +126,9 @@ func record_completion(profile: PlayerProfile, attempt: CampaignAttempt, result:
 	retry_profile(profile)
 	# On Web, leave the recovery file independently of the next campaign checkpoint.
 	if not OS.has_feature("web") and not _pending.has(attempt.id):
-		var checkpoint := _records.read_record("campaign", CAMPAIGN_VERSION, [1, 2, 3])
-		if checkpoint.has("data") and _checkpoint_id(checkpoint) == attempt.id:
+		var checkpoint := _records.read_record("campaign", CAMPAIGN_VERSION)
+		if checkpoint.has("data") and checkpoint.data.get("attempt") == attempt.id:
 			clear_campaign()
-
-func _checkpoint_id(record: Dictionary) -> Variant:
-	return JSON.stringify(record.data, "", true, true).sha256_text() if record.version == 1 else record.data.get("attempt")
 
 func can_register_official() -> bool:
 	return not profile_locked and browser_feedback.is_empty() and _records.available()
@@ -172,15 +169,15 @@ func _official_readback_done(args: Array) -> void:
 func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> GameSession:
 	campaign_feedback = ""
 	loaded_attempt = null
-	var result := _records.read_record("campaign", CAMPAIGN_VERSION, [1, 2, 3])
+	var result := _records.read_record("campaign", CAMPAIGN_VERSION)
 	if result.has("error"):
 		campaign_feedback = "Campaign save is %s. Start a new run to create a checkpoint." % result.error
 		return null
 	if not result.has("data"):
 		return null
 	var data: Dictionary = result.data
-	var snapshot: Variant = data if result.version == 1 else data.get("build")
-	var id: Variant = _checkpoint_id(result)
+	var snapshot: Variant = data.get("build")
+	var id: Variant = data.get("attempt")
 	var daily: Variant = data.get("daily", {})
 	if not snapshot is Dictionary or not PlayerProfile.valid_id(id) or not CampaignAttempt.valid_daily(daily):
 		campaign_feedback = "Campaign metadata is invalid."
@@ -191,22 +188,18 @@ func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> Gam
 		if not registered.is_empty() and registered != id:
 			clear_campaign()
 			return null
-	var legacy_schema: bool = result.version < CAMPAIGN_VERSION
-	var ruleset: Variant = daily.get("ruleset", 2) if legacy_schema else data.get("ruleset")
-	var run := GameSession.from_build_snapshot(snapshot, corpus, legacy_schema)
-	if profile != null and run != null:
-		retry_profile(profile, _recover_discoveries(run, profile, id))
 	if completed:
 		clear_campaign()
 		return null
-	if run == null or not Values.integer(ruleset, 1, 2147483647):
-		campaign_feedback = "Campaign could not be restored. Start a new run to create a checkpoint."
-		return null
-	var incompatible: bool = ruleset != GameSession.RULESET or daily.get("ruleset", ruleset) != ruleset
-	if incompatible or run.level.balance.spec not in [CampaignBalance.DEFAULT, CampaignBalance.TIERS]:
+	var ruleset: Variant = data.get("ruleset")
+	if ruleset != GameSession.RULESET or daily.get("ruleset", ruleset) != ruleset:
 		campaign_feedback = "This checkpoint uses a different combat ruleset. Start a new run to play under the current rules."
 		return null
-	if not _matches_attempt(run, daily):
+	var run := GameSession.from_build_snapshot(snapshot, corpus)
+	if run == null:
+		campaign_feedback = "Campaign could not be restored. Start a new run to create a checkpoint."
+		return null
+	if run.level.balance.spec != CampaignBalance.DEFAULT or not _matches_attempt(run, daily):
 		campaign_feedback = "Campaign loadout does not match the attempt."
 		return null
 	loaded_attempt = CampaignAttempt.new(id)
@@ -214,22 +207,6 @@ func load_campaign(corpus: PlayableCorpus, profile: PlayerProfile = null) -> Gam
 		loaded_attempt.daily = daily.merged({"ruleset": int(daily.ruleset)}, true)
 	return run
 
-static func _recover_discoveries(run: GameSession, profile: PlayerProfile, id: String) -> bool:
-	var changed := false
-	for tower in run.towers:
-		var word := tower.definition.entry.word
-		changed = profile.discover(word, "tower", id, null) or changed
-		var provenance: Dictionary = profile.discoveries[word].tower
-		if not run.level.balance.elemental:
-			changed = profile.discover(word, "upgrade", provenance.attempt, provenance.at) or changed
-		for upgrade in tower.upgrades:
-			if upgrade != null:
-				changed = profile.discover(upgrade.word, "upgrade", id, null) or changed
-	for board_word in run.board_words:
-		changed = profile.discover(board_word.text, "board", id, null) or changed
-	return changed
-
-# A failed replacement keeps the live attempt and its checkpoint together.
 func stage_campaign(profile: PlayerProfile, run: GameSession, attempt: CampaignAttempt,
 		replacing: bool) -> bool:
 	retry_profile(profile)
@@ -248,7 +225,7 @@ static func _matches_attempt(run: GameSession, daily: Dictionary) -> bool:
 
 func save_campaign(run: GameSession, attempt: CampaignAttempt = null) -> bool:
 	var identity := attempt if attempt != null else CampaignAttempt.new()
-	if run.level.balance.spec not in [CampaignBalance.DEFAULT, CampaignBalance.TIERS] \
+	if run.level.balance.spec != CampaignBalance.DEFAULT \
 			or not _matches_attempt(run, identity.daily):
 		return false
 	if not _recovery_unstaged.is_empty():

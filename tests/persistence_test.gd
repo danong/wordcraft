@@ -22,7 +22,7 @@ func _run() -> void:
 	_check_profile()
 	_check_completion_retry()
 	_check_daily()
-	_check_checkpoint_migration()
+	_check_checkpoint_versions()
 	_check_progression()
 	_remove_tree(_directory)
 	quit(1 if _failed else 0)
@@ -480,13 +480,6 @@ func _check_daily() -> void:
 	_check(store.load_campaign(_corpus) != null and store.loaded_attempt.id == legacy.id
 		and store.loaded_attempt.daily.is_empty(), "Current checkpoints retain ordinary identity")
 	profile.discover("TEA", "tower", legacy.id, 1)
-	var old_profile := profile.snapshot()
-	old_profile.erase("official")
-	records.write_record("profile", 1, old_profile)
-	profile = PlayerProfile.new()
-	store.load_profile(profile)
-	_check(not store.profile_locked and profile.discoveries.has("TEA") and profile.official.is_empty(),
-		"Version 1 profile retains discoveries and starts without participation")
 
 	var official := CampaignAttempt.new()
 	official.daily = {"date": "2024-02-29", "ruleset": DailyChallenge.RULESET, "official": true}
@@ -582,12 +575,12 @@ func _daily_run(corpus: PlayableCorpus, identity: CampaignAttempt) -> GameSessio
 	var setup := CampaignConfig.create(corpus, word, word, CampaignConfig.STANDARD, level.balance, "official")
 	return GameSession.new(level, corpus, true, setup)
 
-func _check_checkpoint_migration() -> void:
+func _check_checkpoint_versions() -> void:
 	var directory := _directory.path_join("migration")
 	var records := Records.new(directory)
 	var store := WordcraftPersistence.new(directory)
 	var app := MAIN_SCENE.instantiate() as Main
-	var run := Fixture.alternate_session()
+	var run := GameSession.new(null, _corpus)
 	var id := CampaignAttempt.new()
 	Fixture.place(run, "TEA", Vector2i.ZERO)
 	Fixture.place(run, "EAT", Vector2i.RIGHT)
@@ -598,47 +591,14 @@ func _check_checkpoint_migration() -> void:
 		"Daily and ordinary games use the released balance")
 	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 12, "build": base})
 	_check(store.load_campaign(run.corpus) == null, "Retire prior campaign rules")
-	var previous := base.duplicate(true)
-	previous.level.erase("balance")
-	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 3, "build": previous})
-	_check(store.load_campaign(run.corpus) == null and store.campaign_feedback.contains("ruleset"),
-		"Retire pre-patch builds using the same wire format")
-	var custom := GameSession.new(GameSession.DefaultLevel.create(CampaignBalance.parse("escalation-v4:first=1")), run.corpus)
-	_check(not store.save_campaign(custom, id), "Experimental checkpoints stay out of player storage")
-	for tower: Dictionary in base.towers:
-		tower.cooldowns = tower.cooldowns.values()
-	records.write_record("campaign", 3, {"attempt": id.id, "daily": {}, "build": base})
-	var migrated := store.load_campaign(run.corpus)
-	_check(migrated == null and store.campaign_feedback.contains("ruleset"),
-		"Ordinary legacy checkpoints retire even without upgrades")
 
-	Fixture.upgrade(run, "GOLDEN", Vector2i.ZERO)
-	var upgraded := run.build_snapshot()
-	for tower: Dictionary in upgraded.towers:
-		tower.cooldowns = tower.cooldowns.values()
-	records.write_record("campaign", 3, {"attempt": id.id, "daily": {}, "build": upgraded})
 	var profile := PlayerProfile.new()
-	var earlier := CampaignAttempt.new()
-	profile.discover("TEA", "tower", earlier.id, 100)
-	_check(store.load_campaign(run.corpus, profile) == null and store.campaign_feedback.contains("ruleset"),
-		"Legacy upgraded checkpoints retire with new-run feedback")
-	_check(profile.discoveries.TEA.tower.at == 100 and profile.discoveries.TEA.upgrade.attempt == earlier.id
-		and profile.discoveries.TEA.board.at == null and profile.discoveries.GOLDEN.upgrade.at == null
-		and profile.discoveries.GOLDEN.upgrade.attempt == id.id,
-		"Recovery fills committed roles without changing provenance or inventing dates")
-	var readback := PlayerProfile.new()
-	store.load_profile(readback)
-	_check(not store.profile_locked and readback.counts() == profile.counts()
-		and readback.discoveries.TEA.tower.at == 100
-		and readback.discoveries.GOLDEN.upgrade == profile.discoveries.GOLDEN.upgrade,
-		"Recovered discovery roles survive reload")
-
-	var daily := CampaignAttempt.new()
-	daily.daily = {"date": "2024-02-29", "ruleset": 2, "official": true}
-	records.write_record("campaign", 3, {"attempt": daily.id, "daily": daily.daily, "build": base})
-	_check(store.load_campaign(run.corpus, readback) == null and store.campaign_feedback.contains("ruleset"),
-		"Historical daily checkpoints retire even when their build has no upgrades")
-	_check(daily.practice().daily.ruleset == DailyChallenge.RULESET, "Practice uses current rules")
+	records.write_record("campaign", 3, {"attempt": id.id, "daily": {}, "build": base})
+	_check(store.load_campaign(run.corpus, profile) == null and store.campaign_feedback.contains("version")
+		and profile.discoveries.is_empty(), "Reject older checkpoints without importing discoveries")
+	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": GameSession.RULESET, "build": base})
+	_check(store.load_campaign(run.corpus, profile) != null and profile.discoveries.is_empty(),
+		"Current checkpoints restore without importing discoveries")
 
 	store.save_campaign(run, id)
 	app.corpus = run.corpus

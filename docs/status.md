@@ -76,6 +76,6 @@ Start with Enter twice on a fresh profile. Check whether players understand the 
 
 Compare human difficulty with the automated results, especially the first three waves, the transition to larger boards and the value of alternate openings. Continue reviewing tower coverage and last-wave feedback at both speeds.
 
-## Compatibility
+## Checkpoints
 
-Ordinary v7 saves retain their balance and passive. Older daily checkpoints retire while registrations and results remain. Eligible victories in existing profiles count automatically. Browser persistence remains asynchronous. Use `make verify` and the upgrades scenario for shop and board input.
+Continue requires the current record version and gameplay ruleset. Completion receipts still reconcile results after interrupted writes. Browser persistence remains asynchronous.
