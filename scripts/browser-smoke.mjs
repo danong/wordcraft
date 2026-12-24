@@ -322,13 +322,16 @@ async function main() {
     if (scenario === 'library') {
       for (let room = 0; room < 3; room++) {
         if (phone) {
-          const roomCenters = height > width ? [0.18, 0.5, 0.82] : [0.28, 0.5, 0.72];
-          const point = { x: width * roomCenters[room], y: height * 0.5 };
+          const roomCenters = [0.16, 0.5, 0.84];
+          const point = { x: width * roomCenters[room], y: height * 0.52 };
           await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
           await nextFrame();
           await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         } else {
-          await click([175, 560, 943][room], 400);
+          const x = [125, 560, 995][room];
+          await move(x, 422);
+          await capture(`library-hover-${room}.png`);
+          await click(x, 422);
         }
         await nextFrame();
         await tab(1);
@@ -348,6 +351,7 @@ async function main() {
       await capture('library-campaign.png');
       const restart = gameLogs.length;
       await reload();
+      await capture('library-continue.png');
       await pressKey('Enter', 13);
       await waitForLog('WORDCRAFT_RESTORED', restart);
       if (phone) {
@@ -384,7 +388,7 @@ async function main() {
       const portrait = height > width;
       const unit = portrait ? width / 560 : height / 630;
       const center = (offset) => tap(width / 2, height / 2 + offset * unit);
-      await tap(width / 2 - 115 * unit, height - 32 * unit);
+      await tap(width / 2, height * (portrait ? 0.775 : 0.93));
       await capture('setup.png');
       await center(110);
       await waitForLog('WORDCRAFT_READY', 0);

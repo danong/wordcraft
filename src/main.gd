@@ -10,7 +10,6 @@ const UI := preload("res://src/ui_theme.gd")
 const LibraryHub := preload("res://src/library_hub.gd")
 
 const Tutorial := preload("res://src/tutorial_campaign.gd")
-const PaperNote := preload("res://src/tutorial_note.gd")
 
 enum Screen { MENU, SEED, CAMPAIGN, PAUSE, SETTINGS, COMPLETION, DICTIONARY, STATISTICS, DAILY, ROOM }
 
@@ -50,7 +49,7 @@ var _stock: Texture2D
 
 func _draw() -> void:
 	# The clear color matches the ground. Avoid drawing grain under opaque play sheets.
-	if screen in [Screen.CAMPAIGN, Screen.PAUSE, Screen.COMPLETION]:
+	if screen in [Screen.MENU, Screen.CAMPAIGN, Screen.PAUSE, Screen.COMPLETION]:
 		return
 	draw_texture_rect(_stock, Rect2(Vector2.ZERO, size), true)
 
@@ -232,29 +231,40 @@ func _show_menu(focus_room := -1) -> void:
 	_overlay = hub
 	add_child(hub)
 	hub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var layout := hub.setup(profile, _show_room)
-	var header := layout.get_child(0) as HBoxContainer
-	UI.command_button(header, "Settings", _show_settings)
-	UI.command_button(header, "Profile", _show_statistics)
+	hub.setup(_show_room)
+	hub.command(hub.header, "Settings", _show_settings)
+	hub.command(hub.header, "Profile", _show_statistics)
 	if not OS.has_feature("web"):
-		UI.command_button(header, "Quit", get_tree().quit)
+		hub.command(hub.header, "Quit", get_tree().quit)
 
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	layout.add_child(actions)
 	var resumable := _resumable() or _saved_run != null
-	var new_run := UI.command_button(actions, "New Run", _new_run, not resumable)
-	continue_button = UI.command_button(actions, "Continue", _resume, resumable)
+	var new_run := hub.command(hub.actions, "New Run", _new_run, not resumable)
+	continue_button = hub.command(hub.actions, "Continue", _resume, resumable)
 	continue_button.disabled = not resumable
+	continue_button.visible = resumable
 	continue_button.focus_mode = Control.FOCUS_ALL if resumable else Control.FOCUS_NONE
-	UI.command_button(actions, "Daily", _show_daily)
+	var daily := hub.command(hub.actions, "Daily", _show_daily)
+	daily.custom_minimum_size.x = 102
+	if resumable:
+		new_run.custom_minimum_size.x = 102
+	else:
+		var spacer := Control.new()
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		spacer.custom_minimum_size.x = daily.custom_minimum_size.x
+		hub.actions.add_child(spacer)
+		hub.actions.move_child(spacer, 0)
 
 	if profile.tutorial_choice.is_empty() and persistence != null:
-		var welcome := PaperNote.new("New to Wordcraft? I can show you the ropes.", 300)
-		welcome.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		layout.add_child(welcome)
-		var play := welcome.action("Play tutorial", _play_tutorial)
-		welcome.action("Skip", func() -> void:
+		var message := UI.label("New to Wordcraft? I can show you the ropes.", 18, LibraryHub.IVORY)
+		message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		message.add_theme_color_override("font_outline_color", LibraryHub.SHADOW)
+		message.add_theme_constant_override("outline_size", 7)
+		hub.welcome.add_child(message)
+		var options := HBoxContainer.new()
+		options.alignment = BoxContainer.ALIGNMENT_CENTER
+		hub.welcome.add_child(options)
+		var play := hub.command(options, "Play tutorial", _play_tutorial)
+		hub.command(options, "Skip", func() -> void:
 			_save_tutorial_choice("skip")
 			_show_menu())
 		play.grab_focus()

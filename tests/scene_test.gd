@@ -202,7 +202,7 @@ func _check_application() -> void:
 		if button.disabled and button.focus_mode == Control.FOCUS_NONE:
 			unavailable.append(button.text)
 	_check(unavailable == ["Continue"],
-		"Unavailable menu entries are visible and skipped during keyboard navigation")
+		"Unavailable Continue is excluded from keyboard navigation")
 	_press(app, "Daily")
 	_check(app.screen == Main.Screen.DAILY, "Daily Challenge opens from the menu")
 	_escape(app)

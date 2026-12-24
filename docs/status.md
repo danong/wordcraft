@@ -9,7 +9,7 @@ Speed cycles through ×1, ×2 and ×4. Speed is the only saved preference.
 
 ## Library prototype
 
-The library opens on the three illustrated rooms. Each room has three tiers with one optional choice per tier. All choices are available from the start. Archives contains Collection. The profile stores selections and each new ordinary campaign copies them into its checkpoint. Continue and Replay Seed retain those choices. Daily and the HEY tutorial use their own loadouts.
+The library opens on a full-bleed illustration with room names printed over the bays. Narrow viewports adapt the scene vertically to keep all three rooms visible. The primary campaign action sits on the foreground rug. Each room has three tiers with one optional choice per tier. All choices are available from the start. Archives contains Collection. The profile stores selections and each new ordinary campaign copies them into its checkpoint. Continue and Replay Seed retain those choices. Daily and the HEY tutorial use their own loadouts.
 
 Workshop can relocate one tower during Build when equipped. Laboratory can let a triggered Conduct reaction jump to nearby dry enemies. The usual Conduct trigger, radius and jump cap still apply. Check nine-choice stacking against the tier panel before tuning. Record whether relocation and Conduct feel worth giving up their competing upgrades.
 
