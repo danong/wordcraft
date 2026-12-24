@@ -13,15 +13,15 @@ const WORDS := [
 	"RHYTHM", "GOLDEN", "RAPID",
 ]
 
-static func legacy_level() -> Level:
-	return Session.DefaultLevel.create(CampaignBalance.parse("tiers-v8"))
+static func authored_level() -> Level:
+	return Session.DefaultLevel.create(CampaignBalance.new())
 
 static func equipped_session() -> Session:
-	var level := Session.DefaultLevel.create(CampaignBalance.parse("tiers-v8"))
+	var level := Session.DefaultLevel.create(CampaignBalance.new())
 	return Session.new(level, local_corpus(), true, CampaignConfig.authored(level, "Shorthand"))
 
 static func opening_session() -> Session:
-	return Session.new(legacy_level(), local_corpus())
+	return Session.new(authored_level(), local_corpus())
 
 static func alternate_level() -> Level:
 	var waves: Array[Level.Wave] = [
@@ -35,7 +35,7 @@ static func alternate_level() -> Level:
 		[Vector2i(7, 12), Vector2i(7, 8)],
 	]
 	return Level.create(Vector2i(8, 13), routes, waves, 9, "TEARAT", 73, {}, -1, -1, "",
-		CampaignBalance.parse("tiers-v8"))
+		CampaignBalance.new())
 
 static func alternate_session() -> Session:
 	return Session.new(alternate_level(), local_corpus())
@@ -52,10 +52,6 @@ static func configure(session: Session, letters: String, coins := 0) -> void:
 static func place(session: Session, word: String, cell: Vector2i) -> String:
 	session.rack = word
 	return session.place(word, cell)
-
-static func upgrade(session: Session, word: String, cell: Vector2i, slot := -1) -> String:
-	session.rack = word
-	return session.upgrade(word, cell, slot)
 
 static func stationary_enemy(route: PackedVector2Array, progress: float, hp := 100.0) -> CombatRuntime.Enemy:
 	var enemy := CombatRuntime.Enemy.new()
@@ -148,7 +144,7 @@ static func attack_definition(row: Dictionary) -> TowerDefinition:
 
 
 static func catalog_session(catalog_path: String, dictionary_path: String) -> Session:
-	return Session.new(legacy_level(), PlayableCorpus.new({}, catalog_path, dictionary_path))
+	return Session.new(authored_level(), PlayableCorpus.new({}, catalog_path, dictionary_path))
 
 static func win(profile: PlayerProfile, word: String, daily := {}) -> void:
 	profile.campaigns[CampaignAttempt.new().id] = {"seed": word, "score": Session.score(word),

@@ -47,16 +47,13 @@ func record_words(tower: String, upgrade: String, board: PackedStringArray) -> v
 	var timestamp := PlayerProfile.now()
 	if not tower.is_empty():
 		changed = profile.discover(tower, "tower", attempt.id, timestamp)
-		if session.level.balance.elemental:
-			var delivery := GameSession.ElementRules.delivery_for(tower)
-			profile.placements[delivery] = int(profile.placements.get(delivery, 0)) + 1
-			for placed in session.towers:
-				var special := placed.configuration.behaviors[0].behavior.special
-				if not special.is_empty():
-					profile.secrets[special] = true
-			changed = true
-		else:
-			changed = profile.discover(tower, "upgrade", attempt.id, timestamp) or changed
+		var delivery := GameSession.ElementRules.delivery_for(tower)
+		profile.placements[delivery] = int(profile.placements.get(delivery, 0)) + 1
+		for placed in session.towers:
+			var special := placed.configuration.behaviors[0].behavior.special
+			if not special.is_empty():
+				profile.secrets[special] = true
+		changed = true
 	if not upgrade.is_empty():
 		changed = profile.discover(upgrade, "upgrade", attempt.id, timestamp) or changed
 	for word: String in board:

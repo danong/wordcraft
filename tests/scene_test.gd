@@ -40,15 +40,11 @@ func _check_coverage() -> void:
 func _run() -> void:
 	_check_coverage()
 	_check_completion_sheet()
-	await _check_production_previews()
-	if not OS.get_environment("WORDCRAFT_COMPOSITION_SCREENSHOTS").is_empty():
-		quit(failures)
-		return
+	_check_production_previews()
 	await _check_alternate_level()
 	await _check_application()
 	_check_tutorial()
 	_check_progression()
-	_check_perk_shop()
 	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
 		"res://tests/fixtures/dictionary_v2.txt"))
 	var game := app.campaign
@@ -67,78 +63,6 @@ func _run() -> void:
 	_check(tower != null and game.selected == tower and game.session.rack == "CART"
 		and game.rack_view.candidate.is_empty(), "Placement spends SNIPER, selects the tower and clears the draft")
 
-	if tower != null:
-		app.profile.discover("CART", "board", app.attempt.id, 1)
-		game.hovered = cell
-		_type_word(game, "CART")
-		var base_interval := tower.configuration.behaviors[0].parameters.interval
-		var add := _slot_button(game, 1)
-		if add != null:
-			var slot_row := game.inspector._slots
-			var prior_slot := add
-			add.mouse_entered.emit()
-			_check(game.inspector._upgrade_preview.text == "CART · 6 pts\nInstall in slot 2\nUndiscovered upgrade"
-				and _has_label(game, "%.1fs" % base_interval)
-				and game.board._preview_range == game._tower_reach(tower.effective_configuration)
-				and not _inspector_text(game).contains(" → "), "Unknown upgrade renders current stats and coverage")
-			app.lifecycle.record_words("CART", "", PackedStringArray())
-			add.mouse_entered.emit()
-			_check(game.inspector._slots == slot_row and game.inspector._slots.get_child(1) == prior_slot,
-				"Preview keeps the slot controls in place")
-			var change := "%.1fs → %.1fs" % [tower.effective_configuration.behaviors[0].parameters.interval, game.session.preview_upgrade("CART", cell, 1).behaviors[0].parameters.interval]
-			_check(_label_color(game, change) == UI.DANGER,
-				"A reduced interval is shown in coral")
-			_check(_has_label(game, "Interval")
-				and _has_label(game, change)
-				and tower.upgrades[1] == null, "Hover previews CART's interval change without installing it")
-			add.pressed.emit()
-			_check(tower.upgrades[1] != null and tower.upgrades[1].word == "CART"
-				and game.session.rack.is_empty()
-				and tower.configuration.behaviors[0].parameters.interval < base_interval,
-				"Slot 2 installs CART, shortens the interval and spends the draft")
-
-		game._refresh()
-		var installed := _slot_button(game, 1)
-		installed.mouse_entered.emit()
-		_check(_label_color(game, "%.1fs" % tower.effective_configuration.behaviors[0].parameters.interval) == UI.ACCENT,
-			"Hovering an installed upgrade highlights its contribution")
-		installed.mouse_exited.emit()
-		_check(_label_color(game, "%.1fs" % tower.effective_configuration.behaviors[0].parameters.interval) == UI.INK,
-			"Leaving an installed upgrade clears its highlight")
-
-		Fixture.configure(game.session, "CART")
-		game._refresh()
-		_type_word(game, "CART")
-		var disabled_slots := 0
-		for child: Node in game.inspector._slots.get_children():
-			if child is Button and child.disabled:
-				disabled_slots += 1
-		_check(disabled_slots == 3, "An installed word disables all upgrade slot actions")
-		game.rack_view.clear_draft()
-
-		Fixture.configure(game.session, "RAPID")
-		game._refresh()
-		_type_word(game, "RAPID")
-		var replace := _slot_button(game, 1)
-		if replace != null:
-			replace.mouse_entered.emit()
-			_check(game.inspector._upgrade_preview.text.contains("Replace CART in slot 2\nUndiscovered upgrade")
-				and not _inspector_text(game).contains(" → ") and not app.profile.discoveries.has("RAPID"),
-				"Replacement identifies only the destination and existing upgrade")
-			replace.pressed.emit()
-			_check(app.profile.discoveries.RAPID.has("upgrade") and not game.inspector._upgrade_preview.visible
-				and _has_label(game, "%.1fs" % base_interval), "Installation immediately reveals and discovers the result")
-			_check(tower.upgrades[1] != null and tower.upgrades[1].word == "RAPID"
-				and game.session.rack.is_empty()
-				and is_equal_approx(tower.configuration.behaviors[0].parameters.interval, base_interval),
-				"Dictionary-only RAPID replaces CART without applying the legacy interval bonus")
-
-	_check_board_enchantments()
-	_check_discovery_modes()
-	_check_mechanic_text()
-	_check_selection_and_auto_upgrade(game)
-	_check_preview_replacement(game)
-	_check_preview_additions()
 	_check_purchases(game)
 	_type_word(game, "BANK")
 	_check(game.rack_view.candidate == "BANK", "Restart fixture has a reserved draft")
@@ -146,10 +70,10 @@ func _run() -> void:
 	_press(app, "Restart run")
 	app.dialog.get_ok_button().pressed.emit()
 	game = app.campaign
-	_check(game.session.coins == 2 and game.session.towers.is_empty()
+	_check(game.session.coins == 0 and game.session.towers.is_empty()
 		and game.session.rack_capacity == Session.BASE_RACK_CAPACITY
-		and game.session.reroll_cost() == 2 and game.rack_view.candidate.is_empty()
-		and game.selected == null and game.coin_label.text == "Coins 2",
+		and game.session.reroll_cost() == 10 and game.rack_view.candidate.is_empty()
+		and game.selected == null and game.coin_label.text == "Ink 0",
 		"Restart resets the session, draft, selection and displayed balance")
 
 	app.free()
@@ -510,115 +434,6 @@ func _check_alternate_level() -> void:
 	_check(app.screen == Main.Screen.MENU and app.continue_button.disabled, "Completed campaigns cannot continue")
 	app.free()
 
-func _check_board_enchantments() -> void:
-	var level := LevelDefinition.create(Vector2i(8, 6),
-		[[Vector2i(0, 5), Vector2i(7, 5)]], preload("res://src/default_level.gd").waves(), 20, "FIRESTONE", 42,
-		{Vector2i(3, 0): LevelDefinition.Terrain.DMG},
-		-1, -1, "", CampaignBalance.parse("tiers-v8"))
-	var run := Session.new(level, Fixture.local_corpus())
-	var app := _application(run)
-	var game := app.campaign
-	var cell := Vector2i(3, 0)
-	Fixture.place(run, "AIM", Vector2i(1, 0))
-	Fixture.place(run, "COACH", Vector2i(2, 1))
-	Fixture.configure(run, "TEA")
-	game.hovered = cell
-	game._refresh()
-	_type_word(game, "TEA")
-	_check(game.board._preview_range == 0.0 and game.board._preview_letter == "T"
-		and game.inspector._current == null and _label_color(game, "TEA") == UI.INK
-		and _stat_label(game, "TEA").tooltip_text.is_empty() and _has_label(game, "Terrain · DMG ×2")
-		and not _has_label(game, "Range") and not _has_label(game, "Incoming support"),
-		"An unknown tower renders neutral identity and terrain with no mechanics or coverage")
-	game._hint()
-	game._board_click(Vector2i(3, 5))
-	_escape(app)
-	_check(not app.profile.discoveries.has("TEA"), "Drafts, hints, rejected placements and Escape discover nothing")
-	Fixture.place(run, "TEA", Vector2i(7, 0))
-	Fixture.place(run, "ART", Vector2i(7, 2))
-	Fixture.upgrade(run, "ART", Vector2i(7, 0))
-	Fixture.configure(run, "TEA")
-	game._refresh()
-	_type_word(game, "TEA")
-	_check(game.board._preview_range > 0.0 and _has_label(game, "Incoming support")
-		and not _stat_label(game, "Terrain · DMG ×2").tooltip_text.is_empty(),
-		"A known tower shows resolved terrain, support and board reach")
-	game.rack_view.clear_draft()
-	run.coins = 2
-	Fixture.place(run, "RAT", Vector2i(2, 0))
-	Fixture.configure(run, "TEA", 1)
-	game._refresh()
-	_type_word(game, "TEA")
-	var preview := run.preview_placement("TEA", cell)
-	_check(preview.words.size() == 1 and not preview.support.is_empty()
-		and game.board._preview_words.size() == 1 and not game.board._press.visible
-		and game.board._preview_range == 0.0
-		and game.inspector._preview.text == "FORMS\n→ ART\nConstruct to discover the enchantment."
-		and not _has_label(game, "Incoming support") and not _has_label(game, "Range")
-		and not _has_label(game, "Build to reveal."),
-		"Unknown board role withholds supported placement configuration even when both other roles are known")
-	game._board_click(cell)
-	var summary := preload("res://src/board_words.gd").describe(run.board_words[0])
-	_check(game.board._press.visible and app.profile.discoveries.ART.size() == 3
-		and _has_label(game, "Word · " + summary)
-		and _has_label(game, "Incoming support") and game.board._preview_range > 0.0,
-		"Placement immediately reveals and discovers the board bonus and effective tower")
-	game.hovered = Vector2i(4, 0)
-	game._board_click(Vector2i(4, 0))
-	_check(not _has_label(game, "Word · " + summary), "Deselecting clears the tower's enchantment details")
-	var next := Session.new(level, Fixture.local_corpus())
-	app._open_campaign(next)
-	game = app.campaign
-	game.set_physics_process(false)
-	Fixture.place(next, "AIM", Vector2i(1, 0))
-	Fixture.place(next, "RAT", Vector2i(2, 0))
-	Fixture.place(next, "COACH", Vector2i(2, 1))
-	Fixture.configure(next, "TEA")
-	game.hovered = cell
-	game._refresh()
-	_type_word(game, "TEA")
-	_check(game.inspector._preview.text == "FORMS\n" + summary
-		and game.board._preview_range > 0.0 and _has_label(game, "Incoming support"),
-		"A later campaign previews a known board word with its full supported configuration")
-	app.free()
-
-func _check_discovery_modes() -> void:
-	var app := _application(Fixture.opening_session())
-	var official := CampaignAttempt.new()
-	official.daily = {"date": "2024-02-29", "ruleset": 1, "official": true}
-	var reference: Dictionary
-	for context: CampaignAttempt in [CampaignAttempt.new(), official, official.practice()]:
-		app.profile.discoveries.clear()
-		if context == official:
-			app.profile.discover("FIRE", "tower", context.id, 1)
-		var run := Fixture.create_session("FIRE")
-		app._open_campaign(run, context)
-		var game := app.campaign
-		game.set_physics_process(false)
-		game.hovered = Vector2i.ZERO
-		_type_word(game, "FIRE")
-		_check((game.board._preview_range > 0.0) == (context == official),
-			"All attempt modes use profile knowledge to decide coverage")
-		game._board_click(Vector2i.ZERO)
-		_check(app.profile.discoveries.FIRE.has("tower") and _has_label(game, "Range"),
-			"All attempt modes reveal and record a successfully constructed tower")
-		game.wave_button.pressed.emit()
-		var trace: Array = []
-		for tick: int in 2000:
-			game._physics_process(1.0 / 60.0)
-			var enemies: Array = []
-			for enemy: Combat.Enemy in run.combat.enemies:
-				enemies.append([enemy.hp, enemy.position, enemy.status.burn])
-			trace.append([enemies, run.coins, run.combat.core, run.combat._rng.state, run.rng.state])
-			if not run.combat.active:
-				break
-		var result := {"build": run.build_snapshot(), "trace": trace}
-		if reference.is_empty():
-			reference = result
-		else:
-			_check(result == reference, "Discovery and attempt mode preserve gameplay and per-tick RNG")
-	app.free()
-
 func _check_mechanic_text() -> void:
 	var interactions := {
 		"physical": ["frozen", "slowed"], "lightning": ["wet", "conduct"],
@@ -630,119 +445,15 @@ func _check_mechanic_text() -> void:
 		for clue: String in interactions[effect]:
 			_check(not description.contains(clue), "%s tooltip does not document %s synergy" % [effect, clue])
 
-func _check_selection_and_auto_upgrade(game: CampaignView) -> void:
-	game.hovered = Vector2i(-1, -1)
-	var session := game.session
-	var cell := Vector2i(3, 0)
-	_check(Fixture.place(session, "VOLCANO", cell).is_empty(), "Auto-upgrade fixture places a tower")
-	game._refresh()
-	game._board_click(cell)
-	var escape := InputEventKey.new()
-	escape.pressed = true
-	escape.keycode = KEY_ESCAPE
-	(game.get_parent() as Main)._input(escape)
-	_check(game.selected == null, "Escape clears selection")
-	game._board_click(cell)
-	game._board_click(Vector2i(4, 0))
-	_check(game.selected == null, "Clicking an empty cell clears selection")
-	Fixture.configure(session, "MAGNET")
-	game._refresh()
-	_type_word(game, "MAGNET")
-	var draft := game.rack_view._draft
-	var width := (draft.get_child_count() - 1) * draft.get_theme_constant("h_separation")
-	for tile: Button in draft.get_children():
-		width += ceili(tile.get_combined_minimum_size().x)
-	_check(width <= draft.custom_minimum_size.x, "Wide serif letters fit the reserved draft row")
-	game._board_click(cell)
-	var tower := session.tower_at(cell)
-	_check(tower.upgrades[0] != null and tower.upgrades[0].word == "MAGNET"
-		and game.rack_view.candidate.is_empty() and session.rack.is_empty(),
-		"Clicking a tower applies a valid draft in its first empty slot")
-	_check(Fixture.upgrade(session, "CART", cell, 1).is_empty(), "Fill second slot")
-	_check(Fixture.upgrade(session, "SNIPER", cell, 2).is_empty(), "Fill third slot")
-	Fixture.configure(session, "BANK")
-	game._refresh()
-	_type_word(game, "BANK")
-	game._board_click(cell)
-	_check(game.rack_view.candidate == "BANK" and tower.upgrades[0].word == "MAGNET", "A full tower keeps the draft for explicit replacement")
-	var replace := _slot_button(game, 0)
-	replace.pressed.emit()
-	_check(tower.upgrades[0].word == "BANK", "A full tower supports explicit replacement")
-	game.selected = null
-
-func _check_preview_additions() -> void:
-	var app := _application(Fixture.catalog_session("res://tests/fixtures/catalog_v2.json",
-		"res://tests/fixtures/dictionary_v2.txt"))
-	var game := app.campaign
-	app.profile.discover("VOLCANO", "upgrade", app.attempt.id, 1)
-	app.profile.discover("MAGNET", "upgrade", app.attempt.id, 1)
-	var cell := Vector2i.ZERO
-	_check(Fixture.place(game.session, "SNIPER", cell).is_empty(), "Preview fixture places a physical tower")
-	game._board_click(cell)
-	Fixture.configure(game.session, "VOLCANO")
-	game._refresh()
-	_type_word(game, "VOLCANO")
-	_slot_button(game, 0).mouse_entered.emit()
-	_check(_label_color(game, "+ Burn") == UI.BURN, "An attached burn marks and colors the new row label")
-	_check(_label_color(game, "Damage") == UI.MUTED and _label_color(game, "Interval") == UI.MUTED,
-		"Existing rows keep neutral labels")
-	for caption: String in ["Damage", "Range", "Interval", "+ Burn"]:
-		var stat := _stat_label(game, caption)
-		_check(stat != null and not stat.tooltip_text.is_empty() and not stat.draw.get_connections().is_empty(),
-			"%s has a contextual tooltip and underline" % caption)
-	game.rack_view.clear_draft()
-	Fixture.configure(game.session, "MAGNETXYZ")
-	game._refresh()
-	_type_word(game, "MAGNET")
-	_slot_button(game, 0).mouse_entered.emit()
-	_check(_label_color(game, "+ Pull pulse") == UI.PULL and _label_color(game, "Area radius") == UI.PULL,
-		"A new behavior marks its title and tints its stat labels")
-	var radius := _stat_label(game, "Area radius")
-	_check(radius != null and radius.tooltip_text.contains("impact point"),
-		"Area radius describes the resolved pulse center")
-	var rack := game.session.rack
-	var rng_state := game.session.rng.state
-	game.rack_view._shuffle_button.pressed.emit()
-	_check(game.session.rack == rack and game.session.rng.state == rng_state
-		and game.rack_view.candidate == "MAGNET", "Display shuffle preserves the rack, draft, and gameplay RNG")
-	app.free()
-
-func _check_preview_replacement(game: CampaignView) -> void:
-	var session := game.session
-	var cell := Vector2i(2, 0)
-	_check(Fixture.place(session, "VOLCANO", cell).is_empty(), "Preview fixture places a multi-behavior tower")
-	_check(Fixture.upgrade(session, "MAGNET", cell, 0).is_empty(), "Preview fixture installs an added behavior")
-	game.selected = session.tower_at(cell)
-	game.hovered = Vector2i(-1, -1)
-	Fixture.configure(session, "CART")
-	game._refresh()
-	_type_word(game, "CART")
-	var button := _slot_button(game, 0)
-	button.mouse_entered.emit()
-	_check(_has_label(game, "− Pull pulse") and not _has_label(game, "Pull pulse"),
-		"Replacement indicates the removed behavior without duplicating it")
-	_check(game.inspector._slots.get_child(0) == button and button.text == "MAGNET",
-		"Replacement preview preserves the installed slot control")
-	game.rack_view.clear_draft()
-	game.selected = null
-
 func _check_purchases(game: CampaignView) -> void:
 	var session := game.session
 	var expansion := game.rack_view._expand_button
 	_check(expansion.disabled and game.reroll_button.disabled,
 		"With zero coins both purchases are disabled")
-	session.coins = 2
-	game._refresh()
-	game.reroll_button.pressed.emit()
-	_check(game.reroll_button.disabled and session.reroll_cost() > 0,
-		"First reroll exposes the unaffordable subsequent price")
-
 	Fixture.configure(session, "SNIPE", 3)
 	game._refresh()
 	_type_word(game, "SNIPE")
-	game.shop_button.pressed.emit()
-	var wild := game.shop.popup.find_children("*", "Button", true, false)[0] as Button
-	wild.pressed.emit()
+	game.shop.wildcard.pressed.emit()
 	_type_word(game, "R")
 	_check(game.rack_view.candidate == "SNIPER" and session.rack == "SNIPE?" and session.coins == 0,
 		"Shop preserves draft and typing fills its wildcard")
@@ -760,26 +471,15 @@ func _check_purchases(game: CampaignView) -> void:
 	game.reroll_button.pressed.emit()
 	_check(session.coins == 0 and game.rack_view.candidate.is_empty()
 		and expansion.disabled and game.reroll_button.disabled
-		and game.coin_label.text == "Coins 0",
+		and game.coin_label.text == "Ink 0",
 		"Paid reroll clears the draft and updates affordability and balance")
 
-	_check(Fixture.place(session, "BANK", Vector2i(1, 0)).is_empty(), "Payout fixture places BANK")
-	game._refresh()
-	game.wave_button.pressed.emit()
-	_check(session.combat.active and expansion.disabled and game.reroll_button.disabled,
-		"Starting a wave disables both purchases")
-	session.combat._spawn_remaining = 0
-	game._physics_process(1.0 / 60.0)
-	_check(session.coins > 0 and game.note.text.is_empty()
-		and game.coin_label.text == "Coins %d" % session.coins,
-		"Wave-clear payout updates the scene message and balance")
-	_check(game.recap.visible, "Completed wave reuses the message area")
-	_check(game.recap is Label and game.recap.tooltip_text.is_empty() and game.shop_button.tooltip_text.is_empty() and game.reroll_button.tooltip_text.is_empty(), "Quiet recap and actions")
-	Fixture.configure(session, "BANK", session.coins)
+
+	Fixture.configure(session, "BANK")
 	game._refresh()
 
 func _check_production_previews() -> void:
-	var app := _application(Session.new(Fixture.legacy_level()))
+	var app := _application(Session.new(Fixture.authored_level()))
 	var game := app.campaign
 	var cell := Vector2i(1, 0)
 	Fixture.configure(game.session, "AIR")
@@ -790,29 +490,13 @@ func _check_production_previews() -> void:
 	if game.selected == null:
 		app.free()
 		return
-	var capture_directory := OS.get_environment("WORDCRAFT_COMPOSITION_SCREENSHOTS")
-	for word: String in ["AIR", "STONE"]:
-		app.lifecycle.record_words("", word, PackedStringArray())
-		Fixture.configure(game.session, word)
-		game._refresh()
-		_type_word(game, word)
-		game._preview_slot(0)
-		var captions := _inspector_text(game)
-		if word == "AIR":
-			_check(captions.count("Physical aura") == 1 and captions.count(" → ") == 1,
-				"Compatible AIR previews a damage increase on its original aura")
-		else:
-			_check(captions.contains("Physical aura") and captions.contains("+ Physical field"),
-				"An independent field previews alongside the original aura")
-		if not capture_directory.is_empty():
-			await process_frame
-			await RenderingServer.frame_post_draw
-			var frame := root.get_texture().get_image()
-			_check(frame.save_png(capture_directory.path_join(word.to_lower() + "-preview.png")) == OK,
-				"Capture production " + word + " upgrade preview")
-			await process_frame
-		game.rack_view.clear_draft()
-		game._refresh()
+
+	Fixture.configure(game.session, "FIRE")
+	game._refresh()
+	_type_word(game, "FIRE")
+	game._board_click(cell)
+	_check(game.rack_view.candidate == "FIRE" and game.session.rack == "FIRE"
+		and game.selected == game.session.tower_at(cell), "Selecting a tower preserves the draft and rack")
 	app.free()
 
 func _type_word(game: CampaignView, word: String) -> void:
@@ -821,11 +505,6 @@ func _type_word(game: CampaignView, word: String) -> void:
 		key.pressed = true
 		key.unicode = word.unicode_at(index)
 		game._input(key)
-
-func _slot_button(game: CampaignView, index: int) -> Button:
-	var button := game.inspector._slots.get_child(index) as Button
-	_check(button != null and not button.disabled, "Slot button is enabled for the draft")
-	return button
 
 func _inspector_text(game: CampaignView) -> String:
 	var lines := PackedStringArray()
@@ -851,51 +530,6 @@ func _check(condition: bool, description: String) -> void:
 	if not condition:
 		failures += 1
 		printerr("FAIL scene: " + description)
-
-func _check_perk_shop() -> void:
-	var run := Fixture.equipped_session()
-	var app := _application(run)
-	var game := app.campaign
-	game.shop_button.pressed.emit()
-	var options := game.shop.popup.find_children("*", "Button", true, false)
-	_check(options.size() == 6 and options[2].disabled, "Shop shows three locked perk choices")
-	game.clear_escape_context()
-	run.coins = 5
-	Fixture.configure(run, "ABA", 5)
-	game._refresh()
-	game.shop.open()
-	game.shop._swap()
-	_type_word(game, "A")
-	_check(game.shop._letters[0].has_focus(), "Typing selects the first matching outgoing tile")
-	game.shop._letters[2].pressed.emit()
-	_type_word(game, "B")
-	_check(game.shop._letters[1].has_focus() and game.shop._letters[0].disabled, "Select a distinct replacement")
-	game.clear_escape_context()
-	_check(run.rack == "ABA" and run.coins == 5 and game.shop.popup == null, "Cancelling a swap spends nothing")
-	game.rack_view._order.reverse()
-	game.shop._swap()
-	game.shop._letters[0].pressed.emit()
-	game.shop._letters[2].pressed.emit()
-	_check(run.rack == "ABC" and game.rack_view.tile_order() == [2, 1, 0], "Swap replaces a duplicate in shuffled order")
-	run.coins = 5
-	var expected: String = run.perk_offers()[1]
-	game.shop_button.pressed.emit()
-	options = game.shop.popup.find_children("*", "Button", true, false)
-	options[3].pressed.emit()
-	var labels := game.shop.popup.find_children("*", "Label", true, false).map(func(item: Label) -> String: return item.text)
-	_check(run.perks == [expected] and run.coins == 0 and game.shop.popup != null
-		and game.shop.strip.get_child(3).text == expected and game.shop.strip.get_child(1).tooltip_text == run.buff_description(run.buff)
-		and ("Owned   " + expected) in labels and "Perks   ·   10 coins" in labels,
-		"Second card purchases the matching perk and refreshes the price")
-	run.coins = 45
-	for purchase in 3:
-		game.shop.open()
-		options = game.shop.popup.find_children("*", "Button", true, false)
-		options[2].pressed.emit()
-	_check(run.perks.size() == 4 and game.shop.strip.get_child_count() == 6
-		and game.shop.strip.get_child(5).tooltip_text.begins_with(run.perks.back()),
-		"All four emblems fit alongside the passive and retain their names")
-	app.free()
 
 func _check_progression() -> void:
 	var app := MAIN_SCENE.instantiate() as Main

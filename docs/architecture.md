@@ -85,10 +85,10 @@ The application coordinates initialization, pre-wave and post-wave checkpoints, 
 | --- | --- |
 | `settings.json` | `speed` (0 for ×1, 1 for ×2, 2 for ×4). Defaults to ×1. |
 | `profile.json` v2 | Optional opening preferences by length and last passive, discoveries, completed results keyed by attempt ID, and official registrations keyed by UTC date with attempt ID and ruleset. |
-| `campaign.json` v4 | Attempt ID, gameplay ruleset, optional daily context, and the build payload. Continue requires the current ruleset. |
+| `campaign.json` v5 | Attempt ID, gameplay ruleset, optional daily context, and the build payload. Continue requires the current ruleset. |
 | Campaign build | `level`, `rack`, `capacity`, `coins`, `hints_used`, `exchanges`, `mode`, `opening`, `buff` (equipped passive), ordered `perks`, rack `rng`, ordered `towers`, and `combat`. |
 | Campaign `level` | Balance selector, board dimensions, ordered routes as expanded cells, blocked and enhanced terrain, ordered wave specifications with enemy mixes and armor bonuses, initial core HP, opening letters, seed word, and level/rack/combat seeds. Roads come from the routes. |
-| Campaign `towers` | Cell, base word, three nullable upgrade slots, and cooldowns keyed by resolved behavior identity. Tower ordering determines combat iteration and associates fractional income with its producer. |
+| Campaign `towers` | Cell, base word, and cooldowns keyed by resolved behavior identity. Tower ordering determines combat iteration. |
 | Campaign `combat` | Completed wave count, current core HP, total coins earned, fractional income per tower, and combat RNG state. Transient enemies, status effects, fields, timers, and visual effects stay in live combat. |
 
 Seeds and RNG states use canonical signed decimal strings to retain 64 bits. Simulation floats use sixteen lowercase hex digits representing the eight little-endian bytes of each double. This preserves exact values through Godot's JSON parser. Restoration validates bounded geometry, waves and resources, dictionary references, unique buildable positions, upgrade slots, and cooldown counts before publishing a session. It rebuilds occupancy, board words, terrain modifiers, tower configurations and incoming support using gameplay rules. It does not run purchases, rewards or random draws. The session credits changes to combat earnings within each fixed step.
@@ -115,20 +115,17 @@ Web official gameplay waits for readback of the matching checkpoint and registra
 
 ## Balance selection
 
-`src/balance.gd` defines the read-only public parameters and parses a version name followed by optional `:key=value` overrides. The production default is tiers-v12. The [tier report](tiers.md) describes v8. Length drives wave difficulty, with a smaller score adjustment. Keep prior presets stable when adding a new version. The generator and authored level factory apply count, health and core once, then store the selector alongside the schedule in `LevelDefinition`. Restart reuses the level. Snapshot restoration reads the stored schedule and parses the selector for session purchases and rewards. Missing selectors identify pre-patch builds. Experimental snapshots can be restored in memory. Player storage excludes experimental selectors.
+The production selector is `tiers-v12`. Development launches can append `:key=value` overrides. Length drives wave difficulty and Scrabble score adjusts difficulty within each tier. Level generation applies count, HP scaling and core HP once and stores the resulting schedule. Restart reuses the level. Experimental snapshots can round-trip in memory. Player checkpoints require the production selector.
 
-Use an isolated development launch with an explicit seed or `--authored`. After `make import`, for example, run
+After `make import`, run an isolated experiment with a seed or `--authored`.
 
 ```bash
-bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=original-v3
-bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=development-v7:reward=1:late=0.25
+bash scripts/godot-local.sh godot --path . -- --seed-word=CAT --balance=tiers-v12:late=0.25
 ```
 
-`count` scales original integer counts before rounding. Health scales by `health × (1 + growth × progress²)` where progress runs from zero to one. `core`, `first` and `reward` are integer starting HP, first reroll price and clear payout. `swap` and `wildcard` set tile prices. `opening` sets starting coins and `producer` and `pool` set per-tower and shared wave income limits. Zero blocks tower payouts even under Patron. Older presets default to unlimited tower income. Capped experiments use the new Patron effect. `slot_power` is additive per occupied slot. The experimental `late` factor multiplies health by (1 + late × progress³), defaulting to zero. Repeat pricing and rack limits live in `GameSession`. The headless runner takes the same selector after a policy and slash. See [reproduction commands](development.md#reproduce).
+`count` scales integer enemy counts before rounding. Health scales by `health × (1 + growth × progress²) × (1 + late × progress³)`. Progress runs from zero to one and `late` defaults to zero. `core` sets starting HP. `first`, `swap` and `wildcard` set Ink prices. The headless runner takes the same selector after a policy and slash. See [reproduction commands](development.md#reproduce).
 
-`src/passives.gd` stores effect inputs, descriptions and the perk price ladder. From v6 onward the session derives the next three perks from the level seed, purchase count and remaining registry order. Restore validates each ordered purchase against its offer. Keep pool order stable within a ruleset. Combat resets both income counters at wave start. Only fractional balances cross build checkpoints. Starting funds stay separate from earned coins. Apply the frozen passive and validated purchases before restoring towers.
-
-When publishing a changed balance, add a named preset, set the default and advance `GameSession.RULESET` for checkpoint and daily comparability. Preserve earlier results and registration dates. Change record versions for incompatible serialization changes and test recovery separately. Temporary overrides require no version change.
+Perk offers use the level seed, purchase count and remaining registry order. Restore validates each ordered purchase against its offer and applies the frozen loadout before restoring towers. Advance `GameSession.RULESET` for changes that affect checkpoint or daily comparability. Advance the record version for incompatible serialization changes.
 
 ## Word-seeded levels
 

@@ -70,7 +70,7 @@ func _run() -> void:
 	state.apply("wind", 2)
 	assert(state.apply("nature", 2) == "swirl")
 	const Fixture := preload("res://tests/game_fixture.gd")
-	var level := preload("res://src/default_level.gd").create(CampaignBalance.parse("tiers-v9"))
+	var level := preload("res://src/default_level.gd").create(CampaignBalance.new())
 	var words := ["FIRE", "WIND", "ITS", "RAT", "EAT", "NUT", "DOG", "ANT"]
 	var crossing := GameSession.new(level, Fixture.local_corpus(words), false)
 	crossing.coins = 10
@@ -110,7 +110,7 @@ func _run() -> void:
 	await process_frame
 	var view := app.campaign
 	assert(view.wave_button.text == "Start wave · +7 Ink" and view.publish_button.disabled)
-	assert(not view.shop_button.visible and view.shop.perk.disabled)
+	assert(view.shop.perk.disabled)
 	await process_frame
 	var tray := view.rack_view.get_parent() as Control
 	var bounds := tray.get_global_rect()

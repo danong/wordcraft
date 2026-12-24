@@ -84,7 +84,7 @@ func _check_records() -> void:
 	_check(not FileAccess.file_exists(_directory.path_join("campaign.json")) and _contents("settings") != newer_settings,
 		"Explicit settings changes replace an unsupported record without creating a campaign")
 
-	_store.save_campaign(GameSession.new(Fixture.legacy_level(), _corpus))
+	_store.save_campaign(GameSession.new(Fixture.authored_level(), _corpus))
 	_write("campaign.json.tmp", "{unfinished")
 	_check(_store.load_campaign(_corpus) != null, "Interrupted staging write leaves the prior checkpoint intact")
 	var saved_id := _store.loaded_attempt.id
@@ -103,7 +103,7 @@ func _check_records() -> void:
 	_store.clear_campaign()
 
 func _check_trace() -> void:
-	var generated := Generator.generate("FIRESTORMS", CampaignBalance.parse("tiers-v8")).level
+	var generated := Generator.generate("FIRESTORMS", CampaignBalance.new()).level
 	var generated_snapshot := _encode(generated.snapshot())
 	var generated_copy := LevelDefinition.from_snapshot(JSON.parse_string(generated_snapshot))
 	_check(generated_copy != null and _encode(generated_copy.snapshot()) == generated_snapshot,
@@ -124,11 +124,9 @@ func _check_trace() -> void:
 	for placement: Array in [["AIM", 1, 0], ["RAT", 2, 0], ["TEA", 3, 0], ["COACH", 2, 2], ["MINT", 4, 1]]:
 		_check(Fixture.place(run, placement[0], Vector2i(placement[1], placement[2])).is_empty(), "Fixture places tower")
 	var site := Vector2i(3, 0)
-	_check(Fixture.upgrade(run, "STONE", site, 2).is_empty(), "Fixture installs upgrade in slot 3")
 	run.start_wave()
 	Fixture.advance(run, 2000)
 	_check(run.can_build() and run.combat.wave == 1, "Fixture reaches a real wave boundary")
-	run.combat.award_coins(run.towers.back(), 0.375)
 	run.towers[2].cooldowns[0] = 0.12345678901234567
 	run.rng.state = -9223372036854775808
 	_store.save_campaign(run)
@@ -137,13 +135,15 @@ func _check_trace() -> void:
 	if restored == null:
 		return
 	_check(_encode(restored.build_snapshot()) == _encode(run.build_snapshot()) and restored.corpus == _corpus,
-		"Round trip retains resources, progression, full RNG integers, cooldowns and income remainders")
+		"Round trip retains resources, progression, full RNG integers, cooldowns")
 	var tower := restored.tower_at(site)
 	_check(tower.terrain == LevelDefinition.Terrain.DMG and not restored.level.is_buildable(Vector2i(4, 0))
 		and tower.cooldowns[0] == run.towers[2].cooldowns[0]
-		and tower.upgrades[2].word == "STONE" and restored.board_words[0].text == "ART"
+		and restored.board_words[0].text == "ART"
 		and not tower.support_bonuses.is_empty() and tower.bonuses == run.towers[2].bonuses,
-		"Restore derives terrain, board-word enchantments, upgrades and incoming support")
+		"Restore derives terrain, board-word enchantments and incoming support")
+	run.coins = run.reroll_cost()
+	restored.coins = restored.reroll_cost()
 	_check(run.exchange() and restored.exchange() and run.rack == restored.rack, "Subsequent reroll draws identical letters")
 	for wave: int in range(1, level.wave_count):
 		_check(_trace(run) == _trace(restored), "Wave %d spawns, events, damage, core, payouts and rack agree per tick" % (wave + 1))
@@ -151,7 +151,7 @@ func _check_trace() -> void:
 
 	var valid := Fixture.opening_session()
 	Fixture.place(valid, "FIRE", Vector2i.ZERO)
-	for invalid: String in ["rack", "capacity", "rng", "wave", "coins", "word", "cell", "upgrades", "cooldowns", "route"]:
+	for invalid: String in ["rack", "capacity", "rng", "wave", "coins", "word", "cell" , "cooldowns", "route"]:
 		var data := valid.build_snapshot()
 		match invalid:
 			"rack": data.rack = "BAD!"
@@ -161,7 +161,6 @@ func _check_trace() -> void:
 			"coins": data.coins = -1
 			"word": data.towers[0].word = "ZZZZZZ"
 			"cell": data.towers[0].cell = data.level.routes[0][0]
-			"upgrades": data.towers[0].upgrades = ["FIRE", "FIRE", null]
 			"cooldowns": data.towers[0].cooldowns = []
 			"route": data.level.routes[0][1] = data.level.routes[0][0]
 		_check(GameSession.from_build_snapshot(data, _corpus) == null, "Reject invalid %s" % invalid)
@@ -313,15 +312,11 @@ func _check_profile() -> void:
 	run.place("TEA", Vector2i(-1, -1))
 	_check(not app.profile.discoveries.has("TEA"), "Hints, previews and rejected commands do not discover")
 	Fixture.place(run, "TEA", first)
-	_check(app.profile.discoveries["TEA"].has("upgrade")
-		and app.profile.discovered_in(id) == PackedStringArray(["TEA  ·  Tower, Upgrade"]),
-		"First construction records both roles before installation")
 	Fixture.place(run, "EAT", Vector2i(1, 0))
 	Fixture.place(run, "ART", Vector2i(2, 0))
-	Fixture.upgrade(run, "TEA", first)
 	Fixture.place(run, "TEA", Vector2i(5, 0))
-	_check(app.profile.discoveries["TEA"].size() == 3 and app.profile.discovered_in(id).size() == 3,
-		"Construction, installation and enchantment record each role once")
+	_check(app.profile.discoveries["TEA"].size() == 2 and app.profile.discovered_in(id).size() == 3,
+		"Construction and enchantment record each role once")
 	var saved := _contents("profile")
 	app.free()
 	app = _launch()
@@ -480,6 +475,7 @@ func _check_daily() -> void:
 	_check(store.load_campaign(_corpus) != null and store.loaded_attempt.id == legacy.id
 		and store.loaded_attempt.daily.is_empty(), "Current checkpoints retain ordinary identity")
 	profile.discover("TEA", "tower", legacy.id, 1)
+	store.retry_profile(profile, true)
 
 	var official := CampaignAttempt.new()
 	official.daily = {"date": "2024-02-29", "ruleset": DailyChallenge.RULESET, "official": true}
@@ -589,14 +585,14 @@ func _check_checkpoint_versions() -> void:
 	var base := run.build_snapshot()
 	_check(DailyChallenge.RULESET == 13 and CampaignBalance.DEFAULT == "tiers-v12",
 		"Daily and ordinary games use the released balance")
-	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": 12, "build": base})
+	records.write_record("campaign", WordcraftPersistence.CAMPAIGN_VERSION, {"attempt": id.id, "daily": {}, "ruleset": 12, "build": base})
 	_check(store.load_campaign(run.corpus) == null, "Retire prior campaign rules")
 
 	var profile := PlayerProfile.new()
 	records.write_record("campaign", 3, {"attempt": id.id, "daily": {}, "build": base})
 	_check(store.load_campaign(run.corpus, profile) == null and store.campaign_feedback.contains("version")
 		and profile.discoveries.is_empty(), "Reject older checkpoints without importing discoveries")
-	records.write_record("campaign", 4, {"attempt": id.id, "daily": {}, "ruleset": GameSession.RULESET, "build": base})
+	records.write_record("campaign", WordcraftPersistence.CAMPAIGN_VERSION, {"attempt": id.id, "daily": {}, "ruleset": GameSession.RULESET, "build": base})
 	_check(store.load_campaign(run.corpus, profile) != null and profile.discoveries.is_empty(),
 		"Current checkpoints restore without importing discoveries")
 

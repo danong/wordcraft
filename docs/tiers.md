@@ -4,7 +4,7 @@ The opening is winnable with sparse construction. The development policy wins al
 
 ## Paired results
 
-Each cell counts victories on eight identical challenge seeds per length. The [64-seed panel](tiers.tsv) contains final core HP including zeros. It extends the [v7 benchmark](development.md) with 34 dictionary samples. V7 takes the first seeded buff. V8 equips Shorthand with challenge letters unless specified.
+Each cell counts victories on eight identical challenge seeds per length. The [64-seed panel](tiers.tsv) contains final core HP including zeros. V7 takes the first seeded buff. V8 equips Shorthand with challenge letters unless specified.
 
 | Policy | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Wins / 64 | Mean HP |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -24,12 +24,6 @@ Minimal builds at most twice per phase near entrances without rerolls. Naive bui
 
 Let tier fraction `t = (length − 3) / 7` and wave progress `p = index / (length − 1)`. The [original schedule](architecture.md#word-seeded-levels) now uses `0.48t + 0.16d` in place of score difficulty `d`. Multiply v7 health scaling by `0.26 + 1.36t + 0.38t²p + 0.21 max(0, length − 8)`. Board generation, rack and combat streams are unchanged. The final term reduced development wins on lengths 9–10 from 10 to 7 of 16. Monitor the larger board transition and the advantage of short-word builds.
 
-## Reproduce
+## Run the current panel
 
-After `make import`, run in Bash with Godot 4.7.1. The command takes several minutes. Match the seed and policy to the table and compare field seven of each ROW line.
-
-```bash
-XDG_DATA_HOME="$PWD/build/xdg/data" TIERS=1 godot --headless --path . --script tests/balance.gd -- \
-  {minimal,naive,development}/{development-v7,tiers-v8} \
-  development/tiers-v8@{Workshop,Ballistics,Shorthand@first} >build/tiers.log
-```
+Use the [production experiment commands](development.md#reproduce) with the same 64 seeds. The table above records the retired v7 and v8 rules.

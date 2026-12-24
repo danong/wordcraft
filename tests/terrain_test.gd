@@ -10,7 +10,6 @@ func _initialize() -> void:
 	_check_lane_projection()
 	_check_tile_parameters()
 	_check_status_execution()
-	_check_prospective_resolution()
 	quit(1 if failures > 0 else 0)
 
 func _check_lane_projection() -> void:
@@ -120,56 +119,6 @@ func _check_status_execution() -> void:
 	var expected := EnemyStatus.POISON_LIMIT * attack.parameters_for("poison").intensity \
 		+ enemy.status.burn_damage * (1.0 + EnemyStatus.POISON_BURN_BONUS) * (1.0 + EnemyStatus.OIL_BURN_BONUS)
 	_close(enemy.status.tick_damage(dt).amount, expected * dt, "Poison and oil still amplify enhanced burn once")
-
-func _check_prospective_resolution() -> void:
-	var level := LevelDefinition.create(Vector2i(8, 6),
-		[[Vector2i(0, 5), Vector2i(7, 5)]], DefaultLevel.waves(), 20, "FIRESTONE", 42,
-		{Vector2i(3, 0): TILE.DMG},
-		-1, -1, "", CampaignBalance.parse("tiers-v8"))
-	var session := GameSession.new(level, Fixture.local_corpus(Fixture.WORDS + ["EXPLOSIVE", "VENOMOUS", "GOLDEN"]))
-	var cell := Vector2i(3, 0)
-	_check(Fixture.place(session, "AIM", Vector2i(1, 0)).is_empty(), "Place A")
-	_check(Fixture.place(session, "RAT", Vector2i(2, 0)).is_empty(), "Place R")
-	_check(Fixture.place(session, "COACH", Vector2i(2, 1)).is_empty(), "Place damage support")
-	var rat := session.tower_at(Vector2i(2, 0))
-	rat.cooldowns[0] = 0.5
-	var rat_config := rat.effective_configuration
-	Fixture.configure(session, "TEAR")
-	var random_state := session.rng.state
-	var preview := session.preview_placement("tea", cell)
-	_check(preview.words.size() == 1 and preview.words[0]["text"] == "ART", "Preview finds the new board word")
-	_close(preview.support["damage_boost"], 0.2, "Preview incoming support")
-	var preview_damage := preview.configuration.behaviors[0].parameters.damage
-	var base_damage := TowerConfiguration.resolve(session.definition_for("TEA"), {}).behaviors[0].parameters.damage
-	_close(preview_damage, base_damage * 2.0 * (1.0 + session.corpus.upgrade_for("ART").power_bonus * 0.25) * 1.2, "Terrain, board word and support multiply")
-	_check(session.rng.state == random_state and session.rack == "TEAR" and session.tower_at(cell) == null
-		and session.board_words.is_empty() and rat.effective_configuration == rat_config
-		and rat.cooldowns[0] == 0.5, "Placement preview leaves run and cooldown state intact")
-	_check(session.place("TEA", cell).is_empty(), "Install placement")
-	var tower := session.tower_at(cell)
-	_close(tower.effective_configuration.behaviors[0].parameters.damage, preview_damage, "Installed placement matches preview")
-	_close(rat.cooldowns[0], 0.5, "Placement preserves retained cooldowns")
-
-	Fixture.configure(session, "EXPLOSIVE")
-	random_state = session.rng.state
-	var before := tower.effective_configuration
-	var upgrade := session.preview_upgrade("EXPLOSIVE", cell)
-	var prospective := upgrade.behaviors[0]
-	_check(session.rack == "EXPLOSIVE" and session.rng.state == random_state
-		and tower.effective_configuration == before and tower.upgrades.count(null) == 3, "Upgrade preview leaves run state intact")
-	_check(session.upgrade("EXPLOSIVE", cell).is_empty(), "Install secondary upgrade")
-	var actual := tower.effective_configuration.behaviors[0]
-	_close(actual.parameters.damage, prospective.parameters.damage, "Installed upgrade matches preview")
-	var ordinary := TowerConfiguration.resolve(tower.definition, tower.bonuses, tower.upgrades, TILE.ORDINARY, tower.passives).with_support(tower.support_bonuses)
-	_close(actual.secondaries[0].parameters.damage, ordinary.behaviors[0].secondaries[0].parameters.damage * 2.0, "Splash damage doubles once")
-	_close(actual.secondaries[0].parameters.radius, ordinary.behaviors[0].secondaries[0].parameters.radius, "Splash radius stays fixed")
-	_close(actual.secondaries[0].parameters.damage, prospective.secondaries[0].parameters.damage, "Installed secondary matches preview")
-	Fixture.configure(session, "STONE", 1)
-	preview = session.preview_placement("STONE", Vector2i(4, 0))
-	_check(preview.words.is_empty() and session.board_words.size() == 1,
-		"Previewing an invalid extension leaves the current word intact")
-	_check(session.place("STONE", Vector2i(4, 0)).is_empty() and session.board_words.is_empty()
-		and tower.bonuses.is_empty(), "Committing an invalid extension removes the previous bonus")
 
 func _close(actual: float, expected: float, message: String) -> void:
 	_check(is_equal_approx(actual, expected), "%s (%s versus %s)" % [message, actual, expected])

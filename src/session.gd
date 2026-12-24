@@ -21,7 +21,6 @@ const DefaultLevel := preload("res://src/default_level.gd")
 const BASE_RACK_CAPACITY := LevelDefinition.STARTING_RACK_CAPACITY
 const MAX_RACK_CAPACITY := PlayableCorpus.MAX_INDEX_LENGTH
 const FIRST_REROLLS_PER_BUILD := 1
-const REROLL_COIN_COST := 5
 const EXPANSION_COIN_COST := 12
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 
@@ -64,7 +63,7 @@ var perks: Array[String] = []
 var _effects := {}
 
 func buff_description(id: String) -> String:
-	return Passives.buff_entry(id, level.balance)[0]
+	return Passives.BUFFS[id][0]
 
 func perk_offers() -> Array[String]:
 	if perk_cost() < 0:
@@ -73,8 +72,6 @@ func perk_offers() -> Array[String]:
 	pool.assign(Passives.PERKS.keys())
 	for owned in perks:
 		pool.erase(owned)
-	if not level.balance.draft:
-		return pool
 	var random := RandomNumberGenerator.new()
 	random.seed = level.seed ^ (0x5045524b + perks.size())
 	var choices: Array[String] = []
@@ -84,14 +81,9 @@ func perk_offers() -> Array[String]:
 
 func _apply_passives() -> void:
 	var rules := level.balance
-	_effects = Passives.effects(buff, perks, rules)
+	_effects = Passives.effects(buff, perks)
 	_effects["slot_power"] = rules.slot_power
-	combat.producer_limit = rules.producer
-	combat.pool_limit = rules.pool
-	if rules.producer > 0:
-		combat.producer_limit += int(_effects.get("producer", 0))
-	if rules.pool > 0:
-		combat.pool_limit += int(_effects.get("pool", 0))
+	combat.pool_limit = 0
 
 func perk_cost() -> int:
 	return Passives.COSTS[perks.size()] if perks.size() < Passives.COSTS.size() else -1
@@ -110,7 +102,7 @@ func buy_perk(id: String) -> bool:
 	return true
 
 func buy_wildcard() -> bool:
-	if not level.balance.wordplay or not can_build() or coins < level.balance.wildcard or rack.length() >= rack_capacity:
+	if not can_build() or coins < level.balance.wildcard or rack.length() >= rack_capacity:
 		return false
 	coins -= level.balance.wildcard
 	rack += "?"
@@ -118,7 +110,7 @@ func buy_wildcard() -> bool:
 	return true
 
 func swap_letter(index: int, letter: String) -> bool:
-	if not level.balance.wordplay or not can_build() or coins < level.balance.swap or index < 0 or index >= rack.length():
+	if not can_build() or coins < level.balance.swap or index < 0 or index >= rack.length():
 		return false
 	if letter.length() != 1 or letter < "A" or letter > "Z" or rack[index] == letter:
 		return false
@@ -133,10 +125,7 @@ func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = n
 	_level = definition if definition != null else DefaultLevel.create()
 	assert(setup == null or (setup.challenge == level.seed_word and setup.balance.spec == level.balance.spec))
 	assert(level.is_valid, "GameSession requires a valid level.")
-	if level.balance.elemental:
-		elemental_rules = ElementRules.new()
-		elemental_rules.influence = level.balance.influence
-	coins = level.balance.opening
+	elemental_rules = ElementRules.new()
 	_apply_passives()
 	rng.seed = level.rack_seed
 	var routes: Array[PackedVector2Array] = []
@@ -152,7 +141,7 @@ func _init(definition: LevelDefinition = null, shared_corpus: PlayableCorpus = n
 		if is_tutorial:
 			rack = Tutorial.RACKS[0]
 		else:
-			refill(false, not level.seed_word.is_empty())
+			refill()
 
 func restart() -> GameSession:
 	var setup := config
@@ -176,32 +165,7 @@ static func remainder(letters: String, word: String) -> String:
 		letters = letters.erase(index, 1)
 	return letters
 
-func refill(offer_specialist := false, preserve_letters := false) -> void:
-	if level.balance.random_racks:
-		_fill_random()
-		return
-	var retained := rack.length()
-	while rack.length() < rack_capacity:
-		_draw_letter()
-	if offer_specialist:
-		_offer_specialist(retained)
-	if preserve_letters or not rack_words().is_empty():
-		return
-	var options := PackedStringArray()
-	var fewest := rack_capacity + 1
-	var existing := rack.left(retained)
-	var rescue := corpus._rescue_words if not corpus._rescue_words.is_empty() else corpus._seed_words
-	for word: String in rescue:
-		var missing := _missing_letters(existing, word).length()
-		if missing < fewest:
-			fewest = missing
-			options.clear()
-		if missing == fewest:
-			options.append(word)
-	if not options.is_empty():
-		_insert_word(options[rng.randi_range(0, options.size() - 1)], retained)
-
-func _fill_random() -> void:
+func refill() -> void:
 	if not rack.is_empty():
 		while rack.length() < rack_capacity:
 			_draw_letter()
@@ -219,7 +183,7 @@ func _fill_random() -> void:
 		if word.length() <= rack_capacity:
 			options.append(word if word.length() >= 5 else word + word)
 	if not options.is_empty():
-		_insert_word(options[rng.randi_range(0, options.size() - 1)], 0)
+		_insert_word(options[rng.randi_range(0, options.size() - 1)])
 
 static func covers_five(letters: String, words: PackedStringArray) -> bool:
 	# Any two playable words spend at least six tiles.
@@ -237,54 +201,26 @@ static func covers_five(letters: String, words: PackedStringArray) -> bool:
 	return false
 
 func _draw_letter() -> void:
-	var pool := "AEIOU" if not level.balance.random_racks and rack.length() % 3 == 0 else BAG
-	rack += pool[rng.randi_range(0, pool.length() - 1)]
+	rack += BAG[rng.randi_range(0, BAG.length() - 1)]
 
-func _offer_specialist(retained: int) -> void:
-	var vacancies := rack_capacity - retained
-	if vacancies <= 0:
-		return
-	var existing := rack.left(retained)
-	var options := PackedStringArray()
-	for word: String in corpus._specialists:
-		if _missing_letters(existing, word).length() <= vacancies:
-			options.append(word)
-	if not options.is_empty():
-		_insert_word(options[rng.randi_range(0, options.size() - 1)], retained)
-
-static func _missing_letters(letters: String, word: String) -> String:
-	var missing := ""
-	for letter: String in word:
-		var index := letters.find(letter)
-		if index < 0:
-			missing += letter
-		else:
-			letters = letters.erase(index, 1)
-	return missing
-
-func _insert_word(word: String, retained: int) -> void:
-	# Match copies in rack order so retained tiles satisfy the word first.
+func _insert_word(word: String) -> void:
 	var slots: Array[int] = []
-	var fresh: Array[int] = []
 	var missing := word
-	for index: int in rack.length():
+	for index in rack.length():
 		var match_index := missing.find(rack[index])
 		if match_index >= 0:
 			missing = missing.erase(match_index, 1)
-		elif index >= retained:
-			fresh.append(index)
 		else:
 			slots.append(index)
 	for letter: String in missing:
-		var pool := fresh if not fresh.is_empty() else slots
-		var index: int = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+		var index: int = slots.pop_at(rng.randi_range(0, slots.size() - 1))
 		rack = rack.erase(index, 1).insert(index, letter)
 
 func can_build() -> bool:
 	return corpus_ready and not combat.active and combat.outcome.is_empty()
 
 func publish(raw: String) -> bool:
-	if not level.balance.elemental or published or not can_build() or not word_error(raw).is_empty():
+	if published or not can_build() or not word_error(raw).is_empty():
 		return false
 	var word := normalize(raw)
 	rack = remainder(rack, word)
@@ -299,9 +235,8 @@ func start_wave() -> bool:
 	if is_tutorial:
 		tutorial_step = 4 if combat.wave > 0 else 3
 	checkpoint_requested.emit()
-	if level.balance.elemental:
-		coins += rack.length()
-		rack = ""
+	coins += rack.length()
+	rack = ""
 	combat.start_wave(towers)
 	return combat.active
 
@@ -310,8 +245,6 @@ func step() -> bool:
 		return false
 	var previous_earnings := combat.coins_earned
 	combat.step(1.0 / 60.0, towers)
-	if not combat.active and combat.outcome != "lost":
-		combat.coins_earned += level.balance.reward
 	coins += combat.coins_earned - previous_earnings
 	if combat.active:
 		return false
@@ -322,7 +255,7 @@ func step() -> bool:
 			while rack.length() < rack_capacity:
 				_draw_letter()
 		else:
-			refill(combat.wave % 2 == 0)
+			refill()
 		published = false
 		exchanges = FIRST_REROLLS_PER_BUILD
 		checkpoint_requested.emit()
@@ -331,21 +264,18 @@ func step() -> bool:
 	return true
 
 func reroll_cost() -> int:
-	if level.balance.elemental:
-		return 10
-	return level.balance.first if exchanges > 0 else REROLL_COIN_COST
+	return level.balance.first
 
 func can_reroll() -> bool:
-	return can_build() and coins >= reroll_cost() and (not level.balance.elemental or exchanges > 0)
+	return can_build() and coins >= reroll_cost() and exchanges > 0
 
 func exchange() -> bool:
 	if not can_reroll():
 		return false
 	coins -= reroll_cost()
-	if exchanges > 0:
-		exchanges -= 1
+	exchanges -= 1
 	rack = ""
-	refill(true)
+	refill()
 	checkpoint_requested.emit()
 	return true
 
@@ -487,7 +417,7 @@ func _placement_tower(raw: String, cell: Vector2i, remember := true) -> TowerIns
 
 func _refresh_words() -> void:
 	board_words = BoardWords.scan(occupancy, definition_for.bind(false), Vector2i(-1, -1),
-		level.balance.wordplay, TowerConfiguration.board_strength(_effects))
+		TowerConfiguration.board_strength(_effects))
 	BoardWords.reconcile(occupancy, board_words)
 	TowerConfiguration.refresh_support(towers)
 
@@ -498,7 +428,7 @@ func _words_after_placement(cells: Dictionary[Vector2i, TowerInstance], cell: Ve
 		return Vector2(anchor - cell).cross(Vector2(axis)) != 0
 	)
 	words.append_array(BoardWords.scan(cells, definition_for.bind(remember), cell,
-		level.balance.wordplay, TowerConfiguration.board_strength(_effects)))
+		TowerConfiguration.board_strength(_effects)))
 	return words
 
 func preview_base(definition: TowerDefinition) -> TowerConfiguration:
@@ -531,65 +461,13 @@ func preview_words(word: String, cell: Vector2i) -> Array[Dictionary]:
 	var preview := preview_placement(word, cell)
 	return preview.words if preview != null else []
 
-func upgrade_error(raw: String, cell: Vector2i, slot: int = -1) -> String:
-	if level.balance.elemental:
-		return "Upgrades unavailable."
-	if not can_build():
-		return "Upgrade between waves."
-	var tower := tower_at(cell)
-	if tower == null:
-		return "Choose an existing tower."
-	if slot < -1 or slot >= TowerInstance.UPGRADE_SLOTS:
-		return "Choose a valid upgrade slot."
-	var error := word_error(raw)
-	if not error.is_empty():
-		return error
-	var word := normalize(raw)
-	for installed: UpgradeDefinition in tower.upgrades:
-		if installed != null and installed.word == word:
-			return "%s is already installed on this tower." % word
-	if slot == -1 and not tower.upgrades.has(null):
-		return "Choose an upgrade slot to replace."
-	return ""
-
-func preview_upgrade(raw: String, cell: Vector2i, slot: int = -1) -> TowerConfiguration:
-	if not upgrade_error(raw, cell, slot).is_empty():
-		return null
-	var tower := tower_at(cell)
-	var upgrades := _proposed_upgrades(tower, normalize(raw), slot, false)
-	return tower.configuration_for(tower.bonuses, upgrades).with_support(tower.support_bonuses)
-
-func upgrade(raw: String, cell: Vector2i, slot: int = -1) -> String:
-	var error := upgrade_error(raw, cell, slot)
-	if not error.is_empty():
-		return error
-	var word := normalize(raw)
-	var tower := tower_at(cell)
-	tower.upgrades = _proposed_upgrades(tower, word, slot)
-	tower.resolve()
-	TowerConfiguration.refresh_support(towers)
-	rack = remainder(rack, word)
-	words_committed.emit("", word, PackedStringArray())
-	checkpoint_requested.emit()
-	return ""
-
-func _proposed_upgrades(tower: TowerInstance, word: String, slot: int, remember := true) -> Array[UpgradeDefinition]:
-	var upgrades := tower.upgrades.duplicate()
-	var index := upgrades.find(null) if slot == -1 else slot
-	upgrades[index] = corpus.upgrade_for(word, remember)
-	return upgrades
-
-
 func build_snapshot() -> Dictionary:
 	if not can_build() or combat.wave >= level.wave_count:
 		return {}
 	var placed: Array[Dictionary] = []
 	for tower: TowerInstance in towers:
-		var slots: Array = []
-		for upgrade: UpgradeDefinition in tower.upgrades:
-			slots.append(null if upgrade == null else upgrade.word)
 		placed.append({"cell": [tower.cell.x, tower.cell.y], "word": tower.definition.entry.word,
-			"upgrades": slots, "cooldowns": tower.cooldown_snapshot()})
+			"cooldowns": tower.cooldown_snapshot()})
 	var snapshot := {"mode": config.mode if config != null else "", "opening": config.opening if config != null else "",
 		"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
 		"buff": buff, "perks": perks.duplicate(),
@@ -612,7 +490,7 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus) ->
 	if definition == null or (not definition.seed_word.is_empty() and shared_corpus.seed_word(definition.seed_word).is_empty()):
 		return null
 	if not Values.integer(data.get("capacity"), BASE_RACK_CAPACITY, MAX_RACK_CAPACITY) \
-			or not Values.letters(data.get("rack"), int(data.capacity), definition.balance.wordplay) \
+			or not Values.letters(data.get("rack"), int(data.capacity), true) \
 			or not Values.integer(data.get("coins"), 0, 9007199254740991) \
 			or not Values.integer(data.get("hints_used"), 0, 2147483647) \
 			or not Values.integer(data.get("exchanges"), 0, FIRST_REROLLS_PER_BUILD) \
@@ -654,10 +532,9 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus) ->
 		return null
 	run.rack = data.rack
 	run.rack_capacity = int(data.capacity)
-	if definition.balance.elemental:
-		if not data.get("published") is bool:
-			return null
-		run.published = data.published
+	if not data.get("published") is bool:
+		return null
+	run.published = data.published
 	run.coins = int(data.coins)
 	run.hints_used = int(data.get("hints_used"))
 	run.exchanges = int(data.exchanges)
@@ -669,21 +546,9 @@ func _restore_tower(data: Variant) -> bool:
 		return false
 	var cell := Vector2i(int(data.cell[0]), int(data.cell[1]))
 	var word: Variant = data.get("word")
-	var slots: Variant = data.get("upgrades")
-	if not buildable(cell) or not _valid_saved_word(word) 			or not slots is Array or slots.size() != TowerInstance.UPGRADE_SLOTS:
+	if not buildable(cell) or not _valid_saved_word(word):
 		return false
 	var tower := _placement_tower(word, cell, false)
-	var installed := {}
-	for index: int in slots.size():
-		var upgrade: Variant = slots[index]
-		if upgrade == null:
-			continue
-		if level.balance.elemental or not _valid_saved_word(upgrade) or installed.has(upgrade):
-			return false
-		tower.upgrades[index] = corpus.upgrade_for(upgrade, false)
-		if tower.upgrades[index] == null:
-			return false
-		installed[upgrade] = true
 	towers.append(tower)
 	occupancy[cell] = tower
 	return true

@@ -38,7 +38,6 @@ var _session: Session
 var _hovered := Vector2i(-1, -1)
 var _selected: TowerInstance
 var _preview_letter := ""
-var _preview_upgrade := false
 var _preview_ink := Palette.ACCENT
 var _preview_range := 0.0
 var _preview_words: Array[Dictionary] = []
@@ -87,7 +86,7 @@ func _init() -> void:
 
 func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 		preview_letter: String, preview_range: float, preview_words: Array[Dictionary],
-		preview_upgrade: bool, core_flash: float, preview_ink := Palette.ACCENT) -> void:
+		core_flash: float, preview_ink := Palette.ACCENT) -> void:
 	_session = session
 	_wash.update(session.towers, session.level.size, _spread)
 	_scorch.set_level(session.level)
@@ -96,7 +95,6 @@ func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 	_hovered = hovered
 	_selected = selected
 	_preview_letter = preview_letter
-	_preview_upgrade = preview_upgrade
 	_preview_ink = preview_ink
 	_preview_range = preview_range
 	_preview_words = preview_words
@@ -396,7 +394,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 		spot.y += sin(PI * _spread / 0.45) * 2.0
 	if tower.cell == _stamp_cell and _spread < 1:
 		Palette.bleed(self, spot, 12 + 17 * _spread, Color(tint, 0.32 * (1 - _spread)))
-	if tower == _selected or (_preview_upgrade and tower.cell == _hovered):
+	if tower == _selected:
 		var frame := Palette.ACCENT
 		frame.a = 0.8
 		for side in [-1.0, 1.0]:
@@ -428,12 +426,6 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var label_tint := Palette.INK
 	_text(FONT, spot + Vector2(-minf(width, CELL - 4.0) * 0.5, 19),
 		tower_word, label_size, label_tint, CELL - 4.0)
-	if tower.upgrades.count(null) < tower.upgrades.size():
-		for index in tower.upgrades.size():
-			var tab := Rect2(spot + Vector2(index * 10 - 13, 21), Vector2(6, 3))
-			var installed := tower.upgrades[index] != null
-			draw_rect(tab, Palette.ACCENT if installed else Palette.GRID, installed)
-
 func _draw_initial(spot: Vector2, word: String, tint: Color, enhanced: bool) -> void:
 	# Upper plate carries tintable ink, lower plate adds the paper relief.
 	var index := word.unicode_at(0) - 65
@@ -498,7 +490,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 		tint.a = clampf(ttl * 9.0, 0.0, 1.0)
 		var start := _center(attack.start)
 		var finish := _center(attack.end)
-		if attack.delivery == "aura" and _session.level.balance.influence:
+		if attack.delivery == "aura":
 			var reach := CELL * attack.radius
 			var ripple: float = reach * (1.0 - pow(1.0 - progress, 3.0))
 			draw_arc(start, ripple, 0, TAU, 96, Color(tint, tint.a * 0.63), 1.6, true)
@@ -544,37 +536,8 @@ func _draw_combat(combat: CombatRuntime) -> void:
 func _draw_enemy(enemy: CombatRuntime.Enemy) -> void:
 	var pose := Lanes.pose(enemy.route, enemy.progress)
 	var spot := _center(pose.origin)
-	var status := enemy.status
 	Ink.creature(self, spot, enemy, pose.get_rotation())
-	if _session.level.balance.elemental:
-		_health(enemy, spot, Palette.INK)
-		return
-	var durations: Dictionary[String, float] = {
-		"root": status.root,
-		"slow": maxf(status.slow, status.chill) if status.freeze <= 0.0 else 0.0,
-		"burn": status.burn,
-		"poison": status.poison,
-		"bleed": status.bleed,
-		"wet": status.wet,
-		"oil": status.oil,
-		"vulnerability": status.vulnerability,
-		"sunder": status.sunder,
-		"contagion": status.contagion,
-		"volatile": status.volatile_time,
-	}
-	var active: Array[String] = []
-	for effect: String in durations:
-		if durations[effect] > 0.0:
-			active.append(effect)
-	var tint := Palette.DANGER if active.is_empty() else Palette.effect_color(active[0])
-	_health(enemy, spot, tint)
-	for offset: int in range(0, active.size(), 5):
-		var count := mini(5, active.size() - offset)
-		var row := spot + Vector2(-5.0 * (count - 1), 19 + 10 * floori(offset / 5.0))
-		for column: int in count:
-			var effect := active[offset + column]
-			Ink.status(self, row + Vector2(column * 10, 0), 5, effect,
-				Palette.effect_color(effect))
+	_health(enemy, spot, Palette.INK)
 
 func _glyph(spot: Vector2, symbol: String, font_size: int, tint: Color) -> void:
 	var face := Palette.DISPLAY if font_size == 27 else FONT

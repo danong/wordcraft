@@ -9,7 +9,7 @@ const SEEDS := [
 	"JACKPOT", "ELEPHANT", "TREASURE", "BLIZZARD", "MOUNTAIN", "ADVENTURE",
 	"QUIZZICAL", "BUTTERFLY", "ASSESSMENT", "TRAMPOLINE", "FIRESTORMS", "BLACKBERRY",
 ]
-const PLANS := ["naive", "short", "long", "terrain", "board", "upgrade", "buy", "short_buy", \
+const PLANS := ["naive", "short", "long", "terrain", "board", \
 	"expand"]
 var corpus := PlayableCorpus.new()
 var sites: Array[Vector2i] = []
@@ -38,7 +38,7 @@ func _initialize() -> void:
 		for pair in OS.get_cmdline_user_args():
 			var policy := pair.get_slice("/", 0)
 			var rules := CampaignBalance.parse(pair.get_slice("/", 1).get_slice("@", 0))
-			if pair.count("/") != 1 or rules == null or policy not in ["minimal","naive","strategic","save","shop","planner","income","upgrade","development","expansion"]:
+			if pair.count("/") != 1 or rules == null or policy not in ["minimal", "naive", "strategic", "save", "shop", "planner", "development"]:
 				push_error("Invalid experiment " + pair)
 				quit(1)
 				return
@@ -46,24 +46,15 @@ func _initialize() -> void:
 			var level := generated.level
 			var topology := Diagnostics.measure(level, generated.score,
 				generated.attempts, generated.used_fallback).topology
-			var setup: CampaignConfig
-			if rules.elemental or rules.spec.begins_with(CampaignBalance.DEFAULT):
-				var passive := pair.get_slice("@", 1) if "@" in pair else CampaignConfig.STANDARD
-				var opening := word
-				if pair.count("@") == 2:
-					for candidate: String in seeds:
-						if candidate.length() == word.length():
-							opening = candidate
-							break
-				setup = CampaignConfig.create(corpus, word, opening, passive, rules, "developer")
-				assert(setup != null)
-			elif rules.wordplay:
-				# Historical policies took the first seeded offer.
-				var rng := RandomNumberGenerator.new()
-				rng.seed = level.seed ^ 0x42554646
-				var ids := GameSession.Passives.BUFFS.keys()
-				setup = CampaignConfig.create(corpus, word, word, ids[rng.randi_range(0, ids.size() - 1)], \
-					rules, "developer")
+			var passive := pair.get_slice("@", 1) if "@" in pair else CampaignConfig.STANDARD
+			var opening := word
+			if pair.count("@") == 2:
+				for candidate: String in seeds:
+					if candidate.length() == word.length():
+						opening = candidate
+						break
+			var setup := CampaignConfig.create(corpus, word, opening, passive, rules, "developer")
+			assert(setup != null)
 			var session := GameSession.new(level, corpus, true, setup)
 			assert(session.level.seed_word == word)
 			_rank(session.level, policy == "minimal")
@@ -92,13 +83,6 @@ func _rank(level: LevelDefinition, entrance: bool) -> void:
 			coverage[cell] = score
 	sites.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return coverage[a] > coverage[b])
 
-func _income(s: GameSession, words: PackedStringArray) -> int:
-	for word in words:
-		for behavior in s.definition_for(word).behaviors:
-			if "coins" in behavior.effects:
-				return 1
-	return 0
-
 func _play(s: GameSession, policy: String) -> String:
 	var damage := PackedStringArray()
 	var first_leak := 0
@@ -111,8 +95,7 @@ func _play(s: GameSession, policy: String) -> String:
 		if not s.combat.outcome.is_empty():
 			break
 		var before := s.combat.core
-		var balance := s.coins - s.combat.coins_earned
-		if policy in ["minimal","naive","save","shop","income","upgrade","development","expansion"]:
+		if policy in ["minimal", "naive", "save", "shop", "development"]:
 			_build(s, stats, policy)
 			if _fight(s) < 0:
 				return ""
@@ -128,9 +111,6 @@ func _play(s: GameSession, policy: String) -> String:
 				plans.append_array(["shop", "wild", "perk"])
 			for plan: String in plans:
 				if plan == "expand" and (s.level.balance.first == 0 or checkpoint.coins < s.expansion_cost()):
-					continue
-				if plan.ends_with("buy") and checkpoint.coins < s.level.balance.first + \
-					GameSession.REROLL_COIN_COST:
 					continue
 				var trial := GameSession.from_build_snapshot(checkpoint, corpus)
 				assert(trial != null)
@@ -148,27 +128,16 @@ func _play(s: GameSession, policy: String) -> String:
 		var report := s.combat.report
 		stats.peak = report.progress.max()
 		stats.share = report.towers[report.leader].damage / report.total if report.leader != null else 0.0
-		stats.limited += int(s.combat.limited)
-		if not stats.first and balance > s.coins - s.combat.coins_earned:
-			stats.first = phase + 1
 		var leaks := before - s.combat.core
 		damage.append(str(leaks))
 		if leaks and not first_leak:
 			first_leak = phase + 1
 	assert(not s.combat.outcome.is_empty())
 	var lost := s.combat.outcome == "lost"
-	var guaranteed := (damage.size() - int(lost)) * s.level.balance.reward
-	return ",".join([s.combat.outcome, s.combat.core, s.level.initial_core-s.combat.core,
-		first_leak, damage.size() if lost else 0, "|".join(damage), s.towers.size(),
-		stats.upgrades, stats.letters, guaranteed, s.combat.coins_earned-guaranteed,
-		s.level.balance.opening+s.combat.coins_earned-s.coins, s.coins, stats.rerolls, stats.expanded,
-		stats.unused, stats.unused_slots, stats.income, stats.racks, stats.visible]) + (
-		"," + ",".join([s.buff, stats.boards, stats.swaps, stats.wild, s.perks.size()])
-		if s.level.balance.wordplay else ",,%d,0,0,0" % stats.boards) + (
-		",%d,%d,%s" % [stats.first, stats.limited, "|".join(s.perks)] if \
-			OS.has_environment("OPPORTUNITY") else "") + (
-		",%.3f,%.3f" % [stats.peak, stats.share] if OS.has_environment("DEVELOPMENT") \
-			else "")
+	return ",".join([s.combat.outcome, s.combat.core, s.level.initial_core - s.combat.core,
+		first_leak, damage.size() if lost else 0, "|".join(damage), s.towers.size(), stats.letters,
+		s.coins, stats.rerolls, stats.expanded, s.buff, stats.boards, stats.swaps, stats.wild,
+		s.perks.size(), "%.3f" % stats.peak, "%.3f" % stats.share])
 
 func _fight(s: GameSession) -> int:
 	var started := s.start_wave()
@@ -194,8 +163,6 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 		var hints := s.hints()
 		if fresh:
 			stats.racks += 1
-			stats.income += _income(s, s.rack_words())
-			stats.visible += _income(s, hints)
 			fresh = false
 		if hints.is_empty():
 			if policy in ["shop", "wild"] and s.rack.length() >= 2:
@@ -215,34 +182,18 @@ func _build(s: GameSession, stats: Dictionary, policy: String) -> void:
 			fresh = true
 			continue
 		var word := hints[0]
-		if policy == "income" and not stats.income_built:
-			for option in s.rack_words():
-				if _income(s, PackedStringArray([option])):
-					word = option
-					stats.income_built = true
-					break
 		if policy in ["long","short","short_buy", "expand"]:
 			for option in s.rack_words():
 				if (option.length() - word.length()) * (1 if policy == "long" else -1) > 0:
 					word = option
-		var installed := false
-		if (policy == "upgrade" and action % 2 == 1) or (policy == "development" and action >= 2):
-			for cell in sites:
-				if s.upgrade_error(word, cell).is_empty():
-					var error := s.upgrade(word, cell)
-					assert(error.is_empty())
-					stats.upgrades += 1
-					installed = true
-					break
-		if not installed:
-			var target := _site(s, word, policy)
-			if target.x < 0:
-				break
-			var before := s.rack.length()
-			s.place(word, target)
-			for formed in s.board_words:
-				stats.boards += int(target in formed.members)
-			assert(s.rack.length() == before - word.length())
+		var target := _site(s, word, policy)
+		if target.x < 0:
+			break
+		var before := s.rack.length()
+		s.place(word, target)
+		for formed in s.board_words:
+			stats.boards += int(target in formed.members)
+		assert(s.rack.length() == before - word.length())
 		stats.letters += word.length()
 	stats.unused += int(s.can_reroll())
 	stats.unused_slots += int(s.can_expand_rack())
@@ -271,10 +222,9 @@ func _site(s: GameSession, word: String, policy: String) -> Vector2i:
 func _swap(s: GameSession) -> bool:
 	if s.coins < s.level.balance.swap:
 		return false
-	for word in s.corpus._rescue_words:
-		var missing := GameSession._missing_letters(s.rack, word)
-		if missing.length() == 1:
-			for i in s.rack.length():
-				if GameSession.remainder(s.rack.erase(i, 1) + missing, word) != "!":
-					return s.swap_letter(i, missing)
+	for index in s.rack.length():
+		for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+			if s.rack[index] != letter and GameSession.covers_five(
+					s.rack.erase(index, 1).insert(index, letter), s.corpus.common_words()):
+				return s.swap_letter(index, letter)
 	return false

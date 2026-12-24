@@ -41,11 +41,10 @@ static func generate(raw: String, rules: CampaignBalance = CampaignBalance.new()
 			push_error("Invalid generated-level fallback.")
 			return null
 	var tiles := Terrain.create(size, network, result.score, _stream(word, "terrain"))
-	if rules.elemental:
-		for cell: Vector2i in tiles:
-			if tiles[cell] in [LevelDefinition.Terrain.GOLD,
-					LevelDefinition.Terrain.BURN, LevelDefinition.Terrain.PSN]:
-				tiles[cell] = LevelDefinition.Terrain.DMG
+	for cell: Vector2i in tiles:
+		if tiles[cell] in [LevelDefinition.Terrain.GOLD,
+				LevelDefinition.Terrain.BURN, LevelDefinition.Terrain.PSN]:
+			tiles[cell] = LevelDefinition.Terrain.DMG
 	result.level = LevelDefinition.create(size, network.routes, _waves(wave_count(word), result.score,
 		_stream(word, "waves"), rules), rules.core, word, seed_value, tiles, spelling_seed(word + ":rack"),
 		spelling_seed(word + ":combat"), word, rules)
@@ -78,17 +77,14 @@ static func _dimensions(length: int) -> Vector2i:
 static func _waves(length: int, score: int, rng: RandomNumberGenerator, rules: CampaignBalance) -> Array[LevelDefinition.Wave]:
 	var waves: Array[LevelDefinition.Wave] = []
 	var difficulty := (score - 3) / (score + 15.0)
-	var tiered := rules.elemental or rules.spec.get_slice(":", 0) == CampaignBalance.TIERS
 	var tier := (length - 3) / 7.0
-	if tiered:
-		difficulty = 0.48 * tier + 0.16 * difficulty
+	difficulty = 0.48 * tier + 0.16 * difficulty
 	var mix := rng.randf_range(-0.03, 0.03)
 	for index: int in length:
 		var progress := float(index) / (length - 1)
 		var count := 4 + roundi(2.0 * difficulty + progress * (7.0 + 0.6 * length + 5.0 * difficulty))
 		var health := 0.90 + 0.28 * difficulty + progress * (1.45 + 0.9 * difficulty)
-		if tiered:
-			health *= 0.26 + 1.36 * tier + 0.38 * tier * tier * progress + 0.21 * maxi(0, length - 8)
+		health *= 0.26 + 1.36 * tier + 0.38 * tier * tier * progress + 0.21 * maxi(0, length - 8)
 		var kinds := PackedStringArray(["standard"])
 		var cutoffs := PackedFloat64Array([1.0])
 		if index > 0:

@@ -2,9 +2,6 @@ extends VBoxContainer
 
 signal close_requested
 signal content_changed
-signal slot_previewed(slot: int)
-signal slot_exited(slot: int)
-signal slot_chosen(slot: int)
 
 const BoardWords := preload("res://src/board_words.gd")
 const Palette := preload("res://src/ui_theme.gd")
@@ -16,13 +13,10 @@ var _italic := FontVariation.new()
 var _heading := HBoxContainer.new()
 var _scroll: ScrollContainer
 var _tower: VBoxContainer
-var _slots: HBoxContainer
 var _preview: Label
-var _upgrade_preview: Label
 var _definition: TowerDefinition
 var _definition_known := false
 var _current: TowerConfiguration
-var _draft := ""
 var _terrain := LevelDefinition.Terrain.ORDINARY
 var _enchantments: Array[Dictionary] = []
 
@@ -44,15 +38,12 @@ func _ready() -> void:
 	_tower.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tower.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_tower)
-	_slots = HBoxContainer.new()
-	_slots.add_theme_constant_override("separation", 6)
-	add_child(_slots)
 	_tower.minimum_size_changed.connect(content_changed.emit)
 	minimum_size_changed.connect(content_changed.emit)
 	refresh(null, null, [])
 
 func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[Dictionary],
-		upgrade_word: String = "", slot_actions := false, upgrade_error := "", prospective: TowerConfiguration = null,
+		prospective: TowerConfiguration = null,
 		tile := LevelDefinition.Terrain.ORDINARY, definition_known := false) -> void:
 	if definition != _definition and definition != null:
 		_tower.create_tween().tween_property(_tower, "modulate:a", 1.0, 0.18).from(0.5)
@@ -61,58 +52,7 @@ func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[
 	_enchantments = words.filter(func(item: Dictionary) -> bool:
 		return selected != null and item["members"].has(selected.cell))
 	_terrain = selected.terrain if selected != null else tile
-	_draft = upgrade_word
 	_current = selected.effective_configuration if selected != null else prospective
-	for child in _slots.get_children():
-		_slots.remove_child(child)
-		child.queue_free()
-	_slots.visible = selected != null and selected.definition.elemental_rules == null
-	if _slots.visible:
-		for index in range(selected.upgrades.size()):
-			var upgrade := selected.upgrades[index]
-			var button := Button.new()
-			var ink := Palette.ACCENT if upgrade == null else Palette.WORD
-			var slot := Palette.style(Palette.SURFACE, ink)
-			slot.set_content_margin_all(3)
-			slot.border_width_bottom = 3
-			button.add_theme_font_override("font", Palette.FONT)
-			button.add_theme_font_size_override("font_size", 21 if upgrade == null else 14)
-			button.add_theme_color_override("font_color", ink)
-			button.add_theme_color_override("font_disabled_color", Palette.MUTED)
-			button.add_theme_stylebox_override("normal", slot)
-			button.add_theme_stylebox_override("disabled", Palette.style(Color.TRANSPARENT, Palette.LINE))
-			for state in ["hover", "pressed", "focus"]:
-				var active := Palette.style(Color(ink, 0.18), ink)
-				active.set_content_margin_all(3)
-				active.set_border_width_all(2)
-				button.add_theme_stylebox_override(state, active)
-			button.text = upgrade.word if upgrade != null else "+"
-			button.tooltip_text = upgrade.word if upgrade != null else "Empty slot"
-			if not upgrade_word.is_empty():
-				var action := "Replace " + upgrade.word if upgrade != null else "Install"
-				button.tooltip_text = action + " · " + upgrade_word
-			if not upgrade_word.is_empty() and not upgrade_error.is_empty():
-				button.tooltip_text = upgrade_error
-			button.disabled = not slot_actions or (not upgrade_word.is_empty() and not upgrade_error.is_empty())
-			if not button.disabled and not upgrade_word.is_empty():
-				slot.bg_color = ink
-				button.add_theme_color_override("font_focus_color", Palette.SURFACE)
-				button.add_theme_color_override("font_color", Palette.SURFACE)
-				button.add_theme_color_override("font_hover_color", ink)
-				button.add_theme_color_override("font_pressed_color", ink)
-			if not button.disabled:
-				button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			button.size_flags_stretch_ratio = 1.0
-			button.clip_text = true
-			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			button.custom_minimum_size = Vector2(0, 54 if Palette.phone else 34)
-			button.mouse_entered.connect(slot_previewed.emit.bind(index))
-			button.focus_entered.connect(slot_previewed.emit.bind(index))
-			button.mouse_exited.connect(slot_exited.emit.bind(index))
-			button.focus_exited.connect(slot_exited.emit.bind(index))
-			button.pressed.connect(slot_chosen.emit.bind(index))
-			_slots.add_child(button)
 	_render(_current, null, false)
 
 func set_preview(captions: PackedStringArray, undiscovered: bool) -> void:
@@ -121,15 +61,6 @@ func set_preview(captions: PackedStringArray, undiscovered: bool) -> void:
 	if undiscovered:
 		var prompt := "Construct to discover the enchantment." if _definition_known else "Undiscovered enchantment"
 		_preview.text += "\n" + prompt
-
-func set_upgrade_preview(title: String, after: TowerConfiguration) -> void:
-	_render(after if after != null else _current, _current if after != null else null, false)
-	_upgrade_preview.text = title
-	_upgrade_preview.visible = not title.is_empty()
-
-func highlight_upgrade(without: TowerConfiguration) -> void:
-	if _draft.is_empty() and _current != null:
-		_render(_current, without, true)
 
 func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, attribution: bool) -> void:
 	for child in _heading.get_children():
@@ -182,9 +113,6 @@ func _render(configuration: TowerConfiguration, baseline: TowerConfiguration, at
 		title.tooltip_text = _definition.entry.senses[_definition.entry.selected_sense]
 	_tower.add_child(HSeparator.new())
 	_tower.move_child(_preview, -1)
-	_upgrade_preview = _label(_tower, "", 13, Palette.WORD)
-	_upgrade_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_upgrade_preview.hide()
 	if configuration == null:
 		if _terrain in LevelDefinition.ENHANCEMENTS:
 			_label(_tower, "Terrain · " + LevelDefinition.terrain_label(_terrain), 13, Palette.MUTED)

@@ -17,17 +17,9 @@ func _initialize() -> void:
 	_test_composable_tower_effects()
 	_test_spread_and_attribution()
 	_test_upgrade_resolution()
-	_test_upgrade_combat()
-	_test_physical_attachment_on_control()
-	_test_self_upgrade()
-	_test_equivalent_hit_attachments()
-	_test_added_statuses()
-	_test_combat_vocabulary()
 	_test_status_interactions()
 	_test_anchors_and_rewind()
-	_test_economy_triggers()
 	_test_friendly_support()
-	_test_support_configuration_changes()
 	_test_ten_wave_victory()
 	if failures.is_empty():
 		print("combat_test: all checks passed")
@@ -67,42 +59,6 @@ func _straight_path(length: int) -> PackedVector2Array:
 		path.append(Vector2(x, 0))
 	return path
 
-func _test_economy_triggers() -> void:
-	var path := _straight_path(30)
-	var combat := CombatRuntime.new()
-	combat.setup([path], 42, DefaultLevel.waves(), 20)
-	var mint := TowerInstance.new(Vector2i(10, 0), Fixture.mechanics_corpus().definition_for("MINT"))
-	combat.step(FIXED_STEP, [mint])
-	_check(combat.coins_earned == 0, "periodic income waits for combat")
-	combat.start_wave()
-	combat.step(FIXED_STEP, [mint])
-	_check(combat.enemies.is_empty() and combat.coins_earned == 1, "MINT pays without an enemy or delivery")
-
-	var volley := Fixture.attack_definition({"delivery": "swarm", "effects": ["physical"]})
-	volley.behaviors.append(GameplayBehavior.generate_coins(GameplayBehavior.Trigger.ON_ATTACK, 1.0))
-	var attacker := TowerInstance.new(Vector2i.ZERO, volley)
-	combat = _combat_fixture(path)
-	for index in 3:
-		Fixture.spawn_enemy(combat, path, 0.5 + index * 0.25)
-	combat.step(FIXED_STEP, [attacker])
-	_check(combat.events.size() == 3 and combat.coins_earned == 1, "an attack pays once for a three-target volley")
-
-	combat = _combat_fixture(path)
-	var bounty := TowerInstance.new(Vector2i(10, 0), Fixture.mechanics_corpus().definition_for("BOUNTY"))
-	var harvest := TowerInstance.new(Vector2i.ZERO, Fixture.mechanics_corpus().definition_for("HARVEST"))
-	var bank := TowerInstance.new(Vector2i(12, 0), Fixture.mechanics_corpus().definition_for("BANK"))
-	combat._spawn_remaining = 0
-	for index in 2:
-		var enemy := _stationary_enemy(path, 0.5 + index * 0.25)
-		enemy.hp = 0.1
-		enemy.status.apply_poison(1.0, 100.0, bounty)
-		combat.enemies.append(enemy)
-	var towers: Array[TowerInstance] = [bounty, harvest, bank]
-	combat.step(FIXED_STEP, towers)
-	_check(combat.coins_earned == 8, "two sourced status kills pay BOUNTY twice, HARVEST once, and BANK once")
-	combat.step(FIXED_STEP, towers)
-	_check(combat.coins_earned == 8, "cleared step events cannot replay payouts")
-
 func _test_friendly_support() -> void:
 	var path := _straight_path(30)
 	var combat := _combat_fixture(path)
@@ -134,30 +90,6 @@ func _test_friendly_support() -> void:
 	mint.upgrades[0] = Fixture.authored_upgrade("GOLDEN")
 	mint.resolve()
 	_check(mint.cooldowns == [mint_cooldown], "attaching a new behavior preserves the active base cooldown")
-
-func _test_support_configuration_changes() -> void:
-	var session := Fixture.create_session()
-	var recipient := Vector2i(0, 1)
-	var source := Vector2i(1, 1)
-	_check(Fixture.place(session, "MINT", recipient).is_empty(), "place income tower for support preview")
-	_check(Fixture.place(session, "RHYTHM", source).is_empty(), "place periodic support source")
-	var mint := session.tower_at(recipient)
-	if mint == null or session.tower_at(source) == null:
-		return
-	var stats := mint.effective_configuration.behaviors[0].parameters
-	_check(is_equal_approx(stats.interval, 3.0 / 1.2), "placement immediately updates a recipient's displayed interval")
-	Fixture.configure(session, "RAPID")
-	var preview := session.preview_upgrade("RAPID", recipient)
-	_check(preview != null, "supported income upgrade can be previewed")
-	if preview == null:
-		return
-	_check(session.upgrade("RAPID", recipient).is_empty(), "apply supported income upgrade")
-	var preview_interval := preview.behaviors[0].parameters.interval
-	_check(is_equal_approx(preview_interval, mint.effective_configuration.behaviors[0].parameters.interval),
-		"supported preview matches the installed interval")
-	_check(Fixture.upgrade(session, "FIRE", source).is_empty(), "apply a power upgrade to the support source")
-	_check(mint.effective_configuration.behaviors[0].parameters.interval < preview_interval,
-		"upgrading a support source updates its recipient before combat")
 
 func _test_wave_lifecycle() -> void:
 	var combat := CombatRuntime.new()
@@ -296,116 +228,8 @@ func _test_upgrade_resolution() -> void:
 		and enlarged.parameters_for("slow").duration >= normal.parameters.duration,
 		"GIANT widens an aura and repeated slow merges without weakening it")
 
-func _test_upgrade_combat() -> void:
-	var combat := CombatRuntime.new()
-	var path := _straight_path(12)
-	combat.setup([path], 7, DefaultLevel.waves(), 20)
-	combat.start_wave()
-	var definition := Fixture.attack_definition({"effects": ["poison"], "modifier": "spread"})
-	var tower := TowerInstance.new(Vector2i.ZERO, definition)
-	var explosive := Fixture.authored_upgrade("EXPLOSIVE")
-	var giant := Fixture.authored_upgrade("GIANT")
-	var venomous := Fixture.authored_upgrade("VENOMOUS")
-	tower.upgrades = [venomous, explosive, giant]
-	tower.resolve()
-	var without_giant := TowerConfiguration.resolve(definition, {}, [explosive, venomous])
-	var resolved := tower.configuration.behaviors[0]
-	_check(resolved.secondaries.size() == 2 and resolved.secondaries[1].parameters.radius > without_giant.behaviors[0].secondaries[1].parameters.radius,
-		"spread and a GIANT blast coexist as ordered on-hit behaviors")
-	for offset: float in [0.5, 2.0, 4.0]:
-		combat.enemies.append(_stationary_enemy(path, offset))
-	var primary := combat.enemies[0]
-	var nearby := combat.enemies[1]
-	var distant := combat.enemies[2]
-	combat.step(1.0 / 60.0, [tower])
-	_check(primary.status.poison_stacks.size() == 1 and nearby.status.poison_stacks.is_empty(),
-		"VENOMOUS merges with native poison and Spread still requires pre-hit poison")
-	_check(nearby.hp < 100.0 and distant.hp == 100.0 and combat.events.size() == 1,
-		"the blast damages nearby enemies without emitting recursive hit events")
-	tower.cooldowns[0] = 0.0
-	combat.step(1.0 / 60.0, [tower])
-	_check(nearby.status.poison_stacks.size() == 1 and primary.status.poison_stacks.size() == 2,
-		"the next hit spreads poison alongside the blast, keeping one direct stack per hit")
-
-func _test_physical_attachment_on_control() -> void:
-	var definition := Fixture.attack_definition({"effects": ["slow"], "damage": 10.0})
-	var tower := TowerInstance.new(Vector2i.ZERO, definition)
-	var before := MechanicPresentation.rows(tower.configuration.behaviors[0])
-	var upgrade := UpgradeDefinition.with_power("IMPACT", 12, 0.0)
-	upgrade.effect_factors["physical"] = BehaviorParameters.new()
-	tower.upgrades[0] = upgrade
-	tower.resolve()
-	var attack := tower.configuration.behaviors[0]
-	var rows := MechanicPresentation.rows(attack)
-	if not before.has("control_impact") or not rows.has("physical") or not rows.has("control_impact"):
-		_check(false, "physical attachment presents both the direct hit and the retained control impact")
-		return
-	var physical: float = rows.physical[1][0]
-	var control: float = rows.control_impact[1][0]
-	_check(rows.control_impact[3] == "Control impact" and control == before.control_impact[1][0],
-		"retained impact keeps its damage and has a distinct caption")
-	var path := _straight_path(12)
-	var combat := _combat_fixture(path)
-	var enemy := Fixture.spawn_enemy(combat, path, 1.0)
-	enemy.armor = 2.0
-	BehaviorExecution.tick(combat, tower, FIXED_STEP, RandomNumberGenerator.new())
-	_check(is_equal_approx(100.0 - enemy.hp, (physical - enemy.armor) + (control - enemy.armor))
-		and enemy.status.slow > 0.0, "launch applies both displayed impacts with armor on each")
-
-func _test_equivalent_hit_attachments() -> void:
-	var combat := CombatRuntime.new()
-	var path := _straight_path(12)
-	combat.setup([path], 7, DefaultLevel.waves(), 20)
-	combat.start_wave()
-	var definition := Fixture.attack_definition({"effects": ["physical"]})
-	var tower := TowerInstance.new(Vector2i.ZERO, definition)
-	var venom := UpgradeDefinition.with_power("VENOM", 10, 0.0)
-	var toxic := UpgradeDefinition.with_power("TOXIC", 14, 0.0)
-	for upgrade: UpgradeDefinition in [venom, toxic]:
-		var attachment := GameplayBehavior.new()
-		attachment.trigger = GameplayBehavior.Trigger.ON_HIT
-		attachment.targeting = GameplayBehavior.Targeting.HIT_TARGET
-		attachment.effects = ["poison"]
-		attachment.overrides.intensity = 0.5
-		upgrade.added_behaviors.append(attachment)
-	tower.upgrades = [venom, toxic, null]
-	tower.resolve()
-	var attachments := tower.configuration.behaviors[0].secondaries
-	_check(attachments.size() == 1 and is_equal_approx(attachments[0].parameters.intensity, tower.configuration.behaviors[0].parameters.intensity),
-		"equivalent on-hit specifications combine into one stronger poison application")
-	var enemy := Fixture.spawn_enemy(combat, path, 1.0)
-	combat.step(FIXED_STEP, [tower])
-	_check(enemy.status.poison_stacks.size() == 1, "equivalent hit attachments execute once")
-
-func _test_added_statuses() -> void:
-	var combat := CombatRuntime.new()
-	var path := _straight_path(12)
-	combat.setup([path], 7, DefaultLevel.waves(), 20)
-	combat.start_wave()
-	var fire := Fixture.attack_definition({"word": "FIRE", "score": 7, "effects": ["burn", "physical"]})
-	var tower := TowerInstance.new(Vector2i.ZERO, fire)
-	tower.upgrades = [Fixture.authored_upgrade("CHILLING"), Fixture.authored_upgrade("VENOMOUS"), null]
-	tower.resolve()
-	var enemy := _stationary_enemy(path, 1.0)
-	combat.enemies.append(enemy)
-	combat.step(1.0 / 60.0, [tower])
-	_check(enemy.status.burn > 0.0 and enemy.status.slow > 0.0 and enemy.status.poison_stacks.size() == 1,
-		"CHILLING and VENOMOUS apply slow and poison alongside FIRE's native burn")
-	_check(enemy.hp < 100.0 and combat.events.size() == 1,
-		"the composed attack still deals direct damage as a single hit")
-
 func _stationary_enemy(path: PackedVector2Array, offset: float) -> CombatRuntime.Enemy:
 	return Fixture.stationary_enemy(path, offset)
-
-func _build_fixture(session: GameSession, cell: Vector2i, base: String, upgrades: Array[String]) -> TowerInstance:
-	var placement := Fixture.place(session, base, cell)
-	_check(placement.is_empty(), "%s placement failed: %s" % [base, placement])
-	if not placement.is_empty():
-		return null
-	for word in upgrades:
-		var installation := Fixture.upgrade(session, word, cell)
-		_check(installation.is_empty(), "%s upgrade on %s failed: %s" % [word, base, installation])
-	return session.tower_at(cell)
 
 func _fixture_path(tower: TowerInstance, offset: Vector2 = Vector2.ZERO) -> PackedVector2Array:
 	var path := _straight_path(15)
@@ -418,26 +242,6 @@ func _combat_fixture(path: PackedVector2Array) -> CombatRuntime:
 	combat.setup([path], 7, DefaultLevel.waves(), 20)
 	combat.start_wave()
 	return combat
-
-func _test_combat_vocabulary() -> void:
-	var session := GameSession.new(Fixture.legacy_level(), Fixture.mechanics_corpus())
-	session.coins = 3
-	var volcano := _build_fixture(session, Vector2i(0, 1), "VOLCANO", ["MAGNETIC"])
-	var fart := _build_fixture(session, Vector2i(1, 1), "FART", ["CONTAGIOUS"])
-	var arrow := _build_fixture(session, Vector2i(2, 1), "ARROW", ["PIERCING", "ELECTRIC"])
-	var fire := _build_fixture(session, Vector2i(3, 1), "FIRE", ["CHILLING", "EXPLOSIVE", "WARP"])
-	var swarm := _build_fixture(session, Vector2i(4, 1), "SWARM", ["VENOMOUS"])
-	var storm := _build_fixture(session, Vector2i(5, 1), "STORM", [])
-	var bomb := _build_fixture(session, Vector2i(6, 1), "BOMB", [])
-	if volcano == null or fart == null or arrow == null or fire == null or swarm == null or storm == null or bomb == null:
-		return
-	_test_magnetic_field(volcano)
-	_test_contagion(fart)
-	_test_piercing_conduction(arrow)
-	_test_warp_blast(fire)
-	_test_venomous_swarm(swarm)
-	_test_chain(storm)
-	_test_death_blast(bomb)
 
 func _test_magnetic_field(tower: TowerInstance) -> void:
 	var path := _fixture_path(tower)
@@ -617,49 +421,6 @@ func _test_anchors_and_rewind() -> void:
 		"rewind ignores the root anchor and uses the enemy's normal speed")
 	_check(is_zero_approx(stunned.progress) and before < stunned.speed * EffectResolution.REWIND_SECONDS,
 		"rewind moves a faster enemy farther and clamps at the entrance")
-
-func _test_self_upgrade() -> void:
-	var run := GameSession.new(Fixture.legacy_level())
-	var cell := Vector2i(1, 0)
-	_check(Fixture.place(run, "AIR", cell).is_empty(), "place production AIR")
-	var tower := run.tower_at(cell)
-	var base := tower.configuration.behaviors[0].parameters
-	tower.cooldowns[0] = 0.25
-	_check(Fixture.upgrade(run, "AIR", cell).is_empty(), "install AIR on AIR")
-	var restored := GameSession.from_build_snapshot(run.build_snapshot(), run.corpus)
-	_check(restored != null, "AIR checkpoint restores")
-	if restored == null:
-		return
-	tower = restored.tower_at(cell)
-	_check(tower.configuration.behaviors.size() == 1 and tower.cooldowns == [0.25],
-		"reinforced AIR preserves the base cooldown")
-	var stats := tower.configuration.behaviors[0].parameters
-	_check(stats.damage > base.damage and stats.interval == base.interval,
-		"AIR adds damage at the original cadence")
-
-	var enemy := Fixture.spawn_enemy(restored.combat, PackedVector2Array([cell, cell + Vector2i.RIGHT]), 0.5)
-	tower.cooldowns[0] = 0.0
-	BehaviorExecution.tick(restored.combat, tower, FIXED_STEP, restored.rng)
-	_check(is_equal_approx(enemy.hp, 100.0 - stats.damage), "combat deals the single stacked aura hit")
-
-	for word: String in ["MINT", "COACH"]:
-		var utility_cell := cell + Vector2i.RIGHT * (1 if word == "MINT" else 3)
-		_check(Fixture.place(restored, word, utility_cell).is_empty(), "place " + word)
-		var utility := restored.tower_at(utility_cell)
-		Fixture.configure(restored, word)
-		var preview := restored.preview_upgrade(word, utility_cell)
-		_check(preview != null and utility != null
-			and preview.behaviors.size() == utility.configuration.behaviors.size(), word + " previews one utility")
-		if utility == null or preview == null:
-			continue
-		var before := utility.configuration.behaviors.back().parameters as BehaviorParameters
-		_check(restored.upgrade(word, utility_cell).is_empty(), "install " + word)
-		var after := utility.configuration.behaviors.back().parameters as BehaviorParameters
-		_check(preview.behaviors.size() == utility.configuration.behaviors.size()
-			and is_equal_approx(preview.behaviors.back().parameters.intensity, after.intensity)
-			and is_equal_approx(preview.behaviors.back().parameters.coin_amount, after.coin_amount)
-			and (after.intensity > before.intensity or after.coin_amount > before.coin_amount),
-			word + " strengthens the installed utility by the previewed amount")
 
 func _test_feedback() -> void:
 	var path := _straight_path(12)

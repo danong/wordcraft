@@ -9,7 +9,7 @@ func _initialize() -> void:
 func run() -> void:
 	var app = preload("res://src/main.gd").new()
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var level = preload("res://src/default_level.gd").create(CampaignBalance.parse("tiers-v10"))
+	var level = preload("res://src/default_level.gd").create(CampaignBalance.new())
 	app.session = GameSession.new(
 		level,
 		Fixture.local_corpus(["FIRE", "WATER"]),

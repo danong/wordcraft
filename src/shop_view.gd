@@ -27,14 +27,13 @@ func setup(run: Session, body: Control, rack: RackView, sidebar: VBoxContainer, 
 	strip.visible = not session.buff.is_empty()
 	if strip.visible:
 		_update_strip()
-	if session.level.balance.elemental:
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER if UI.phone else BoxContainer.ALIGNMENT_END
-		sidebar.add_child(row)
-		wildcard = UI.button(row, "Wildcard −%d" % session.level.balance.wildcard, _buy_wildcard)
-		swap_tile = UI.button(row, "Swap −%d" % session.level.balance.swap, _swap)
-		perk = UI.button(row, "Buy perk", open)
-		refresh_items()
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER if UI.phone else BoxContainer.ALIGNMENT_END
+	sidebar.add_child(row)
+	wildcard = UI.button(row, "Wildcard −%d" % session.level.balance.wildcard, _buy_wildcard)
+	swap_tile = UI.button(row, "Swap −%d" % session.level.balance.swap, _swap)
+	perk = UI.button(row, "Buy perk", open)
+	refresh_items()
 
 func _buy_wildcard() -> void:
 	if session.buy_wildcard():
@@ -56,7 +55,7 @@ func _update_strip() -> void:
 		strip.remove_child(child)
 		child.queue_free()
 	for id: String in [session.buff] + session.perks:
-		var effect: String = session.buff_description(id) if id == session.buff else Session.Passives.perk_entry(id, session.level.balance)[0]
+		var effect: String = session.buff_description(id) if id == session.buff else Session.Passives.PERKS[id][0]
 		var miniature := Control.new()
 		miniature.custom_minimum_size.x = 18
 		if UI.phone:
@@ -93,33 +92,10 @@ func _panel(title: String) -> VBoxContainer:
 	return UI.menu_panel(center, title, 480 if UI.phone else 510)
 
 func _coins(amount: int) -> String:
-	if session.level.balance.elemental:
-		return "%d Ink" % amount
-	return "1 coin" if amount == 1 else "%d coins" % amount
-
-func _legacy_shop() -> VBoxContainer:
-	var panel := _panel("Shop   ·   " + _coins(session.coins))
-	var rules := session.level.balance
-	var row := HBoxContainer.new()
-	panel.add_child(row)
-	var wild := UI.button(row, "Wildcard  %d" % rules.wildcard, func() -> void:
-		if session.buy_wildcard():
-			close())
-	wild.disabled = session.coins < rules.wildcard or session.rack.length() >= session.rack_capacity
-	wild.tooltip_text = "Add ? to an empty rack slot. Type or choose any letter."
-	var swap := UI.button(row, "Swap  %d" % rules.swap, _swap)
-	swap.disabled = session.coins < rules.swap or session.rack.is_empty()
-	swap.tooltip_text = "Replace one tile and clear the draft."
-	panel.add_child(HSeparator.new())
-	if not session.buff.is_empty():
-		panel.add_child(UI.label("%s  ·  %s" % [session.buff, session.buff_description(session.buff)], 15, UI.WORD))
-	var cost := session.perk_cost()
-	panel.add_child(UI.label("Perks   ·   " + _coins(cost) if cost >= 0 else "Perks full", 16, UI.MUTED))
-	return panel
-
+	return "%d Ink" % amount
 func open() -> void:
 	var title := "Buy perk   ·   " + _coins(session.perk_cost())
-	var panel := _panel(title) if session.level.balance.elemental else _legacy_shop()
+	var panel := _panel(title)
 	var cost := session.perk_cost()
 	var choices := session.perk_offers()
 	var offers := GridContainer.new()
@@ -128,25 +104,21 @@ func open() -> void:
 	offers.add_theme_constant_override("separation", 12)
 	panel.add_child(offers)
 	for id: String in choices:
-		UI.printed_card(offers, id, Session.Passives.perk_entry(id, session.level.balance)[0],
+		UI.printed_card(offers, id, Session.Passives.PERKS[id][0],
 			_purchase_perk.bind(id), session.coins < cost)
 	if not session.perks.is_empty():
 		var owned := UI.label("Owned   " + " · ".join(session.perks), 14, UI.ACCENT)
 		panel.add_child(owned)
 		var details := PackedStringArray()
 		for id in session.perks:
-			details.append(id + "   " + Session.Passives.perk_entry(id, session.level.balance)[0])
+			details.append(id + "   " + Session.Passives.PERKS[id][0])
 		UI.stat_tooltip(owned, "\n".join(details))
 	_focus_panel(UI.button(panel, "Close", close))
 
 func _purchase_perk(id: String) -> void:
 	if session.buy_perk(id):
 		_update_strip()
-		if session.level.balance.elemental:
-			close()
-		else:
-			open()
-
+		close()
 func select_key(event: InputEventKey) -> void:
 	if _letters.is_empty() or not event.pressed or event.ctrl_pressed or event.meta_pressed or event.alt_pressed:
 		return
@@ -190,7 +162,7 @@ func _swap() -> void:
 	var grid := _tray(panel, 8)
 	for index in rack_view.tile_order():
 		_tile(UI.button(grid, session.rack[index], letters.bind(index, true)))
-	_finish_tray(panel, close if session.level.balance.elemental else open)
+	_finish_tray(panel, close)
 
 func letters(index: int, swap: bool) -> void:
 	var panel := _panel("Swap   ·   " + _coins(session.level.balance.swap) if swap else "Wildcard")

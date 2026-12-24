@@ -63,7 +63,7 @@ func _ready() -> void:
 	_draft = _tile_row()
 	composition.add_child(_draft)
 	composition.draw.connect(func() -> void:
-		if not UI.phone and _session and _session.can_build() and _session.level.balance.elemental:
+		if not UI.phone and _session and _session.can_build():
 			var y := composition.size.y - 1
 			composition.draw_line(Vector2(0,y), Vector2(composition.size.x,y), UI.LINE)
 			if candidate.is_empty():
@@ -196,8 +196,7 @@ func refresh() -> void:
 
 func _update_expansion(build: bool) -> void:
 	var cost := _session.expansion_cost()
-	_expand_button.text = ("Expand · %d Ink" if _session.level.balance.elemental
-		else "Expand · %d coins") % cost
+	_expand_button.text = "Expand · %d Ink" % cost
 	_expand_button.disabled = not _session.can_expand_rack()
 	_expand_button.tooltip_text = "+1 rack slot"
 	if _session.rack_at_capacity_limit():

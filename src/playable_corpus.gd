@@ -12,8 +12,6 @@ var corpus_ready := false
 var dictionary: Dictionary = {}
 var _rack_index: Dictionary[String, PackedStringArray] = {}
 var _rack_signatures: Array[String] = []
-var _rescue_words := PackedStringArray()
-var _specialists := PackedStringArray()
 var _seed_words := PackedStringArray()
 var _tiers := {}
 var _common := PackedStringArray()
@@ -64,8 +62,6 @@ func _init(local_definitions: Dictionary[String, TowerDefinition] = {}, catalog_
 			if not _tiers.has(word.length()):
 				_tiers[word.length()] = []
 			_tiers[word.length()].append(word)
-		if word.length() == 3:
-			_rescue_words.append(word)
 		if word.length() <= MAX_INDEX_LENGTH:
 			var letters := word.split("")
 			letters.sort()
@@ -75,24 +71,10 @@ func _init(local_definitions: Dictionary[String, TowerDefinition] = {}, catalog_
 			_rack_index[signature].append(word)
 	_rack_signatures.assign(_rack_index.keys())
 	_rack_signatures.sort()
-	_rescue_words.sort()
-	for word: String in catalog:
-		if word.length() <= 7 and _offers_specialist(catalog[word]):
-			_specialists.append(word)
-
 	catalog.make_read_only()
 	dictionary.make_read_only()
 	_rack_index.make_read_only()
 	_rack_signatures.make_read_only()
-
-func _offers_specialist(definition: TowerDefinition) -> bool:
-	if definition.behaviors.size() != 1:
-		return true
-	var behavior := definition.behaviors[0]
-	if behavior.effects != ["physical"] or behavior.delivery != "projectile" or behavior.piercing:
-		return true
-	return not definition.entry.standard and TowerConfiguration.has_projectile_specialization(
-		definition.entry.score, behavior)
 
 func _dictionary_error() -> String:
 	for word: String in dictionary:

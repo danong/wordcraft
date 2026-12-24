@@ -36,15 +36,9 @@ static func restore(corpus: PlayableCorpus, word: String, letters: String, id: S
 	if rules == null or kind not in MODES or word.is_empty() or corpus.seed_word(word) != word \
 			or letters.length() != word.length() or corpus.seed_word(letters) != letters:
 		return null
-	if kind == "campaign" and rules.spec == CampaignBalance.DEVELOPMENT:
-		if letters != word:
-			return null
-	elif kind != "developer" and rules.spec not in [CampaignBalance.DEFAULT,
-			CampaignBalance.RANDOM_RACKS, CampaignBalance.ELEMENTAL, CampaignBalance.TIERS]:
+	if (kind != "developer" and rules.spec != CampaignBalance.DEFAULT) or not Passives.BUFFS.has(id):
 		return null
-	if rules.wordplay and not Passives.BUFFS.has(id) or not rules.wordplay and id != "":
-		return null
-	if kind == "tutorial" and (word != Tutorial.SEED or not rules.random_racks):
+	if kind == "tutorial" and word != Tutorial.SEED:
 		return null
 	if kind in ["official", "practice", "tutorial"] and (letters != word or id != STANDARD):
 		return null
@@ -63,7 +57,7 @@ static func from_snapshot(corpus: PlayableCorpus, level: LevelDefinition, data: 
 	return restore(corpus, word, data.opening, id, rules, data.mode)
 
 static func authored(level: LevelDefinition, id: String) -> CampaignConfig:
-	if not level.seed_word.is_empty() or not level.balance.wordplay or not Passives.BUFFS.has(id):
+	if not level.seed_word.is_empty() or not Passives.BUFFS.has(id):
 		return null
 	return _make("", level.opening_letters, id, level.balance, "developer")
 

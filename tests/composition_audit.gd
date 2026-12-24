@@ -97,8 +97,6 @@ func _initialize() -> void:
 				JSON.stringify(own.behaviors.map(func(b: GameplayBehavior) -> Array: return b.signature())),
 				word + " shared input profiles are immutable")
 
-	_check_commands(corpus)
-	_check_combat(corpus)
 	var report := PackedStringArray([
 		"Composition audit: %d production entries, %d signatures, %d score samples, %d equivalent-word checks, %d configurations" %
 		[corpus.catalog.size(), groups.size(), sampled, synonyms, configurations],
@@ -178,90 +176,6 @@ func _visible(configuration: TowerConfiguration) -> Array:
 			MechanicPresentation.rows(resolved),
 			resolved.secondaries.map(MechanicPresentation.rows)])
 	return result
-
-func _check_commands(corpus: PlayableCorpus) -> void:
-	var run := GameSession.new(Fixture.legacy_level(), corpus)
-	_check(Fixture.place(run, "AIR", CELL).is_empty(), "place AIR via session")
-	_check(Fixture.place(run, "COACH", CELL + Vector2i.RIGHT).is_empty(), "place COACH support")
-	var tower := run.tower_at(CELL)
-	tower.cooldowns[0] = 0.25
-	for word in ["AIR", "LEE", "STONE", "VENOM", "SPARK"]:
-		var slot := 1 if word == "STONE" else (2 if word == "VENOM" else 0)
-		Fixture.configure(run, word)
-		var preview := run.preview_upgrade(word, CELL, slot)
-		_check(preview != null and run.upgrade(word, CELL, slot).is_empty(), word + \
-			" preview and install")
-		_check(_signature(preview, true) == _signature(tower.effective_configuration, true), word + \
-			" preview matches commit")
-		_check(tower.cooldowns[0] == 0.25, word + " retains base cooldown")
-		if word == "AIR" or word == "LEE":
-			_check(preview.behaviors.size() == 1, word + " reinforces one aura via the command path")
-	tower.cooldowns[1] = 0.75
-	var reference := _signature(tower.effective_configuration, true)
-	tower.upgrades.reverse()
-	tower.resolve()
-	_check(_signature(tower.effective_configuration, true) == reference and tower.cooldowns[1] == 0.75,
-		"slot rearrangement retains independent source and cooldown")
-	var base := tower.configuration_for({"damage": 0.12}, tower.upgrades)
-	_check(is_equal_approx(base.behaviors[0].parameters.damage, \
-		tower.configuration.behaviors[0].parameters.damage * 1.12),
-		"legacy board damage enchantment applies once to the attack")
-	var supported := base.with_support(tower.support_bonuses)
-	_check(is_equal_approx(supported.behaviors[0].parameters.damage,
-		base.behaviors[0].parameters.damage * (1.0 + tower.support_bonuses.damage_boost)), \
-			"incoming support applies once")
-	var before := _signature(tower.effective_configuration, true)
-	var saved := GameSession.from_build_snapshot(run.build_snapshot(), corpus)
-	_check(saved != null and _signature(saved.tower_at(CELL).effective_configuration, true) == before
-		and saved.tower_at(CELL).cooldowns == tower.cooldowns, \
-			"checkpoint preserves identities and cooldowns")
-	tower.resolve()
-	_check(_signature(tower.effective_configuration, true) == before, \
-		"repeated resolution does not compound")
-
-func _check_combat(corpus: PlayableCorpus) -> void:
-	var run := GameSession.new(Fixture.legacy_level(), corpus)
-	var path := PackedVector2Array([CELL, CELL + Vector2i.RIGHT])
-	_check(Fixture.place(run, "AIR", CELL).is_empty(), "place aura")
-	var aura := run.tower_at(CELL)
-	var original := aura.configuration.behaviors[0].parameters
-	_check(Fixture.upgrade(run, "AIR", CELL).is_empty(), "reinforce aura")
-	var upgraded := aura.configuration.behaviors[0].parameters
-	var target := Fixture.spawn_enemy(run.combat, path, 0.3)
-	BehaviorExecution.tick(run.combat, aura, STEP, run.rng)
-	_check(run.combat.events.size() == 1 and upgraded.interval == original.interval
-		and upgraded.damage > original.damage and is_equal_approx(target.hp, 100.0 - upgraded.damage),
-		"reinforced aura launches one stronger hit at the original cadence")
-	run = GameSession.new(Fixture.legacy_level(), corpus)
-	_check(Fixture.place(run, "ICE", CELL).is_empty(), "place control tower")
-	var tower := run.tower_at(CELL)
-	_check(Fixture.upgrade(run, "SPARK", CELL).is_empty(), "attach lightning to control")
-	_check(Fixture.upgrade(run, "BOLT", CELL).is_empty(), "reinforce lightning with a different word")
-	var attack := tower.effective_configuration.behaviors[0]
-	var enemy := Fixture.spawn_enemy(run.combat, path, 0.3)
-	BehaviorExecution.tick(run.combat, tower, STEP, run.rng)
-	_check(attack.control_impact and enemy.hp < 100.0 - attack.parameters_for("lightning").damage
-		and enemy.status.chill > 0.0, "control impact survives lightning attachment")
-	_check(attack.parameters_for("lightning").damage > attack.parameters.damage *
-		corpus.upgrade_for("SPARK").effect_factors.lightning.damage, "lightning attachments reinforce")
-	run = GameSession.new(Fixture.legacy_level(), corpus)
-	_check(Fixture.place(run, "POISON", CELL).is_empty(), "place production poison")
-	tower = run.tower_at(CELL)
-	for word in ["VENOM", "TOXIC", "FIRE"]:
-		_check(Fixture.upgrade(run, word, CELL).is_empty(), "install " + word)
-	attack = tower.effective_configuration.behaviors[0]
-	enemy = Fixture.spawn_enemy(run.combat, path, 0.3, 1000.0)
-	# Isolate the projectile; FIRE also contributes a separate pulse.
-	_check(tower.configuration.behaviors.size() == 2, "the pulse is an independent attack")
-	tower.cooldowns[1] = 1.0
-	for index in EnemyStatus.POISON_LIMIT + 2:
-		tower.cooldowns[0] = 0.0
-		BehaviorExecution.tick(run.combat, tower, STEP, run.rng)
-		_check(enemy.status.poison_stacks.size() == mini(index + 1, EnemyStatus.POISON_LIMIT),
-			"one reinforced poison stack per launch within the runtime cap")
-	_check(is_equal_approx(enemy.status.poison_stacks[0].timing.y, \
-		attack.parameters_for("poison").intensity)
-		and enemy.status.burn_damage > 0.0, "combat consumes reinforced poison and burn parameters")
 
 func _check(ok: bool, message: String) -> void:
 	if not ok:

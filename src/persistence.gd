@@ -4,7 +4,7 @@ extends RefCounted
 const Records := preload("res://src/local_records.gd")
 const Values := preload("res://src/snapshot_values.gd")
 const SETTINGS_VERSION := 1
-const CAMPAIGN_VERSION := 4
+const CAMPAIGN_VERSION := 5
 const PROFILE_VERSION := 2
 const COMPLETION_VERSION := 1
 const COMPLETION_PREFIX := "completion-"

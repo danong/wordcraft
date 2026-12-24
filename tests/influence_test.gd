@@ -36,43 +36,39 @@ func _ranges() -> void:
 func _placement() -> void:
 	var words := ["FIRE", "ICE", "RAIN", "EARTH", "WIND", "NUT", "DOG", "ANT"]
 	var corpus := Fixture.local_corpus(words)
-	for version in [CampaignBalance.RANDOM_RACKS, CampaignBalance.INFLUENCE]:
-		var run := GameSession.new(Map.create(CampaignBalance.parse(version)), corpus, false)
-		run.coins = 20
-		for i in 3:
-			assert(Fixture.place(run, words[i], Vector2i(6 + i, 1)).is_empty())
-		var joint := run.towers[1]
-		assert(joint.support_bonuses.is_empty())
-		run.rack = "EARTH"
-		var cell := Vector2i(9, 1)
-		var preview := run.preview_placement("EARTH", cell)
-		assert(joint.support_bonuses.is_empty())
-		assert(run.place("EARTH", cell).is_empty())
-		assert(preview.support == run.towers[3].support_bonuses)
-		if version == CampaignBalance.RANDOM_RACKS:
-			assert(joint.configuration.influence == null and preview.support.is_empty())
-			continue
-		assert(is_equal_approx(preview.support.earth, 0.09))
-		assert(not preview.support.has("fire"))
-		assert(is_equal_approx(joint.support_bonuses.fire, 0.15))
-		assert(is_equal_approx(joint.support_bonuses.ice, 0.15))
-		assert(is_equal_approx(joint.support_bonuses.water, 0.15))
-		assert(joint.configuration.influence.radius == 2.5)
-		var base := joint.configuration.behaviors[0].parameters
-		var stats := joint.effective_configuration.behaviors[0].parameters
-		assert(is_equal_approx(stats.reach, base.reach * 1.09))
-		assert(is_equal_approx(stats.damage, base.damage * 1.15))
-		assert(Fixture.place(run, "WIND", Vector2i(7, 0)).is_empty())
-		assert(Fixture.place(run, "NUT", Vector2i(7, 2)).is_empty())
-		assert(Fixture.place(run, "DOG", Vector2i(7, 3)).is_empty())
-		assert(joint.configuration.influence.affinity == 9)
-		assert(joint.configuration.influence.element == "ice")
-		assert(is_equal_approx(joint.support_bonuses.wind, 0.25))
-		var restored := GameSession.from_build_snapshot(run.build_snapshot(), corpus)
-		assert(restored and restored.towers[1].support_bonuses == joint.support_bonuses)
-		assert(Fixture.place(run, "ANT", Vector2i(7, 4)).is_empty())
-		assert(joint.configuration.influence.affinity == 6)
-		assert(not joint.support_bonuses.has("wind"))
+	var run := GameSession.new(Map.create(), corpus, false)
+	run.coins = 20
+	for i in 3:
+		assert(Fixture.place(run, words[i], Vector2i(6 + i, 1)).is_empty())
+	var joint := run.towers[1]
+	assert(joint.support_bonuses.is_empty())
+	run.rack = "EARTH"
+	var cell := Vector2i(9, 1)
+	var preview := run.preview_placement("EARTH", cell)
+	assert(joint.support_bonuses.is_empty())
+	assert(run.place("EARTH", cell).is_empty())
+	assert(preview.support == run.towers[3].support_bonuses)
+	assert(is_equal_approx(preview.support.earth, 0.09))
+	assert(not preview.support.has("fire"))
+	assert(is_equal_approx(joint.support_bonuses.fire, 0.15))
+	assert(is_equal_approx(joint.support_bonuses.ice, 0.15))
+	assert(is_equal_approx(joint.support_bonuses.water, 0.15))
+	assert(joint.configuration.influence.radius == 2.5)
+	var base := joint.configuration.behaviors[0].parameters
+	var stats := joint.effective_configuration.behaviors[0].parameters
+	assert(is_equal_approx(stats.reach, base.reach * 1.09))
+	assert(is_equal_approx(stats.damage, base.damage * 1.15))
+	assert(Fixture.place(run, "WIND", Vector2i(7, 0)).is_empty())
+	assert(Fixture.place(run, "NUT", Vector2i(7, 2)).is_empty())
+	assert(Fixture.place(run, "DOG", Vector2i(7, 3)).is_empty())
+	assert(joint.configuration.influence.affinity == 9)
+	assert(joint.configuration.influence.element == "ice")
+	assert(is_equal_approx(joint.support_bonuses.wind, 0.25))
+	var restored := GameSession.from_build_snapshot(run.build_snapshot(), corpus)
+	assert(restored and restored.towers[1].support_bonuses == joint.support_bonuses)
+	assert(Fixture.place(run, "ANT", Vector2i(7, 4)).is_empty())
+	assert(joint.configuration.influence.affinity == 6)
+	assert(not joint.support_bonuses.has("wind"))
 
 func _combat() -> void:
 	var run := GameSession.new(Map.create(), Fixture.local_corpus(["FIRE"]), false)

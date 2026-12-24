@@ -1,6 +1,6 @@
 # Current handoff
 
-Production uses **tiers-v12** and Daily ruleset 13. New towers cost letters only. Hints cost 0, 2, 4, … Ink per campaign. 0.2.0-alpha retires earlier campaigns. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
+Production uses **tiers-v12** and Daily ruleset 13. New towers cost letters only. Hints cost 0, 2, 4, … Ink per campaign. 0.3.0-alpha uses current-format checkpoints and the production balance only. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
 Speed cycles through ×1, ×2 and ×4. Speed is the only saved preference.
@@ -17,7 +17,7 @@ Check how often players reach affinity 4 and 9, whether they can distinguish att
 
 ## First-time tutorial
 
-Settings → Reset profile clears the profile and current run, then returns to the welcome offer. It preserves speed and motion preferences.
+Settings → Reset profile clears the profile and current run, then returns to the welcome offer. It preserves the saved speed preference.
 A fresh profile offers the three-wave HEY tutorial after the logo. Replay from Settings on the main menu. Next Challenge opens ordinary setup. The title reads the SemVer prerelease from application/config/version in project.godot (initially 0.1.0-alpha). Tutorial cues use a light map tint, score and initial highlights, and small marks beside controls. The guided portion ends in the second build phase, and wins count toward mastery. Check lifecycle and progression with `make test-game TEST=scene_test`. Capture the desktop and phone setup and opening build with `make browser-local SCENARIO=tutorial VIEWPORT=390x844 SCREENSHOT=build/tutorial-phone/result.png` after Web export. Use `1120x810` for desktop.
 
 ## Map controls
@@ -36,11 +36,11 @@ Run `godot --path . --script tests/capture_ink.gd` after import with a graphical
 
 The elemental board uses vector ink creatures, pigment marks and twelve reaction illustrations. First reactions persist across runs and appear in Collection → Reactions and the completion list. Start previews the entire unspent rack, including an uncommitted draft. Sell stays above the draft and shows Sold after use. Closing the phone inspector returns to composition.
 
-Run `make test-game TEST=elemental_test` for reaction records, old profile restoration, sell and recycling, and the expanded phone rack through orientation changes. Check real touch input with `make browser-local SCENARIO=touch VIEWPORT=390x844` or `VIEWPORT=844x390` after Web export. One-handed reach and reaction recognition still need player feedback.
+Run `make test-game TEST=elemental_test` for reaction records, profile restoration, sell and recycling, and the expanded phone rack through orientation changes. Check real touch input with `make browser-local SCENARIO=touch VIEWPORT=390x844` or `VIEWPORT=844x390` after Web export. One-handed reach and reaction recognition still need player feedback.
 
 ## Fresh racks
 
-Wave refills and rerolls require five usable tiles across the top 1,000 ranked words. Fixed openings and expansions draw freely. All 70,000 sampled racks passed (seeds 0–9,999 for each capacity 10–16). At ten tiles, 82.69% passed on the first draw and racks averaged 4.23 vowels. On the 64-seed tier panel the development policy won 33 runs under v10 and 34 under v9. Nine outcomes changed. Reproduce with `TIERS=1 godot --headless --path . --script tests/balance.gd -- development/tiers-v9 development/tiers-v10`.
+Wave refills and rerolls require five usable tiles across the top 1,000 ranked words. Fixed openings and expansions draw freely. All 70,000 sampled racks passed (seeds 0–9,999 for each capacity 10–16). At ten tiles, 82.69% passed on the first draw and racks averaged 4.23 vowels.
 
 ## Elemental gameplay
 

@@ -389,6 +389,5 @@ static func _elemental(definition: TowerDefinition, bonuses: Dictionary,
 	attack.overrides.damage = (2.3 + 0.84 * budget) * float(TUNING[attack.delivery][0])
 	local.behaviors = [attack]
 	var configuration := resolve(local, {}, [], terrain, passives)
-	if rules.influence:
-		configuration.influence = ElementalInfluence.new(result.element, result.affinity)
+	configuration.influence = ElementalInfluence.new(result.element, result.affinity)
 	return configuration

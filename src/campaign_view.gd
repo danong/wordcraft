@@ -42,11 +42,9 @@ var publish_button: Button
 var reroll_button: Button
 var pause_button: Button
 var coin_label: Label
-var shop_button: Button
 var shop := preload("res://src/shop_view.gd").new()
 var page: VBoxContainer
 var hint_button: Button
-var recap: Label
 var note: Label
 var speed := 1
 var core_flash := 0.0
@@ -55,8 +53,6 @@ var hovered := Vector2i(-1, -1)
 var preview_ink := UI.ACCENT
 var preview_range := 0.0
 var preview_letter := ""
-var preview_upgrade := false
-var upgrade_slot := -1
 var preview_words: Array[Dictionary] = []
 
 const TRAY_GAP := 24
@@ -186,9 +182,6 @@ func _ready() -> void:
 			var x := 0.0 if UI.phone else (phase_label.size.x - width) / 2
 			phase_label.draw_style_box(phase_mark, Rect2(x - 3, 0, 48 if UI.phone else 65, phase_label.size.y)))
 	coin_label = UI.label("", 15, UI.WORD)
-	if not session.level.balance.elemental and session.combat.pool_limit >= 0:
-		UI.stat_tooltip(coin_label, "Tower income per wave: %d per tower, %d total. Clear reward: %d." % [
-			session.combat.producer_limit, session.combat.pool_limit, session.level.balance.reward])
 	header.add_child(coin_label)
 	header.add_child(VSeparator.new())
 	speed_button = UI.button(header, "Speed ×1", _toggle_speed)
@@ -199,7 +192,7 @@ func _ready() -> void:
 	if UI.phone:
 		wave_button.text = "Start"
 		wave_button.draw.connect(func() -> void:
-			if session.level.balance.elemental and not wave_button.disabled and session.rack.length():
+			if not wave_button.disabled and session.rack.length():
 				Ink.drop(wave_button,Vector2(wave_button.size.x-5,wave_button.size.y/2),3,Vector2.DOWN,UI.WORD))
 	wave_button.add_theme_font_override("font", UI.DISPLAY)
 	pause_button = UI.button(header, "Pause", _request_pause)
@@ -279,12 +272,7 @@ func _ready() -> void:
 	if not UI.phone:
 		_stamp_area.size = Vector2(122, 40)
 		body.add_child(_stamp_area)
-	if UI.phone:
-		inspector.slot_chosen.connect(_choose_slot)
-	else:
-		inspector.slot_chosen.connect(_upgrade_slot)
-		inspector.slot_previewed.connect(_preview_slot)
-		inspector.slot_exited.connect(_exit_slot)
+	if not UI.phone:
 		tray.add_child(VSeparator.new())
 	var sidebar := VBoxContainer.new()
 	if UI.phone:
@@ -295,31 +283,19 @@ func _ready() -> void:
 	note = UI.label("", 14, UI.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.y = 38
-	if session.level.balance.elemental:
-		var message_area := Control.new()
-		message_area.custom_minimum_size.y = 42
-		sidebar.add_child(message_area)
-		message_area.add_child(note)
-		note.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		note.max_lines_visible = 2
-		note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	else:
-		sidebar.add_child(note)
-	recap = Label.new()
-	sidebar.add_child(recap)
-	recap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	recap.add_theme_color_override("font_color", UI.MUTED)
-	recap.clip_text = true
-	recap.custom_minimum_size.y = 38
-	recap.visible = false
-	recap.add_theme_font_size_override("font_size", 13)
+	var message_area := Control.new()
+	message_area.custom_minimum_size.y = 42
+	sidebar.add_child(message_area)
+	message_area.add_child(note)
+	note.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	note.max_lines_visible = 2
+	note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(shop)
 	shop.setup(session, page, rack_view, sidebar, _refresh)
-	if session.level.balance.elemental:
-		shop.strip.reparent(note.get_parent(), false)
-		shop.strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		note.hide()
+	shop.strip.reparent(note.get_parent(), false)
+	shop.strip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	note.hide()
 	var actions := HBoxContainer.new()
 	sidebar.add_child(actions)
 	actions.alignment = BoxContainer.ALIGNMENT_END
@@ -328,14 +304,11 @@ func _ready() -> void:
 		actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	hint_button = UI.button(actions, "Hint", _hint)
 	reroll_button = UI.button(actions, "Reroll", _reroll)
-	shop_button = UI.button(actions, "Shop", shop.open)
-	shop_button.visible = session.level.balance.wordplay and not session.level.balance.elemental
-	if session.level.balance.elemental:
-		rack_view.sell_slot.show()
-		publish_button = UI.button(rack_view.sell_slot, "Sell", _publish)
-		publish_button.custom_minimum_size = Vector2(290,72) if UI.phone else Vector2(210,34)
-		publish_button.add_theme_color_override("font_color",UI.ACCENT)
-		publish_button.draw.connect(_draw_sell)
+	rack_view.sell_slot.show()
+	publish_button = UI.button(rack_view.sell_slot, "Sell", _publish)
+	publish_button.custom_minimum_size = Vector2(290,72) if UI.phone else Vector2(210,34)
+	publish_button.add_theme_color_override("font_color",UI.ACCENT)
+	publish_button.draw.connect(_draw_sell)
 	var fit_card := func() -> void:
 		if body.size.y < 40:
 			return
@@ -386,7 +359,7 @@ func _ready() -> void:
 	_refresh()
 	if not session.corpus_ready:
 		note.text = "The playable corpus failed to load."
-		_show_recap(null)
+		_show_message()
 		push_error("Playable corpus is missing or invalid.")
 	else:
 		print("WORDCRAFT_READY ", session.level.seed_word)
@@ -406,40 +379,9 @@ func _request_pause() -> void:
 	if accepting_input:
 		pause_requested.emit()
 
-func _show_recap(tower: TowerInstance) -> void:
-	if session.level.balance.elemental:
-		note.visible = not note.text.is_empty()
-		shop.strip.visible = not note.visible and not session.buff.is_empty()
-		return
-	var report := combat.report
-	recap.visible = session.can_build() and report != null and report.weakest >= 0 and note.text.is_empty() and rack_view.candidate.is_empty()
-	note.visible = not recap.visible
-	if not recap.visible:
-		return
-	var route := report.weakest
-	var leaks := 0
-	for count in report.leaks:
-		leaks += count
-	var line := "−%d HP" % leaks if leaks else "Clean"
-	line += "  ·  Route %02d" % (route + 1)
-	if report.leader != null:
-		line += "  ·  %s %.0f dmg" % [report.leader.definition.entry.word.left(9), report.towers[report.leader].damage]
-	recap.text = line
-	if tower != null:
-		var stats := report.towers.get(tower) as Combat.Contribution
-		if stats == null:
-			recap.text = "New"
-			return
-		var values := PackedStringArray()
-		if stats.damage > 0:
-			values.append("%.0f dmg" % stats.damage if stats.damage >= 1 else "<1 dmg")
-		if stats.hits:
-			values.append("%d hit" % stats.hits + ("" if stats.hits == 1 else "s"))
-		if stats.kills:
-			values.append("%d kill" % stats.kills + ("" if stats.kills == 1 else "s"))
-		if stats.coins:
-			values.append("+%d coin" % stats.coins + ("" if stats.coins == 1 else "s"))
-		recap.text = "  ·  ".join(values) if not values.is_empty() else "—"
+func _show_message() -> void:
+	note.visible = not note.text.is_empty()
+	shop.strip.visible = not note.visible and not session.buff.is_empty()
 
 func clear_escape_context() -> bool:
 	if shop.popup != null:
@@ -448,7 +390,6 @@ func clear_escape_context() -> bool:
 	if rack_view.candidate.is_empty() and selected == null:
 		return false
 	selected = null
-	upgrade_slot = -1
 	rack_view.clear_draft()
 	_refresh()
 	return true
@@ -461,7 +402,7 @@ func _draw_sell() -> void:
 	button.draw_texture_rect(BOTTLE, Rect2(p - Vector2(13,13), Vector2(26,26)), false, tint)
 
 func _transfer(points: PackedVector2Array, value := 0) -> void:
-	if points.is_empty() or not session.level.balance.elemental:
+	if points.is_empty():
 		return
 	var transfer := preload("res://src/presentation/ink_transfer.gd").new()
 	add_child(transfer)
@@ -470,7 +411,7 @@ func _transfer(points: PackedVector2Array, value := 0) -> void:
 func _start_wave() -> void:
 	if not accepting_input:
 		return
-	var points := rack_view.ink_sources() if session.level.balance.elemental else PackedVector2Array()
+	var points := rack_view.ink_sources()
 	if not session.start_wave():
 		return
 	_transfer(points)
@@ -509,7 +450,6 @@ func _physics_process(delta: float) -> void:
 			note.text = ""
 			if combat.outcome.is_empty():
 				selected = null
-				upgrade_slot = -1
 				print("WORDCRAFT_CLEARED ", combat.wave, " RACK ", session.rack.length())
 			_refresh()
 			break
@@ -525,7 +465,7 @@ func _hint() -> void:
 	_refresh()
 	note.text = "Try " + ", ".join(options) + "." if not options.is_empty() else "Reroll letters or start the next wave."
 
-	_show_recap(null)
+	_show_message()
 
 func _reroll() -> void:
 	if not accepting_input:
@@ -544,13 +484,12 @@ func _expand_rack() -> void:
 
 func _composition_changed() -> void:
 	_draft_hidden = false
-	upgrade_slot = -1
 	note.text = ""
 	_refresh()
 
 func _unavailable_letter(letter: String) -> void:
 	note.text = "No %s tile available." % letter
-	_show_recap(null)
+	_show_message()
 
 func _update_phase() -> void:
 	var phase := "Defend" if combat.active else "Build"
@@ -558,7 +497,7 @@ func _update_phase() -> void:
 		phase = "Victory" if combat.outcome == "won" else "Defeat"
 	var ink := UI.BURN.darkened(0.22) if combat.active else UI.MUTED
 	phase_label.add_theme_color_override("font_color", UI.DANGER if core_flash > 0.0 else ink)
-	coin_label.text = ("Ink %d" if session.level.balance.elemental else "Coins %d") % session.coins
+	coin_label.text = "Ink %d" % session.coins
 	if UI.phone:
 		phase_label.text = "Wave %d/%d   Core %d" % [combat.wave, session.level.wave_count, combat.core]
 	else:
@@ -617,12 +556,10 @@ func _refresh() -> void:
 	_update_phase()
 	rack_view.modulate.a = 0.58 if combat.active else 1.0
 	wave_button.disabled = not session.can_build()
-	if session.level.balance.elemental:
-		wave_button.text = "Start" if UI.phone else "Start wave"
-		if session.can_build() and session.rack.length():
-			wave_button.text += (" +%d" if UI.phone else " · +%d Ink") % session.rack.length()
+	wave_button.text = "Start" if UI.phone else "Start wave"
+	if session.can_build() and session.rack.length():
+		wave_button.text += (" +%d" if UI.phone else " · +%d Ink") % session.rack.length()
 	shop.refresh_items()
-	shop_button.disabled = not session.can_build()
 	hint_button.disabled = not session.can_hint()
 	hint_button.text = "Hint %d" % session.hint_cost if session.hint_cost else "Hint free"
 	var cost := session.reroll_cost()
@@ -636,7 +573,6 @@ func _update_hover() -> void:
 	preview_ink = UI.ACCENT
 	preview_range = 0.0
 	preview_letter = ""
-	preview_upgrade = false
 	preview_words = []
 	var candidate := rack_view.candidate
 	if publish_button != null:
@@ -670,21 +606,17 @@ func _update_hover() -> void:
 			prospective = session.preview_base(definition)
 
 	board.preview_influence = prospective.influence if placement and prospective else null
-	var upgrade_word := candidate if showing != null and session.can_build() else ""
-	var slot_actions := showing != null and showing == selected
-	var upgrade_error := session.upgrade_error(upgrade_word, showing.cell, 0) if not upgrade_word.is_empty() else ""
 	var show_draft := placement != null if UI.phone else not candidate.is_empty() and not _draft_hidden
 	_show_card(definition != null and (selected != null or show_draft))
 	if UI.phone:
 		_confirm.visible = placement != null
 		_stamp_area.visible = not _confirm.visible
 		_confirm.text = "Place " + candidate
-	inspector.mastered = session.level.balance.elemental and knowledge.mastered(candidate)
-	inspector.refresh(definition, showing, session.board_words, upgrade_word, slot_actions, upgrade_error,
+	inspector.mastered = knowledge.mastered(candidate)
+	inspector.refresh(definition, showing, session.board_words,
 		prospective, session.level.terrain_at(hovered) if placement != null else LevelDefinition.Terrain.ORDINARY,
 		knowledge.knows(candidate, WordKnowledge.Role.TOWER))
-	_show_upgrade(showing, upgrade_slot if slot_actions else -1)
-	_show_recap(showing)
+	_show_message()
 	var captions := PackedStringArray()
 	for word: Dictionary in preview_words:
 		captions.append(knowledge.board_word_caption(word))
@@ -693,78 +625,6 @@ func _update_hover() -> void:
 		if preview_range == 0.0:
 			preview_range = _tower_reach(tower.effective_configuration)
 	_update_board()
-
-func _show_upgrade(tower: TowerInstance, slot: int) -> void:
-	if session.level.balance.elemental:
-		return
-	var word := rack_view.candidate
-	if tower == null or word.is_empty() or not session.can_build():
-		return
-	if slot == -1:
-		slot = tower.upgrades.find(null)
-		if slot == -1:
-			slot = 0
-	var error := session.upgrade_error(word, tower.cell, slot)
-	var title := "%s · %d pts" % [word, Session.score(word)]
-	var configuration: TowerConfiguration
-	if error.is_empty():
-		var destination := "Install in slot %d" % (slot + 1)
-		if tower.upgrades[slot] != null:
-			destination = "Replace %s in slot %d" % [tower.upgrades[slot].word, slot + 1]
-		title += "\n" + destination
-		if knowledge.knows(word, WordKnowledge.Role.UPGRADE):
-			configuration = session.preview_upgrade(word, tower.cell, slot)
-		else:
-			title += "\nUndiscovered upgrade"
-	else:
-		title += "\n" + error
-	inspector.set_upgrade_preview(title, configuration)
-	if tower.cell == hovered:
-		preview_upgrade = error.is_empty()
-		var visible_configuration := configuration if configuration != null else tower.effective_configuration
-		preview_range = _tower_reach(visible_configuration)
-
-func _preview_slot(slot: int) -> void:
-	if selected == null:
-		return
-	upgrade_slot = slot
-	if not rack_view.candidate.is_empty():
-		_show_upgrade(selected, slot)
-	elif selected.upgrades[slot] != null:
-		var upgrades := selected.upgrades.duplicate()
-		upgrades[slot] = null
-		var without := selected.configuration_for(selected.bonuses, upgrades).with_support(selected.support_bonuses)
-		inspector.highlight_upgrade(without)
-	_update_board()
-
-func _exit_slot(slot: int) -> void:
-	if upgrade_slot != slot:
-		return
-	upgrade_slot = -1
-	if rack_view.candidate.is_empty():
-		inspector.set_upgrade_preview("", null)
-	else:
-		_show_upgrade(selected, -1)
-	_update_board()
-
-func _upgrade_slot(slot: int) -> void:
-	if not accepting_input:
-		return
-	if selected == null or rack_view.candidate.is_empty():
-		return
-	var word := rack_view.candidate
-	var replacement := selected.upgrades[slot] != null
-	var new_entry := not knowledge.knows(word, WordKnowledge.Role.UPGRADE)
-	note.text = session.upgrade(word, selected.cell, slot)
-	if note.text.is_empty():
-		board.impress(selected.cell)
-		if new_entry:
-			_discovered(word)
-		rack_view.clear_draft()
-		upgrade_slot = -1
-		note.text = ""
-		print("WORDCRAFT_UPGRADED ", word, " SLOT ", slot + 1, " ", "REPLACED" if replacement else "ADDED")
-	_refresh()
 
 func _tower_reach(configuration: TowerConfiguration) -> float:
 	var reach := 0.0
@@ -780,7 +640,7 @@ func _tower_reach(configuration: TowerConfiguration) -> float:
 
 func _update_board() -> void:
 	board.update_view(session, hovered, selected, preview_letter, preview_range, preview_words,
-			preview_upgrade, core_flash, preview_ink)
+			core_flash, preview_ink)
 
 func _over_card() -> bool:
 	return _card.visible and _card.get_global_rect().grow(10).has_point(get_global_mouse_position())
@@ -834,7 +694,6 @@ func _input(event: InputEvent) -> void:
 		var next_cell := Vector2i(-1, -1) if _over_card() else board.cell_at(board.get_local_mouse_position())
 		if next_cell != hovered:
 			hovered = next_cell
-			upgrade_slot = -1
 			_update_hover()
 
 func _notification(what: int) -> void:
@@ -845,7 +704,6 @@ func _dismiss() -> void:
 	_draft_hidden = not rack_view.candidate.is_empty()
 	hovered = Vector2i(-1, -1)
 	selected = null
-	upgrade_slot = -1
 	_refresh()
 
 func _navigate(anchor: Vector2, factor: float, shift := Vector2.ZERO) -> void:
@@ -867,7 +725,6 @@ func _cancel_gesture() -> void:
 func _target(point: Vector2, dragging := false) -> void:
 	hovered = board.cell_at(point)
 	selected = null if dragging else session.tower_at(hovered)
-	upgrade_slot = -1
 	_refresh()
 
 func _touch_board(event: InputEvent) -> void:
@@ -928,21 +785,10 @@ func _drag(index: int, point: Vector2) -> void:
 	else:
 		_navigate(Vector2.ZERO, 1.0, point - previous)
 
-func _choose_slot(slot: int) -> void:
-	_preview_slot(slot)
-	if not rack_view.candidate.is_empty():
-		_confirm.visible = true
-		_stamp_area.hide()
-		_confirm.text = ("Replace " if selected.upgrades[slot] else "Install ") + rack_view.candidate
-
 func _commit() -> void:
-	if selected != null and upgrade_slot >= 0:
-		_upgrade_slot(upgrade_slot)
-	elif selected == null:
+	if selected == null:
 		_board_click(hovered)
-		if session.level.balance.elemental:
-			return
-	if rack_view.candidate.is_empty():
+	elif rack_view.candidate.is_empty():
 		_dismiss()
 
 func _board_click(cell: Vector2i) -> void:
@@ -954,21 +800,9 @@ func _board_click(cell: Vector2i) -> void:
 	if tower != null:
 		_draft_hidden = false
 		selected = tower
-		upgrade_slot = -1
 		note.text = ""
-		var word := rack_view.candidate
-		var slot := tower.upgrades.find(null)
-		if (not session.level.balance.elemental and not word.is_empty()
-				and session.can_build() and slot >= 0):
-			var error := session.upgrade_error(word, cell, slot)
-			if error.is_empty():
-				_upgrade_slot(slot)
-				return
-			if session.word_error(word).is_empty():
-				note.text = error
 	elif not rack_view.candidate.is_empty() and session.can_build() and session.buildable(cell):
 		selected = null
-		upgrade_slot = -1
 		var word := rack_view.candidate
 		var new_entry := not knowledge.knows(word, WordKnowledge.Role.TOWER)
 		board.remember_elements()
@@ -984,7 +818,6 @@ func _board_click(cell: Vector2i) -> void:
 			note.text = ""
 	else:
 		selected = null
-		upgrade_slot = -1
 		note.text = ""
 	if _card_open and selected != null and not UI.phone:
 		_choose_card_side(selected.cell)

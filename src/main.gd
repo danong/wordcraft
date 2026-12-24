@@ -96,7 +96,7 @@ func _ready() -> void:
 			_developer = true
 			persistence = null
 			var word := corpus.seed_word(argument.trim_prefix("--seed-word="))
-			var setup := CampaignConfig.create(corpus, word, word, CampaignConfig.STANDARD if _balance.wordplay else "", _balance, "developer")
+			var setup := CampaignConfig.create(corpus, word, word, CampaignConfig.STANDARD, _balance, "developer")
 			if setup == null:
 				push_error("Invalid seed word")
 				get_tree().quit(1)
@@ -569,8 +569,7 @@ func _show_dictionary() -> void:
 	_transition(Screen.DICTIONARY)
 	dictionary_screen = DictionaryScreen.new()
 	_mount(dictionary_screen)
-	if _balance.elemental:
-		dictionary_screen.elemental = Session.ElementRules.new()
+	dictionary_screen.elemental = Session.ElementRules.new()
 	dictionary_screen.populate(profile, corpus, _show_menu)
 	print("WORDCRAFT_DICTIONARY ", profile.discoveries.size())
 

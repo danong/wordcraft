@@ -72,16 +72,12 @@ func setup(corpus: PlayableCorpus, profile: PlayerProfile, previous: String, war
 	grid.add_child(Control.new())
 	_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	grid.add_child(_effect)
-	if _rules.wordplay:
-		var choices := _progress.unlocked.duplicate()
-		if developer != null:
-			choices.assign(Passives.BUFFS.keys())
-		_options(passive, choices, profile.passive)
-		passive.item_selected.connect(_describe)
-		_describe(passive.selected)
-	else:
-		passive.disabled = true
-		_effect.text = "Unavailable in this ruleset"
+	var choices := _progress.unlocked.duplicate()
+	if developer != null:
+		choices.assign(Passives.BUFFS.keys())
+	_options(passive, choices, profile.passive)
+	passive.item_selected.connect(_describe)
+	_describe(passive.selected)
 	if not warning.is_empty():
 		var notice := UI.label(warning, 14, UI.DANGER)
 		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -123,7 +119,7 @@ func _describe(index: int) -> void:
 	for state in ["font_color", "font_disabled_color"]:
 		passive.add_theme_color_override(state, pigment)
 	_effect.add_theme_color_override("font_color", pigment)
-	_effect.text = Passives.buff_entry(id, _rules)[0]
+	_effect.text = Passives.BUFFS[id][0]
 
 func _validate(raw: String) -> void:
 	var word := _corpus.seed_word(raw)
