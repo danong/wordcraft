@@ -149,4 +149,4 @@ static func catalog_session(catalog_path: String, dictionary_path: String) -> Se
 static func win(profile: PlayerProfile, word: String, daily := {}) -> void:
 	profile.campaigns[CampaignAttempt.new().id] = {"seed": word, "score": Session.score(word),
 		"length": word.length(), "result": "won", "cleared": word.length(), "core": 1,
-		"initial": 10, "at": 100, "towers": 1, "slots": 0, "daily": daily}
+		"initial": 10, "at": 100, "towers": 1, "daily": daily}

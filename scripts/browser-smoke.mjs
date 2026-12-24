@@ -293,7 +293,7 @@ async function main() {
             const record = JSON.parse(new TextDecoder().decode(entry.contents));
             record.data.campaigns['a'.repeat(64)] = {
               seed: 'ADVENTURE', length: 9, score: 13, result: 'won', cleared: 9,
-              core: 5, initial: 10, towers: 8, slots: 0, at: 100, daily: {}
+              core: 5, initial: 10, towers: 8, at: 100, daily: {}
             };
             entry.contents = new TextEncoder().encode(JSON.stringify(record));
             entry.timestamp = new Date();

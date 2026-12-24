@@ -564,7 +564,7 @@ func _check_progression() -> void:
 
 func _check_completion_sheet() -> void:
 	var result := {"result": "won", "seed": "SPURRING", "cleared": 8, "length": 8,
-		"core": 10, "initial": 10, "score": 11, "slots": 5, "towers": 4}
+		"core": 10, "initial": 10, "score": 11, "towers": 4}
 	var rewards := Progression.Changes.new()
 	rewards.previous_level = 6
 	rewards.level = 7

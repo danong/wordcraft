@@ -97,7 +97,7 @@ static func valid_result(record: Variant) -> bool:
 		return false
 	if not Values.integer(record.get("core"), 0, int(record.initial)) or not Values.integer(record.get("cleared"), 0, int(record.length)):
 		return false
-	if not Values.integer(record.get("towers"), 0, LIMIT) or not Values.integer(record.get("slots"), 0, int(record.towers) * TowerInstance.UPGRADE_SLOTS):
+	if not Values.integer(record.get("towers"), 0, LIMIT):
 		return false
 	if not Values.integer(record.get("at"), 0, 253402300799):
 		return false

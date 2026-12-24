@@ -13,6 +13,6 @@ static func format(result: Dictionary) -> String:
 	if not daily.is_empty():
 		header = "WORDCRAFT DAILY · %s · %s" % [
 			DailyChallenge.identifier(daily.date, int(daily.ruleset)), designation(daily)]
-	return "%s\n%s · %d pts\n%s · %d/%d waves\nCore: %d/%d\nTowers: %d · Upgrades: %d" % [
+	return "%s\n%s · %d pts\n%s · %d/%d waves\nCore: %d/%d\nTowers: %d" % [
 		header, result.seed, result.score, outcome(result), result.cleared, result.length,
-		result.core, result.initial, result.towers, result.slots]
+		result.core, result.initial, result.towers]
