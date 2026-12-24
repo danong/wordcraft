@@ -527,9 +527,10 @@ func _physics_process(delta: float) -> void:
 	_update_board()
 
 func _hint() -> void:
-	if not accepting_input:
+	if not accepting_input or not session.can_hint():
 		return
-	var options := session.hints()
+	var options := session.request_hint()
+	_refresh()
 	note.text = "Try " + ", ".join(options) + "." if not options.is_empty() else "Reroll letters or start the next wave."
 
 	_show_recap(null)
@@ -630,7 +631,8 @@ func _refresh() -> void:
 			wave_button.text += (" +%d" if UI.phone else " · +%d Ink") % session.rack.length()
 	shop.refresh_items()
 	shop_button.disabled = not session.can_build()
-	hint_button.disabled = not session.can_build()
+	hint_button.disabled = not session.can_hint()
+	hint_button.text = "Hint %d" % session.hint_cost if session.hint_cost else "Hint free"
 	var cost := session.reroll_cost()
 	reroll_button.text = "Reroll %d" % cost if cost > 0 else "Reroll free"
 	reroll_button.disabled = not session.can_reroll()

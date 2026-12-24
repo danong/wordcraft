@@ -37,6 +37,9 @@ var rack_capacity := BASE_RACK_CAPACITY
 var elemental_rules: ElementRules
 var published := false
 var coins := 0
+var hints_used := 0
+var hint_cost: int:
+	get: return hints_used * 2
 
 var tutorial_step := 0
 var is_tutorial: bool:
@@ -410,6 +413,18 @@ func _find_rack_words(letters: Array[String], start: int, prefix: String, matche
 			matches.append_array(corpus._rack_index[signature])
 		_find_rack_words(letters, index + 1, signature, matches)
 
+func can_hint() -> bool:
+	return can_build() and coins >= hint_cost
+
+func request_hint() -> Array[String]:
+	if not can_hint():
+		return []
+	var options := hints()
+	if not options.is_empty():
+		coins -= hint_cost
+		hints_used += 1
+	return options
+
 func hints() -> Array[String]:
 	var options: Array[String] = []
 	options.assign(rack_words())
@@ -578,7 +593,8 @@ func build_snapshot() -> Dictionary:
 	var snapshot := {"mode": config.mode if config != null else "", "opening": config.opening if config != null else "",
 		"level": level.snapshot(), "rack": rack, "capacity": rack_capacity,
 		"buff": buff, "perks": perks.duplicate(),
-		"published": published, "coins": coins, "exchanges": exchanges, "rng": str(rng.state),
+		"published": published, "hints_used": hints_used,
+		"coins": coins, "exchanges": exchanges, "rng": str(rng.state),
 		"towers": placed, "combat": combat.build_snapshot(towers)}
 	if is_tutorial:
 		snapshot["tutorial_step"] = tutorial_step
@@ -598,6 +614,7 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 	if not Values.integer(data.get("capacity"), BASE_RACK_CAPACITY, MAX_RACK_CAPACITY) \
 			or not Values.letters(data.get("rack"), int(data.capacity), definition.balance.wordplay) \
 			or not Values.integer(data.get("coins"), 0, 9007199254740991) \
+			or not Values.integer(data.get("hints_used", 0), 0, 2147483647) \
 			or not Values.integer(data.get("exchanges"), 0, FIRST_REROLLS_PER_BUILD) \
 			or not Values.int64_string(data.get("rng")):
 		return null
@@ -641,6 +658,7 @@ static func from_build_snapshot(data: Variant, shared_corpus: PlayableCorpus, le
 			return null
 		run.published = data.published
 	run.coins = int(data.coins)
+	run.hints_used = int(data.get("hints_used", 0))
 	run.exchanges = int(data.exchanges)
 	run.rng.state = data.rng.to_int()
 	return run

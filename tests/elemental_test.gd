@@ -115,7 +115,19 @@ func _run() -> void:
 	var tray := view.rack_view.get_parent() as Control
 	var bounds := tray.get_global_rect()
 	var board := view.board.get_global_rect()
-	view._hint()
+	assert(view.hint_button.text == "Hint free")
+	view.hint_button.pressed.emit()
+	assert(view.hint_button.disabled and view.hint_button.text == "Hint 2")
+	app.session.coins = 2
+	view._refresh()
+	view.hint_button.pressed.emit()
+	assert(app.session.coins == 0 and view.hint_button.text == "Hint 4")
+	assert(app.session.request_hint().is_empty() and app.session.hint_cost == 4)
+	var hinted := GameSession.from_build_snapshot(app.session.build_snapshot(), run.corpus)
+	assert(hinted.hint_cost == 4 and hinted.restart().hint_cost == 0)
+	hinted.coins = 4
+	hinted.rack = ""
+	assert(hinted.request_hint().is_empty() and hinted.coins == 4 and hinted.hint_cost == 4)
 	await process_frame
 	assert(view.note.visible and tray.get_global_rect() == bounds)
 	view._unavailable_letter("Z")

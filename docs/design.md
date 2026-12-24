@@ -86,7 +86,7 @@ Area and jump radii, status durations, displacement, support strength and income
 
 ## Building and reviewing a wave
 
-Towers cost only their rack letters.
+Towers cost only their rack letters. The first hint in a campaign is free. Each successful request raises the next price by 2 Ink, including across waves.
 
 After a clear, the result strip shows total core loss, the most exposed route and the leading damage dealer when available. The route is ranked by leaks, then furthest fractional progress, then route order. Hover or select a tower for effective damage, direct hits, kills and credited coins. Support and control benefits may show up in other towers’ damage. The previous wave is available until the next starts or the campaign reloads.
 
