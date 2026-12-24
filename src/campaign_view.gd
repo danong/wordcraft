@@ -49,7 +49,7 @@ var page: VBoxContainer
 var hint_button: Button
 var recap: Label
 var note: Label
-var fast := false
+var speed := 1
 var core_flash := 0.0
 var selected: TowerInstance
 var hovered := Vector2i(-1, -1)
@@ -401,7 +401,7 @@ func set_interactive(enabled: bool) -> void:
 
 func apply_settings(settings: ApplicationSettings, apply_speed := true) -> void:
 	if apply_speed:
-		fast = settings.speed == ApplicationSettings.Speed.DOUBLE
+		speed = 1 << settings.speed
 	reduced_motion = settings.reduced_motion
 	board.reduced_motion = reduced_motion
 	if reduced_motion:
@@ -491,11 +491,11 @@ func _start_wave() -> void:
 func _toggle_speed() -> void:
 	if not accepting_input:
 		return
-	fast = not fast
+	speed = 1 if speed == 4 else speed * 2
 	_update_speed()
 
 func _update_speed() -> void:
-	speed_button.text = ("" if UI.phone else "Speed ") + ("×2" if fast else "×1")
+	speed_button.text = ("" if UI.phone else "Speed ") + "×%d" % speed
 
 func _physics_process(delta: float) -> void:
 	if not accepting_input:
@@ -510,7 +510,7 @@ func _physics_process(delta: float) -> void:
 	if not combat.active:
 		return
 	var previous_core := combat.core
-	for tick: int in (2 if fast else 1):
+	for tick: int in speed:
 		if session.step():
 			if combat.outcome != "lost" and not reduced_motion:
 				board.feedback.clear_time = 0.48

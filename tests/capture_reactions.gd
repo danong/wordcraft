@@ -40,7 +40,7 @@ func run() -> void:
 		targets.append(enemy)
 	for mode in ["one", "crowd", "reduced"]:
 		view.board.reduced_motion = mode == "reduced"
-		view.fast = mode == "crowd"
+		view.speed = 2 if mode == "crowd" else 1
 		for i in targets.size():
 			if mode == "one" and i != 6:
 				continue

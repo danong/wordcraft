@@ -83,7 +83,7 @@ The application coordinates initialization, pre-wave and post-wave checkpoints, 
 
 | Record | Payload |
 | --- | --- |
-| `settings.json` | `speed` (0 for ×1, 1 for ×2) and `reduced_motion` (boolean). Missing keys default to ×1 and false. Additional preference fields have their own validation and defaults. |
+| `settings.json` | `speed` (0 for ×1, 1 for ×2, 2 for ×4) and `reduced_motion` (boolean). Missing keys default to ×1 and false. Additional preference fields have their own validation and defaults. |
 | `profile.json` v2 | Optional opening preferences by length and last passive, discoveries, completed results keyed by attempt ID, and official registrations keyed by UTC date with attempt ID and ruleset. Version 1 starts with empty registrations and retains discoveries and results. |
 | `campaign.json` v4 | Attempt ID, gameplay ruleset, optional daily context, and the build payload. Continue accepts current production builds and ordinary v7 builds with their original schedules and chosen passives. A pending v7 choice defaults to Shorthand. Older builds remain readable for discovery recovery. |
 | Campaign build | `level`, `rack`, `capacity`, `coins`, `constructions` (current phase placements), `exchanges`, `mode`, `opening`, `buff` (equipped passive), ordered `perks`, rack `rng`, ordered `towers`, and `combat`. |

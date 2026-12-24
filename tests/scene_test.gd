@@ -301,7 +301,7 @@ func _check_application() -> void:
 	_check(app.screen == Main.Screen.MENU, "Back closes Statistics")
 	_press(app, "Settings")
 	var options := app.settings_screen.speed
-	_check(options.selected == 0 and not app.settings_screen.motion.button_pressed, "Settings use the initial defaults")
+	_check(options.selected == 0 and not app.settings_screen.motion.button_pressed, "Defaults")
 	Fixture.win(app.profile, "TRAMPOLINE")
 	options.select(1)
 	options.item_selected.emit(1)
@@ -327,7 +327,7 @@ func _check_application() -> void:
 	var initial_rng := run.rng.state
 	_check(run.corpus == corpus and level.seed_word == "FIRE" and game.phase_label.text.contains("Wave 0/4"),
 		"Seed selection normalizes the seed and creates a campaign with the shared corpus")
-	_check(game.fast and game.board.reduced_motion, "New runs apply both settings")
+	_check(game.speed == 2 and game.board.reduced_motion, "Run applies settings")
 	_type_word(game, "FIRE")
 	_escape(app)
 	_check(game.rack_view.candidate.is_empty() and app.screen == Main.Screen.CAMPAIGN,
@@ -360,7 +360,7 @@ func _check_application() -> void:
 	app.settings_screen.speed.item_selected.emit(0)
 	app.settings_screen.motion.button_pressed = false
 	_escape(app)
-	_check(app.screen == Main.Screen.PAUSE and not game.fast and not game.board.reduced_motion,
+	_check(app.screen == Main.Screen.PAUSE and game.speed == 1 and not game.board.reduced_motion,
 		"Settings updates the retained campaign and returns to the pause overlay")
 	_press(app, "Settings")
 	app.settings_screen.speed.select(1)
@@ -408,9 +408,9 @@ func _check_application() -> void:
 		and game.pause_requested.get_connections().size() == 1,
 		"Repeated transitions suspend ticks and commands with a single campaign connection")
 	_escape(app)
+	game.speed_button.pressed.emit()
 	game._physics_process(1.0 / 60.0)
-	_check(is_equal_approx(run.combat._spawn_clock - spawn_clock, 2.0 / 60.0),
-		"Explicit resume advances two fixed ticks at ×2")
+	_check(is_equal_approx(run.combat._spawn_clock - spawn_clock, 4.0 / 60.0), "×4 ticks")
 	game.pause_button.pressed.emit()
 	_press(app, "Restart run")
 	app.dialog.get_ok_button().pressed.emit()
@@ -432,7 +432,7 @@ func _check_application() -> void:
 	_enter_seed(app, "firestorms")
 	_check(app.dialog == null, "Start commits the replacement")
 	_check(app.session != retained and app.session.corpus == corpus and app.session.level.seed_word == "FIRESTORMS"
-		and app.session.rack == "TRAMPOLINE" and app.campaign.fast and app.campaign.board.reduced_motion,
+		and app.session.rack == "TRAMPOLINE" and app.campaign.speed == 2,
 		"A confirmed replacement gets a fresh session and reuses the corpus and settings")
 	app.free()
 

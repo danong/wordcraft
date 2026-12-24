@@ -3,6 +3,8 @@
 Production uses **tiers-v11** and Daily ruleset 12. Ordinary v11 builds resume with corrected spread refreshes. Ordinary v10 checkpoints retain the previous combat rules. Ordinary v9 checkpoints retain their original draws. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
+Speed cycles through ×1, ×2 and ×4. Settings sets the default.
+
 ## Battlefield print
 
 The live battlefield uses a tilt-only view, rounded channels and one directional ink body in three sizes. Regenerate the paper and 32 headings with a graphical renderer using `godot --script scripts/bake_ink.gd`. Check a crowded wave at Fit and maximum zoom, especially one-cell bends, junctions and crossing words.

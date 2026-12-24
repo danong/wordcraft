@@ -15,6 +15,7 @@ func setup(settings: ApplicationSettings, reset := Callable(), replay := Callabl
 	speed = OptionButton.new()
 	speed.add_item("×1", ApplicationSettings.Speed.NORMAL)
 	speed.add_item("×2", ApplicationSettings.Speed.DOUBLE)
+	speed.add_item("×4", ApplicationSettings.Speed.QUADRUPLE)
 	speed.select(speed.get_item_index(settings.speed))
 	speed.item_selected.connect(func(index: int) -> void:
 		settings.speed = speed.get_item_id(index) as ApplicationSettings.Speed
