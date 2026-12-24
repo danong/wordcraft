@@ -108,7 +108,7 @@ func accept_swap() -> void:
 	clear_draft()
 
 func impress(index: int) -> void:
-	if UI.still or not _order.has(index):
+	if not _order.has(index):
 		return
 	var tile := _tiles.get_child(_order.find(index)) as Button
 	tile.pivot_offset = tile.custom_minimum_size / 2
@@ -258,7 +258,7 @@ func _tile(letter: String, tint: Color, locked: bool, reserved: bool, callback: 
 		tile.add_theme_stylebox_override(state, box)
 	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tile.disabled = locked
-	if not locked and not UI.still and not UI.phone:
+	if not locked and not UI.phone:
 		tile.mouse_entered.connect(func() -> void: tile.pivot_offset = tile.size / 2; tile.create_tween().tween_property(tile, "scale", Vector2.ONE * 1.12, 0.12))
 		tile.mouse_exited.connect(func() -> void: tile.create_tween().tween_property(tile, "scale", Vector2.ONE, 0.12))
 	if callback.is_valid():

@@ -66,8 +66,6 @@ static func _victory(menu: VBoxContainer, seed_word: String,
 		_center(advancement, UI.label("LEVEL %s → %s" % [
 			UI.ROMAN[changes.previous_level], UI.ROMAN[changes.level]], 22, UI.WORD))
 		_center(advancement, UI.label("%d-letter challenges" % changes.limit, 15))
-	if UI.still:
-		return
 	var impact := menu.create_tween()
 	impact.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	impact.tween_property(mark, "scale", Vector2.ONE, 0.2).from(Vector2.ONE * 1.32)

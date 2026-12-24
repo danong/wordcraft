@@ -124,22 +124,18 @@ func advance(delta: float) -> bool:
 			flashes.erase(cell)
 	return true
 
-func draw_impacts(board: Control, cell_size: float, reduced: bool) -> void:
+func draw_impacts(board: Control, cell_size: float) -> void:
 	for hit: Hit in hits.values():
 		var spot: Vector2 = (hit.position + Vector2.ONE * 0.5) * cell_size
 		var t: float = hit.age / 0.26
 		var tint := Color(Palette.WORD if hit.critical else Palette.effect_color(hit.effect), 1 - t)
-		if not reduced and hit.effect != "tick":
+		if hit.effect != "tick":
 			var radius := (11 + 16 * minf(hit.fraction, 1)) * (1 - (1 - t) ** 3)
 			Palette.bleed(board, spot, radius, Color(tint, 0.36 * (1 - t)))
 		if hit.critical:
 			for i in 4:
 				var ray := Vector2.from_angle(i * PI / 2)
-				board.draw_line(spot + ray * 10, spot + ray * (17 if reduced else 22 - t * 10), tint, 2, true)
-		if reduced:
-			if hit.dead:
-				board.draw_arc(spot, 9, 0, TAU, 16, tint)
-			continue
+				board.draw_line(spot + ray * 10, spot + ray * (22 - t * 10), tint, 2, true)
 		if hit.dead:
 			for i in 6:
 				var offset := Vector2.from_angle(i * TAU / 6 + spot.x) * (5 + (1 - (1 - t) ** 2) * (10 + i % 3 * 4))

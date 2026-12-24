@@ -38,8 +38,7 @@ func run() -> void:
 		var enemy = Fixture.spawn_enemy(battle, battle._routes[0], i * 0.65, 100)
 		enemy.kind = ["ordinary", "runner", "tank"][i % 3]
 		targets.append(enemy)
-	for mode in ["one", "crowd", "reduced"]:
-		view.board.reduced_motion = mode == "reduced"
+	for mode in ["one", "crowd"]:
 		view.speed = 2 if mode == "crowd" else 1
 		for i in targets.size():
 			if mode == "one" and i != 6:

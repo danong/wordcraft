@@ -54,7 +54,7 @@ func _ready() -> void:
 func refresh(definition: TowerDefinition, selected: TowerInstance, words: Array[Dictionary],
 		upgrade_word: String = "", slot_actions := false, upgrade_error := "", prospective: TowerConfiguration = null,
 		tile := LevelDefinition.Terrain.ORDINARY, definition_known := false) -> void:
-	if definition != _definition and definition != null and not Palette.still:
+	if definition != _definition and definition != null:
 		_tower.create_tween().tween_property(_tower, "modulate:a", 1.0, 0.18).from(0.5)
 	_definition = definition
 	_definition_known = definition_known

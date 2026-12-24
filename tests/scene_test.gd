@@ -189,7 +189,6 @@ func _check_tutorial() -> void:
 	var folder := "user://tutorial-test-" + CampaignAttempt.new().id
 	var store := WordcraftPersistence.new(folder)
 	app.persistence = store
-	app.settings.reduced_motion = true
 	root.add_child(app)
 	_press(app, "Skip")
 	var restored_profile := PlayerProfile.new()
@@ -301,11 +300,10 @@ func _check_application() -> void:
 	_check(app.screen == Main.Screen.MENU, "Back closes Statistics")
 	_press(app, "Settings")
 	var options := app.settings_screen.speed
-	_check(options.selected == 0 and not app.settings_screen.motion.button_pressed, "Defaults")
+	_check(options.selected == 0 and options.item_count == 3, "Defaults")
 	Fixture.win(app.profile, "TRAMPOLINE")
 	options.select(1)
 	options.item_selected.emit(1)
-	app.settings_screen.motion.button_pressed = true
 	_escape(app)
 	_press(app, "New run")
 	_check(app.screen == Main.Screen.SEED and app.get_viewport().gui_get_focus_owner() is Button,
@@ -327,7 +325,7 @@ func _check_application() -> void:
 	var initial_rng := run.rng.state
 	_check(run.corpus == corpus and level.seed_word == "FIRE" and game.phase_label.text.contains("Wave 0/4"),
 		"Seed selection normalizes the seed and creates a campaign with the shared corpus")
-	_check(game.speed == 2 and game.board.reduced_motion, "Run applies settings")
+	_check(game.speed == 2, "Run applies settings")
 	_type_word(game, "FIRE")
 	_escape(app)
 	_check(game.rack_view.candidate.is_empty() and app.screen == Main.Screen.CAMPAIGN,
@@ -354,18 +352,16 @@ func _check_application() -> void:
 	_escape(app)
 	_check(app.dialog == null and app.screen == Main.Screen.PAUSE, "Escape dismisses the modal first")
 	_press(app, "Settings")
-	_check(app.settings_screen.speed.selected == 1 and app.settings_screen.motion.button_pressed,
+	_check(app.settings_screen.speed.selected == 1,
 		"Settings survive navigation between entry points")
 	app.settings_screen.speed.select(0)
 	app.settings_screen.speed.item_selected.emit(0)
-	app.settings_screen.motion.button_pressed = false
 	_escape(app)
-	_check(app.screen == Main.Screen.PAUSE and game.speed == 1 and not game.board.reduced_motion,
+	_check(app.screen == Main.Screen.PAUSE and game.speed == 1,
 		"Settings updates the retained campaign and returns to the pause overlay")
 	_press(app, "Settings")
 	app.settings_screen.speed.select(1)
 	app.settings_screen.speed.item_selected.emit(1)
-	app.settings_screen.motion.button_pressed = true
 	_press(app, "Back")
 	_press(app, "Main menu")
 	_press(app, "New run")
@@ -964,8 +960,6 @@ func _check_progression() -> void:
 	app.free()
 
 func _check_completion_sheet() -> void:
-	var still := UI.still
-	UI.still = true
 	var result := {"result": "won", "seed": "SPURRING", "cleared": 8, "length": 8,
 		"core": 10, "initial": 10, "score": 11, "slots": 5, "towers": 4}
 	var rewards := Progression.Changes.new()
@@ -997,4 +991,3 @@ func _check_completion_sheet() -> void:
 			_check(not list.visible, "Disclosure closes")
 		sheet.free()
 		rewards = Progression.Changes.new()
-	UI.still = still

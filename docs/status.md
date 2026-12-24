@@ -3,7 +3,7 @@
 Production uses **tiers-v12** and Daily ruleset 13. New towers cost letters only. Hints cost 0, 2, 4, … Ink per campaign. 0.2.0-alpha retires earlier campaigns. The existing tier report covers v8. See [rules](design.md), [architecture](architecture.md#application-lifecycle) and [tier results](tiers.md).
 Cloudflare builds skip lint explicitly in `scripts/build-cloudflare.sh`. Local test targets still run lint.
 
-Speed cycles through ×1, ×2 and ×4. Settings sets the default.
+Speed cycles through ×1, ×2 and ×4. Speed is the only saved preference.
 
 ## Battlefield print
 
@@ -30,7 +30,7 @@ Build-phase pennants number the entrances. Combat keeps direction arrows and the
 
 Reaction plates use open pen strokes with localized washes and four small satellite drops. Check the fine strokes in Shatter and Overload at play size and keep Steam distinct from the field wash.
 
-Run `godot --path . --script tests/capture_ink.gd` after import with a graphical display. Inspect `build/almanac.png` and `build/plate-00.png` through `plate-23.png` for pose, pigment, scale and transparency. Run `godot --path . --script tests/capture_reactions.gd` for the crowded Steam fixture, reduced motion, sale and recycling frames. These captures use fixed presentation phases. For actual gameplay timing use the browser playthrough.
+Run `godot --path . --script tests/capture_ink.gd` after import with a graphical display. Inspect `build/almanac.png` and `build/plate-00.png` through `plate-23.png` for pose, pigment, scale and transparency. Run `godot --path . --script tests/capture_reactions.gd` for the crowded Steam fixture, sale and recycling frames. These captures use fixed presentation phases. For actual gameplay timing use the browser playthrough.
 
 ## Illustrated combat and Ink
 

@@ -27,9 +27,8 @@ func action(caption: String, callback: Callable) -> Button:
 	return UI.button(get_child(0), caption, callback)
 
 func reveal() -> void:
-	if not UI.still:
-		modulate.a = 0.3
-		create_tween().tween_property(self, "modulate:a", 1.0, 0.24)
+	modulate.a = 0.3
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.24)
 
 static func underline(label: Label, active: Callable, caption := "") -> void:
 	label.draw.connect(func() -> void:

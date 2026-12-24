@@ -516,9 +516,7 @@ async function main() {
       await pressKey('Enter', 13);
       await pressKey('ArrowDown', 40);
       await pressKey('Enter', 13);
-      await pressKey('Tab', 9);
-      await pressKey('Enter', 13);
-      await durableRecord('settings', (data) => data.speed === 1 && data.reduced_motion === true);
+      await durableRecord('settings', (data) => data.speed === 1);
       await pressKey('Escape', 27);
       const menuIndex = gameLogs.length;
       for (let tab = 0; tab < 3; tab++) await pressKey('Tab', 9);
@@ -536,7 +534,7 @@ async function main() {
       const settingsIndex = gameLogs.length;
       for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
       await pressKey('Enter', 13);
-      await waitForLog('WORDCRAFT_SETTINGS 1 MOTION true', settingsIndex);
+      await waitForLog('WORDCRAFT_SETTINGS 1', settingsIndex);
       await pressKey('Escape', 27);
       const restoredIndex = gameLogs.length;
       await pressKey('Enter', 13);
@@ -547,7 +545,7 @@ async function main() {
         await click(984, 31 - extraHeight);
         await waitForLog('WORDCRAFT_WAVE 1', waveIndex);
         await delay(1200); // Let the first enemies spawn before hiding and reloading the page.
-        await capture('combat-reduced.png');
+        await capture('combat-double.png');
         const hiddenIndex = gameLogs.length;
         const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
         await send('Target.activateTarget', { targetId });
@@ -591,18 +589,8 @@ async function main() {
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementIndex);
       await durableRecord('campaign', (data) => data.build.buff && data.build.level.seed_word === replacementSeed && data.build.towers.length === 0);
-      await durableRecord('settings', (data) => data.speed === 1 && data.reduced_motion === true);
+      await durableRecord('settings', (data) => data.speed === 1);
       await reload();
-      if (scenario === 'upgrades') {
-        // Exercise animated combat after testing persistence of reduced motion.
-        for (let tab = 0; tab < 4; tab++) await pressKey('Tab', 9);
-        await pressKey('Enter', 13);
-        await nextFrame();
-        await pressKey('Tab', 9);
-        await pressKey('Enter', 13);
-        await durableRecord('settings', (data) => data.reduced_motion === false);
-        await pressKey('Escape', 27);
-      }
       const replacementRestore = gameLogs.length;
       await pressKey('Enter', 13);
       await waitForLog(`WORDCRAFT_READY ${replacementSeed}`, replacementRestore);
@@ -636,7 +624,7 @@ async function main() {
         await waitForLog('WORDCRAFT_WAVE 1', index);
         if (screenshotPath) {
           for (let frame = 0; frame < 8; frame++) {
-            if (frame === 3 || frame === 7) await click(862, 31 - extraHeight); // Compare ×2 and ×1.
+            if (frame === 3 || frame === 7) await click(862, 31 - extraHeight); // Cycle ×2, ×4, ×1.
             await delay(400);
             await capture(`combat-${frame}.png`);
           }

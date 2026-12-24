@@ -73,7 +73,7 @@ After board-word reconciliation, `TowerConfiguration.incoming_support` sums sour
 
 The pause and completion overlays leave the board visible and disable gameplay processing. The main menu, seed screen, and settings detach the board. Continue reattaches the retained campaign view and session during the same launch. Startup validates the durable checkpoint with the shared corpus and holds the recovered session until Continue constructs its view. Ordinary campaign previews preserve Continue until Start commits a replacement. Restart and daily replacements use a confirmation dialog. Restart calls the session's restart operation to build fresh mutable state from the same configuration, definition and corpus. Completion disables Continue and offers a replay, seed selection, and the main menu. Window focus and browser visibility changes leave the campaign state unchanged.
 
-Settings are application-scoped and shared with the reusable settings screen. Default speed initializes each new run and updates a retained campaign when changed. The campaign header can override speed for that run. Reduced motion changes drawing only. Dictionary and Statistics read the application profile. The Dictionary uses a bounded page of discovered entries and shares behavior and stat descriptors with the tower inspector through `MechanicPresentation`. The internal playable dictionary and semantic corpus supply validation and mechanics.
+Settings are application-scoped and shared with the reusable settings screen. Default speed initializes each new run and updates a retained campaign when changed. The campaign header can override speed for that run. Dictionary and Statistics read the application profile. The Dictionary uses a bounded page of discovered entries and shares behavior and stat descriptors with the tower inspector through `MechanicPresentation`. The internal playable dictionary and semantic corpus supply validation and mechanics.
 
 ## Local persistence
 
@@ -83,7 +83,7 @@ The application coordinates initialization, pre-wave and post-wave checkpoints, 
 
 | Record | Payload |
 | --- | --- |
-| `settings.json` | `speed` (0 for ×1, 1 for ×2, 2 for ×4) and `reduced_motion` (boolean). Missing keys default to ×1 and false. Additional preference fields have their own validation and defaults. |
+| `settings.json` | `speed` (0 for ×1, 1 for ×2, 2 for ×4). Defaults to ×1. |
 | `profile.json` v2 | Optional opening preferences by length and last passive, discoveries, completed results keyed by attempt ID, and official registrations keyed by UTC date with attempt ID and ruleset. Version 1 starts with empty registrations and retains discoveries and results. |
 | `campaign.json` v4 | Attempt ID, gameplay ruleset, optional daily context, and the build payload. Continue requires the current ruleset. |
 | Campaign build | `level`, `rack`, `capacity`, `coins`, `hints_used`, `exchanges`, `mode`, `opening`, `buff` (equipped passive), ordered `perks`, rack `rng`, ordered `towers`, and `combat`. |

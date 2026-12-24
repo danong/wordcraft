@@ -38,16 +38,13 @@ func load_settings(settings: ApplicationSettings) -> void:
 		return
 	var data: Dictionary = result.get("data", {})
 	var speed: Variant = data.get("speed", ApplicationSettings.Speed.NORMAL)
-	var motion: Variant = data.get("reduced_motion", false)
-	if not Values.integer(speed, ApplicationSettings.Speed.NORMAL, ApplicationSettings.Speed.QUADRUPLE) or not motion is bool:
+	if not Values.integer(speed, ApplicationSettings.Speed.NORMAL, ApplicationSettings.Speed.QUADRUPLE):
 		settings_feedback = "Saved settings are invalid. Change a setting to save new preferences."
 		return
 	settings.speed = int(speed) as ApplicationSettings.Speed
-	settings.reduced_motion = motion
 
 func save_settings(settings: ApplicationSettings) -> void:
-	var result := _preferences.write_record("settings", SETTINGS_VERSION,
-		{"speed": settings.speed, "reduced_motion": settings.reduced_motion})
+	var result := _preferences.write_record("settings", SETTINGS_VERSION, {"speed": settings.speed})
 	settings_feedback = "" if result == OK else "Settings could not be saved. Check local storage permissions."
 	feedback_changed.emit()
 

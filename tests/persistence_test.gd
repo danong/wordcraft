@@ -51,13 +51,13 @@ func _check_records() -> void:
 	var settings := ApplicationSettings.new()
 	_store.load_settings(settings)
 	_check(_store.load_campaign(_corpus) == null and _store.campaign_feedback.is_empty()
-		and settings.speed == ApplicationSettings.Speed.NORMAL and not settings.reduced_motion,
+		and settings.speed == ApplicationSettings.Speed.NORMAL,
 		"Missing records use defaults and offer no Continue")
 	var records := Records.new(_directory)
-	_check(records.write_record("settings", 1, {"reduced_motion": true, "future_field": "ignored"}) == OK,
+	_check(records.write_record("settings", 1, {"future_field": "ignored"}) == OK,
 		"Settings accept extensions")
 	_store.load_settings(settings)
-	_check(settings.speed == ApplicationSettings.Speed.NORMAL and settings.reduced_motion,
+	_check(settings.speed == ApplicationSettings.Speed.NORMAL,
 		"Missing preferences default independently")
 	_write("campaign.json", "{truncated")
 	var broken := _contents("campaign")
@@ -197,9 +197,8 @@ func _launch() -> Main:
 func _check_lifecycle() -> void:
 	var app := _launch()
 	app._show_settings()
-	app.settings_screen.speed.select(1)
-	app.settings_screen.speed.item_selected.emit(1)
-	app.settings_screen.motion.button_pressed = true
+	app.settings_screen.speed.select(2)
+	app.settings_screen.speed.item_selected.emit(2)
 	var saved_settings := _contents("settings")
 	app._close_settings()
 	Fixture.win(app.profile, "FIST")
@@ -248,8 +247,8 @@ func _check_lifecycle() -> void:
 		"Cancel and navigation preserve the on-disk checkpoint and in-memory defense")
 	app.free()
 	app = _launch()
-	_check(not app.continue_button.disabled and app.settings.speed == ApplicationSettings.Speed.DOUBLE
-		and app.settings.reduced_motion, "Fresh application loads settings and enables Continue")
+	_check(not app.continue_button.disabled and app.settings.speed == ApplicationSettings.Speed.QUADRUPLE,
+		"Fresh application loads settings and enables Continue")
 	app._show_seed("STONE")
 	_check(app.screen == Main.Screen.SEED and app.dialog == null, "Disk-only continuation survives preview")
 	app._show_menu()

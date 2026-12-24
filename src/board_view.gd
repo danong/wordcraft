@@ -43,7 +43,6 @@ var _preview_ink := Palette.ACCENT
 var _preview_range := 0.0
 var _preview_words: Array[Dictionary] = []
 var _core_flash := 0.0
-var reduced_motion := false
 var _board_size := Vector2.ZERO
 var _display_scale := 1.0
 var _text_density := 1.0
@@ -90,7 +89,7 @@ func update_view(session: Session, hovered: Vector2i, selected: TowerInstance,
 		preview_letter: String, preview_range: float, preview_words: Array[Dictionary],
 		preview_upgrade: bool, core_flash: float, preview_ink := Palette.ACCENT) -> void:
 	_session = session
-	_wash.update(session.towers, session.level.size, 1.0 if reduced_motion else _spread)
+	_wash.update(session.towers, session.level.size, _spread)
 	_scorch.set_level(session.level)
 	_lanes.set_level(session.level)
 	_press.set_words(session.board_words, session.level.size)
@@ -197,8 +196,6 @@ var _stamp_cell: Vector2i
 var _spread := 1.0
 
 func impress(cell: Vector2i) -> void:
-	if reduced_motion:
-		return
 	if _stamp:
 		_stamp.kill()
 	_stamp_cell = cell
@@ -208,7 +205,7 @@ func impress(cell: Vector2i) -> void:
 
 func _print_tile(progress: float) -> void:
 	_spread = progress
-	_wash.spread(1.0 if reduced_motion else progress)
+	_wash.spread(progress)
 	queue_redraw()
 
 func _draw_grid() -> void:
@@ -280,8 +277,7 @@ func _draw_tracks() -> void:
 			draw_circle(_center(cell), 5.0, Palette.TRACK, true, -1.0, true)
 			draw_circle(_center(cell), 2.0, Palette.BG, true, -1.0, true)
 	var tint := Palette.DANGER if _core_flash > 0.0 else Palette.ACCENT
-	if not reduced_motion:
-		tint = tint.lerp(Palette.INK, feedback.clear_time * 2)
+	tint = tint.lerp(Palette.INK, feedback.clear_time * 2)
 	for exit: Vector2 in exits:
 		var core := _center(exit)
 		if _core_flash > 0:
@@ -317,7 +313,7 @@ func _draw_words(words: Array[Dictionary], prospective: bool) -> void:
 			var start := _center(cells.front()) + offset - axis * 18.0
 			var finish := _center(cells.back()) + offset + axis * 18.0
 			draw_dashed_line(start, finish, Color(Palette.WORD, 0.8), 1.5, 4.0, true, true)
-		elif not reduced_motion and cells.has(_stamp_cell) and _spread < 1:
+		elif cells.has(_stamp_cell) and _spread < 1:
 			for i in cells.size():
 				var phase := absf(_spread * cells.size() - i - 0.5)
 				if phase < 0.7:
@@ -396,9 +392,9 @@ func _draw_tower(tower: TowerInstance) -> void:
 	var tint := Palette.tower_color(definition)
 	if definition.elemental_rules:
 		tint = Palette.behavior_color(tower.effective_configuration.behaviors[0].behavior)
-	if tower.cell == _stamp_cell and not reduced_motion and _spread < 0.45:
+	if tower.cell == _stamp_cell and _spread < 0.45:
 		spot.y += sin(PI * _spread / 0.45) * 2.0
-	if tower.cell == _stamp_cell and _spread < 1 and not reduced_motion:
+	if tower.cell == _stamp_cell and _spread < 1:
 		Palette.bleed(self, spot, 12 + 17 * _spread, Color(tint, 0.32 * (1 - _spread)))
 	if tower == _selected or (_preview_upgrade and tower.cell == _hovered):
 		var frame := Palette.ACCENT
@@ -409,7 +405,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 			draw_line(Vector2(x, spot.y - 11), Vector2(x - side * 4, spot.y - 11), frame, 1.5, true)
 			draw_line(Vector2(x, spot.y + 11), Vector2(x - side * 4, spot.y + 11), frame, 1.5, true)
 	var initial := spot - Vector2(0, 2)
-	if feedback.flashes.has(tower.cell) and not reduced_motion:
+	if feedback.flashes.has(tower.cell):
 		var flash := feedback.flashes[tower.cell]
 		var strength := 1.0 - flash.age / 0.12
 		tint = tint.lerp(Palette.effect_color(flash.effect).lightened(0.35), strength)
@@ -421,7 +417,7 @@ func _draw_tower(tower: TowerInstance) -> void:
 	_draw_initial(initial, definition.entry.word, tint, enhanced)
 	if definition.elemental_rules:
 		var behavior := tower.effective_configuration.behaviors[0].behavior
-		if not reduced_motion and _spread < 1 and _changes.get(tower.cell) != [behavior.element,behavior.special]:
+		if _spread < 1 and _changes.get(tower.cell) != [behavior.element,behavior.special]:
 			var radius := 30 if behavior.special else 21
 			Palette.bleed(self, spot, radius * _spread, Color(tint, 0.42 * (1 - _spread)))
 	var tower_word := definition.entry.word
@@ -486,12 +482,12 @@ func _draw_fields(combat: CombatRuntime) -> void:
 func _draw_combat(combat: CombatRuntime) -> void:
 	for shot in feedback.shots:
 		var attack := shot.attack
-		if shot.age < 0 and not reduced_motion:
+		if shot.age < 0:
 			continue
 		var progress := clampf(shot.age / shot.duration, 0, 1)
 		var ttl := shot.duration - shot.age
 		if attack.delivery == "coins":
-			if not combat.active or reduced_motion:
+			if not combat.active:
 				continue
 			var coin_tint := Palette.WORD
 			coin_tint.a = clampf(ttl * 3.0, 0.0, 1.0)
@@ -504,13 +500,12 @@ func _draw_combat(combat: CombatRuntime) -> void:
 		var finish := _center(attack.end)
 		if attack.delivery == "aura" and _session.level.balance.influence:
 			var reach := CELL * attack.radius
-			var ripple: float = reach if reduced_motion else reach * (1.0 - pow(1.0 - progress, 3.0))
+			var ripple: float = reach * (1.0 - pow(1.0 - progress, 3.0))
 			draw_arc(start, ripple, 0, TAU, 96, Color(tint, tint.a * 0.63), 1.6, true)
-			if not reduced_motion:
-				draw_arc(start, ripple * 0.94, 0, TAU, 96, Color(tint, tint.a * 0.19), 4, true)
+			draw_arc(start, ripple * 0.94, 0, TAU, 96, Color(tint, tint.a * 0.19), 4, true)
 		elif attack.radius > 0.0:
 			var radius := CELL * attack.radius
-			var spread: float = 1.0 if reduced_motion else 1.0 - pow(1.0 - progress, 3)
+			var spread: float = 1.0 - pow(1.0 - progress, 3)
 			var density := 0.24 if attack.delivery == "splash" else 0.17
 			Palette.bleed(self, start, radius * spread, Color(tint, density * tint.a))
 		elif attack.delivery == "beam":
@@ -525,9 +520,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 			draw_dashed_line(start, finish, tint, 1.5, 4.0, true, true)
 			_arrow(start.lerp(finish, 0.55), start.direction_to(finish), tint)
 		else:
-			if reduced_motion:
-				draw_circle(finish, 4, tint, true, -1, true)
-			elif attack.delivery == "swarm":
+			if attack.delivery == "swarm":
 				var side := start.direction_to(finish).orthogonal()
 				for i in 3:
 					var t := clampf(progress * 1.25 - i * 0.1, 0, 1)
@@ -544,7 +537,7 @@ func _draw_combat(combat: CombatRuntime) -> void:
 					Ink.drop(self, head, 3.2, start.direction_to(finish), tint)
 				else:
 					draw_circle(head, 3, tint)
-	feedback.draw_impacts(self, CELL, reduced_motion)
+	feedback.draw_impacts(self, CELL)
 	for enemy: CombatRuntime.Enemy in combat.enemies:
 		_draw_enemy(enemy)
 
@@ -603,7 +596,7 @@ func _health(enemy: CombatRuntime.Enemy, spot: Vector2, tint: Color) -> void:
 	var health := clampf(enemy.hp / enemy.max_hp, 0.0, 1.0)
 	var bar := spot + Vector2(-9, -Ink.body_radius(enemy.kind) * 1.27 - 5)
 	draw_line(bar, bar + Vector2(18, 0), Palette.LINE, 3)
-	if hit != null and not reduced_motion:
+	if hit != null:
 		var trail := minf(1, health + hit.fraction * (1 - hit.age / 0.26))
 		draw_line(bar, bar + Vector2(18 * trail, 0), Palette.INK, 2)
 	draw_line(bar, bar + Vector2(18 * health, 0), tint, 2)
@@ -611,7 +604,7 @@ func _health(enemy: CombatRuntime.Enemy, spot: Vector2, tint: Color) -> void:
 func _draw_reactions() -> void:
 	for bloom in feedback.blooms:
 		var event := bloom.event
-		var t := 0.45 if reduced_motion else bloom.age / Feedback.DURATION
+		var t := bloom.age / Feedback.DURATION
 		var origin := _center(event.origin)
 		var pigment := Ink.color(Ink.PLATES[event.id][0])
 		if event.id == "swirl":

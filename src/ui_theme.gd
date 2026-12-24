@@ -80,7 +80,6 @@ static func label(value: String, font_size: int = 16, color: Color = INK) -> Lab
 	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return result
 
-static var still := false
 static var phone := false
 
 static func stat_tooltip(label: Label, description: String) -> void:
@@ -493,7 +492,7 @@ static func stamp(target: Control, caption: String, tint: Color, animate := true
 	mark.draw.connect(func() -> void:
 		mark.draw_rect(Rect2(Vector2.ZERO, mark.size).grow(3), tint, false, 2)
 		mark.draw_rect(Rect2(Vector2.ZERO, mark.size).grow(6), Color(tint, 0.6), false))
-	if animate and not still:
+	if animate:
 		var impression := mark.create_tween()
 		impression.tween_property(mark, "scale", Vector2.ONE, 0.16).from(Vector2.ONE * 1.35)
 		impression.parallel().tween_property(mark, "modulate:a", 1.0, 0.13).from(0.1)

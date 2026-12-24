@@ -201,9 +201,8 @@ func letters(index: int, swap: bool) -> void:
 		outgoing.custom_minimum_size = Vector2(52, 50)
 		outgoing.add_theme_stylebox_override("normal", UI.stock())
 		panel.add_child(outgoing)
-		if not UI.still:
-			outgoing.pivot_offset = Vector2(26, 25)
-			outgoing.create_tween().tween_property(outgoing, "scale", Vector2.ONE, 0.18).from(Vector2.ONE * 1.35)
+		outgoing.pivot_offset = Vector2(26, 25)
+		outgoing.create_tween().tween_property(outgoing, "scale", Vector2.ONE, 0.18).from(Vector2.ONE * 1.35)
 	var grid := _tray(panel, 8)
 	for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
 		var button := UI.button(grid, letter, func() -> void:
@@ -236,10 +235,9 @@ func _tile(button: Button) -> void:
 			face.border_color = UI.ACCENT
 		button.add_theme_stylebox_override(state, face)
 	button.focus_entered.connect(func() -> void:
-		if not UI.still:
-			button.create_tween().tween_property(button, "scale", Vector2.ONE * 1.08, 0.1))
+		button.create_tween().tween_property(button, "scale", Vector2.ONE * 1.08, 0.1))
 	button.focus_exited.connect(func() -> void:
-		button.create_tween().tween_property(button, "scale", Vector2.ONE, 0 if UI.still else 0.1))
+		button.create_tween().tween_property(button, "scale", Vector2.ONE, 0.1))
 
 func _focus_panel(back: Button) -> void:
 	# Keep Tab inside the modal, including when every purchase is disabled.

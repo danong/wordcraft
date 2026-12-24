@@ -234,8 +234,7 @@ func _show_menu() -> void:
 	sheet.add_theme_stylebox_override("panel", stock)
 	content.add_child(sheet)
 	sheet.add_child(layout)
-	UI.still = settings.reduced_motion
-	if not _introduced and not UI.still:
+	if not _introduced:
 		_intro = sheet.create_tween()
 	_introduced = true
 	var wordmark := HBoxContainer.new()
@@ -493,16 +492,14 @@ func _show_settings() -> void:
 	settings_screen.back_requested.connect(_close_settings)
 	if persistence != null:
 		settings_screen.changed.connect(persistence.save_settings.bind(settings))
-	settings_screen.changed.connect(func() -> void: UI.still = settings.reduced_motion)
 	var reset := _confirm_profile_reset.bind(true) if persistence != null else Callable()
 	settings_screen.setup(settings, reset,
 		_play_tutorial if _settings_parent == Screen.MENU else Callable())
-	UI.still = settings.reduced_motion
-	print("WORDCRAFT_SETTINGS ", settings.speed, " MOTION ", settings.reduced_motion)
+	print("WORDCRAFT_SETTINGS ", settings.speed)
 
 func _close_settings() -> void:
-	if _resumable():
-		campaign.apply_settings(settings, _previous_speed != settings.speed)
+	if _resumable() and _previous_speed != settings.speed:
+		campaign.apply_settings(settings)
 	if _settings_parent == Screen.PAUSE:
 		# Rebuild the overlay while keeping simulation suspended.
 		_show_pause_screen()

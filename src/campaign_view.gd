@@ -29,7 +29,6 @@ const TUTORIAL_COPY := [
 var session: Session
 var knowledge: WordKnowledge
 var accepting_input := false
-var reduced_motion := false
 var combat: CombatRuntime:
 	get:
 		return session.combat
@@ -95,8 +94,8 @@ func _discovered(word: String) -> void:
 			_discovery.get_parent().queue_free()
 		else:
 			_discovery.queue_free()
-	_discovery = UI.stamp(_stamp_area, "+ " + word, UI.WORD, not reduced_motion)
-	Motion.retire(_discovery, reduced_motion)
+	_discovery = UI.stamp(_stamp_area, "+ " + word, UI.WORD)
+	Motion.retire(_discovery)
 
 func _next_stamp() -> void:
 	if _queue.is_empty() or is_instance_valid(_discovery):
@@ -112,13 +111,13 @@ func _next_stamp() -> void:
 		area.position = rack_view.sell_slot.global_position - global_position
 		area.position.x += (rack_view.sell_slot.size.x - area.size.x) / 2
 	var pigment := Ink.color(Ink.PLATES[event.id][0])
-	_discovery = UI.stamp(area,event.id.to_upper(),pigment,not reduced_motion)
+	_discovery = UI.stamp(area, event.id.to_upper(), pigment)
 	area.draw.connect(func() -> void:
 		Ink.reaction(area,Vector2(22,26),15,event.id,0.48)
 		if event.special == "" and event.id != "shatter":
 			Ink.mark(area,Vector2(9,45),6,event.previous)
 			Ink.mark(area,Vector2(33,45),6,event.incoming))
-	Motion.retire(area, reduced_motion)
+	Motion.retire(area)
 
 func _show_card(active: bool) -> void:
 	if _card_open == active:
@@ -130,7 +129,7 @@ func _show_card(active: bool) -> void:
 	if _slide:
 		_slide.kill()
 	var target := 0.0 if active else 1.0
-	if reduced_motion or UI.phone:
+	if UI.phone:
 		_set_slide(target)
 		return
 	_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -399,16 +398,9 @@ func set_interactive(enabled: bool) -> void:
 	if enabled:
 		_refresh()
 
-func apply_settings(settings: ApplicationSettings, apply_speed := true) -> void:
-	if apply_speed:
-		speed = 1 << settings.speed
-	reduced_motion = settings.reduced_motion
-	board.reduced_motion = reduced_motion
-	if reduced_motion:
-		core_flash = 0.0
+func apply_settings(settings: ApplicationSettings) -> void:
+	speed = 1 << settings.speed
 	_update_speed()
-	_update_phase()
-	_update_board()
 
 func _request_pause() -> void:
 	if accepting_input:
@@ -473,7 +465,7 @@ func _transfer(points: PackedVector2Array, value := 0) -> void:
 		return
 	var transfer := preload("res://src/presentation/ink_transfer.gd").new()
 	add_child(transfer)
-	transfer.play(points,coin_label,value,reduced_motion)
+	transfer.play(points, coin_label, value)
 
 func _start_wave() -> void:
 	if not accepting_input:
@@ -512,7 +504,7 @@ func _physics_process(delta: float) -> void:
 	var previous_core := combat.core
 	for tick: int in speed:
 		if session.step():
-			if combat.outcome != "lost" and not reduced_motion:
+			if combat.outcome != "lost":
 				board.feedback.clear_time = 0.48
 			note.text = ""
 			if combat.outcome.is_empty():
@@ -521,7 +513,7 @@ func _physics_process(delta: float) -> void:
 				print("WORDCRAFT_CLEARED ", combat.wave, " RACK ", session.rack.length())
 			_refresh()
 			break
-	if combat.core < previous_core and not reduced_motion:
+	if combat.core < previous_core:
 		core_flash = 0.42
 	_update_phase()
 	_update_board()

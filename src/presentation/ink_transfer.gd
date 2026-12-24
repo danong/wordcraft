@@ -7,16 +7,14 @@ var sources := PackedVector2Array()
 var target: Control
 var value: int
 var progress := 0.0
-var still := false
 
 
-func play(points: PackedVector2Array, counter: Control, sale: int, reduced: bool) -> void:
+func play(points: PackedVector2Array, counter: Control, sale: int) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sources = points
 	target = counter
 	value = sale
-	still = reduced
 	var tween := create_tween()
 	tween.tween_method(_advance, 0.0, 1.0, Motion.TRANSFER)
 	tween.tween_callback(queue_free)
@@ -29,7 +27,7 @@ func _advance(t: float) -> void:
 
 func _draw() -> void:
 	var end := target.get_global_rect().get_center() - global_position
-	if still or progress > 0.78:
+	if progress > 0.78:
 		var amount := value if value else sources.size()
 		draw_string(
 			UI.BOOK,
@@ -40,8 +38,6 @@ func _draw() -> void:
 			16,
 			UI.WORD
 		)
-	if still:
-		return
 	var center := Vector2.ZERO
 	for point in sources:
 		center += point - global_position
