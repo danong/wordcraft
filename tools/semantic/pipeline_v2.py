@@ -6,7 +6,7 @@ from collections import Counter
 from time import monotonic
 
 from classifier_v2 import classify, metrics, plausibility_floor
-from generate import (ASCII_WORD, DICTIONARY_PATH, OUTPUT_PATH, ROOT, dump,
+from generate import (ASCII_WORD, DICTIONARY_PATH, OUTPUT_PATH, RANKS_PATH, ROOT, dump,
                       lexical_senses, scrabble_score, validate, validate_dictionary)
 from playable_v2 import playable_choices, playable_metrics, role_signatures
 
@@ -175,7 +175,7 @@ def evaluations(records, expectations, config):
 
 
 def run(args, parser):
-    production = {OUTPUT_PATH.resolve(), DICTIONARY_PATH.resolve()}
+    production = {RANKS_PATH.resolve(), DICTIONARY_PATH.resolve()}
     generating = args.generate_v2 or args.production_v2
     if args.production_v2:
         production.add(args.dictionary_output.resolve())

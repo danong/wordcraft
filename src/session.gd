@@ -25,7 +25,7 @@ const EXPANSION_INK_COST := 12
 const BAG := "AAAAAAAAABBCCDDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ"
 
 var corpus: PlayableCorpus
-var catalog: Dictionary[String, TowerDefinition]:
+var catalog: Dictionary[String, float]:
 	get: return corpus.catalog
 var dictionary: Dictionary:
 	get: return corpus.dictionary
@@ -354,8 +354,8 @@ func hints() -> Array[String]:
 	var options: Array[String] = []
 	options.assign(rack_words())
 	options.sort_custom(func(a: String, b: String) -> bool:
-		var rank_a := catalog[a].entry.zipf if catalog.has(a) else 0.0
-		var rank_b := catalog[b].entry.zipf if catalog.has(b) else 0.0
+		var rank_a: float = catalog.get(a, 0.0)
+		var rank_b: float = catalog.get(b, 0.0)
 		return a < b if rank_a == rank_b else rank_a > rank_b
 	)
 	return options.slice(0, 4)

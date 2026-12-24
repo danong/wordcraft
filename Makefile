@@ -12,7 +12,7 @@ SEMANTIC_PYTHON ?= tools/semantic/.venv/bin/python
 
 GODOT_LOCAL = bash scripts/godot-local.sh "$(GODOT)"
 BROWSER_ARGS = --scenario=$(SCENARIO) --viewport=$(VIEWPORT) $(if $(SCREENSHOT),--screenshot="$(SCREENSHOT)")
-TEST_SUITES = elemental_test influence_test session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test generator_test terrain_test persistence_test composition_audit
+TEST_SUITES = elemental_test influence_test session_test combat_test board_words_test catalog_test catalog_v2_test session_smoke scene_test generator_test terrain_test persistence_test
 
 .PHONY: composition-audit generation-report generation-screenshot import run test test-game test-catalog web serve browser browser-local verify corpus corpus-v1 semantic-sync lint
 
@@ -46,7 +46,7 @@ test-catalog:
 	@$(PYTHON) tools/semantic/test_classifier_v2.py
 	@$(PYTHON) tools/semantic/test_vocabulary_v2.py
 	@$(PYTHON) tools/semantic/test_playable_v2.py
-	@$(PYTHON) tools/semantic/generate.py --check
+	@$(PYTHON) tools/semantic/generate.py --check-ranks
 
 test-game: $(TEST_GAME_LINT_DEP) import
 	@set -e; for suite in $(if $(TEST),$(TEST),$(TEST_SUITES)); do \
@@ -81,7 +81,7 @@ semantic-sync:
 corpus:
 	@test -x "$(SEMANTIC_PYTHON)" || { echo 'Semantic environment missing. Run make semantic-sync.' >&2; exit 1; }
 	@OPENBLAS_NUM_THREADS=1 "$(SEMANTIC_PYTHON)" tools/semantic/generate.py --production-v2 --offline $(CORPUS_FLAGS) --output .cache/semantic-v2/words.json --report .cache/semantic-v2/production.json
-	@mv .cache/semantic-v2/words.json data/words.json
+	@"$(SEMANTIC_PYTHON)" tools/semantic/generate.py --ship-ranks .cache/semantic-v2/words.json
 	@"$(SEMANTIC_PYTHON)" tools/semantic/elements.py
 
 corpus-v1:

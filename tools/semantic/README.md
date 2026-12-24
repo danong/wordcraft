@@ -13,13 +13,13 @@ Production evaluates every tier-60 dictionary word with an ordinary WordNet
 sense at floor 0.30, starting with the shortest spellings. It leaves the
 playable dictionary intact. Exclusions use the generic projectile and
 power upgrade. Generation handles 512 words at a time, commits embeddings
-to SQLite after each batch, and reuses them after interruption. Each runtime
-row retains the selected gloss and Zipf rank. Use `--inspect` for the shipped
-profile or `--inspect-v2` for the complete inference trace.
+to SQLite after each batch, and reuses them after interruption. The candidate
+retains selected glosses and mechanics for offline research. Game builds use
+only the spelling-to-Zipf-frequency projection in `data/word_ranks.json`.
+`make corpus` keeps the full candidate and report under `.cache/semantic-v2/`,
+validates the dictionary, and publishes the rank projection. Use
+`--check-ranks` to validate the shipped asset without inference.
 
-The target validates the candidate and dictionary before moving the file
-into `data/words.json`. The report at `.cache/semantic-v2/production.json`
-includes the fixed playable-rack evaluation against the candidate itself.
 Run `make verify` before committing a regenerated catalog.
 
 ## V2 authoring and validation

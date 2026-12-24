@@ -13,7 +13,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = Path(__file__).with_name("config.json")
-OUTPUT_PATH = ROOT / "data" / "words.json"
+OUTPUT_PATH = ROOT / ".cache" / "semantic-v2" / "words.json"
+RANKS_PATH = ROOT / "data" / "word_ranks.json"
 DICTIONARY_PATH = ROOT / "data" / "dictionary.txt"
 OVERRIDES_PATH = Path(__file__).with_name("overrides.json")
 BASELINE_PATH = Path(__file__).with_name("baseline.json")
@@ -307,6 +308,9 @@ def main():
     parser.add_argument("--cached-embeddings-only", action="store_true",
                         help="regenerate production with cached vectors and fail on a cache miss")
     action = parser.add_mutually_exclusive_group()
+    action.add_argument("--check-ranks", action="store_true", help="verify the shipped word ranks")
+    action.add_argument("--ship-ranks", type=Path, metavar="SOURCE",
+                        help="project a validated V2 candidate to the shipped word ranks")
     action.add_argument("--check", action="store_true", help="validate the catalog without model inference")
     action.add_argument("--inspect", metavar="WORD", help="explain a word in the existing catalog")
     action.add_argument("--emit-v2", type=Path, metavar="SOURCE",
@@ -322,6 +326,27 @@ def main():
     parser.add_argument("--v2-config", type=Path, default=CONFIG_PATH.with_name("config_v2.json"))
     args = parser.parse_args()
 
+    if args.check_ranks or args.ship_ranks is not None:
+        if args.ship_ranks is None:
+            ranks = json.loads(RANKS_PATH.read_text(encoding="utf-8"))
+        else:
+            catalog = json.loads(args.ship_ranks.read_text(encoding="utf-8"))
+            validate(catalog)
+            if catalog["version"] != 2:
+                raise ValueError("Word ranks require a V2 catalog candidate")
+            ranks = {record["word"]: record["zipf"] for record in catalog["words"]}
+        dictionary = set(args.dictionary_output.read_text(encoding="utf-8").splitlines())
+        if not isinstance(ranks, dict) or not ranks or not ranks.keys() <= dictionary:
+            raise ValueError("Word ranks must be a nonempty subset of the playable dictionary")
+        if any(not ASCII_WORD.fullmatch(word) or type(rank) not in (int, float)
+               or not 0 <= rank <= 8 for word, rank in ranks.items()):
+            raise ValueError("Invalid spelling or frequency in word ranks")
+        if args.ship_ranks is not None:
+            RANKS_PATH.write_text(json.dumps(ranks, sort_keys=True, separators=(",", ":"),
+                                            allow_nan=False) + "\n", encoding="utf-8")
+        print(f"Validated {len(ranks)} word ranks.")
+        return
+
     if args.cached_embeddings_only and not args.production_v2:
         parser.error("--cached-embeddings-only requires --production-v2")
     if (args.production_v2 or args.generate_v2 or args.inspect_v2 is not None or args.evaluate_v2
@@ -332,7 +357,7 @@ def main():
         return
 
     if args.emit_v2 is not None:
-        if args.output.resolve() == OUTPUT_PATH:
+        if args.output.resolve() in (OUTPUT_PATH, RANKS_PATH):
             parser.error("--emit-v2 requires an explicit alternate --output")
         catalog = json.loads(args.emit_v2.read_text(encoding="utf-8"))
         if not isinstance(catalog, dict) or catalog.get("version") != 2:
